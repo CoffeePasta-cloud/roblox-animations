@@ -121,6 +121,7 @@ function meshFromSoup(name, pos, normals, scene, uvs) {
 
 // ---------- Character ----------
 const PIVOT = { root: [0, 3, 0], neck: [0, 4, 0], lsh: [1.5, 3.65, 0], rsh: [-1.5, 3.65, 0], lhip: [0.5, 2, 0], rhip: [-0.5, 2, 0] };
+const FACE_SCALE = 0.9; // face decal size relative to the head front
 const PART_OF = { lsh: 'larm', rsh: 'rarm', lhip: 'lleg', rhip: 'rleg' };
 
 class Character {
@@ -158,7 +159,7 @@ class Character {
       if ((hn[i + 2] + hn[i + 5] + hn[i + 8]) / 3 < 0.05) continue;
       for (let k = 0; k < 9; k += 3) {
         fp.push(hp[i + k], hp[i + k + 1], hp[i + k + 2]); fnm.push(hn[i + k], hn[i + k + 1], hn[i + k + 2]);
-        fu.push((hp[i + k] - mn[0]) / (mx[0] - mn[0]), (hp[i + k + 1] - mn[1]) / (mx[1] - mn[1]));
+        fu.push(0.5 + ((hp[i + k] - mn[0]) / (mx[0] - mn[0]) - 0.5) / FACE_SCALE, 0.5 + ((hp[i + k + 1] - mn[1]) / (mx[1] - mn[1]) - 0.5) / FACE_SCALE);
       }
     }
     const face = meshFromSoup(id + 'face', Float32Array.from(fp), Float32Array.from(fnm), scene, fu);
@@ -313,7 +314,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   sun.position = new Vector3(14, 20, 6); sun.intensity = 1.1; sun.diffuse = Color3.FromHexString('#FFF4E2');
   const shadow = new B.ShadowGenerator(2048, sun);
   shadow.usePercentageCloserFiltering = true; shadow.filteringQuality = B.ShadowGenerator.QUALITY_HIGH;
-  shadow.bias = 0.001; shadow.normalBias = 0.02; shadow.darkness = 0.2;
+  shadow.bias = 0.001; shadow.normalBias = 0.02; shadow.darkness = 0.5;
   // soft fill from the camera side so faces read well
   const fill = new B.DirectionalLight('fill', new Vector3(0.4, -0.3, -1).normalize(), scene);
   fill.intensity = 0.25; fill.specular = Color3.Black();
@@ -333,7 +334,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
 
   const faceTex = new B.Texture(faceUrl, scene, false, true, B.Texture.TRILINEAR_SAMPLINGMODE);
   await new Promise(r => faceTex.isReady() ? r() : faceTex.onLoadObservable.addOnce(r));
-  faceTex.hasAlpha = true; faceTex.anisotropicFilteringLevel = 8;
+  faceTex.hasAlpha = true; faceTex.wrapU = faceTex.wrapV = B.Texture.CLAMP_ADDRESSMODE; faceTex.anisotropicFilteringLevel = 8;
   for (const [id, cfg] of Object.entries(script.characters || {})) chars[id] = new Character(id, cfg, scene, faceTex, shadow);
 
   camera = new B.FreeCamera('cam', new Vector3(0, 4.5, 9), scene);
@@ -348,7 +349,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   pipe.imageProcessing.exposure = 1.15; pipe.imageProcessing.contrast = 1.2;
   if (!script.draft && B.SSAO2RenderingPipeline.IsSupported) {
     const ssao = new B.SSAO2RenderingPipeline('ssao', scene, { ssaoRatio: 0.5, blurRatio: 1 }, [camera]);
-    ssao.radius = 1.2; ssao.totalStrength = 0.9; ssao.samples = 16; ssao.expensiveBlur = true; ssao.maxZ = 60;
+    ssao.radius = 1.2; ssao.totalStrength = 0.5; ssao.samples = 16; ssao.expensiveBlur = true; ssao.maxZ = 60;
   }
 
   outCanvas = document.createElement('canvas'); outCanvas.width = W; outCanvas.height = H;
