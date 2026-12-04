@@ -254,7 +254,8 @@ def C(colors=None, pos=(0, 0, 0), yaw=0.0, button=True, **kw):
     d.update(kw)
     return d
 
-T = lambda c, l=None: {"torso": c, **({"legs": l} if l else {})}
+SKIN = "#CC8E69"   # Roblox "Nougat": everyone except the noob narrator has a skin-tone head and arms
+T = lambda c, l=None: {"torso": c, "head": SKIN, "arms": SKIN, **({"legs": l} if l else {})}
 chars = {
     "me": C(pos=(TOWN[0], 0, TOWN[1]), bob=False,
             button={"color": RED, "changes": [{"t": "L34@mine+0.1", "color": GREY}]},
@@ -270,7 +271,7 @@ chars = {
                 button={"color": RED, "changes": [{"t": "L4@Press", "color": GREY}]}),
     "swimmer": C(T("#FF8C1A", "#1F3A5F"), pos=(SEA[0], 0.7, SEA[1]), yaw=-FACE_X,
                  button={"color": RED, "changes": [{"t": "L5@Press", "color": GREY}]}),
-    "grandma": C({"torso": "#7B5EA7", "legs": "#5B5B5B", "arms": "#F0C85A", "head": "#F0C85A"},
+    "grandma": C({"torso": "#7B5EA7", "legs": "#5B5B5B", "arms": SKIN, "head": SKIN},
                  pos=(GRAN[0], 0, GRAN[1]), scale=0.95),
     "interviewer": C(T("#333B48", "#222222"), pos=(OFFICE[0], 0, OFFICE[1] - 2.5)),
     "applicant": C(T("#ECECEC", "#2A3E6B"), pos=(OFFICE[0] + 1, 0, OFFICE[1] + 3.2), yaw=PI),
@@ -278,7 +279,7 @@ chars = {
     "kid1": C(T("#1ABC9C", "#2C3E50"), pos=(SCHOOL[0] - 4.5, 0, SCHOOL[1] + 6.2), yaw=PI),
     "kid2": C(T("#F1C40F", "#7F8C8D"), pos=(SCHOOL[0] + 4.5, 0, SCHOOL[1] + 6.2), yaw=PI),
     "kid3": C(T("#E84393", "#2D3436"), pos=(SCHOOL[0] - 9, 0, SCHOOL[1] + 6.2), yaw=PI),
-    "mom": C({"torso": "#B85CA8", "legs": "#3B3B6D"}, pos=(KITCHEN[0] - 2, 0, KITCHEN[1]), yaw=0.5),
+    "mom": C({"torso": "#B85CA8", "legs": "#3B3B6D", "head": SKIN, "arms": SKIN}, pos=(KITCHEN[0] - 2, 0, KITCHEN[1]), yaw=0.5),
     "neighbor": C(T("#8B4513", "#2F2F2F"), pos=(NEIGH[0] - 1.8, 0, NEIGH[1] + 3), yaw=0.2),
     "brother": C(T("#A0522D", "#3A3A3A"), pos=(NEIGH[0] + 1.6, 0, NEIGH[1] + 3), yaw=-0.2,
                  button={"color": RED, "changes": [{"t": "L12@pressed", "color": GREY}]}),
@@ -472,6 +473,7 @@ for i, (text, focus, shots) in enumerate(L):
 
 script = {
     "title": "The Button 🔴",
+    "faces": {"sad": "/assets/faces/nervous.png", "determined": "/assets/faces/angry.png"},
     "fps": 30,
     "lighting": "cinematic",
     "captionStyle": "gneef",

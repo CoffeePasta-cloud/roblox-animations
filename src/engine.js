@@ -59,12 +59,12 @@ async function loadAccessory(url) {
 const ACCESSORIES = {
   redCap: { file: '/assets/accessories/red_cap.glb', joint: 'neck', top: 5.6, offset: [0, 0, 0], rotY: Math.PI },
   shortHair: { file: '/assets/accessories/short_neat_hair.glb', joint: 'neck', top: 5.7, offset: [0, 0, 0], rotY: 0 },
-  topHat: { file: '/assets/accessories/top_hat.glb', joint: 'neck', top: 6.35, offset: [0, 0, 0], rotY: 0 },
+  topHat: { file: '/assets/accessories/top_hat.glb', joint: 'neck', top: 6.15, offset: [0, 0, 0], rotY: 0 },
   bunHair: { file: '/assets/accessories/bun_hair.glb', joint: 'neck', top: 5.9, offset: [0, 0, 0], rotY: 0 },
-  longHair: { file: '/assets/accessories/long_brown_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.1], rotY: Math.PI, scale: 0.85 },
+  longHair: { file: '/assets/accessories/long_brown_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.1], rotY: Math.PI },
   glasses: { file: '/assets/accessories/glasses.glb', joint: 'neck', top: 4.85, offset: [0, 0, 0.3], rotY: Math.PI },
   roundGlasses: { file: '/assets/accessories/round_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.35], rotY: Math.PI },
-  scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI, mirrorX: true, texture: '/assets/accessories/scarf_mirrored.png' },   // long end down the front, on the noob's left; R patch pre-flipped
+  scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI + Math.PI / 4 },   // R faces forward, turned 45° so the long end sits on the noob's left
 };
 
 async function readGLB(url) {
@@ -277,7 +277,7 @@ class Character {
         const mt = new B.StandardMaterial(id + 'accMat' + k, scene);
         if (pr.img || a.texture) { const tx = new B.Texture(a.texture || pr.img, scene, false, a.flipV ?? false); tx.hasAlpha = !!a.alpha; mt.diffuseTexture = tx; mt.useAlphaFromDiffuseTexture = !!a.alpha; } // opaque unless the accessory sets alpha: true
         else if (pr.color) mt.diffuseColor = new Color3(...pr.color.slice(0, 3));
-        mt.specularColor = new Color3(0.08, 0.08, 0.08); mt.backFaceCulling = !pr.doubleSided;
+        mt.specularColor = new Color3(0.08, 0.08, 0.08); mt.backFaceCulling = !pr.doubleSided; // OBJ accessories are rewound outward by tools/obj-to-glb.py, so culling hides only inner faces
         m.material = mt; m.parent = this.j[a.joint || 'root']; m.receiveShadows = true; shadow.addShadowCaster(m);
       });
     }

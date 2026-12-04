@@ -33,7 +33,7 @@ def main():
                 k = (c.split("/") + ["", ""])[:3]
                 idx.append(tuple(int(x) - 1 if x else None for x in k))
             for i in range(1, len(idx) - 1):  # fan triangulation
-                corners += [idx[0], idx[i], idx[i + 1]]
+                corners += [idx[0], idx[i + 1], idx[i]]  # Roblox OBJ exports wind inward; flip so outer faces face out
 
     kd, tex = [0.6, 0.6, 0.6], None
     mtl_path = os.path.join(os.path.dirname(src), mtl_file) if mtl_file else None
