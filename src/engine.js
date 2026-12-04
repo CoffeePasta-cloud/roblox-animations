@@ -47,7 +47,7 @@ async function loadAccessory(url) {
         img = URL.createObjectURL(new Blob([new Uint8Array(bin, bv.byteOffset || 0, bv.byteLength)], { type: im.mimeType }));
       }
       prims.push({ P, N, UV: pr.attributes.TEXCOORD_0 !== undefined ? Float32Array.from(acc(pr.attributes.TEXCOORD_0)) : null,
-        I: pr.indices !== undefined ? Uint32Array.from(acc(pr.indices)) : null, img, color: pbr.baseColorFactor, blend: mat.alphaMode === 'BLEND' });
+        I: pr.indices !== undefined ? Uint32Array.from(acc(pr.indices)) : null, img, color: pbr.baseColorFactor, blend: mat.alphaMode === 'BLEND', doubleSided: !!mat.doubleSided });
     }
   }
   const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
@@ -57,7 +57,14 @@ async function loadAccessory(url) {
 // Built-in accessories. joint: root (torso) / neck (head) / lsh / rsh / lhip / rhip. Positions are in character studs.
 // fit: centre x/z on the joint, put the model's top at "top" (y) and offset by "offset".
 const ACCESSORIES = {
-  scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI },   // long end hangs down the front
+  redCap: { file: '/assets/accessories/red_cap.glb', joint: 'neck', top: 5.6, offset: [0, 0, 0], rotY: Math.PI },
+  shortHair: { file: '/assets/accessories/short_neat_hair.glb', joint: 'neck', top: 5.7, offset: [0, 0, 0], rotY: 0 },
+  topHat: { file: '/assets/accessories/top_hat.glb', joint: 'neck', top: 6.35, offset: [0, 0, 0], rotY: 0 },
+  bunHair: { file: '/assets/accessories/bun_hair.glb', joint: 'neck', top: 5.9, offset: [0, 0, 0], rotY: 0 },
+  longHair: { file: '/assets/accessories/long_brown_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.1], rotY: Math.PI, scale: 0.85 },
+  glasses: { file: '/assets/accessories/glasses.glb', joint: 'neck', top: 4.85, offset: [0, 0, 0.3], rotY: Math.PI },
+  roundGlasses: { file: '/assets/accessories/round_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.35], rotY: Math.PI },
+  scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI, mirrorX: true, texture: '/assets/accessories/scarf_mirrored.png' },   // long end down the front, on the noob's left; R patch pre-flipped
 };
 
 async function readGLB(url) {
@@ -259,18 +266,18 @@ class Character {
       A.prims.forEach((pr, k) => {
         const P = new Float32Array(pr.P.length);
         for (let i = 0; i < P.length; i += 3) {
-          const x = (pr.P[i] - cx) * sc, y = (pr.P[i + 1] - A.max[1]) * sc, z = (pr.P[i + 2] - cz) * sc;
+          const x = (pr.P[i] - cx) * sc * (a.mirrorX ? -1 : 1), y = (pr.P[i + 1] - A.max[1]) * sc, z = (pr.P[i + 2] - cz) * sc;
           P[i] = cs * x + sn * z + o[0] - pv[0]; P[i + 1] = y + (a.top ?? pv[1]) + o[1] - pv[1]; P[i + 2] = -sn * x + cs * z + o[2] - pv[2];
         }
-        let Nn = pr.N; if (Nn && ry) { Nn = new Float32Array(pr.N); for (let i = 0; i < Nn.length; i += 3) { const x = pr.N[i], z = pr.N[i + 2]; Nn[i] = cs * x + sn * z; Nn[i + 2] = -sn * x + cs * z; } }
+        let Nn = pr.N; if (Nn && (ry || a.mirrorX)) { Nn = new Float32Array(pr.N); for (let i = 0; i < Nn.length; i += 3) { const x = pr.N[i] * (a.mirrorX ? -1 : 1), z = pr.N[i + 2]; Nn[i] = cs * x + sn * z; Nn[i + 2] = -sn * x + cs * z; } }
         const m = new B.Mesh(id + 'acc' + k, scene), vd = new B.VertexData();
         vd.positions = P; if (Nn) vd.normals = Nn; if (pr.UV) vd.uvs = pr.UV; vd.indices = pr.I || [...Array(P.length / 3).keys()];
         if (!Nn) { const nn = []; B.VertexData.ComputeNormals(P, vd.indices, nn); vd.normals = nn; }
         vd.applyToMesh(m);
         const mt = new B.StandardMaterial(id + 'accMat' + k, scene);
-        if (pr.img) { const tx = new B.Texture(pr.img, scene, false, a.flipV ?? false); tx.hasAlpha = !!a.alpha; mt.diffuseTexture = tx; mt.useAlphaFromDiffuseTexture = !!a.alpha; } // opaque unless the accessory sets alpha: true
+        if (pr.img || a.texture) { const tx = new B.Texture(a.texture || pr.img, scene, false, a.flipV ?? false); tx.hasAlpha = !!a.alpha; mt.diffuseTexture = tx; mt.useAlphaFromDiffuseTexture = !!a.alpha; } // opaque unless the accessory sets alpha: true
         else if (pr.color) mt.diffuseColor = new Color3(...pr.color.slice(0, 3));
-        mt.specularColor = new Color3(0.08, 0.08, 0.08); mt.backFaceCulling = false;
+        mt.specularColor = new Color3(0.08, 0.08, 0.08); mt.backFaceCulling = !pr.doubleSided;
         m.material = mt; m.parent = this.j[a.joint || 'root']; m.receiveShadows = true; shadow.addShadowCaster(m);
       });
     }
@@ -812,10 +819,14 @@ export function renderAt(t) {
     const P = cam.pos, Tg = cam.target, dv = Tg.map((v, k) => v - P[k]), dl = Math.hypot(...dv) || 1, u = dv.map(v => v / dl);
     const keep = SHOTS ? SHOTS.find((s, i) => s.start <= t && !(SHOTS[i + 1]?.start <= t))?.track : null;
     for (const id in chars) {
-      const c = chars[id], q = charPos(id, t), sc = c.cfg.scale || 1, ctr = [q.x, q.y + 2.6 * sc, q.z];
-      const w = ctr.map((v, k) => v - P[k]), s = w[0] * u[0] + w[1] * u[1] + w[2] * u[2];
-      const perp = Math.hypot(...w.map((v, k) => v - s * u[k]));
-      c.root.setEnabled(id === keep || !(s > -0.5 && s < dl - 1.0 && perp < 2.0 * sc));
+      const c = chars[id], q = charPos(id, t), sc = c.cfg.scale || 1;
+      let block = false;
+      for (const hy of [1.2, 2.8, 4.6]) { // legs, torso, head
+        const w = [q.x - P[0], q.y + hy * sc - P[1], q.z - P[2]], s = w[0] * u[0] + w[1] * u[1] + w[2] * u[2];
+        const perp = Math.hypot(...w.map((v, k) => v - s * u[k]));
+        if (s > -0.8 && s < dl - 1.0 && perp < 1.7 * sc) block = true;
+      }
+      c.root.setEnabled(id === keep || !block);
     }
   }
   camera.fov = (cam.fov || 40) * PI / 180;

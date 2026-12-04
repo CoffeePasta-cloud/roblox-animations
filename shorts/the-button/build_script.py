@@ -293,6 +293,11 @@ for k in ("kid1", "kid2", "kid3", "teacher"):
     else:
         cb["changes"] = [{"t": "L24@Kids", "color": GREY}]
 
+# accessories (user's Roblox hats/hair; presets in ACCESSORIES in src/engine.js). "me" wears the scarf by default.
+for k, acc in {"leo": ["redCap"], "leoKid": ["redCap"], "grandma": ["bunHair", "roundGlasses"], "mom": ["longHair"],
+               "teacher": ["shortHair", "glasses"], "interviewer": ["topHat"]}.items():
+    chars[k]["accessories"] = acc
+
 # ---------------------------------------------------------------- moves (teleports between scenes use ease "step")
 moves = []
 def M(char, t, pos, yaw=None, ease="step"):

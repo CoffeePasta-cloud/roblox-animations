@@ -56,7 +56,10 @@
       "color": "#6E6E73"
      }
     ]
-   }
+   },
+   "accessories": [
+    "redCap"
+   ]
   },
   "c1": {
    "position": [
@@ -149,7 +152,11 @@
     "arms": "#F0C85A",
     "head": "#F0C85A"
    },
-   "scale": 0.95
+   "scale": 0.95,
+   "accessories": [
+    "bunHair",
+    "roundGlasses"
+   ]
   },
   "interviewer": {
    "position": [
@@ -161,7 +168,10 @@
    "colors": {
     "torso": "#333B48",
     "legs": "#222222"
-   }
+   },
+   "accessories": [
+    "topHat"
+   ]
   },
   "applicant": {
    "position": [
@@ -194,7 +204,11 @@
       "color": "#6E6E73"
      }
     ]
-   }
+   },
+   "accessories": [
+    "shortHair",
+    "glasses"
+   ]
   },
   "kid1": {
    "position": [
@@ -269,7 +283,10 @@
    "colors": {
     "torso": "#B85CA8",
     "legs": "#3B3B6D"
-   }
+   },
+   "accessories": [
+    "longHair"
+   ]
   },
   "neighbor": {
    "position": [
@@ -324,7 +341,10 @@
      }
     ]
    },
-   "scale": 0.72
+   "scale": 0.72,
+   "accessories": [
+    "redCap"
+   ]
   }
  },
  "dialogue": [
