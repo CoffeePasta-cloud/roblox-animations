@@ -41,7 +41,11 @@ await page.evaluate(([s, t, r, f]) => window.setup(s, t, r, f), [script, timelin
 const frame = async (t) => Buffer.from((await page.evaluate((t) => window.renderAt(t), t)).split(',')[1], 'base64');
 const build = path.join(dir, 'build');
 
-if (stills) {
+if (args.includes('--check')) {
+  const issues = await page.evaluate(() => window.checkScene());
+  for (const r of issues) console.log(`${r.t0.toFixed(1)}-${r.t1.toFixed(1)}s  ${r.what}`);
+  console.log(`[check] ${issues.length} issue(s)`);
+} else if (stills) {
   for (const t of stills) { const f = path.join(build, `still_${t}.jpg`); fs.writeFileSync(f, await frame(t)); console.log(f); }
 } else {
   const outFile = path.join(dir, `${path.basename(dir)}.mp4`);

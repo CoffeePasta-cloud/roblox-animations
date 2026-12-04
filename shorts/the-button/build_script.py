@@ -18,7 +18,7 @@ L = [
     ("But you only get one press, your whole life.", "c1", ["wide", "close"]),
     ("You see, nobody knows how it works. It just does.", "c2", ["medium", "two"]),
     ("A car is about to hit you? Press. It stops an inch from your nose.", "walker", ["side", "wrist", "face"]),
-    ("A shark swims at you? Press. It turns around like it forgot something.", "swimmer", ["high", "close", "wide"]),
+    ("A shark swims at you? Press. It turns around like it forgot something.", "swimmer", ["high", "high", "high"]),
     ("So people guard their buttons like gold.", "c3", ["medium", "close"]),
     ("My grandma brags that she's kept hers for ninety years.", "grandma", ["low", "wrist"]),
     ("Job interviews ask if you're pressed or unpressed.", "interviewer", ["two", "close"]),
@@ -109,9 +109,9 @@ def street(cx, cz, length, along_x=True):
     """Road 14 wide with a dashed yellow centre line and sidewalks."""
     sz = (lambda a, b: [a, 0.1, b]) if along_x else (lambda a, b: [b, 0.1, a])
     pz = (lambda o: [cx, 0.05, cz + o]) if along_x else (lambda o: [cx + o, 0.05, cz])
-    P(sz(length, 14), pz(0), "#3A3A40", noShadow=True)
+    P(sz(length, 14), pz(0), "#3A3A40", noShadow=True, floor=True)
     for o in (-9.5, 9.5):
-        P(sz(length, 5)[:1] + [0.4] + sz(length, 5)[2:], [*pz(o)[:1], 0.2, *pz(o)[2:]], "#BDBDBD")
+        P(sz(length, 5)[:1] + [0.4] + sz(length, 5)[2:], [*pz(o)[:1], 0.2, *pz(o)[2:]], "#BDBDBD", floor=True)
     for k in range(int(length // 8)):
         off = -length / 2 + 4 + k * 8
         P([4, 0.12, 0.4] if along_x else [0.4, 0.12, 4], [cx + off, 0.1, cz] if along_x else [cx, 0.1, cz + off], "#F2C94C", noShadow=True)
@@ -143,7 +143,7 @@ for dz in (-1.8, 1.8):
 P([0.4, 0.5, 4.6], [5.55, -0.8, 0], "#BDBDBD", parent="car")                  # bumper
 
 # sea and shark (water surface at y 0.3; the swimmer floats there)
-P([120, 0.3, 80], [SEA[0], 0.15, SEA[1]], "#2C7FB8", alpha=0.85, noShadow=True)
+P([120, 0.25, 80], [SEA[0], 0.175, SEA[1]], "#2C7FB8", alpha=0.85, noShadow=True)
 P([40, 0.6, 20], [SEA[0], 0.3, SEA[1] + 48], "#E8D39A")                        # beach
 P([3.6, 1.0, 1.2], [SEA[0] - 16, 0.6, SEA[1]], "#7D8B99", id="shark", shape="sphere",
   keys=[{"t": "L5-0.2", "pos": [SEA[0] - 16, 0.6, SEA[1]], "rotY": 0},
@@ -155,16 +155,16 @@ P([0.8, 0.7, 0.2], [-1.9, 0.2, 0], "#7D8B99", parent="shark", rotZ=0.5)
 
 # grandma's porch
 house(GRAN[0], GRAN[1] - 5, "#E9D8F2", "#6A4C93")
-P([26, 0.2, 6], [GRAN[0], 0.1, GRAN[1] - 2], "#A47148")                      # porch deck
+P([26, 0.2, 6], [GRAN[0], 0.1, GRAN[1] - 2], "#A47148", floor=True)                      # porch deck
 P([3, 2.4, 3], [GRAN[0] + 5, 1.2, GRAN[1] - 2], "#8B5A2B")                    # rocking chair seat
 tree(GRAN[0] - 20, GRAN[1] + 4, 0.9)
 
 def room(cx, cz, wall_color, floor_color, w=40, d=24, h=14):
     """Interior set: floor, back wall and two side walls, open to the camera (+z)."""
-    P([w, 0.2, d], [cx, 0.1, cz], floor_color, noShadow=True)
+    P([w, 0.2, d], [cx, 0.1, cz], floor_color, noShadow=True, floor=True)
     P([w, h, 1], [cx, h / 2, cz - d / 2], wall_color)
     for sx in (-1, 1):
-        P([1, h, d], [cx + sx * w / 2, h / 2, cz], wall_color)
+        P([1, h - 0.05, d - 1.02], [cx + sx * w / 2, (h - 0.05) / 2, cz + 0.51], wall_color)
     P([w, 0.6, 1.2], [cx, 0.3, cz - d / 2 + 0.6], WHITE)                       # skirting
 
 # office: interviewer behind a desk, applicant facing them
@@ -187,7 +187,7 @@ P([7, 3, 3], [SCHOOL[0] + 10, 1.5, SCHOOL[1] - 6], "#8B5A2B")                   
 for x in (-9, -4.5, 0, 4.5, 9):
     P([3.6, 0.4, 2.6], [SCHOOL[0] + x, 2.8, SCHOOL[1] + 4], "#C98F52")          # desk tops
     P([3.2, 2.6, 0.3], [SCHOOL[0] + x, 1.3, SCHOOL[1] + 2.9], "#7A5230")
-window(SCHOOL[0] - 19.4, 8, SCHOOL[1], 6, 5)
+window(SCHOOL[0] - 13, 8, SCHOOL[1] - 11.5, 6, 5)
 P([0.5, 0.35, 0.5], [SCHOOL[0] + 4.5, 3.2, SCHOOL[1] + 4], "#111111", shape="sphere", id="spider",
   show=["L9@spider-0.1", "L10"])
 
@@ -212,10 +212,10 @@ for dx, dz, h in ((-5, -6, 6), (3, -9, 8), (8, -5, 4.5), (0, -3, 4)):
 lights.append({"pos": [FIRE[0], top, FIRE[1] + 6], "color": "#FF7A1A", "intensity": 1.6, "range": 34})
 
 # lunch: table and bench outside, a full-size school bus behind
-P([9, 0.5, 4], [LUNCH[0], 3, LUNCH[1] + 2.6], "#9C6B3C")
+P([9, 0.5, 4], [LUNCH[0], 3, LUNCH[1] + 3.6], "#9C6B3C")
 for sx in (-1, 1):
-    P([0.6, 2.8, 3.4], [LUNCH[0] + sx * 4, 1.4, LUNCH[1] + 2.6], "#7A5230")
-P([9, 0.5, 1.6], [LUNCH[0], 0.25, LUNCH[1] + 1.0], "#7A5230")                     # bench under the seated hips
+    P([0.6, 2.8, 3.4], [LUNCH[0] + sx * 4, 1.4, LUNCH[1] + 3.6], "#7A5230")
+P([9, 0.5, 1.6], [LUNCH[0], 0.25, LUNCH[1] + 1.0], "#7A5230", noCollide=True)                     # bench under the seated hips
 P([36, 9, 9], [LUNCH[0] + 6, 5.5, LUNCH[1] + 22], "#F2B705")
 P([36.2, 0.7, 9.2], [LUNCH[0] + 6, 4.2, LUNCH[1] + 22], "#1A1A1A")
 for i in range(7):
@@ -232,7 +232,7 @@ P([26, 0.8, 34], [EAST_EDGE + 13, BH + 0.4, 0], "#5E8F3A")
 for x, z in ((WEST_EDGE - 18, -10), (WEST_EDGE - 8, 12), (EAST_EDGE + 10, -9), (EAST_EDGE + 19, 10)):
     P([1.6, 9, 1.6], [x, BH + 5.3, z], "#6B4423", shape="cylinder")
     P([9, 8, 9], [x, BH + 11.5, z], "#3E8E3A", shape="sphere")
-P([36, 0.6, 60], [BX, 0.3, 0], "#2E86C1", alpha=0.9, noShadow=True)       # river
+P([36, 0.55, 60], [BX, 0.325, 0], "#2E86C1", alpha=0.9, noShadow=True)       # river
 DECK = BH + 0.6
 panels = [(x, f"panel{i}") for i, x in enumerate(range(WEST_EDGE + 3, EAST_EDGE, 6))]
 for i, (x, pid) in enumerate(panels):
@@ -273,7 +273,7 @@ chars = {
                  button={"color": RED, "changes": [{"t": "L5@Press", "color": GREY}]}),
     "grandma": C({"torso": "#7B5EA7", "legs": "#5B5B5B", "arms": SKIN, "head": SKIN},
                  pos=(GRAN[0], 0, GRAN[1]), scale=0.95),
-    "interviewer": C(T("#333B48", "#222222"), pos=(OFFICE[0], 0, OFFICE[1] - 2.5)),
+    "interviewer": C(T("#333B48", "#222222"), pos=(OFFICE[0], 0, OFFICE[1] - 3.0)),
     "applicant": C(T("#ECECEC", "#2A3E6B"), pos=(OFFICE[0] + 1, 0, OFFICE[1] + 3.2), yaw=PI),
     "teacher": C(T("#6B8E23", "#3B2F2F"), pos=(SCHOOL[0] + 6.5, 0, SCHOOL[1] - 3), yaw=-0.5),
     "kid1": C(T("#1ABC9C", "#2C3E50"), pos=(SCHOOL[0] - 4.5, 0, SCHOOL[1] + 6.2), yaw=PI),
@@ -469,6 +469,8 @@ F("me", "smug", "L38@Best", "L38.end+1")
 dialogue = []
 for i, (text, focus, shots) in enumerate(L):
     d = {"char": "me", "text": text, "focus": focus, "shot": shots, "cut": True}
+    if i == 5:  # swimmer lies at the waterline: aim the shots low
+        d["shotOpts"] = {"tweak": {"dist": 11, "h": 9}}
     dialogue.append(d)
 
 script = {

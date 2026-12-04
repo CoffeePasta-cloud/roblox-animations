@@ -58,7 +58,7 @@ async function loadAccessory(url) {
 // fit: centre x/z on the joint, put the model's top at "top" (y) and offset by "offset".
 const ACCESSORIES = {
   redCap: { file: '/assets/accessories/red_cap.glb', joint: 'neck', top: 5.52, offset: [0, 0, -0.25], rotY: Math.PI },
-  shortHair: { file: '/assets/accessories/short_neat_hair.glb', joint: 'neck', top: 5.6, offset: [0, 0, -0.05], rotY: Math.PI / 2 },
+  shortHair: { file: '/assets/accessories/short_neat_hair.glb', joint: 'neck', top: 5.6, offset: [0, 0, 0.07], rotY: Math.PI / 2 },
   topHat: { file: '/assets/accessories/top_hat.glb', joint: 'neck', top: 6.05, offset: [0, 0, -0.05], rotY: 0 },
   bunHair: { file: '/assets/accessories/bun_hair.glb', joint: 'neck', top: 5.9, offset: [0, 0, -0.15], rotY: 0 },
   longHair: { file: '/assets/accessories/long_brown_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.25], rotY: Math.PI },
@@ -644,11 +644,13 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   const matCache = {};
   for (const [i, p0] of (script.props || []).entries()) {
     const p = { ...p0, size: p0.size || [1, 1, 1] };
+    // anti z-fighting: every box grows by a tiny, different amount, so faces two props share are never exactly coplanar
+    const eps = 0.003 * (1 + (i * 7) % 5), gs = p.size.map(v => v + eps);
     const sh = p.shape || 'box';
     const m = sh === 'cylinder' ? B.MeshBuilder.CreateCylinder('prop' + i, { diameter: p.size[0], height: p.size[1], tessellation: 28 }, scene)
       : sh === 'sphere' ? B.MeshBuilder.CreateSphere('prop' + i, { diameterX: p.size[0], diameterY: p.size[1], diameterZ: p.size[2], segments: 16 }, scene)
-      : sh === 'wedge' ? wedgeMesh('prop' + i, p.size, scene)
-      : B.MeshBuilder.CreateBox('prop' + i, { width: p.size[0], height: p.size[1], depth: p.size[2] }, scene);
+      : sh === 'wedge' ? wedgeMesh('prop' + i, gs, scene)
+      : B.MeshBuilder.CreateBox('prop' + i, { width: gs[0], height: gs[1], depth: gs[2] }, scene);
     const mk = [p.color, p.glow, p.alpha].join('|');
     let pm = matCache[mk];
     if (!pm) {
@@ -664,6 +666,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     if (keys) for (let k = 1; k < keys.length; k++) { keys[k].pos ??= keys[k - 1].pos; keys[k].rotY ??= keys[k - 1].rotY; }
     PROPS.push({ ...p, m, keys, show: p.show ? p.show.map(parseT) : null, fall: p.fall ? { ...p.fall, t: parseT(p.fall.t) } : null });
   }
+  FLOORS = PROPS.filter(p => p.floor && !p.keys && !p.fall);
   // "parent": another prop's id; pos/rot are then relative to it (build a car from parts and move only the body)
   for (const p of PROPS) if (p.parent) {
     const par = PROPS.find(q => q.id === p.parent); if (!par) throw new Error('no parent prop ' + p.parent);
@@ -688,7 +691,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   for (const [id, cfg] of Object.entries(script.characters || {})) chars[id] = new Character(id, cfg, scene, faceTex, shadow);
 
   camera = new B.FreeCamera('cam', new Vector3(0, 4.5, 9), scene);
-  camera.minZ = 0.1; camera.maxZ = 1000; camera.fovMode = B.Camera.FOVMODE_VERTICAL_FIXED;
+  camera.minZ = 0.3; camera.maxZ = 1000; // near plane 0.3 keeps depth precise enough for the anti z-fighting offsets camera.fovMode = B.Camera.FOVMODE_VERTICAL_FIXED;
 
   // post: MSAA, ACES, colour grade, bloom, vignette, depth of field, grain; SSAO for contact shading
   const pipe = new B.DefaultRenderingPipeline('pipe', true, scene, [camera]);
@@ -745,7 +748,7 @@ function charPos(id, t) {
   if (path?.length) {
     const s = samplePath(path, t, ['pos', 'yaw']); x = s.pos[0]; y = s.pos[1]; z = s.pos[2]; yaw = s.yaw;
   }
-  return { x, y, z, yaw };
+  return { x, y: y + floorLift(x, y, z), z, yaw };
 }
 // moves: [{char, t, pos: [x, z] or [x, y, z], yaw, ease: io|linear|in|out|step}]
 let MOVES = {};
@@ -762,6 +765,16 @@ function buildMoves() {
       return { t: m.t, pos, yaw: lastYaw, ease: m.ease };
     })];
   }
+}
+// "floor": true props (roads, porches, room floors): characters standing on one are lifted onto its top
+let FLOORS = [];
+function floorLift(x, y, z) {
+  let lift = 0;
+  for (const f of FLOORS) {
+    const top = f.pos[1] + f.size[1] / 2;
+    if (Math.abs(x - f.pos[0]) <= f.size[0] / 2 && Math.abs(z - f.pos[2]) <= f.size[2] / 2 && top > y && top - y < 0.7) lift = Math.max(lift, top - y);
+  }
+  return lift;
 }
 function charState(id, t) {
   const c = chars[id], cfg = c.cfg;
@@ -840,4 +853,34 @@ export function renderAt(t) {
   const aw = activeWord(TL.lines, t);
   drawSubtitle(out2d, aw, t, aw ? (S_.characters?.[aw.char]?.subtitleColor || '#FFFFFF') : '#fff');
   return outCanvas.toDataURL('image/jpeg', 0.93);
+}
+
+// Staging check: characters standing in each other or inside props, sampled over the whole timeline.
+// Returns [{t0, t1, what}] intervals. Run: node scripts/render.mjs shorts/<name> --check
+export function checkScene(step = 0.1) {
+  const ids = Object.keys(chars), found = new Map();
+  const add = (k, t) => { const r = found.get(k); if (r && t - r.t1 <= step * 1.5) r.t1 = t; else if (!r) found.set(k, { t0: t, t1: t }); else found.set(k + '#' + t, { t0: t, t1: t }); };
+  const solid = PROPS.filter(p => !p.glow && !p.child && p.alpha === undefined && !p.noCollide && !p.floor);
+  for (let t = 0; t <= TL.duration; t += step) {
+    const P = {}; for (const id of ids) P[id] = charPos(id, t);
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+      const a = P[ids[i]], b = P[ids[j]];
+      if (Math.abs(a.y - b.y) > 3) continue;
+      const r = 1.05 * ((chars[ids[i]].cfg.scale || 1) + (chars[ids[j]].cfg.scale || 1));
+      if (Math.hypot(a.x - b.x, a.z - b.z) < r) add(`${ids[i]} overlaps ${ids[j]}`, t);
+    }
+    for (const id of ids) {
+      const c = P[id], sc = chars[id].cfg.scale || 1;
+      for (const p of solid) {
+        if (p.show && (t < p.show[0] || t >= p.show[1])) continue;
+        const q = (p.keys || p.fall) ? propState(p, t).pos : p.pos, hs = p.size.map(v => v / 2);
+        const rot = Math.abs(Math.sin(p.rotY || 0)) > 0.7; const hx = rot ? hs[2] : hs[0], hz = rot ? hs[0] : hs[2];
+        const top = q[1] + hs[1], bot = q[1] - hs[1];
+        if (top <= c.y + 0.06 || bot >= c.y + 5 * sc) continue; // floor under the feet, or above the head
+        const dx = Math.max(0, Math.abs(c.x - q[0]) - hx), dz = Math.max(0, Math.abs(c.z - q[2]) - hz);
+        if (Math.hypot(dx, dz) < 0.75 * sc) add(`${id} inside prop ${p.id || ''}[${p.size.join('x')} @ ${q.map(v => v.toFixed(1)).join(',')}]${top < c.y + 1 ? ' (feet sunk ' + (top - c.y).toFixed(2) + ')' : ''}`, t);
+      }
+    }
+  }
+  return [...found.entries()].map(([k, r]) => ({ what: k.split('#')[0], t0: +r.t0.toFixed(1), t1: +r.t1.toFixed(1) }));
 }
