@@ -31,7 +31,7 @@ const port = server.address().port;
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 400, height: 600 } });
-page.on('console', m => m.type() === 'error' && console.error('[page]', m.text()));
+page.on('console', m => m.type() === 'error' && !m.text().includes('404') && console.error('[page]', m.text()));
 page.on('pageerror', e => console.error('[page]', e.message));
 await page.goto(`http://localhost:${port}/src/index.html`);
 await page.waitForFunction(() => window.engineReady);

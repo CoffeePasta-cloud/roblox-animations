@@ -8,6 +8,58 @@ const { Vector3, Color3, Color4, Quaternion } = B;
 export const NOOB = { head: '#F5CD30', arms: '#F5CD30', torso: '#0D69AC', legs: '#A4BD47' };
 
 // ---------- Minimal GLB reader (positions only; rig is pre-converted from FBX) ----------
+async function glbChunks(url) {
+  const buf = await (await fetch(url)).arrayBuffer(), dv = new DataView(buf);
+  let off = 12, json, bin;
+  while (off < buf.byteLength) {
+    const len = dv.getUint32(off, true), type = dv.getUint32(off + 4, true);
+    if (type === 0x4E4F534A) json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, off + 8, len)));
+    else bin = buf.slice(off + 8, off + 8 + len);
+    off += 8 + len;
+  }
+  const acc = (i) => {
+    const a = json.accessors[i], v = json.bufferViews[a.bufferView];
+    const n = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type] * a.count;
+    const T = a.componentType === 5126 ? Float32Array : a.componentType === 5125 ? Uint32Array : a.componentType === 5121 ? Uint8Array : Uint16Array;
+    return new T(bin, (v.byteOffset || 0) + (a.byteOffset || 0), n);
+  };
+  return { json, bin, acc };
+}
+
+// Accessory (hat, scarf, ...) from a textured GLB: every mesh primitive, baked with its node transform.
+const ACC_CACHE = {};
+async function loadAccessory(url) {
+  if (ACC_CACHE[url]) return ACC_CACHE[url];
+  const { json, bin, acc } = await glbChunks(url), prims = [];
+  for (const node of json.nodes || []) {
+    if (node.mesh === undefined) continue;
+    const m = B.Matrix.Compose(new Vector3(...(node.scale || [1, 1, 1])), new Quaternion(...(node.rotation || [0, 0, 0, 1])), new Vector3(...(node.translation || [0, 0, 0])));
+    for (const pr of json.meshes[node.mesh].primitives) {
+      const P = Float32Array.from(acc(pr.attributes.POSITION)), N = pr.attributes.NORMAL !== undefined ? Float32Array.from(acc(pr.attributes.NORMAL)) : null;
+      for (let i = 0; i < P.length; i += 3) {
+        const v = Vector3.TransformCoordinates(new Vector3(P[i], P[i + 1], P[i + 2]), m); P[i] = v.x; P[i + 1] = v.y; P[i + 2] = v.z;
+        if (N) { const n = Vector3.TransformNormal(new Vector3(N[i], N[i + 1], N[i + 2]), m).normalize(); N[i] = n.x; N[i + 1] = n.y; N[i + 2] = n.z; }
+      }
+      const mat = json.materials?.[pr.material] || {}, pbr = mat.pbrMetallicRoughness || {};
+      let img = null;
+      if (pbr.baseColorTexture) {
+        const im = json.images[json.textures[pbr.baseColorTexture.index].source], bv = json.bufferViews[im.bufferView];
+        img = URL.createObjectURL(new Blob([new Uint8Array(bin, bv.byteOffset || 0, bv.byteLength)], { type: im.mimeType }));
+      }
+      prims.push({ P, N, UV: pr.attributes.TEXCOORD_0 !== undefined ? Float32Array.from(acc(pr.attributes.TEXCOORD_0)) : null,
+        I: pr.indices !== undefined ? Uint32Array.from(acc(pr.indices)) : null, img, color: pbr.baseColorFactor, blend: mat.alphaMode === 'BLEND' });
+    }
+  }
+  const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+  for (const p of prims) for (let i = 0; i < p.P.length; i++) { mn[i % 3] = Math.min(mn[i % 3], p.P[i]); mx[i % 3] = Math.max(mx[i % 3], p.P[i]); }
+  return (ACC_CACHE[url] = { prims, min: mn, max: mx });
+}
+// Built-in accessories. joint: root (torso) / neck (head) / lsh / rsh / lhip / rhip. Positions are in character studs.
+// fit: centre x/z on the joint, put the model's top at "top" (y) and offset by "offset".
+const ACCESSORIES = {
+  scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.25, offset: [0, 0, 0], scale: 1, rotY: 0 },
+};
+
 async function readGLB(url) {
   const buf = await (await fetch(url)).arrayBuffer();
   const dv = new DataView(buf);
@@ -119,6 +171,18 @@ function meshFromSoup(name, pos, normals, scene, uvs) {
   vd.applyToMesh(m); return m;
 }
 
+// Roblox WedgePart: a triangular prism, full height at -z, sloping to zero height at +z
+function wedgeMesh(name, size, scene) {
+  const [x, y, z] = size.map(v => v / 2);
+  const v = [[-x, -y, z], [x, -y, z], [-x, -y, -z], [x, -y, -z], [-x, y, -z], [x, y, -z]];
+  const faces = [[0, 2, 3], [0, 3, 1], [2, 4, 5], [2, 5, 3], [0, 1, 5], [0, 5, 4], [0, 4, 2], [1, 3, 5]];
+  const pos = [], idx = [];
+  for (const f of faces) for (const w of [f, [f[0], f[2], f[1]]]) { for (const k of w) { pos.push(...v[k]); idx.push(idx.length); } }
+  const m = new B.Mesh(name, scene), vd = new B.VertexData(), nrm = [];
+  B.VertexData.ComputeNormals(pos, idx, nrm); vd.positions = pos; vd.indices = idx; vd.normals = nrm; vd.applyToMesh(m);
+  return m;
+}
+
 // ---------- Character ----------
 const PIVOT = { root: [0, 3, 0], neck: [0, 4, 0], lsh: [1.5, 3.65, 0], rsh: [-1.5, 3.65, 0], lhip: [0.5, 2, 0], rhip: [-0.5, 2, 0] };
 const FACE_SCALE = 0.9; // face decal size relative to the head front
@@ -167,6 +231,7 @@ class Character {
     fm.diffuseTexture = faceTex; fm.useAlphaFromDiffuseTexture = true;
     fm.specularColor = new Color3(0.1, 0.1, 0.1); fm.zOffset = -2; fm.backFaceCulling = false;
     face.material = fm; face.parent = this.j.neck; face.position = head.position.clone();
+    this.faceMat = fm; this.faceDefault = faceTex;
     for (const k of ['lsh', 'rsh', 'lhip', 'rhip']) {
       this.j[k] = joint(k, this.j.root, PIVOT[k], PIVOT.root);
       box(PART_OF[k], k.endsWith('sh') ? colors.arms : colors.legs, this.j[k], PIVOT[k]);
@@ -185,7 +250,40 @@ class Character {
       const rm = new B.StandardMaterial(id + 'btnRingMat', scene); rm.diffuseColor = Color3.FromHexString('#2B2B30'); ring.material = rm;
       this.btnKeys = [{ t: -1e9, color: b.color || '#E3171B' }, ...(b.changes || []).map(c => ({ t: parseT(c.t), color: c.color }))].sort((a, b) => a.t - b.t);
     }
+    // accessories: names from ACCESSORIES or { file, joint, top, offset, scale, rotY }
+    for (const a0 of this.accList()) {
+      const a = typeof a0 === 'string' ? ACCESSORIES[a0] : { ...(ACCESSORIES[a0.preset] || {}), ...a0 }, A = ACC_CACHE[a?.file];
+      if (!A) continue;
+      const sc = a.scale ?? 1, cx = (A.min[0] + A.max[0]) / 2, cz = (A.min[2] + A.max[2]) / 2, pv = PIVOT[a.joint || 'root'], o = a.offset || [0, 0, 0];
+      const ry = a.rotY || 0, cs = Math.cos(ry), sn = Math.sin(ry);
+      A.prims.forEach((pr, k) => {
+        const P = new Float32Array(pr.P.length);
+        for (let i = 0; i < P.length; i += 3) {
+          const x = (pr.P[i] - cx) * sc, y = (pr.P[i + 1] - A.max[1]) * sc, z = (pr.P[i + 2] - cz) * sc;
+          P[i] = cs * x + sn * z + o[0] - pv[0]; P[i + 1] = y + (a.top ?? pv[1]) + o[1] - pv[1]; P[i + 2] = -sn * x + cs * z + o[2] - pv[2];
+        }
+        let Nn = pr.N; if (Nn && ry) { Nn = new Float32Array(pr.N); for (let i = 0; i < Nn.length; i += 3) { const x = pr.N[i], z = pr.N[i + 2]; Nn[i] = cs * x + sn * z; Nn[i + 2] = -sn * x + cs * z; } }
+        const m = new B.Mesh(id + 'acc' + k, scene), vd = new B.VertexData();
+        vd.positions = P; if (Nn) vd.normals = Nn; if (pr.UV) vd.uvs = pr.UV; vd.indices = pr.I || [...Array(P.length / 3).keys()];
+        if (!Nn) { const nn = []; B.VertexData.ComputeNormals(P, vd.indices, nn); vd.normals = nn; }
+        vd.applyToMesh(m);
+        const mt = new B.StandardMaterial(id + 'accMat' + k, scene);
+        if (pr.img) { const tx = new B.Texture(pr.img, scene, false, false); tx.hasAlpha = pr.blend; mt.diffuseTexture = tx; mt.useAlphaFromDiffuseTexture = pr.blend; }
+        else if (pr.color) mt.diffuseColor = new Color3(...pr.color.slice(0, 3));
+        mt.specularColor = new Color3(0.08, 0.08, 0.08); mt.backFaceCulling = false;
+        m.material = mt; m.parent = this.j[a.joint || 'root']; m.receiveShadows = true; shadow.addShadowCaster(m);
+      });
+    }
     if (cfg.scale) this.root.scaling.setAll(cfg.scale);
+  }
+  accList() {
+    const main = S_.mainCharacter ?? Object.keys(S_.characters || {})[0];
+    return this.cfg.accessories ?? (this.id === main ? ['scarf'] : []);
+  }
+  setFace(t) { // expression faces: actions with "face": "<name>" swap the face decal while active
+    let tex = this.faceDefault;
+    for (const a of ACTIONS) if (a.char === this.id && a.face && t >= a.start && t < a.end && FACES[a.face]) tex = FACES[a.face];
+    if (this.faceMat.diffuseTexture !== tex) this.faceMat.diffuseTexture = tex;
   }
   setButton(t) {
     if (!this.btnMat) return;
@@ -529,11 +627,11 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
 
   const ground = B.MeshBuilder.CreateGround('ground', { width: 512, height: 512 }, scene);
   const gm = new B.StandardMaterial('groundMat', scene);
-  gm.diffuseTexture = studTexture(env.ground); gm.diffuseTexture.uScale = gm.diffuseTexture.vScale = 256;
+  gm.diffuseColor = Color3.FromHexString(env.ground); // plain, no stud texture
   gm.specularColor = new Color3(0.05, 0.05, 0.05);
   ground.material = gm; ground.receiveShadows = true;
 
-  // props: box (default), cylinder or sphere; optional id, show [t0, t1], keys [{t, pos, rotY, ease}],
+  // props: box (default), wedge (Roblox WedgePart: tall at the back -z, slope down to the front +z), cylinder or sphere; optional id, show [t0, t1], keys [{t, pos, rotY, ease}],
   // fall {t, spin}, glow colour, alpha (glass), noShadow
   PROPS = [];
   const matCache = {};
@@ -542,6 +640,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     const sh = p.shape || 'box';
     const m = sh === 'cylinder' ? B.MeshBuilder.CreateCylinder('prop' + i, { diameter: p.size[0], height: p.size[1], tessellation: 28 }, scene)
       : sh === 'sphere' ? B.MeshBuilder.CreateSphere('prop' + i, { diameterX: p.size[0], diameterY: p.size[1], diameterZ: p.size[2], segments: 16 }, scene)
+      : sh === 'wedge' ? wedgeMesh('prop' + i, p.size, scene)
       : B.MeshBuilder.CreateBox('prop' + i, { width: p.size[0], height: p.size[1], depth: p.size[2] }, scene);
     const mk = [p.color, p.glow, p.alpha].join('|');
     let pm = matCache[mk];
@@ -567,6 +666,18 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   const faceTex = new B.Texture(faceUrl, scene, false, true, B.Texture.TRILINEAR_SAMPLINGMODE);
   await new Promise(r => faceTex.isReady() ? r() : faceTex.onLoadObservable.addOnce(r));
   faceTex.hasAlpha = true; faceTex.wrapU = faceTex.wrapV = B.Texture.CLAMP_ADDRESSMODE; faceTex.anisotropicFilteringLevel = 8;
+  ACTIONS = (script.actions || []).map(a => ({ ...a, start: parseT(a.start), end: parseT(a.end) }));
+  const main = script.mainCharacter ?? Object.keys(script.characters || {})[0], files = new Set();
+  for (const [id, cfg] of Object.entries(script.characters || {}))
+    for (const a of cfg.accessories ?? (id === main ? ['scarf'] : [])) { const f = typeof a === 'string' ? ACCESSORIES[a]?.file : (a.file || ACCESSORIES[a.preset]?.file); if (f) files.add(f); }
+  for (const f of files) { try { await loadAccessory(f); } catch (e) { console.error('accessory ' + f + ': ' + e.message); } }
+  for (const name of new Set(ACTIONS.filter(a => a.face).map(a => a.face))) { // assets/faces/<name>.png, else the default face
+    const url = (script.faces || {})[name] || `/assets/faces/${name}.png`;
+    if (!(await fetch(url, { method: 'HEAD' })).ok) continue;
+    const tx = new B.Texture(url, scene, false, true, B.Texture.TRILINEAR_SAMPLINGMODE);
+    await new Promise(r => tx.isReady() ? r() : tx.onLoadObservable.addOnce(r));
+    tx.hasAlpha = true; tx.wrapU = tx.wrapV = B.Texture.CLAMP_ADDRESSMODE; tx.anisotropicFilteringLevel = 8; FACES[name] = tx;
+  }
   for (const [id, cfg] of Object.entries(script.characters || {})) chars[id] = new Character(id, cfg, scene, faceTex, shadow);
 
   camera = new B.FreeCamera('cam', new Vector3(0, 4.5, 9), scene);
@@ -661,9 +772,10 @@ function charState(id, t) {
     if (u >= 0 && u <= 1) { p.headPitch += 0.07 * S(u * PI); p.headRoll += 0.03 * S(u * PI) * (wd.w.length % 2 ? 1 : -1); }
   }
   c.apply(p, x, y, z, yaw);
-  c.setButton(t);
+  c.setButton(t); c.setFace(t);
 }
 let ACTIONS = [];
+const FACES = {};
 
 export function renderAt(t) {
   for (const id in chars) charState(id, t);

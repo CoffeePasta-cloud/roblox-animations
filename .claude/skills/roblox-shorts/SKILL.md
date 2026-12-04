@@ -103,6 +103,15 @@ Writing rules:
 - **Shot types**: wide, medium, close, low, high, side, dutch, plus `wrist` (button insert), `face`, `two` (two-shot), `establish` and `top` (straight down).
 - **More animations**: press, showWrist, guard, holdL, holdR, reachDown, flail, sad, angry, brag, swim, sitSlump, shocked.
 
+## Main character, accessories, faces, sets
+
+- **Main character scarf (every video)**: the main character (`"mainCharacter"` in script.json, else the first character) wears `assets/accessories/scarf.glb`, the user's red scarf, by default. Turn it off with `"accessories": []` on that character.
+- **Accessories**: per character, `"accessories": ["scarf", { "file": "/assets/accessories/<hat>.glb", "joint": "neck", "top": 5.6, "offset": [0, 0, 0], "scale": 1, "rotY": 0 }]`. Textured GLB files are supported. The model is centred on the joint, with its top at `top` (y in character studs; the head top is about 5.2). Joints are root (torso), neck (head), lsh, rsh, lhip and rhip. Add reusable ones to `ACCESSORIES` in `src/engine.js`. Use only hats and accessories from the user's Roblox asset uploads, not body or face models.
+- **Expression faces**: an `actions` entry with `"face": "<name>"` (start/end, anchors allowed) swaps the face decal to `assets/faces/<name>.png` while it is active. If that file is missing, the default smile stays. Names used so far: scared, shocked, sad, angry, evil, smug, happy, laugh, determined.
+- **Ground** is a plain colour (no stud texture).
+- **Sets at Roblox scale**: a character is 5 studs tall. Use doors of 4x7.5, walls of 12 per floor, windows of about 5x5 with white frames, roads 14 wide with sidewalks, trees 15–18 tall and a school bus of 36x9x9. Build roofs from `"shape": "wedge"` props (a Roblox WedgePart: tall at -z, sloping to +z; use rotY π for the other side). `house()`, `room()`, `street()`, `window()` and `tree()` in `shorts/the-button/build_script.py` are ready-made helpers. Put sets about 110 studs apart.
+- **Showing a button**: don't raise the arm for a plain "everyone has a button" beat. The `wrist` shot finds the button wherever the arm is.
+
 ## Rules that are already handled (don't re-implement)
 
 - **Character**: `assets/RobloxRig.fbx` is the user's R6 rig, one unskinned mesh. Babylon has no FBX loader, so it was converted once to `assets/RobloxRig.glb` with `node tools/fbx-to-glb.mjs assets/RobloxRig.fbx assets/RobloxRig.glb`. Re-run that if the FBX changes. At load the mesh is split into head, torso, two arms and two legs.
