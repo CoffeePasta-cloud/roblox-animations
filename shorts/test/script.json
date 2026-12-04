@@ -1,0 +1,138 @@
+{
+  "title": "Noob test (5s)",
+  "fps": 30,
+  "duration": 5,
+  "characters": {
+    "noob": {
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotationY": 0,
+      "voice": {
+        "exaggeration": 0.65,
+        "cfg_weight": 0.4
+      }
+    }
+  },
+  "dialogue": [
+    {
+      "char": "noob",
+      "text": "Hey guys! Today I'm gonna show you something crazy.",
+      "start": 0.4
+    }
+  ],
+  "actions": [
+    {
+      "char": "noob",
+      "anim": "wave",
+      "start": 0.3,
+      "end": 2.2
+    },
+    {
+      "char": "noob",
+      "anim": "point",
+      "start": 3.0,
+      "end": 4.6
+    }
+  ],
+  "camera": [
+    {
+      "t": 0,
+      "pos": [
+        3.0,
+        4.4,
+        13
+      ],
+      "target": [
+        0,
+        3.0,
+        0
+      ],
+      "fov": 40
+    },
+    {
+      "t": 2.6,
+      "pos": [
+        1.0,
+        4.3,
+        10.5
+      ],
+      "target": [
+        0,
+        3.2,
+        0
+      ],
+      "fov": 40
+    },
+    {
+      "t": 5,
+      "pos": [
+        -0.8,
+        4.4,
+        9.2
+      ],
+      "target": [
+        0,
+        3.4,
+        0
+      ],
+      "fov": 40
+    }
+  ],
+  "props": [
+    {
+      "size": [
+        6,
+        1,
+        6
+      ],
+      "pos": [
+        -9,
+        0.5,
+        -14
+      ],
+      "color": "#A3A2A5"
+    },
+    {
+      "size": [
+        4,
+        8,
+        4
+      ],
+      "pos": [
+        10,
+        4,
+        -20
+      ],
+      "color": "#C4281C"
+    },
+    {
+      "size": [
+        3,
+        3,
+        3
+      ],
+      "pos": [
+        -6,
+        1.5,
+        -6
+      ],
+      "color": "#F5CD30"
+    },
+    {
+      "size": [
+        12,
+        2,
+        2
+      ],
+      "pos": [
+        2,
+        1,
+        -26
+      ],
+      "color": "#0D69AC"
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+// Render a short: node scripts/render.mjs shorts/<name> [--seconds N] [--still t1,t2,...]
+// Needs build/timeline.json + build/voice.wav from scripts/tts.py.
+import http from 'http';
+import fs from 'fs';
+import path from 'path';
+import { spawn } from 'child_process';
+import { createRequire } from 'module';
+const require = createRequire(import.meta.url);
+let chromium;
+try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require('/usr/local/lib/node_modules_global/playwright')); }
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const args = process.argv.slice(2);
+const dir = path.resolve(args[0] || 'shorts/test');
+const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
+const script = JSON.parse(fs.readFileSync(path.join(dir, 'script.json'), 'utf8'));
+const timeline = JSON.parse(fs.readFileSync(path.join(dir, 'build/timeline.json'), 'utf8'));
+const fps = script.fps || 30;
+const seconds = Math.min(Number(opt('--seconds') || timeline.duration), timeline.duration);
+const stills = opt('--still')?.split(',').map(Number);
+
+const MIME = { '.js': 'text/javascript', '.html': 'text/html', '.woff2': 'font/woff2', '.fbx': 'application/octet-stream', '.json': 'application/json' };
+const server = http.createServer((req, res) => {
+  const p = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
+  if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(p)] || 'application/octet-stream' });
+  fs.createReadStream(p).pipe(res);
+}).listen(0);
+const port = server.address().port;
+
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const page = await browser.newPage({ viewport: { width: 400, height: 600 } });
+page.on('console', m => m.type() === 'error' && console.error('[page]', m.text()));
+page.on('pageerror', e => console.error('[page]', e.message));
+await page.goto(`http://localhost:${port}/src/index.html`);
+await page.waitForFunction(() => window.engineReady);
+const rig = script.rig || '/assets/RobloxRig.fbx';
+await page.evaluate(([s, t, r]) => window.setup(s, t, r), [script, timeline, rig]);
+
+const frame = async (t) => Buffer.from((await page.evaluate((t) => window.renderAt(t), t)).split(',')[1], 'base64');
+const build = path.join(dir, 'build');
+
+if (stills) {
+  for (const t of stills) { const f = path.join(build, `still_${t}.jpg`); fs.writeFileSync(f, await frame(t)); console.log(f); }
+} else {
+  const outFile = path.join(dir, `${path.basename(dir)}.mp4`);
+  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
+    '-i', path.join(build, 'voice.wav'),
+    '-map', '0:v', '-map', '1:a', '-t', String(seconds),
+    '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-r', String(fps),
+    '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', outFile], { stdio: ['pipe', 'inherit', 'inherit'] });
+  const n = Math.round(seconds * fps);
+  const t0 = Date.now();
+  for (let i = 0; i < n; i++) {
+    const buf = await frame(i / fps);
+    if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r));
+    if (i % fps === 0) process.stdout.write(`\r[render] ${i}/${n} frames (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
+  }
+  ff.stdin.end();
+  await new Promise(r => ff.on('close', r));
+  console.log(`\n[render] ${outFile}`);
+}
+await browser.close(); server.close();
