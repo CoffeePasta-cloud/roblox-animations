@@ -18,7 +18,7 @@ L = [
     ("But you only get one press, your whole life.", "c1", ["wide", "close"]),
     ("You see, nobody knows how it works. It just does.", "c2", ["medium", "two"]),
     ("A car is about to hit you? Press. It stops an inch from your nose.", "walker", ["side", "wrist", "face"]),
-    ("A shark swims at you? Press. It turns around like it forgot something.", "swimmer", ["high", "wrist", "wide"]),
+    ("A shark swims at you? Press. It turns around like it forgot something.", "swimmer", ["high", "close", "wide"]),
     ("So people guard their buttons like gold.", "c3", ["medium", "close"]),
     ("My grandma brags that she's kept hers for ninety years.", "grandma", ["low", "wrist"]),
     ("Job interviews ask if you're pressed or unpressed.", "interviewer", ["two", "close"]),
@@ -49,7 +49,7 @@ L = [
     ("Leo started opening his fingers, one at a time. He forgot Mom's rule.", "leo", ["face", "close"]),
     ("I squeezed his hand as hard as I could, and I pressed mine. Click.", "me", ["close", "wrist"]),
     ("I landed on the mountain, soft as a pillow. And the trouble jumped right back to the only person touching me.", "me", ["medium", "close", "face"]),
-    ("Leo slipped off the edge and hit the river with a huge splash. He's fine. He's just really wet.", "leo", ["wide", "high", "close"]),
+    ("Leo slipped off the edge and hit the river with a huge splash. He's fine. He's just really wet.", "leo", ["wide", "high", "high"]),
     ("Now his button really is grey, and nobody holds Leo's hand anymore.", "leo", ["wrist", "wide"]),
     ("Mine's grey too. Best press I ever made.", "me", ["wrist", "close"]),
 ]
@@ -325,7 +325,7 @@ A("leo", "walk", "L20", "L22")
 for k in ("me", "leo", "kid1", "kid2", "kid3", "teacher"):
     A(k, "shocked", "L22@Crack", "L24")
 for i, k in enumerate(("kid1", "kid2", "kid3")):
-    A(k, "press", f"L24@Click+{0.45 * i - 0.3:.2f}", f"L24@Click+{0.45 * i + 0.05:.2f}", 0.08)
+    A(k, "press", f"L24@Click{0.45 * i - 0.3:+.2f}", f"L24@Click+{0.45 * i + 0.05:.2f}", 0.08)
 A("teacher", "press", "L24@Kids-0.3", "L24@Kids", 0.08)
 A("leo", "scared", "L24", "L25.end")
 A("me", "run", "L25@ran", "L25.end")

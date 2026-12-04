@@ -179,7 +179,7 @@ class Character {
       this.btnMat.specularColor = new Color3(0.5, 0.5, 0.5);
       const disc = B.MeshBuilder.CreateCylinder(id + 'btnMesh', { diameter: 0.42, height: 0.14, tessellation: 24 }, scene);
       disc.rotation.x = PI / 2; disc.parent = this.j.lsh; disc.position = new Vector3(0.02, 2.45 - PIVOT.lsh[1], 0.55);
-      disc.material = this.btnMat;
+      disc.material = this.btnMat; this.btnMesh = disc;
       const ring = B.MeshBuilder.CreateCylinder(id + 'btnRing', { diameter: 0.56, height: 0.08, tessellation: 24 }, scene);
       ring.rotation.x = PI / 2; ring.parent = this.j.lsh; ring.position = new Vector3(0.02, 2.45 - PIVOT.lsh[1], 0.52);
       const rm = new B.StandardMaterial(id + 'btnRingMat', scene); rm.diffuseColor = Color3.FromHexString('#2B2B30'); ring.material = rm;
@@ -335,7 +335,7 @@ const SHOT_TYPES = {
   high:   { dist: 9,   h: 10,  ty: 2.8, fov: 42, ang: 25 },
   side:   { dist: 7,   h: 4.0, ty: 3.6, fov: 40, ang: 62 },
   dutch:  { dist: 7.5, h: 4.2, ty: 3.5, fov: 40, ang: 18, roll: 0.13 },
-  wrist:  { dist: 2.4, h: 3.1, ty: 2.45, lx: 1.5, lz: 0.5, fov: 30, ang: 18 },   // close-up of the left-wrist button
+  wrist:  { dist: 3.8, h: 3.3, ty: 2.45, lx: 1.5, lz: 0.5, fov: 24, ang: 38, sideFix: 1 },   // close-up of the left-wrist button
   face:   { dist: 3.6, h: 4.7, ty: 4.5, fov: 30, ang: 10 },
   two:    { dist: 11, h: 4.6, ty: 3.2, fov: 40, ang: 8, lx: -1.8 },                // frames focus + someone on its right
   establish: { dist: 34, h: 16, ty: 3, fov: 42, ang: 30 },
@@ -355,7 +355,7 @@ function shotCam(shot, i) {
   const ty = { ...(SHOT_TYPES[shot.type || 'medium'] || SHOT_TYPES.medium), ...(shot.tweak || {}) };
   const fp = focusPos(shot.focus ?? Object.keys(chars)[0], shot.start + 0.05);
   const yaw = (shot.yaw ?? fp.yaw);
-  const side = shot.side ?? (rand(i) < 0.5 ? -1 : 1);
+  const side = shot.side ?? ty.sideFix ?? (rand(i) < 0.5 ? -1 : 1);
   const ang = yaw + side * (ty.ang * PI / 180) * (0.7 + 0.6 * rand(i + 7));
   const lx = ty.lx || 0, lz = ty.lz || 0;
   const tx = fp.x + Math.cos(yaw) * lx + Math.sin(yaw) * lz, tz = fp.z - Math.sin(yaw) * lx + Math.cos(yaw) * lz;
@@ -685,8 +685,27 @@ export function renderAt(t) {
       const now = charPos(sh.track, t), d = [now.x - sh.base.x, now.y - sh.base.y, now.z - sh.base.z];
       cam.pos = cam.pos.map((v, k) => v + d[k]); cam.target = cam.target.map((v, k) => v + d[k]);
     }
+    if (sh.type === 'wrist' && !sh.pos && chars[sh.track]?.btnMesh) { // follow the button itself, looking at its face
+      const d = chars[sh.track].btnMesh, chain = []; for (let n = d; n; n = n.parent) chain.unshift(n);
+      chain.forEach(n => n.computeWorldMatrix(true));
+      const wm = d.getWorldMatrix(), bp = d.getAbsolutePosition();
+      const nrm = Vector3.TransformNormal(new Vector3(0, 1, 0), wm).normalize(), sideV = Vector3.TransformNormal(new Vector3(1, 0, 0), wm).normalize();
+      const dist = 4.2 * (chars[sh.track].cfg.scale || 1) * (1 - 0.1 * w);
+      const cp = bp.add(nrm.scale(dist)).add(sideV.scale(0.9)).add(new Vector3(0, 0.9, 0));
+      cam.pos = [cp.x, cp.y, cp.z]; cam.target = [bp.x, bp.y, bp.z]; cam.fov = 26; cam.roll = 0;
+    }
   } else cam = samplePath(S_.camera || [{ t: 0, pos: [0, 4.5, 9], target: [0, 3.3, 0], fov: 40 }], t, ['pos', 'target', 'fov', 'shake']);
   camera.position.set(...cam.pos);
+  { // hide characters standing between the camera and what the shot looks at
+    const P = cam.pos, Tg = cam.target, dv = Tg.map((v, k) => v - P[k]), dl = Math.hypot(...dv) || 1, u = dv.map(v => v / dl);
+    const keep = SHOTS ? SHOTS.find((s, i) => s.start <= t && !(SHOTS[i + 1]?.start <= t))?.track : null;
+    for (const id in chars) {
+      const c = chars[id], q = charPos(id, t), sc = c.cfg.scale || 1, ctr = [q.x, q.y + 2.6 * sc, q.z];
+      const w = ctr.map((v, k) => v - P[k]), s = w[0] * u[0] + w[1] * u[1] + w[2] * u[2];
+      const perp = Math.hypot(...w.map((v, k) => v - s * u[k]));
+      c.root.setEnabled(id === keep || !(s > -0.5 && s < dl - 1.0 && perp < 2.0 * sc));
+    }
+  }
   camera.fov = (cam.fov || 40) * PI / 180;
   camera.setTarget(new Vector3(...cam.target));
   if (SUN) SUN.position = new Vector3(...cam.target).subtract(SUN.direction.scale(80));
