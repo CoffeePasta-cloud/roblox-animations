@@ -232,9 +232,16 @@ function samplePath(keys, t, fields) {
 }
 
 // ---------- Subtitles: one word at a time ----------
-// YouTube Shorts safe area: clear of the top ~12%, the bottom ~22% (title/channel UI)
-// and the right ~140px (buttons). Word centred at 62% height.
-const SUB = { y: H * 0.62, size: 118, maxW: 820, stroke: 18 };
+// Both styles sit inside the YouTube Shorts safe area (clear of the top bar, the bottom
+// title/channel overlay and the right-side buttons).
+// gneef (default): lowercase word as spoken, white ExtraBold, thin dark outline + soft shadow, 68% height,
+//                  ~86px at 1080 wide (measured from Gneef's shorts).
+// bold: big uppercase Montserrat Black with thick outline and pop-in, 62% height.
+const CAPTION_STYLES = {
+  gneef: { y: 0.68, size: 86, weight: 800, maxW: 860, stroke: 5, upper: false, pop: [0.94, 1.0, 0.08], tilt: 0, shadow: { blur: 10, y: 3, color: 'rgba(0,0,0,0.75)' }, strip: /[.,;:!?"“”]+$|^["“”]+/g },
+  bold: { y: 0.62, size: 118, weight: 900, maxW: 820, stroke: 18, upper: true, pop: [0.75, 1.1, 0.14], tilt: 0.02, shadow: { blur: 0, y: 8, color: 'rgba(0,0,0,0.55)' }, strip: /[.,;:]+$/g },
+};
+let SUB = CAPTION_STYLES.gneef;
 
 function activeWord(lines, t) {
   for (const ln of lines) {
@@ -250,20 +257,71 @@ function activeWord(lines, t) {
 
 function drawSubtitle(g, aw, t, color) {
   if (!aw) return;
-  const text = aw.word.w.replace(/[.,;:]+$/, '').toUpperCase();
+  let text = aw.word.w.replace(SUB.strip, '');
+  if (SUB.upper) text = text.toUpperCase();
+  if (!text) return;
   let size = SUB.size;
-  g.font = `900 ${size}px Montserrat`;
+  g.font = `${SUB.weight} ${size}px Montserrat`;
   const w = g.measureText(text).width;
-  if (w > SUB.maxW) { size *= SUB.maxW / w; g.font = `900 ${size}px Montserrat`; }
-  const u = Math.min(1, (t - aw.word.start) / 0.14); // pop-in 0.75 -> 1.1 -> 1.0
-  const sc = u < 0.6 ? lerp(0.75, 1.1, u / 0.6) : lerp(1.1, 1.0, (u - 0.6) / 0.4);
+  if (w > SUB.maxW) { size *= SUB.maxW / w; g.font = `${SUB.weight} ${size}px Montserrat`; }
+  const [p0, p1, pd] = SUB.pop, u = Math.min(1, (t - aw.word.start) / pd);
+  const sc = u < 0.6 ? lerp(p0, p1, u / 0.6) : lerp(p1, 1.0, (u - 0.6) / 0.4);
   g.save();
-  g.translate(W / 2, SUB.y); g.scale(sc, sc); g.rotate(aw.idx % 2 ? 0.02 : -0.02);
+  g.translate(W / 2, H * SUB.y); g.scale(sc, sc); if (SUB.tilt) g.rotate(aw.idx % 2 ? SUB.tilt : -SUB.tilt);
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-  g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowOffsetY = 8;
-  g.lineWidth = SUB.stroke * 2 * size / SUB.size; g.strokeStyle = '#000'; g.strokeText(text, 0, 0);
+  g.shadowColor = SUB.shadow.color; g.shadowBlur = SUB.shadow.blur; g.shadowOffsetY = SUB.shadow.y;
+  g.lineWidth = SUB.stroke * 2 * size / SUB.size; g.strokeStyle = 'rgba(0,0,0,0.85)'; g.strokeText(text, 0, 0);
   g.shadowColor = 'transparent'; g.fillStyle = color; g.fillText(text, 0, 0);
   g.restore();
+}
+
+// ---------- Shots: hard cuts like Gneef's shorts ----------
+// Measured on 3 Gneef shorts: a cut every ~1.2-1.3 s (most shots 0.8-1.8 s), about one cut per sentence,
+// ~65% of cuts on a sentence start. autoShots reproduces that from the voice timeline.
+const SHOT_TYPES = {
+  wide:   { dist: 13,  h: 4.4, ty: 3.0, fov: 40, ang: 22 },
+  medium: { dist: 8.5, h: 4.4, ty: 3.4, fov: 40, ang: 14 },
+  close:  { dist: 6.2, h: 4.6, ty: 4.1, fov: 34, ang: 12 },
+  low:    { dist: 6.5, h: 1.3, ty: 3.9, fov: 46, ang: 18 },
+  high:   { dist: 9,   h: 10,  ty: 2.8, fov: 42, ang: 25 },
+  side:   { dist: 7,   h: 4.0, ty: 3.6, fov: 40, ang: 62 },
+  dutch:  { dist: 7.5, h: 4.2, ty: 3.5, fov: 40, ang: 18, roll: 0.13 },
+};
+const AUTO_CYCLE = ['medium', 'close', 'wide', 'low', 'close', 'side', 'medium', 'high', 'close', 'dutch'];
+const rand = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
+function shotCam(shot, i) {
+  const ty = SHOT_TYPES[shot.type || 'medium'] || SHOT_TYPES.medium;
+  const c = chars[shot.focus] || Object.values(chars)[0];
+  const cfg = c?.cfg || {}, fx = cfg.position?.[0] || 0, fz = cfg.position?.[2] || 0, yaw = cfg.rotationY || 0;
+  const side = shot.side ?? (rand(i) < 0.5 ? -1 : 1);
+  const ang = yaw + side * (ty.ang * PI / 180) * (0.7 + 0.6 * rand(i + 7));
+  const at = (d) => [fx + Math.sin(ang) * d, ty.h, fz + Math.cos(ang) * d];
+  const push = shot.push ?? 0.08; // slow push-in during the shot
+  return {
+    from: { pos: shot.pos || at(ty.dist), target: shot.target || [fx, ty.ty, fz], fov: shot.fov || ty.fov, roll: (ty.roll || 0) * side },
+    to: { pos: shot.endPos || shot.pos || at(ty.dist * (1 - push)), target: shot.endTarget || shot.target || [fx, ty.ty + 0.05, fz], fov: shot.fov || ty.fov, roll: (ty.roll || 0) * side },
+  };
+}
+
+function planShots(script, tl) {
+  if (script.shots) return script.shots.map((s, i) => ({ ...s, ...shotCam(s, i) }));
+  const minLen = script.shotMin ?? 0.8, maxLen = script.shotMax ?? 1.8;
+  const cuts = [0];
+  for (const ln of tl.lines) {
+    for (let i = 0; i < ln.words.length; i++) {
+      const ws = ln.words[i].start, last = cuts[cuts.length - 1];
+      const sentenceStart = i === 0 || /[.!?]$/.test(ln.words[i - 1].w);
+      if ((sentenceStart && ws - last >= minLen) || ws - last >= maxLen) cuts.push(ws);
+    }
+  }
+  for (let t = cuts[cuts.length - 1] + maxLen; t < tl.duration - minLen; t += maxLen) cuts.push(t);
+  const focusAt = (t) => {
+    let li = -1; tl.lines.forEach((l, k) => { if (l.start <= t + 0.1) li = k; }); const ln = tl.lines[li];
+    const f = script.dialogue?.[li]?.focus ?? ln?.char;
+    return chars[f] ? f : (script.focus || Object.keys(chars)[0]);
+  };
+  return cuts.map((t, i) => { const s = { start: t, type: AUTO_CYCLE[i % AUTO_CYCLE.length], focus: focusAt(t + 0.05) }; return { ...s, ...shotCam(s, i) }; });
 }
 
 // ---------- Lighting presets ----------
@@ -294,7 +352,7 @@ export const LIGHTING = {
 };
 
 // ---------- Scene ----------
-let PIPE, engine, scene, camera, glCanvas, out2d, outCanvas, chars = {}, S_, TL;
+let SHOTS, PIPE, engine, scene, camera, glCanvas, out2d, outCanvas, chars = {}, S_, TL;
 
 function studTexture(hex) {
   const t = new B.DynamicTexture('studs', { width: 128, height: 128 }, scene, true);
@@ -311,7 +369,7 @@ function studTexture(hex) {
 export async function setup(script, timeline, rigUrl, faceUrl) {
   S_ = script; TL = timeline;
   await loadRig(rigUrl);
-  await document.fonts.load('900 100px Montserrat');
+  await document.fonts.load('900 100px Montserrat'); await document.fonts.load('800 100px Montserrat');
 
   glCanvas = document.createElement('canvas'); glCanvas.width = W; glCanvas.height = H;
   glCanvas.style.width = W + 'px'; glCanvas.style.height = H + 'px';
@@ -403,6 +461,8 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     ssao.radius = 1.2; ssao.totalStrength = L.ao; ssao.samples = 16; ssao.expensiveBlur = true; ssao.maxZ = 60;
   }
 
+  SUB = CAPTION_STYLES[script.captionStyle || 'gneef'];
+  SHOTS = (script.camera && !script.shots) ? null : planShots(script, timeline);
   outCanvas = document.createElement('canvas'); outCanvas.width = W; outCanvas.height = H;
   out2d = outCanvas.getContext('2d');
   await scene.whenReadyAsync();
@@ -434,11 +494,19 @@ function charState(id, t) {
 
 export function renderAt(t) {
   for (const id in chars) charState(id, t);
-  const cam = samplePath(S_.camera || [{ t: 0, pos: [0, 4.5, 9], target: [0, 3.3, 0], fov: 40 }], t, ['pos', 'target', 'fov', 'shake']);
+  let cam;
+  if (SHOTS) {
+    let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++;
+    const sh = SHOTS[i], end = SHOTS[i + 1]?.start ?? TL.duration;
+    const u = Math.min(1, Math.max(0, (t - sh.start) / Math.max(0.01, end - sh.start)));
+    const w = 1 - Math.pow(1 - u, 2); // ease-out drift
+    cam = { pos: sh.from.pos.map((v, k) => lerp(v, sh.to.pos[k], w)), target: sh.from.target.map((v, k) => lerp(v, sh.to.target[k], w)), fov: sh.from.fov, roll: sh.from.roll, shake: sh.shake };
+  } else cam = samplePath(S_.camera || [{ t: 0, pos: [0, 4.5, 9], target: [0, 3.3, 0], fov: 40 }], t, ['pos', 'target', 'fov', 'shake']);
   camera.position.set(...cam.pos);
   camera.fov = (cam.fov || 40) * PI / 180;
   camera.setTarget(new Vector3(...cam.target));
   if (PIPE?.depthOfFieldEnabled) PIPE.depthOfField.focusDistance = Vector3.Distance(camera.position, new Vector3(...cam.target)) * 1000;
+  if (cam.roll) camera.rotation.z += cam.roll;
   if (cam.shake) camera.rotation.z += 0.01 * cam.shake * S(t * 37);
   scene.render();
   out2d.clearRect(0, 0, W, H); out2d.drawImage(glCanvas, 0, 0, W, H);

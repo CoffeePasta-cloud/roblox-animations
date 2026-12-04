@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import warnings
 
@@ -103,7 +104,8 @@ def main():
         ref = voice.get("ref")
         if ref and not os.path.isabs(ref):
             ref = os.path.join(base, ref)
-        key = hashlib.sha1(json.dumps([ln["text"], voice], sort_keys=True).encode()).hexdigest()
+        pace = {**{"wps": 4.1, "maxTempo": 1.6, "minTempo": 1.0}, **script.get("pace", {}), **ln.get("pace", {})}
+        key = hashlib.sha1(json.dumps([ln["text"], voice, pace], sort_keys=True).encode()).hexdigest()
         wav_path = os.path.join(build, f"line_{i:02d}.wav")
         if cache.get(str(i), {}).get("key") == key and os.path.exists(wav_path):
             entry = cache[str(i)]
@@ -127,11 +129,20 @@ def main():
             wav = trim_silence(resample(wav, model.sr, SR_OUT), SR_OUT)
             wav = wav / max(1e-6, np.abs(wav).max()) * 0.89
             sf.write(wav_path, wav, SR_OUT)
+            # speed up to the target narration pace (pitch-preserving), e.g. 4.1 words/sec
+            raw_wps = len(ln["text"].split()) / (len(wav) / SR_OUT)
+            tempo = min(pace["maxTempo"], max(pace["minTempo"], pace["wps"] / raw_wps)) if pace.get("wps") else 1.0
+            if abs(tempo - 1) > 0.01:
+                tmp = wav_path + ".tmp.wav"
+                subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", wav_path, "-filter:a", f"atempo={tempo:.4f}", tmp], check=True)
+                os.replace(tmp, wav_path)
+                wav, _ = sf.read(wav_path, dtype="float32")
+            print(f"[tts]   {raw_wps:.2f} -> {raw_wps * tempo:.2f} words/sec (x{tempo:.2f})", flush=True)
             dur = len(wav) / SR_OUT
             entry = {"key": key, "duration": dur, "words": align_words(ln["text"], wav_path, dur, whisper)}
             cache[str(i)] = entry
             json.dump(cache, open(cache_path, "w"), indent=1)
-        start = float(ln["start"]) if "start" in ln else t + (float(ln.get("pause", 0.25)) if i else 0)
+        start = float(ln["start"]) if "start" in ln else t + (float(ln.get("pause", script.get("pause", 0.2))) if i else 0)
         out_lines.append({"char": ln["char"], "text": ln["text"], "start": round(start, 3),
                           "end": round(start + entry["duration"], 3), "wav": os.path.basename(wav_path),
                           "words": [{**w, "start": round(start + w["start"], 3), "end": round(start + w["end"], 3)}

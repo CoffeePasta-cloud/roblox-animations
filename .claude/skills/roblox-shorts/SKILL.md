@@ -16,7 +16,7 @@ Needs `ffmpeg`, Node 18+, Playwright Chromium. Chatterbox runs on CPU (~45 s per
 
 ## Make a short
 
-1. Create `shorts/<name>/script.json` (format below). Start from `shorts/test/script.json`.
+1. Write the story first, following **Story style** below. Then create `shorts/<name>/script.json` (format below). Start from `shorts/gneef-test/script.json`.
 2. Run `node scripts/make.mjs shorts/<name>`. Output: `shorts/<name>/<name>.mp4`.
    - Add `--seconds 5` to render only the first 5 s.
    - Add `--still 0.5,2,4` to write JPEG stills to `build/` without rendering video. Check them before a full render.
@@ -25,6 +25,25 @@ Needs `ffmpeg`, Node 18+, Playwright Chromium. Chatterbox runs on CPU (~45 s per
 
 Iterate: render stills, look at them (Read the JPEGs), fix the camera or poses, then render.
 
+## Story style (measured from 3 Gneef shorts: The Lock, Stone Heads, The Deep)
+
+Target: **2:40–3:00 long, 650–760 words**, narrated in the first person. Read at **~4.1 words/sec (~250 WPM)** with only about 0.2 s between sentences and almost no dramatic pauses. Cut to a new shot every **~1.2 s** (most shots are 0.8–1.8 s). That is about one cut per sentence, and two-thirds of cuts land on a sentence start.
+
+Structure:
+1. **The world rule (first 1–2 sentences, the hook).** Open with "In this world, …" and state one strange rule or system, then "You see, …" to explain it. Example: "In this world, every prisoner lives in a massive tower called The Lock."
+2. **Show the rule.** Give 3–5 quick, concrete, funny or creepy details of how people live with it (roosters banned, "quiet drills" at school, grandmas yelling answers at the TV).
+3. **The narrator.** "Me? I'm 17." Give the narrator one skill and a **best friend** with a shared secret or trait. **Plant a detail** that pays off later (the robot dog's hidden off-switch, the two of them being able to copy each other's voices).
+4. **The inciting event.** "Until one night…" / "Then, out of nowhere…" The narrator is forced into the rule's danger.
+5. **Escalation.** Rapid trials or action beats: very short sentences, sound effects as their own sentences ("Click!", "Boom!", "Crunch, crunch, crunch!"), characters' lines quoted inside the narration.
+6. **The twist.** The best friend is the betrayer: "Who do you think showed them through the teeth?"
+7. **The payoff.** The planted detail beats the betrayer.
+8. **The ironic last line**, which mirrors the hook: "And Theo's room doesn't have an answer." / "Kai can scream all he wants."
+
+Writing rules:
+- One sentence per `dialogue` line. Mostly 3–12 words, and fragments are fine ("Shoulders. Chest. Arms like towers.").
+- Use plain kid-level words, concrete numbers ("12 million votes", "60 seconds") and present-day details.
+- Titles are "The <Noun>" plus one emoji, e.g. "The Lock 🧩", "Three Knocks 🚪".
+
 ## script.json
 
 ```jsonc
@@ -32,6 +51,9 @@ Iterate: render stills, look at them (Read the JPEGs), fix the camera or poses, 
   "fps": 30,
   "duration": 5,                  // optional; default = end of last line + "tail" (0.8 s)
   "startDelay": 0.3,              // when the first line starts if it has no "start"
+  "pace": { "wps": 4.1, "maxTempo": 1.6 },   // narration speed: each line is sped up (pitch kept) to 4.1 words/sec
+  "pause": 0.2,                   // gap between lines (Gneef: ~0.2 s)
+  "captionStyle": "gneef",        // or "bold"
   "lighting": "cinematic",        // or "day"; fine-tune with "lightingOverrides"
   "environment": { "ground": "#4E8F35", "sky": ["#6FA0D8", "#FBE1BC"], "fog": true },   // optional, overrides the preset
   "characters": {
@@ -43,11 +65,13 @@ Iterate: render stills, look at them (Read the JPEGs), fix the camera or poses, 
     }
   },
   "dialogue": [
-    { "char": "noob", "text": "Hey guys!", "start": 0.4 },   // "start" optional; else previous end + "pause" (0.25)
-    { "char": "noob", "text": "Watch this.", "pause": 0.5 }
+    { "char": "noob", "text": "In this world, nobody is allowed to jump.", "focus": "noob" },  // one sentence per line; "focus" = who the shots show
+    { "char": "noob", "text": "Click!", "pause": 0.4 }    // "start" optional; else previous end + "pause"
   ],
   "actions": [ { "char": "noob", "anim": "wave", "start": 0.3, "end": 2.2, "fade": 0.2 } ],
   "moves":   [ { "char": "noob", "t": 3, "pos": [0, 0] }, { "char": "noob", "t": 5, "pos": [0, 6], "yaw": 0 } ], // [x, z] waypoints
+  // camera: leave out for automatic Gneef-style cuts. Or give "shots" (hard cuts) or "camera" (one continuous eased move):
+  "shots":   [ { "start": 0, "type": "close", "focus": "noob", "side": 1, "push": 0.08 } ],
   "camera":  [ { "t": 0, "pos": [3, 4.4, 13], "target": [0, 3, 0], "fov": 40, "shake": 0 } ],
   "props":   [ { "size": [4, 8, 4], "pos": [10, 4, -20], "color": "#C4281C", "rotY": 0 } ]
 }
@@ -55,7 +79,12 @@ Iterate: render stills, look at them (Read the JPEGs), fix the camera or poses, 
 
 - **Voice**: `ref` is an optional 5–10 s reference WAV for voice cloning (path relative to the short's folder). Without it Chatterbox uses its default voice. Raise `exaggeration` (0.7–1.0) and lower `cfg_weight` (0.3) for more dramatic, faster speech. Change `seed` for another take.
 - **Animations** (`actions[].anim`): `wave`, `point`, `walk`, `run`, `jump`, `shrug`, `cheer`, `dance`, `think`, `facepalm`, `scared`, `laugh`, `sit`, `fall`. `idle` is always running underneath. Speaking characters get a head bob on each word automatically. Pair `walk` or `run` actions with `moves` over the same time span.
-- **Camera** keyframes are eased (cubic in-out). For one character in 9:16, full body is about z = 12–13 from the character and upper body about z = 8–9, with target y ≈ 3–3.5.
+- **Shots** (the default): with no `shots` and no `camera`, cuts are planned automatically from the voice timing.
+  - A new shot starts on each sentence. A long sentence is split at a word boundary after 1.8 s. No shot is shorter than 0.8 s (`shotMin` / `shotMax`).
+  - Each shot aims at the line's `focus` character, or at the speaker if `focus` is not set.
+  - Shot types cycle through `medium, close, wide, low, close, side, medium, high, close, dutch`. Each shot gets a slow push-in.
+  - Explicit `shots[]` entries take `type` (wide/medium/close/low/high/side/dutch), `focus`, `side` (±1), `push`, or a custom `pos`/`target`/`endPos`/`endTarget`/`fov`.
+- **Camera** keyframes: used only if `camera` is given without `shots`. They are eased (cubic in-out). For one character in 9:16, full body is about z = 12–13 from the character and upper body about z = 8–9, with target y ≈ 3–3.5.
 - **Units** are Roblox studs. Character height is about 5.1 and the ground is y = 0.
 
 ## Rules that are already handled (don't re-implement)
@@ -72,7 +101,10 @@ Iterate: render stills, look at them (Read the JPEGs), fix the camera or poses, 
   - `day` is the plain, bright baseplate look.
   - Both use soft PCF shadows, SSAO2, MSAA x4 and ACES tone mapping. `--draft` turns off depth of field, SSAO and MSAA.
 - The scene uses `scene.useRightHandedSystem = true`, so coordinates match the docs: the character faces +Z.
-- **Captions**: one word at a time, in Montserrat Black, uppercase, white with a thick black outline and drop shadow, with a pop-in scale. They sit centered at 62% height, with max width 820 px, so they stay inside the Shorts safe area (clear of the top bar, the bottom title/channel overlay and the right-side buttons). Trailing `.,;:` is dropped. A word stays up until the next word starts, or for at most 0.6 s after it ends. To change the style, edit `SUB` and `drawSubtitle` in `src/engine.js`.
+- **Captions**: one word at a time, always inside the Shorts safe area. A word stays up until the next word starts, or for at most 0.6 s after it ends.
+  - `gneef` (default, measured from Gneef's shorts): the word as spoken, not uppercased, in white Montserrat ExtraBold at about 86 px. It has a thin dark outline and a soft shadow, sits at 68% height, and drops trailing punctuation.
+  - `bold`: uppercase Montserrat Black, 118 px, thick outline, pop-in, 62% height.
+  - Edit `CAPTION_STYLES` in `src/engine.js` to change either style.
 - **Adding an animation**: add a function to `ANIMS` in `src/engine.js`. It returns `pose({...})` with radians. Arm and leg `P` values are forward pitch, `R` values are outward roll. `headPitch` > 0 looks down, `lean` > 0 leans forward, `rootY` raises the body.
 
 ## Files
