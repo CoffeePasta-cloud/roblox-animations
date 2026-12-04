@@ -1,4 +1,4 @@
-// Render a short: node scripts/render.mjs shorts/<name> [--seconds N] [--still t1,t2,...]
+// Render a short: node scripts/render.mjs shorts/<name> [--seconds N] [--still t1,t2,...] [--draft]
 // Needs build/timeline.json + build/voice.wav from scripts/tts.py.
 import http from 'http';
 import fs from 'fs';
@@ -18,8 +18,9 @@ const timeline = JSON.parse(fs.readFileSync(path.join(dir, 'build/timeline.json'
 const fps = script.fps || 30;
 const seconds = Math.min(Number(opt('--seconds') || timeline.duration), timeline.duration);
 const stills = opt('--still')?.split(',').map(Number);
+if (args.includes('--draft')) script.draft = true; // no SSAO/MSAA: ~3x faster previews
 
-const MIME = { '.js': 'text/javascript', '.html': 'text/html', '.woff2': 'font/woff2', '.fbx': 'application/octet-stream', '.json': 'application/json' };
+const MIME = { '.js': 'text/javascript', '.html': 'text/html', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.png': 'image/png', '.json': 'application/json' };
 const server = http.createServer((req, res) => {
   const p = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
   if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end(); }
@@ -34,8 +35,8 @@ page.on('console', m => m.type() === 'error' && console.error('[page]', m.text()
 page.on('pageerror', e => console.error('[page]', e.message));
 await page.goto(`http://localhost:${port}/src/index.html`);
 await page.waitForFunction(() => window.engineReady);
-const rig = script.rig || '/assets/RobloxRig.fbx';
-await page.evaluate(([s, t, r]) => window.setup(s, t, r), [script, timeline, rig]);
+const rig = script.rig || '/assets/RobloxRig.glb', face = script.face || '/assets/face.png';
+await page.evaluate(([s, t, r, f]) => window.setup(s, t, r, f), [script, timeline, rig, face]);
 
 const frame = async (t) => Buffer.from((await page.evaluate((t) => window.renderAt(t), t)).split(',')[1], 'base64');
 const build = path.join(dir, 'build');

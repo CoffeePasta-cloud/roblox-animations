@@ -1,11 +1,11 @@
 ---
 name: roblox-shorts
-description: Make 3D Roblox-style animated YouTube Shorts (1080x1920) with R6 noob characters, Chatterbox TTS voices and one-word-at-a-time captions, rendered with three.js. Use when the user asks for a Roblox animation, Roblox short, noob story/skit video, or to add scenes/dialogue to one.
+description: Make 3D Roblox-style animated YouTube Shorts (1080x1920) with R6 noob characters, Chatterbox TTS voices and one-word-at-a-time captions, rendered with Babylon.js. Use when the user asks for a Roblox animation, Roblox short, noob story/skit video, or to add scenes/dialogue to one.
 ---
 
 # Roblox Shorts
 
-Pipeline: `script.json` → Chatterbox voice per line + Whisper word timings → three.js render in headless Chromium → `ffmpeg` MP4 (H.264 + AAC, 1080x1920, 30 fps).
+Pipeline: `script.json` → Chatterbox voice per line + Whisper word timings → Babylon.js render in headless Chromium (SwiftShader WebGL2) → `ffmpeg` MP4 (H.264 + AAC, 1080x1920, 30 fps).
 
 ## Setup (once per machine)
 
@@ -20,6 +20,7 @@ Needs `ffmpeg`, Node 18+, Playwright Chromium. Chatterbox runs on CPU (~45 s per
 2. Run `node scripts/make.mjs shorts/<name>`. Output: `shorts/<name>/<name>.mp4`.
    - Add `--seconds 5` to render only the first 5 s.
    - Add `--still 0.5,2,4` to write JPEG stills to `build/` without rendering video. Check them before a full render.
+   - Add `--draft` to turn off SSAO and MSAA. Draft is about 3x faster and good for previews. A full-quality render on CPU takes about 1.3 s per frame.
 3. Unchanged voice lines are cached in `build/`. Editing only camera or actions re-renders without TTS.
 
 Iterate: render stills, look at them (Read the JPEGs), fix the camera or poses, then render.
@@ -58,14 +59,21 @@ Iterate: render stills, look at them (Read the JPEGs), fix the camera or poses, 
 
 ## Rules that are already handled (don't re-implement)
 
-- **Character**: `assets/RobloxRig.fbx` (the user's R6 rig, one unskinned mesh) is split at load into head, torso, two arms and two legs. The R6 joints are Neck (0,4,0), Shoulders (±1.5,3.65,0) and Hips (±0.5,2,0). Default colors are the noob BrickColors: Bright yellow, Bright blue, Br. yellowish green. The face is the classic Roblox smile decal, drawn on a canvas.
+- **Character**: `assets/RobloxRig.fbx` is the user's R6 rig, one unskinned mesh. Babylon has no FBX loader, so it was converted once to `assets/RobloxRig.glb` with `node tools/fbx-to-glb.mjs assets/RobloxRig.fbx assets/RobloxRig.glb`. Re-run that if the FBX changes. At load the mesh is split into head, torso, two arms and two legs.
+  - The head keeps the rig's own mesh, with crease-angle smoothed normals.
+  - The torso and limbs are rebuilt as rounded boxes at the rig's exact part sizes, so they get smooth, rounded edges instead of flat chamfers.
+  - The R6 joints are Neck (0,4,0), Shoulders (±1.5,3.65,0) and Hips (±0.5,2,0).
+  - Default colors are the noob BrickColors: Bright yellow, Bright blue, Br. yellowish green.
+- **Face**: `assets/face.png` (transparent PNG, the user's smile face) is mapped onto the front of the head. Set `"face": "/shorts/<name>/face.png"` in script.json to use another face.
+- **Look**: sun with soft PCF shadows, a hemisphere light and a fill light, SSAO2, MSAA x4, ACES tone mapping. The scene uses `scene.useRightHandedSystem = true`, so coordinates match the docs: the character faces +Z.
 - **Captions**: one word at a time, in Montserrat Black, uppercase, white with a thick black outline and drop shadow, with a pop-in scale. They sit centered at 62% height, with max width 820 px, so they stay inside the Shorts safe area (clear of the top bar, the bottom title/channel overlay and the right-side buttons). Trailing `.,;:` is dropped. A word stays up until the next word starts, or for at most 0.6 s after it ends. To change the style, edit `SUB` and `drawSubtitle` in `src/engine.js`.
 - **Adding an animation**: add a function to `ANIMS` in `src/engine.js`. It returns `pose({...})` with radians. Arm and leg `P` values are forward pitch, `R` values are outward roll. `headPitch` > 0 looks down, `lean` > 0 leans forward, `rootY` raises the body.
 
 ## Files
 
-- `src/engine.js`: scene, rig split, face, animations, camera, captions. `renderAt(t)` is deterministic.
-- `src/index.html`: page loaded by the renderer.
+- `src/engine.js`: Babylon scene, rig split, rounded parts, face, animations, camera, captions. `renderAt(t)` is deterministic.
+- `src/index.html`: page loaded by the renderer (UMD `babylon.js` from node_modules).
+- `tools/fbx-to-glb.mjs`: one-time FBX→GLB conversion, the only place three.js is used (dev dependency).
 - `scripts/tts.py`: Chatterbox lines and Whisper word alignment. Writes `build/timeline.json` and `build/voice.wav`.
 - `scripts/render.mjs`: headless Chromium (SwiftShader) to ffmpeg.
 - `scripts/make.mjs`: runs both steps.

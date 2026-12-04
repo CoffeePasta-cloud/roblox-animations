@@ -17,8 +17,11 @@
   "homepage": "https://github.com/CoffeePasta-cloud/roblox-animations#readme",
   "dependencies": {
     "@fontsource/montserrat": "^5.3.0",
-    "three": "^0.187.0"
+    "babylonjs": "^9.38.1"
   },
   "private": true,
-  "type": "module"
+  "type": "module",
+  "devDependencies": {
+    "three": "^0.187.0"
+  }
 }
