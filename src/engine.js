@@ -57,7 +57,7 @@ async function loadAccessory(url) {
 // Built-in accessories. joint: root (torso) / neck (head) / lsh / rsh / lhip / rhip. Positions are in character studs.
 // fit: centre x/z on the joint, put the model's top at "top" (y) and offset by "offset".
 const ACCESSORIES = {
-  scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.25, offset: [0, 0, 0], scale: 1, rotY: 0 },
+  scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI },   // long end hangs down the front
 };
 
 async function readGLB(url) {
@@ -268,7 +268,7 @@ class Character {
         if (!Nn) { const nn = []; B.VertexData.ComputeNormals(P, vd.indices, nn); vd.normals = nn; }
         vd.applyToMesh(m);
         const mt = new B.StandardMaterial(id + 'accMat' + k, scene);
-        if (pr.img) { const tx = new B.Texture(pr.img, scene, false, false); tx.hasAlpha = pr.blend; mt.diffuseTexture = tx; mt.useAlphaFromDiffuseTexture = pr.blend; }
+        if (pr.img) { const tx = new B.Texture(pr.img, scene, false, a.flipV ?? false); tx.hasAlpha = !!a.alpha; mt.diffuseTexture = tx; mt.useAlphaFromDiffuseTexture = !!a.alpha; } // opaque unless the accessory sets alpha: true
         else if (pr.color) mt.diffuseColor = new Color3(...pr.color.slice(0, 3));
         mt.specularColor = new Color3(0.08, 0.08, 0.08); mt.backFaceCulling = false;
         m.material = mt; m.parent = this.j[a.joint || 'root']; m.receiveShadows = true; shadow.addShadowCaster(m);

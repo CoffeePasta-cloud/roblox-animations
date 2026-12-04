@@ -105,7 +105,7 @@ Writing rules:
 
 ## Main character, accessories, faces, sets
 
-- **Main character scarf (every video)**: the main character (`"mainCharacter"` in script.json, else the first character) wears `assets/accessories/scarf.glb`, the user's red scarf, by default. Turn it off with `"accessories": []` on that character.
+- **Main character scarf (every video)**: the main character (`"mainCharacter"` in script.json, else the first character) wears `assets/accessories/scarf.glb`, the user's red scarf, by default. It covers the mouth, with the long end hanging down the front. Accessory textures are opaque unless the accessory sets `alpha: true`; glTF alpha blending made the scarf's inner faces draw over its outer ones. Turn it off with `"accessories": []` on that character.
 - **Accessories**: per character, `"accessories": ["scarf", { "file": "/assets/accessories/<hat>.glb", "joint": "neck", "top": 5.6, "offset": [0, 0, 0], "scale": 1, "rotY": 0 }]`. Textured GLB files are supported. The model is centred on the joint, with its top at `top` (y in character studs; the head top is about 5.2). Joints are root (torso), neck (head), lsh, rsh, lhip and rhip. Add reusable ones to `ACCESSORIES` in `src/engine.js`. Use only hats and accessories from the user's Roblox asset uploads, not body or face models.
 - **Expression faces**: an `actions` entry with `"face": "<name>"` (start/end, anchors allowed) swaps the face decal to `assets/faces/<name>.png` while it is active. If that file is missing, the default smile stays. Names used so far: scared, shocked, sad, angry, evil, smug, happy, laugh, determined.
 - **Ground** is a plain colour (no stud texture).
