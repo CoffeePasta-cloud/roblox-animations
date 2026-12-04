@@ -32,7 +32,8 @@ Iterate: render stills, look at them (Read the JPEGs), fix the camera or poses, 
   "fps": 30,
   "duration": 5,                  // optional; default = end of last line + "tail" (0.8 s)
   "startDelay": 0.3,              // when the first line starts if it has no "start"
-  "environment": { "ground": "#5BA33A", "sky": ["#4FA8F0", "#CDEBFF"], "fog": true },
+  "lighting": "cinematic",        // or "day"; fine-tune with "lightingOverrides"
+  "environment": { "ground": "#4E8F35", "sky": ["#6FA0D8", "#FBE1BC"], "fog": true },   // optional, overrides the preset
   "characters": {
     "noob": {
       "position": [0, 0, 0], "rotationY": 0,           // studs; faces +Z (toward default camera)
@@ -65,7 +66,12 @@ Iterate: render stills, look at them (Read the JPEGs), fix the camera or poses, 
   - The R6 joints are Neck (0,4,0), Shoulders (±1.5,3.65,0) and Hips (±0.5,2,0).
   - Default colors are the noob BrickColors: Bright yellow, Bright blue, Br. yellowish green.
 - **Face**: `assets/face.png` (transparent PNG, the user's smile face) is mapped onto the front of the head. Set `"face": "/shorts/<name>/face.png"` in script.json to use another face.
-- **Look**: sun with soft PCF shadows, a hemisphere light and a fill light, SSAO2, MSAA x4, ACES tone mapping. The scene uses `scene.useRightHandedSystem = true`, so coordinates match the docs: the character faces +Z.
+- **Lighting**: set `"lighting": "cinematic"` (the default) or `"day"` in script.json. Tweak any value with `"lightingOverrides": { ... }` (keys are listed in `LIGHTING` in `src/engine.js`).
+  - `cinematic` is modeled on popular Roblox animation channels: a warm golden key light from the side, a cool soft fill from the camera side, a warm rim light from behind, and a warm/teal color grade.
+  - It also adds a vignette, light bloom, film grain, and a shallow depth of field that auto-focuses on the camera target.
+  - `day` is the plain, bright baseplate look.
+  - Both use soft PCF shadows, SSAO2, MSAA x4 and ACES tone mapping. `--draft` turns off depth of field, SSAO and MSAA.
+- The scene uses `scene.useRightHandedSystem = true`, so coordinates match the docs: the character faces +Z.
 - **Captions**: one word at a time, in Montserrat Black, uppercase, white with a thick black outline and drop shadow, with a pop-in scale. They sit centered at 62% height, with max width 820 px, so they stay inside the Shorts safe area (clear of the top bar, the bottom title/channel overlay and the right-side buttons). Trailing `.,;:` is dropped. A word stays up until the next word starts, or for at most 0.6 s after it ends. To change the style, edit `SUB` and `drawSubtitle` in `src/engine.js`.
 - **Adding an animation**: add a function to `ANIMS` in `src/engine.js`. It returns `pose({...})` with radians. Arm and leg `P` values are forward pitch, `R` values are outward roll. `headPitch` > 0 looks down, `lean` > 0 leans forward, `rootY` raises the body.
 

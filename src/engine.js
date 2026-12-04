@@ -131,7 +131,7 @@ class Character {
     const mat = (hex) => {
       const m = new B.StandardMaterial(id + hex, scene);
       m.diffuseColor = Color3.FromHexString(hex);
-      m.specularColor = new Color3(0.22, 0.22, 0.22); m.specularPower = 28;
+      const sp = (LIGHTING[S_.lighting || 'cinematic'] || {}).specular ?? 0.15; m.specularColor = new Color3(sp, sp, sp); m.specularPower = 24;
       m.backFaceCulling = false;
       return m;
     };
@@ -266,8 +266,35 @@ function drawSubtitle(g, aw, t, color) {
   g.restore();
 }
 
+// ---------- Lighting presets ----------
+// cinematic: warm golden key, cool dim fill, rim light, warm grade, vignette, bloom, shallow depth of field.
+// day: the earlier neutral bright look.
+export const LIGHTING = {
+  cinematic: {
+    sky: ['#6FA0D8', '#FBE1BC'], ground: '#4E8F35', fog: [40, 170],
+    ambient: 0.55, ambientSky: '#B9CCF0', ambientGround: '#8A6A45',
+    key: 1.7, keyColor: '#FFD6A3', keyDir: [-1, -0.75, 0.05],
+    fill: 0.7, fillColor: '#A9BDE6', fillDir: [0.6, -0.25, -1],
+    rim: 1.1, rimColor: '#FFE6C4', rimDir: [0.6, -0.3, 1],
+    shadowDarkness: 0.5, ao: 0.5,
+    exposure: 1.05, contrast: 1.25,
+    grade: { globalSaturation: -5, globalHue: 35, globalDensity: 8, shadowsHue: 225, shadowsDensity: 30, shadowsSaturation: 5, highlightsHue: 40, highlightsDensity: 20, highlightsSaturation: -10 },
+    vignette: 2.2, bloom: { threshold: 0.75, weight: 0.25 }, grain: 6,
+    dof: { fStop: 2.0, focalLength: 50 },
+    specular: 0.08,
+  },
+  day: {
+    sky: ['#4FA8F0', '#CDEBFF'], ground: '#5BA33A', fog: [60, 220],
+    ambient: 0.6, ambientSky: '#EAF4FF', ambientGround: '#6B7F55',
+    key: 1.1, keyColor: '#FFF4E2', keyDir: [-14, -20, -6],
+    fill: 0.25, fillColor: '#FFFFFF', fillDir: [0.4, -0.3, -1],
+    rim: 0, rimColor: '#FFFFFF', rimDir: [0, -1, 1],
+    shadowDarkness: 0.5, ao: 0.5, exposure: 1.15, contrast: 1.2, specular: 0.22,
+  },
+};
+
 // ---------- Scene ----------
-let engine, scene, camera, glCanvas, out2d, outCanvas, chars = {}, S_, TL;
+let PIPE, engine, scene, camera, glCanvas, out2d, outCanvas, chars = {}, S_, TL;
 
 function studTexture(hex) {
   const t = new B.DynamicTexture('studs', { width: 128, height: 128 }, scene, true);
@@ -294,7 +321,8 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   scene = new B.Scene(engine);
   scene.useRightHandedSystem = true;
 
-  const env = { ground: '#5BA33A', sky: ['#4FA8F0', '#CDEBFF'], fog: true, ...(script.environment || {}) };
+  const L = { ...LIGHTING[script.lighting || 'cinematic'], ...(script.lightingOverrides || {}) };
+  const env = { ground: L.ground, sky: L.sky, fog: true, ...(script.environment || {}) };
   const skyTop = Color3.FromHexString(env.sky[0]), skyBot = Color3.FromHexString(env.sky[1]);
   scene.clearColor = Color4.FromColor3(skyBot);
   // sky dome with vertex-colour gradient
@@ -305,19 +333,25 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   const skyMat = new B.StandardMaterial('skyMat', scene);
   skyMat.disableLighting = true; skyMat.emissiveColor = Color3.White(); skyMat.fogEnabled = false; skyMat.backFaceCulling = false;
   sky.material = skyMat; sky.infiniteDistance = true;
-  if (env.fog) { scene.fogMode = B.Scene.FOGMODE_LINEAR; scene.fogStart = 60; scene.fogEnd = 220; scene.fogColor = skyBot; }
+  if (env.fog) { scene.fogMode = B.Scene.FOGMODE_LINEAR; scene.fogStart = L.fog[0]; scene.fogEnd = L.fog[1]; scene.fogColor = skyBot; }
 
+  // ambient: sky colour from above, warm bounce from below
   const hemi = new B.HemisphericLight('hemi', new Vector3(0, 1, 0), scene);
-  hemi.intensity = 0.6; hemi.diffuse = Color3.FromHexString('#EAF4FF'); hemi.groundColor = Color3.FromHexString('#6B7F55');
-  hemi.specular = new Color3(0.1, 0.1, 0.1);
-  const sun = new B.DirectionalLight('sun', new Vector3(-14, -20, -6).normalize(), scene);
-  sun.position = new Vector3(14, 20, 6); sun.intensity = 1.1; sun.diffuse = Color3.FromHexString('#FFF4E2');
+  hemi.intensity = L.ambient; hemi.diffuse = Color3.FromHexString(L.ambientSky); hemi.groundColor = Color3.FromHexString(L.ambientGround);
+  hemi.specular = Color3.Black();
+  // key: the shadow-casting sun
+  const kd = new Vector3(...L.keyDir).normalize();
+  const sun = new B.DirectionalLight('sun', kd, scene);
+  sun.position = kd.scale(-25); sun.intensity = L.key; sun.diffuse = Color3.FromHexString(L.keyColor);
+  sun.specular = Color3.FromHexString(L.keyColor).scale(0.6);
   const shadow = new B.ShadowGenerator(2048, sun);
   shadow.usePercentageCloserFiltering = true; shadow.filteringQuality = B.ShadowGenerator.QUALITY_HIGH;
-  shadow.bias = 0.001; shadow.normalBias = 0.02; shadow.darkness = 0.5;
-  // soft fill from the camera side so faces read well
-  const fill = new B.DirectionalLight('fill', new Vector3(0.4, -0.3, -1).normalize(), scene);
-  fill.intensity = 0.25; fill.specular = Color3.Black();
+  shadow.bias = 0.001; shadow.normalBias = 0.02; shadow.darkness = L.shadowDarkness;
+  // fill from the camera side, rim from behind for bright edges
+  const fill = new B.DirectionalLight('fill', new Vector3(...L.fillDir).normalize(), scene);
+  fill.intensity = L.fill; fill.diffuse = Color3.FromHexString(L.fillColor); fill.specular = Color3.Black();
+  const rim = new B.DirectionalLight('rim', new Vector3(...L.rimDir).normalize(), scene);
+  rim.intensity = L.rim; rim.diffuse = Color3.FromHexString(L.rimColor); rim.specular = Color3.FromHexString(L.rimColor);
 
   const ground = B.MeshBuilder.CreateGround('ground', { width: 512, height: 512 }, scene);
   const gm = new B.StandardMaterial('groundMat', scene);
@@ -340,16 +374,33 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   camera = new B.FreeCamera('cam', new Vector3(0, 4.5, 9), scene);
   camera.minZ = 0.1; camera.maxZ = 1000; camera.fovMode = B.Camera.FOVMODE_VERTICAL_FIXED;
 
-  // post: MSAA, ACES tone mapping, contrast; SSAO for soft contact shading
+  // post: MSAA, ACES, colour grade, bloom, vignette, depth of field, grain; SSAO for contact shading
   const pipe = new B.DefaultRenderingPipeline('pipe', true, scene, [camera]);
   pipe.samples = script.draft ? 1 : 4; pipe.fxaaEnabled = true;
   pipe.imageProcessingEnabled = true;
-  pipe.imageProcessing.toneMappingEnabled = true;
-  pipe.imageProcessing.toneMappingType = B.ImageProcessingConfiguration.TONEMAPPING_ACES;
-  pipe.imageProcessing.exposure = 1.15; pipe.imageProcessing.contrast = 1.2;
+  const ip = pipe.imageProcessing;
+  ip.toneMappingEnabled = true; ip.toneMappingType = B.ImageProcessingConfiguration.TONEMAPPING_ACES;
+  ip.exposure = L.exposure; ip.contrast = L.contrast;
+  if (L.grade) {
+    ip.colorCurvesEnabled = true;
+    const cc = new B.ColorCurves();
+    Object.assign(cc, L.grade);
+    ip.colorCurves = cc;
+  }
+  if (L.vignette) {
+    ip.vignetteEnabled = true; ip.vignetteWeight = L.vignette; ip.vignetteStretch = 0.4;
+    ip.vignetteColor = new Color4(0, 0, 0, 0); ip.vignetteCameraFov = 0.6;
+  }
+  if (L.bloom) { pipe.bloomEnabled = true; pipe.bloomThreshold = L.bloom.threshold; pipe.bloomWeight = L.bloom.weight; pipe.bloomKernel = 64; pipe.bloomScale = 0.5; }
+  if (L.grain) { pipe.grainEnabled = true; pipe.grain.intensity = L.grain; pipe.grain.animated = false; }
+  if (L.dof && !script.draft) {
+    pipe.depthOfFieldEnabled = true; pipe.depthOfFieldBlurLevel = B.DepthOfFieldEffectBlurLevel.Medium;
+    pipe.depthOfField.fStop = L.dof.fStop; pipe.depthOfField.focalLength = L.dof.focalLength;
+  }
+  PIPE = pipe;
   if (!script.draft && B.SSAO2RenderingPipeline.IsSupported) {
     const ssao = new B.SSAO2RenderingPipeline('ssao', scene, { ssaoRatio: 0.5, blurRatio: 1 }, [camera]);
-    ssao.radius = 1.2; ssao.totalStrength = 0.5; ssao.samples = 16; ssao.expensiveBlur = true; ssao.maxZ = 60;
+    ssao.radius = 1.2; ssao.totalStrength = L.ao; ssao.samples = 16; ssao.expensiveBlur = true; ssao.maxZ = 60;
   }
 
   outCanvas = document.createElement('canvas'); outCanvas.width = W; outCanvas.height = H;
@@ -387,6 +438,7 @@ export function renderAt(t) {
   camera.position.set(...cam.pos);
   camera.fov = (cam.fov || 40) * PI / 180;
   camera.setTarget(new Vector3(...cam.target));
+  if (PIPE?.depthOfFieldEnabled) PIPE.depthOfField.focusDistance = Vector3.Distance(camera.position, new Vector3(...cam.target)) * 1000;
   if (cam.shake) camera.rotation.z += 0.01 * cam.shake * S(t * 37);
   scene.render();
   out2d.clearRect(0, 0, W, H); out2d.drawImage(glCanvas, 0, 0, W, H);
