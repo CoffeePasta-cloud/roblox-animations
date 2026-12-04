@@ -131,7 +131,7 @@ class Character {
     const mat = (hex) => {
       const m = new B.StandardMaterial(id + hex, scene);
       m.diffuseColor = Color3.FromHexString(hex);
-      const sp = (LIGHTING[S_.lighting || 'gneef'] || {}).specular ?? 0.15; m.specularColor = new Color3(sp, sp, sp); m.specularPower = 24;
+      const sp = (LIGHTING[S_.lighting || 'cinematic'] || {}).specular ?? 0.15; m.specularColor = new Color3(sp, sp, sp); m.specularPower = 24;
       m.backFaceCulling = false;
       return m;
     };
@@ -171,12 +171,34 @@ class Character {
       this.j[k] = joint(k, this.j.root, PIVOT[k], PIVOT.root);
       box(PART_OF[k], k.endsWith('sh') ? colors.arms : colors.legs, this.j[k], PIVOT[k]);
     }
+    // wrist button: small glowing disc on the front of the left wrist; colour can change over time
+    const btn = cfg.button ?? S_.buttons;
+    if (btn) {
+      const b = typeof btn === 'object' ? btn : {};
+      this.btnMat = new B.StandardMaterial(id + 'btn', scene);
+      this.btnMat.specularColor = new Color3(0.5, 0.5, 0.5);
+      const disc = B.MeshBuilder.CreateCylinder(id + 'btnMesh', { diameter: 0.42, height: 0.14, tessellation: 24 }, scene);
+      disc.rotation.x = PI / 2; disc.parent = this.j.lsh; disc.position = new Vector3(0.02, 2.45 - PIVOT.lsh[1], 0.55);
+      disc.material = this.btnMat;
+      const ring = B.MeshBuilder.CreateCylinder(id + 'btnRing', { diameter: 0.56, height: 0.08, tessellation: 24 }, scene);
+      ring.rotation.x = PI / 2; ring.parent = this.j.lsh; ring.position = new Vector3(0.02, 2.45 - PIVOT.lsh[1], 0.52);
+      const rm = new B.StandardMaterial(id + 'btnRingMat', scene); rm.diffuseColor = Color3.FromHexString('#2B2B30'); ring.material = rm;
+      this.btnKeys = [{ t: -1e9, color: b.color || '#E3171B' }, ...(b.changes || []).map(c => ({ t: parseT(c.t), color: c.color }))].sort((a, b) => a.t - b.t);
+    }
     if (cfg.scale) this.root.scaling.setAll(cfg.scale);
   }
-  apply(p, x, z, yaw) {
+  setButton(t) {
+    if (!this.btnMat) return;
+    let c = this.btnKeys[0].color; for (const k of this.btnKeys) if (k.t <= t) c = k.color;
+    if (c !== this._btnC) {
+      const col = Color3.FromHexString(c), red = col.r > col.g * 1.6 && col.r > 0.4;
+      this.btnMat.diffuseColor = col; this.btnMat.emissiveColor = red ? col.scale(0.55) : Color3.Black(); this._btnC = c;
+    }
+  }
+  apply(p, x, y, z, yaw) {
     const J = this.j, ax = (axis, a) => Quaternion.RotationAxis(axis, a);
     const qx = (a) => ax(B.Axis.X, a), qy = (a) => ax(B.Axis.Y, a), qz = (a) => ax(B.Axis.Z, a);
-    this.root.position.set(x, 0, z); this.root.rotation.y = yaw;
+    this.root.position.set(x, y, z); this.root.rotation.y = yaw;
     J.root.position.y = PIVOT.root[1] + p.rootY;
     J.root.rotationQuaternion = qx(p.lean).multiply(qy(p.twist)).multiply(qz(p.tilt));
     J.neck.rotationQuaternion = qy(p.headYaw).multiply(qx(p.headPitch)).multiply(qz(p.headRoll));
@@ -209,18 +231,45 @@ export const ANIMS = {
   laugh: (t) => pose({ lean: -0.15 + 0.08 * S(t * 16), headPitch: -0.3 + 0.1 * S(t * 16), lArmP: 0.3, rArmP: 0.3, rootY: 0.04 * S(t * 16) }),
   sit: () => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.6, rArmP: 0.6 }),
   fall: (t) => { const u = Math.min(1, t / 0.35); return pose({ lean: -PI / 2 * u, rootY: -2.3 * u, lArmR: 1.2 * u, rArmR: 1.2 * u }); },
+  // story poses
+  press: (t) => pose({ lArmP: 1.0, lArmR: -0.35, rArmP: 1.15, rArmR: -0.75, headPitch: 0.3 + 0.05 * S(t * 20) }),      // right hand presses left wrist
+  showWrist: (t) => pose({ lArmP: 1.35, lArmR: -0.2, headPitch: 0.25, headYaw: 0.15 }),                                 // looks at own wrist
+  guard: (t) => pose({ lArmP: 0.9, lArmR: -0.55, rArmP: 0.8, rArmR: -0.7, lean: 0.05 }),                                 // covers wrist
+  holdL: (t) => pose({ lArmP: 0.55, lArmR: 0.35 }),                                                                     // hand out to own left
+  holdR: (t) => pose({ rArmP: 0.55, rArmR: 0.35 }),                                                                     // hand out to own right
+  reachDown: (t) => pose({ rArmP: 2.0, rArmR: 0.1, lean: 0.35, headPitch: 0.4 }),
+  flail: (t) => pose({ lArmR: 2.4 + 0.5 * S(t * 18), rArmR: 2.4 - 0.5 * S(t * 18 + 1), lLegP: 0.5 * S(t * 14), rLegP: -0.5 * S(t * 14), headPitch: -0.3 }),
+  sad: (t) => pose({ headPitch: 0.45, lean: 0.08, lArmR: 0.02, rArmR: 0.02, rootY: -0.05 }),
+  angry: (t) => pose({ lArmP: 0.35, rArmP: 0.35, lArmR: -0.25, rArmR: -0.25, lean: 0.12, rootY: 0.03 * S(t * 25) }),
+  brag: (t) => pose({ lArmP: 1.4, lArmR: 0.2, headPitch: -0.2, headRoll: 0.1, rootY: 0.04 * Math.abs(S(t * 4)) }),
+  swim: (t) => { const s = S(t * 6); return pose({ lArmP: 2.6 + 0.6 * s, rArmP: 2.6 - 0.6 * s, lean: 1.2, rootY: -2.2, lLegP: 0.3 * s, rLegP: -0.3 * s }); },
+  sitSlump: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.4, rArmP: 0.4, headPitch: 0.4, lean: 0.15 }),
+  shocked: (t) => pose({ lArmP: 0.6, rArmP: 0.6, lArmR: 0.5, rArmR: 0.5, lean: -0.12, headPitch: -0.15, rootY: 0.02 * S(t * 30) }),
 };
 
+// Time anchors: any time in script.json may be a number or "L<i>" (start of dialogue line i), "L<i>.end",
+// "L<i>@word" (start of the first word in line i that begins with "word"), each with an optional +/- offset.
+function parseT(v) {
+  if (typeof v !== 'string') return v;
+  const m = v.match(/^L(\d+)(?:\.(end)|@([\w']+))?([+-][\d.]+)?$/i);
+  if (!m) throw new Error('bad time anchor ' + v);
+  const ln = TL.lines[+m[1]]; if (!ln) throw new Error('no dialogue line ' + m[1]);
+  let t = ln.start;
+  if (m[2]) t = ln.end;
+  if (m[3]) { const w = ln.words.find(x => x.w.toLowerCase().replace(/[^\w']/g, '').startsWith(m[3].toLowerCase())); if (!w) throw new Error(`no word ${m[3]} in line ${m[1]}`); t = w.start; }
+  return t + (m[4] ? parseFloat(m[4]) : 0);
+}
 const lerp = (a, b, w) => a + (b - a) * w;
 const smooth = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 const easeIO = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 
+const EASE = { io: easeIO, linear: (x) => x, in: (x) => x * x, out: (x) => 1 - (1 - x) * (1 - x), step: (x) => x < 1 ? 0 : 1 };
 function samplePath(keys, t, fields) {
   if (t <= keys[0].t) return keys[0];
   for (let i = 0; i < keys.length - 1; i++) {
     const a = keys[i], b = keys[i + 1];
     if (t <= b.t) {
-      const w = easeIO((t - a.t) / Math.max(1e-6, b.t - a.t)), out = { t };
+      const w = (EASE[b.ease] || easeIO)((t - a.t) / Math.max(1e-6, b.t - a.t)), out = { t };
       for (const f of fields) {
         if (Array.isArray(a[f])) out[f] = a[f].map((v, k) => lerp(v, (b[f] ?? a[f])[k], w));
         else if (a[f] !== undefined) out[f] = lerp(a[f], b[f] ?? a[f], w);
@@ -286,42 +335,67 @@ const SHOT_TYPES = {
   high:   { dist: 9,   h: 10,  ty: 2.8, fov: 42, ang: 25 },
   side:   { dist: 7,   h: 4.0, ty: 3.6, fov: 40, ang: 62 },
   dutch:  { dist: 7.5, h: 4.2, ty: 3.5, fov: 40, ang: 18, roll: 0.13 },
+  wrist:  { dist: 2.4, h: 3.1, ty: 2.45, lx: 1.5, lz: 0.5, fov: 30, ang: 18 },   // close-up of the left-wrist button
+  face:   { dist: 3.6, h: 4.7, ty: 4.5, fov: 30, ang: 10 },
+  two:    { dist: 11, h: 4.6, ty: 3.2, fov: 40, ang: 8, lx: -1.8 },                // frames focus + someone on its right
+  establish: { dist: 34, h: 16, ty: 3, fov: 42, ang: 30 },
+  top:    { dist: 0.01, h: 22, ty: 0, fov: 45, ang: 0 },
 };
 const AUTO_CYCLE = ['medium', 'close', 'wide', 'low', 'close', 'side', 'medium', 'high', 'close', 'dutch'];
 const rand = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
+// where a focus is at time t: a character id (live position), a prop id, or an [x, y, z] point
+function focusPos(f, t) {
+  if (Array.isArray(f)) return { x: f[0], y: f[1] ?? 0, z: f[2], yaw: f[3] ?? 0 };
+  if (chars[f]) return charPos(f, t);
+  const pr = PROPS.find(p => p.id === f); if (pr) { const q = propState(pr, t); return { x: q.pos[0], y: q.pos[1] - pr.size[1] / 2, z: q.pos[2], yaw: pr.faceYaw ?? 0 }; }
+  return charPos(Object.keys(chars)[0], t);
+}
 function shotCam(shot, i) {
-  const ty = SHOT_TYPES[shot.type || 'medium'] || SHOT_TYPES.medium;
-  const c = chars[shot.focus] || Object.values(chars)[0];
-  const cfg = c?.cfg || {}, fx = cfg.position?.[0] || 0, fz = cfg.position?.[2] || 0, yaw = cfg.rotationY || 0;
+  const ty = { ...(SHOT_TYPES[shot.type || 'medium'] || SHOT_TYPES.medium), ...(shot.tweak || {}) };
+  const fp = focusPos(shot.focus ?? Object.keys(chars)[0], shot.start + 0.05);
+  const yaw = (shot.yaw ?? fp.yaw);
   const side = shot.side ?? (rand(i) < 0.5 ? -1 : 1);
   const ang = yaw + side * (ty.ang * PI / 180) * (0.7 + 0.6 * rand(i + 7));
-  const at = (d) => [fx + Math.sin(ang) * d, ty.h, fz + Math.cos(ang) * d];
+  const lx = ty.lx || 0, lz = ty.lz || 0;
+  const tx = fp.x + Math.cos(yaw) * lx + Math.sin(yaw) * lz, tz = fp.z - Math.sin(yaw) * lx + Math.cos(yaw) * lz;
+  const at = (d) => [tx + Math.sin(ang) * d, fp.y + ty.h, tz + Math.cos(ang) * d];
   const push = shot.push ?? 0.08; // slow push-in during the shot
+  const tgt = [tx, fp.y + ty.ty, tz];
   return {
-    from: { pos: shot.pos || at(ty.dist), target: shot.target || [fx, ty.ty, fz], fov: shot.fov || ty.fov, roll: (ty.roll || 0) * side },
-    to: { pos: shot.endPos || shot.pos || at(ty.dist * (1 - push)), target: shot.endTarget || shot.target || [fx, ty.ty + 0.05, fz], fov: shot.fov || ty.fov, roll: (ty.roll || 0) * side },
+    from: { pos: shot.pos || at(ty.dist), target: shot.target || tgt, fov: shot.fov || ty.fov, roll: (ty.roll || 0) * side },
+    to: { pos: shot.endPos || shot.pos || at(ty.dist * (1 - push)), target: shot.endTarget || shot.target || [tgt[0], tgt[1] + 0.05, tgt[2]], fov: shot.fov || ty.fov, roll: (ty.roll || 0) * side },
+    track: shot.track ?? (chars[shot.focus] ? shot.focus : null), base: fp,
   };
 }
 
 function planShots(script, tl) {
-  if (script.shots) return script.shots.map((s, i) => ({ ...s, ...shotCam(s, i) }));
+  if (script.shots) return script.shots.map((s, i) => { const q = { ...s, start: parseT(s.start) }; return { ...q, ...shotCam(q, i) }; });
   const minLen = script.shotMin ?? 0.8, maxLen = script.shotMax ?? 1.8;
-  const cuts = [0];
-  for (const ln of tl.lines) {
+  const cuts = [0], lineOf = [0];
+  for (const [li, ln] of tl.lines.entries()) {
     for (let i = 0; i < ln.words.length; i++) {
       const ws = ln.words[i].start, last = cuts[cuts.length - 1];
       const sentenceStart = i === 0 || /[.!?]$/.test(ln.words[i - 1].w);
-      if ((sentenceStart && ws - last >= minLen) || ws - last >= maxLen) cuts.push(ws);
+      if ((sentenceStart && ws - last >= minLen) || ws - last >= maxLen || (i === 0 && script.dialogue?.[li]?.cut && ws - last >= 0.35)) { cuts.push(ws); lineOf.push(li); }
     }
   }
-  for (let t = cuts[cuts.length - 1] + maxLen; t < tl.duration - minLen; t += maxLen) cuts.push(t);
+  for (let t = cuts[cuts.length - 1] + maxLen; t < tl.duration - minLen; t += maxLen) { cuts.push(t); lineOf.push(tl.lines.length - 1); }
   const focusAt = (t) => {
     let li = -1; tl.lines.forEach((l, k) => { if (l.start <= t + 0.1) li = k; }); const ln = tl.lines[li];
     const f = script.dialogue?.[li]?.focus ?? ln?.char;
-    return chars[f] ? f : (script.focus || Object.keys(chars)[0]);
+    return (chars[f] || Array.isArray(f) || PROPS.some(p => p.id === f)) ? f : (script.focus || Object.keys(chars)[0]);
   };
-  return cuts.map((t, i) => { const s = { start: t, type: AUTO_CYCLE[i % AUTO_CYCLE.length], focus: focusAt(t + 0.05) }; return { ...s, ...shotCam(s, i) }; });
+  // per-line "shot": a type or a list of types used for that line's cuts in order; extra fields via "shotOpts"
+  const used = {};
+  return cuts.map((t, i) => {
+    const li = lineOf[i], d = script.dialogue?.[li] || {}, k = used[li] = (used[li] ?? -1) + 1;
+    const list = d.shot ? [].concat(d.shot) : null;
+    const type = list ? list[Math.min(k, list.length - 1)] : AUTO_CYCLE[i % AUTO_CYCLE.length];
+    const fl = d.focusList ? d.focusList[Math.min(k, d.focusList.length - 1)] : null;
+    const s = { start: t, type, focus: fl ?? focusAt(t + 0.05), ...(d.shotOpts || {}) };
+    return { ...s, ...shotCam(s, i) };
+  });
 }
 
 // ---------- Lighting presets ----------
@@ -371,7 +445,7 @@ export const LIGHTING = {
 };
 
 // ---------- Scene ----------
-let MOTES = [], SHOTS, PIPE, engine, scene, camera, glCanvas, out2d, outCanvas, chars = {}, S_, TL;
+let SUN, PROPS = [], MOTES = [], SHOTS, PIPE, engine, scene, camera, glCanvas, out2d, outCanvas, chars = {}, S_, TL;
 
 function studTexture(hex) {
   const t = new B.DynamicTexture('studs', { width: 128, height: 128 }, scene, true);
@@ -398,7 +472,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   scene = new B.Scene(engine);
   scene.useRightHandedSystem = true;
 
-  const L = { ...LIGHTING[script.lighting || 'gneef'], ...(script.lightingOverrides || {}) };
+  const L = { ...LIGHTING[script.lighting || 'cinematic'], ...(script.lightingOverrides || {}) };
   const env = { ground: L.ground, sky: L.sky, fog: true, ...(script.environment || {}) };
   const skyTop = Color3.FromHexString(env.sky[0]), skyBot = Color3.FromHexString(env.sky[1]);
   scene.clearColor = Color4.FromColor3(skyBot);
@@ -424,6 +498,10 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   const shadow = new B.ShadowGenerator(2048, sun);
   shadow.usePercentageCloserFiltering = true; shadow.filteringQuality = B.ShadowGenerator.QUALITY_HIGH;
   shadow.bias = 0.001; shadow.normalBias = 0.02; shadow.darkness = L.shadowDarkness;
+  // the shadow map covers a 60-stud box around the camera target (the world can be large)
+  sun.autoUpdateExtends = false; sun.autoCalcShadowZBounds = false;
+  Object.assign(sun, { orthoLeft: -30, orthoRight: 30, orthoTop: 30, orthoBottom: -30, shadowMinZ: 1, shadowMaxZ: 160 });
+  SUN = sun;
   // fill from the camera side, rim from behind for bright edges
   const fill = new B.DirectionalLight('fill', new Vector3(...L.fillDir).normalize(), scene);
   fill.intensity = L.fill; fill.diffuse = Color3.FromHexString(L.fillColor); fill.specular = Color3.Black();
@@ -455,12 +533,35 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   gm.specularColor = new Color3(0.05, 0.05, 0.05);
   ground.material = gm; ground.receiveShadows = true;
 
-  for (const p of script.props || []) {
-    const m = B.MeshBuilder.CreateBox('prop', { width: p.size[0], height: p.size[1], depth: p.size[2] }, scene);
-    m.position = new Vector3(...p.pos); if (p.rotY) m.rotation.y = p.rotY;
-    const pm = new B.StandardMaterial('propMat', scene); pm.diffuseColor = Color3.FromHexString(p.color || '#A3A2A5');
-    pm.specularColor = new Color3(0.1, 0.1, 0.1); m.material = pm; m.receiveShadows = true; shadow.addShadowCaster(m);
-    if (p.glow) { pm.emissiveColor = Color3.FromHexString(p.glow); pm.disableLighting = true; pm.diffuseColor = Color3.Black(); }
+  // props: box (default), cylinder or sphere; optional id, show [t0, t1], keys [{t, pos, rotY, ease}],
+  // fall {t, spin}, glow colour, alpha (glass), noShadow
+  PROPS = [];
+  const matCache = {};
+  for (const [i, p0] of (script.props || []).entries()) {
+    const p = { ...p0, size: p0.size || [1, 1, 1] };
+    const sh = p.shape || 'box';
+    const m = sh === 'cylinder' ? B.MeshBuilder.CreateCylinder('prop' + i, { diameter: p.size[0], height: p.size[1], tessellation: 28 }, scene)
+      : sh === 'sphere' ? B.MeshBuilder.CreateSphere('prop' + i, { diameterX: p.size[0], diameterY: p.size[1], diameterZ: p.size[2], segments: 16 }, scene)
+      : B.MeshBuilder.CreateBox('prop' + i, { width: p.size[0], height: p.size[1], depth: p.size[2] }, scene);
+    const mk = [p.color, p.glow, p.alpha].join('|');
+    let pm = matCache[mk];
+    if (!pm) {
+      pm = matCache[mk] = new B.StandardMaterial('propMat' + i, scene); pm.diffuseColor = Color3.FromHexString(p.color || '#A3A2A5');
+      pm.specularColor = new Color3(0.1, 0.1, 0.1);
+      if (p.glow) { pm.emissiveColor = Color3.FromHexString(p.glow); pm.disableLighting = true; pm.diffuseColor = Color3.Black(); }
+      if (p.alpha !== undefined) { pm.alpha = p.alpha; pm.specularColor = new Color3(0.9, 0.9, 0.9); pm.specularPower = 64; }
+    }
+    m.material = pm; m.receiveShadows = !p.glow;
+    if (!p.glow && !p.noShadow && p.alpha === undefined) shadow.addShadowCaster(m);
+    if (p.rotZ) m.rotation.z = p.rotZ; if (p.rotX) m.rotation.x = p.rotX;
+    const keys = p.keys ? [{ t: -1e9, pos: p.pos, rotY: p.rotY || 0 }, ...p.keys.map(k => ({ ...k, t: parseT(k.t) }))] : null;
+    if (keys) for (let k = 1; k < keys.length; k++) { keys[k].pos ??= keys[k - 1].pos; keys[k].rotY ??= keys[k - 1].rotY; }
+    PROPS.push({ ...p, m, keys, show: p.show ? p.show.map(parseT) : null, fall: p.fall ? { ...p.fall, t: parseT(p.fall.t) } : null });
+  }
+  // "parent": another prop's id; pos/rot are then relative to it (build a car from parts and move only the body)
+  for (const p of PROPS) if (p.parent) {
+    const par = PROPS.find(q => q.id === p.parent); if (!par) throw new Error('no parent prop ' + p.parent);
+    p.m.parent = par.m; p.m.position.set(...p.pos); p.m.rotation.y = p.rotY || 0; p._placed = true; p.child = true;
   }
 
   const faceTex = new B.Texture(faceUrl, scene, false, true, B.Texture.TRILINEAR_SAMPLINGMODE);
@@ -500,6 +601,8 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     ssao.radius = 1.2; ssao.totalStrength = L.ao; ssao.samples = 16; ssao.expensiveBlur = true; ssao.maxZ = 60;
   }
 
+  ACTIONS = (script.actions || []).map(a => ({ ...a, start: parseT(a.start), end: parseT(a.end) }));
+  buildMoves();
   for (const m of scene.materials) m.maxSimultaneousLights = 8;
   SUB = CAPTION_STYLES[script.captionStyle || 'gneef'];
   SHOTS = (script.camera && !script.shots) ? null : planShots(script, timeline);
@@ -508,32 +611,68 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   await scene.whenReadyAsync();
 }
 
+function propState(p, t) {
+  let pos = p.pos, rotY = p.rotY || 0, rx = 0, rz = 0;
+  if (p.keys) { const s = samplePath(p.keys, t, ['pos', 'rotY']); pos = s.pos; rotY = s.rotY; }
+  if (p.fall && t > p.fall.t) {
+    const d = t - p.fall.t, g = p.fall.g ?? 30, sp = p.fall.spin ?? 1.5;
+    pos = [pos[0] + (p.fall.dx || 0) * d, pos[1] - 0.5 * g * d * d, pos[2] + (p.fall.dz || 0) * d]; rx = sp * d; rz = sp * 0.6 * d;
+  }
+  return { pos, rotY, rx, rz };
+}
+function charPos(id, t) {
+  const cfg = chars[id].cfg;
+  let x = cfg.position?.[0] || 0, y = cfg.position?.[1] || 0, z = cfg.position?.[2] || 0, yaw = cfg.rotationY || 0;
+  const path = MOVES[id];
+  if (path?.length) {
+    const s = samplePath(path, t, ['pos', 'yaw']); x = s.pos[0]; y = s.pos[1]; z = s.pos[2]; yaw = s.yaw;
+  }
+  return { x, y, z, yaw };
+}
+// moves: [{char, t, pos: [x, z] or [x, y, z], yaw, ease: io|linear|in|out|step}]
+let MOVES = {};
+function buildMoves() {
+  MOVES = {};
+  for (const id in chars) {
+    const cfg = chars[id].cfg;
+    let last = [cfg.position?.[0] || 0, cfg.position?.[1] || 0, cfg.position?.[2] || 0], lastYaw = cfg.rotationY || 0;
+    const ms = (S_.moves || []).filter(m => m.char === id).map(m => ({ ...m, t: parseT(m.t) })).sort((a, b) => a.t - b.t);
+    if (!ms.length) continue;
+    MOVES[id] = [{ t: -1e9, pos: last, yaw: lastYaw }, ...ms.map(m => {
+      const pos = m.pos ? (m.pos.length === 3 ? m.pos : [m.pos[0], last[1], m.pos[1]]) : last;
+      last = pos; lastYaw = m.yaw ?? lastYaw;
+      return { t: m.t, pos, yaw: lastYaw, ease: m.ease };
+    })];
+  }
+}
 function charState(id, t) {
   const c = chars[id], cfg = c.cfg;
-  let x = cfg.position?.[0] || 0, z = cfg.position?.[2] || 0, yaw = cfg.rotationY || 0;
-  const path = (S_.moves || []).filter(m => m.char === id).sort((a, b) => a.t - b.t);
-  if (path.length) {
-    let lastPos = [x, z], lastYaw = yaw;
-    const keys = [{ t: -1e9, pos: lastPos, yaw: lastYaw }, ...path.map(m => ({ t: m.t, pos: (lastPos = m.pos ?? lastPos), yaw: (lastYaw = m.yaw ?? lastYaw) }))];
-    const s = samplePath(keys, t, ['pos', 'yaw']); x = s.pos[0]; z = s.pos[1]; yaw = s.yaw;
-  }
+  const { x, y, z, yaw } = charPos(id, t);
   const p = ANIMS.idle(t);
-  for (const a of S_.actions || []) {
+  for (const a of ACTIONS) {
     if (a.char !== id || !ANIMS[a.anim]) continue;
     const fade = a.fade ?? 0.2, w = Math.min(smooth((t - a.start) / fade), smooth((a.end - t) / fade));
     if (w <= 0) continue;
     const q = ANIMS[a.anim](t - a.start, a.end - a.start);
     for (const k of KEYS) p[k] = lerp(p[k], q[k], w);
   }
-  for (const ln of TL.lines) if (ln.char === id) for (const wd of ln.words) { // head bob per spoken word
+  if (cfg.bob !== false) for (const ln of TL.lines) if (ln.char === id) for (const wd of ln.words) { // head bob per spoken word
     const u = (t - wd.start) / Math.max(0.12, wd.end - wd.start);
     if (u >= 0 && u <= 1) { p.headPitch += 0.07 * S(u * PI); p.headRoll += 0.03 * S(u * PI) * (wd.w.length % 2 ? 1 : -1); }
   }
-  c.apply(p, x, z, yaw);
+  c.apply(p, x, y, z, yaw);
+  c.setButton(t);
 }
+let ACTIONS = [];
 
 export function renderAt(t) {
   for (const id in chars) charState(id, t);
+  for (const p of PROPS) {
+    const vis = !p.show || (t >= p.show[0] && t < p.show[1]);
+    p.m.setEnabled(vis);
+    if (vis && (p.keys || p.fall)) { const q = propState(p, t); p.m.position.set(...q.pos); p.m.rotation.set(q.rx + (p.rotX || 0), q.rotY, q.rz + (p.rotZ || 0)); }
+    else if (vis && !p._placed && !p.child) { p.m.position.set(...p.pos); p.m.rotation.y = p.rotY || 0; p._placed = true; }
+  }
   for (const o of MOTES) o.m.position.set(o.x + 0.4 * S(t * 0.5 + o.ph), o.y + 0.3 * S(t * 0.7 + o.ph * 2) + 0.15 * t, o.z + 0.4 * S(t * 0.4 + o.ph * 3));
   let cam;
   if (SHOTS) {
@@ -542,10 +681,15 @@ export function renderAt(t) {
     const u = Math.min(1, Math.max(0, (t - sh.start) / Math.max(0.01, end - sh.start)));
     const w = 1 - Math.pow(1 - u, 2); // ease-out drift
     cam = { pos: sh.from.pos.map((v, k) => lerp(v, sh.to.pos[k], w)), target: sh.from.target.map((v, k) => lerp(v, sh.to.target[k], w)), fov: sh.from.fov, roll: sh.from.roll, shake: sh.shake };
+    if (sh.track && !sh.pos) { // keep a moving focus character in frame
+      const now = charPos(sh.track, t), d = [now.x - sh.base.x, now.y - sh.base.y, now.z - sh.base.z];
+      cam.pos = cam.pos.map((v, k) => v + d[k]); cam.target = cam.target.map((v, k) => v + d[k]);
+    }
   } else cam = samplePath(S_.camera || [{ t: 0, pos: [0, 4.5, 9], target: [0, 3.3, 0], fov: 40 }], t, ['pos', 'target', 'fov', 'shake']);
   camera.position.set(...cam.pos);
   camera.fov = (cam.fov || 40) * PI / 180;
   camera.setTarget(new Vector3(...cam.target));
+  if (SUN) SUN.position = new Vector3(...cam.target).subtract(SUN.direction.scale(80));
   if (PIPE?.depthOfFieldEnabled) PIPE.depthOfField.focusDistance = Vector3.Distance(camera.position, new Vector3(...cam.target)) * 1000;
   if (cam.roll) camera.rotation.z += cam.roll;
   if (cam.shake) camera.rotation.z += 0.01 * cam.shake * S(t * 37);

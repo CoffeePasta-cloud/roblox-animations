@@ -1,0 +1,3520 @@
+{
+ "title": "The Button \ud83d\udd34",
+ "fps": 30,
+ "lighting": "cinematic",
+ "captionStyle": "gneef",
+ "buttons": true,
+ "pause": 0.2,
+ "tail": 1.2,
+ "characters": {
+  "me": {
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "rotationY": 0.0,
+   "button": {
+    "color": "#E3171B",
+    "changes": [
+     {
+      "t": "L34@mine+0.1",
+      "color": "#6E6E73"
+     }
+    ]
+   },
+   "bob": false,
+   "voice": {
+    "exaggeration": 0.5,
+    "cfg_weight": 0.5
+   }
+  },
+  "leo": {
+   "position": [
+    3.2,
+    0,
+    0.4
+   ],
+   "rotationY": -0.25,
+   "colors": {
+    "torso": "#C4281C",
+    "legs": "#27313B"
+   },
+   "button": {
+    "color": "#8C8C90",
+    "changes": [
+     {
+      "t": "L27@flakes",
+      "color": "#A86B6B"
+     },
+     {
+      "t": "L28@red-0.3",
+      "color": "#E3171B"
+     },
+     {
+      "t": "L30@Click",
+      "color": "#6E6E73"
+     }
+    ]
+   }
+  },
+  "c1": {
+   "position": [
+    -4,
+    0,
+    3
+   ],
+   "rotationY": 0.3,
+   "colors": {
+    "torso": "#3A7BD5",
+    "legs": "#2B2B2B"
+   }
+  },
+  "c2": {
+   "position": [
+    4.5,
+    0,
+    2.5
+   ],
+   "rotationY": -0.4,
+   "colors": {
+    "torso": "#E67E22",
+    "legs": "#34495E"
+   }
+  },
+  "c3": {
+   "position": [
+    -1.5,
+    0,
+    5.5
+   ],
+   "rotationY": 0.1,
+   "colors": {
+    "torso": "#8E44AD",
+    "legs": "#2C3E50"
+   }
+  },
+  "walker": {
+   "position": [
+    -45,
+    0,
+    10
+   ],
+   "rotationY": -1.5707963267948966,
+   "colors": {
+    "torso": "#2E8B57",
+    "legs": "#333333"
+   },
+   "button": {
+    "color": "#E3171B",
+    "changes": [
+     {
+      "t": "L4@Press",
+      "color": "#6E6E73"
+     }
+    ]
+   }
+  },
+  "swimmer": {
+   "position": [
+    -45,
+    0,
+    -45
+   ],
+   "rotationY": -1.5707963267948966,
+   "colors": {
+    "torso": "#FF8C1A",
+    "legs": "#1F3A5F"
+   },
+   "button": {
+    "color": "#E3171B",
+    "changes": [
+     {
+      "t": "L5@Press",
+      "color": "#6E6E73"
+     }
+    ]
+   }
+  },
+  "grandma": {
+   "position": [
+    35,
+    0,
+    -25
+   ],
+   "rotationY": 0.0,
+   "colors": {
+    "torso": "#7B5EA7",
+    "legs": "#5B5B5B",
+    "arms": "#F0C85A",
+    "head": "#F0C85A"
+   },
+   "scale": 0.95
+  },
+  "interviewer": {
+   "position": [
+    70,
+    0,
+    -2.5
+   ],
+   "rotationY": 0.0,
+   "colors": {
+    "torso": "#333B48",
+    "legs": "#222222"
+   }
+  },
+  "applicant": {
+   "position": [
+    71,
+    0,
+    3.2
+   ],
+   "rotationY": 3.141592653589793,
+   "colors": {
+    "torso": "#ECECEC",
+    "legs": "#2A3E6B"
+   }
+  },
+  "teacher": {
+   "position": [
+    6.5,
+    0,
+    -73
+   ],
+   "rotationY": -0.5,
+   "colors": {
+    "torso": "#6B8E23",
+    "legs": "#3B2F2F"
+   },
+   "button": {
+    "color": "#E3171B",
+    "changes": [
+     {
+      "t": "L24@Kids",
+      "color": "#6E6E73"
+     }
+    ]
+   }
+  },
+  "kid1": {
+   "position": [
+    -4.5,
+    0,
+    -63.8
+   ],
+   "rotationY": 3.141592653589793,
+   "colors": {
+    "torso": "#1ABC9C",
+    "legs": "#2C3E50"
+   },
+   "button": {
+    "color": "#E3171B",
+    "changes": [
+     {
+      "t": "L24@Click+0.00",
+      "color": "#6E6E73"
+     }
+    ]
+   }
+  },
+  "kid2": {
+   "position": [
+    4.5,
+    0,
+    -63.8
+   ],
+   "rotationY": 3.141592653589793,
+   "colors": {
+    "torso": "#F1C40F",
+    "legs": "#7F8C8D"
+   },
+   "button": {
+    "color": "#E3171B",
+    "changes": [
+     {
+      "t": "L24@Click+0.45",
+      "color": "#6E6E73"
+     }
+    ]
+   }
+  },
+  "kid3": {
+   "position": [
+    -9,
+    0,
+    -63.8
+   ],
+   "rotationY": 3.141592653589793,
+   "colors": {
+    "torso": "#E84393",
+    "legs": "#2D3436"
+   },
+   "button": {
+    "color": "#E3171B",
+    "changes": [
+     {
+      "t": "L24@Click+0.90",
+      "color": "#6E6E73"
+     }
+    ]
+   }
+  },
+  "mom": {
+   "position": [
+    -72,
+    0,
+    -75
+   ],
+   "rotationY": 0.5,
+   "colors": {
+    "torso": "#B85CA8",
+    "legs": "#3B3B6D"
+   }
+  },
+  "neighbor": {
+   "position": [
+    38.2,
+    0,
+    43
+   ],
+   "rotationY": 0.2,
+   "colors": {
+    "torso": "#8B4513",
+    "legs": "#2F2F2F"
+   }
+  },
+  "brother": {
+   "position": [
+    41.6,
+    0,
+    43
+   ],
+   "rotationY": -0.2,
+   "colors": {
+    "torso": "#A0522D",
+    "legs": "#3A3A3A"
+   },
+   "button": {
+    "color": "#E3171B",
+    "changes": [
+     {
+      "t": "L12@pressed",
+      "color": "#6E6E73"
+     }
+    ]
+   }
+  },
+  "leoKid": {
+   "position": [
+    80,
+    0,
+    49
+   ],
+   "rotationY": 0.0,
+   "colors": {
+    "torso": "#C4281C",
+    "legs": "#27313B"
+   },
+   "button": {
+    "color": "#E3171B",
+    "changes": [
+     {
+      "t": "L15@pressed",
+      "color": "#6E6E73"
+     }
+    ]
+   },
+   "scale": 0.72
+  }
+ },
+ "dialogue": [
+  {
+   "char": "me",
+   "text": "In this world, everyone is born with a small red button on their wrist.",
+   "focus": "me",
+   "shot": [
+    "wrist",
+    "establish"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "If you're in big trouble, you press it, and the trouble goes away.",
+   "focus": "me",
+   "shot": [
+    "medium",
+    "wrist"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "But you only get one press, your whole life.",
+   "focus": "c1",
+   "shot": [
+    "wide",
+    "close"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "You see, nobody knows how it works. It just does.",
+   "focus": "c2",
+   "shot": [
+    "medium",
+    "two"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "A car is about to hit you? Press. It stops an inch from your nose.",
+   "focus": "walker",
+   "shot": [
+    "side",
+    "wrist",
+    "face"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "A shark swims at you? Press. It turns around like it forgot something.",
+   "focus": "swimmer",
+   "shot": [
+    "high",
+    "wrist",
+    "wide"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "So people guard their buttons like gold.",
+   "focus": "c3",
+   "shot": [
+    "medium",
+    "close"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "My grandma brags that she's kept hers for ninety years.",
+   "focus": "grandma",
+   "shot": [
+    "low",
+    "wrist"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "Job interviews ask if you're pressed or unpressed.",
+   "focus": "interviewer",
+   "shot": [
+    "two",
+    "close"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "At school we have button safety class, where they tell you to never press it for a test. Or a spider.",
+   "focus": "teacher",
+   "shot": [
+    "wide",
+    "medium",
+    "close",
+    "close"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "Mom has one more rule, and she says it every morning.",
+   "focus": "mom",
+   "shot": [
+    "two",
+    "close"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "Never hold hands with someone when they press. The trouble doesn't disappear. It jumps to whoever you're touching.",
+   "focus": "mom",
+   "shot": [
+    "face",
+    "close",
+    "medium"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "That's how our neighbor lost his house. His brother grabbed his hand and pressed.",
+   "focus": "neighbor",
+   "shot": [
+    "wide",
+    "two",
+    "wrist"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "Me? I'm twelve, and my button is still bright red.",
+   "focus": "me",
+   "shot": [
+    "close",
+    "wrist"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "My best friend Leo's button is grey.",
+   "focus": "leo",
+   "shot": [
+    "medium",
+    "wrist"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "He pressed it when he was six, the night his house caught fire.",
+   "focus": "leoKid",
+   "shot": [
+    "wide",
+    "wrist"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "So he's got nothing left.",
+   "focus": "leo",
+   "shot": [
+    "face"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "That's why I made him a promise. If you're ever in trouble, I've got you.",
+   "focus": "me",
+   "shot": [
+    "two",
+    "close"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "And for six years, Leo never left my side. At lunch, on the bus, he was always right next to me.",
+   "focus": "me",
+   "shot": [
+    "two",
+    "medium",
+    "two"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "I thought that was just friendship.",
+   "focus": "leo",
+   "shot": [
+    "close",
+    "face"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "Until the field trip to the Sky Bridge.",
+   "focus": [
+    210,
+    40,
+    0
+   ],
+   "shot": [
+    "establish"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "It's a glass bridge between two mountains, a thousand feet above a river.",
+   "focus": "teacher",
+   "shot": [
+    "top",
+    "low"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "Halfway across, we heard it. Crack. Then again. Crack, crack, crack.",
+   "focus": "me",
+   "shot": [
+    "medium",
+    "close",
+    "wide",
+    "close"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "The glass split right down the middle.",
+   "focus": "kid2",
+   "shot": [
+    "high"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "Everyone screamed, and buttons started clicking all over the bridge. Click. Click. Kids vanished to safety one by one.",
+   "focus": "kid1",
+   "shot": [
+    "wide",
+    "wrist",
+    "wrist",
+    "wide"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "Leo didn't have a press, so I ran to him.",
+   "focus": "me",
+   "shot": [
+    "side",
+    "medium"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "The floor dropped. Leo grabbed my hand, really tight.",
+   "focus": "leo",
+   "shot": [
+    "wide",
+    "two"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "That's when I saw his wrist. The grey was coming off in flakes.",
+   "focus": "leo",
+   "shot": [
+    "face",
+    "wrist"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "It was paint, and under it his button was bright red.",
+   "focus": "leo",
+   "shot": [
+    "wrist"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "Leo looked at me and said, sorry. You were always the closest.",
+   "focus": "leo",
+   "shot": [
+    "face",
+    "close"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "Then he pressed it. Click.",
+   "focus": "leo",
+   "shot": [
+    "wrist",
+    "wide"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "Leo was suddenly safe on the edge of the mountain. But he was still holding my hand.",
+   "focus": "leo",
+   "shot": [
+    "wide",
+    "close"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "And I was hanging over a thousand feet of nothing. All his trouble had jumped onto me.",
+   "focus": "me",
+   "shot": [
+    "top",
+    "low"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "Leo started opening his fingers, one at a time. He forgot Mom's rule.",
+   "focus": "leo",
+   "shot": [
+    "face",
+    "close"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "I squeezed his hand as hard as I could, and I pressed mine. Click.",
+   "focus": "me",
+   "shot": [
+    "close",
+    "wrist"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "I landed on the mountain, soft as a pillow. And the trouble jumped right back to the only person touching me.",
+   "focus": "me",
+   "shot": [
+    "medium",
+    "close",
+    "face"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "Leo slipped off the edge and hit the river with a huge splash. He's fine. He's just really wet.",
+   "focus": "leo",
+   "shot": [
+    "wide",
+    "high",
+    "close"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "Now his button really is grey, and nobody holds Leo's hand anymore.",
+   "focus": "leo",
+   "shot": [
+    "wrist",
+    "wide"
+   ],
+   "cut": true
+  },
+  {
+   "char": "me",
+   "text": "Mine's grey too. Best press I ever made.",
+   "focus": "me",
+   "shot": [
+    "wrist",
+    "close"
+   ],
+   "cut": true
+  }
+ ],
+ "actions": [
+  {
+   "char": "me",
+   "anim": "showWrist",
+   "start": "L0",
+   "end": "L1@press",
+   "fade": 0.2
+  },
+  {
+   "char": "me",
+   "anim": "press",
+   "start": "L1@press-0.1",
+   "end": "L1@trouble+0.3",
+   "fade": 0.12
+  },
+  {
+   "char": "me",
+   "anim": "showWrist",
+   "start": "L2",
+   "end": "L2.end",
+   "fade": 0.2
+  },
+  {
+   "char": "c1",
+   "anim": "showWrist",
+   "start": "L2",
+   "end": "L3.end",
+   "fade": 0.2
+  },
+  {
+   "char": "c2",
+   "anim": "shrug",
+   "start": "L3@nobody",
+   "end": "L3.end",
+   "fade": 0.2
+  },
+  {
+   "char": "c3",
+   "anim": "think",
+   "start": "L3",
+   "end": "L3.end",
+   "fade": 0.2
+  },
+  {
+   "char": "walker",
+   "anim": "scared",
+   "start": "L4",
+   "end": "L4@Press",
+   "fade": 0.2
+  },
+  {
+   "char": "walker",
+   "anim": "press",
+   "start": "L4@Press-0.1",
+   "end": "L4@stops",
+   "fade": 0.2
+  },
+  {
+   "char": "walker",
+   "anim": "shocked",
+   "start": "L4@stops",
+   "end": "L4.end+0.3",
+   "fade": 0.2
+  },
+  {
+   "char": "swimmer",
+   "anim": "swim",
+   "start": "L5-0.3",
+   "end": "L5.end+0.3",
+   "fade": 0.05
+  },
+  {
+   "char": "c1",
+   "anim": "guard",
+   "start": "L6",
+   "end": "L6.end+0.2",
+   "fade": 0.2
+  },
+  {
+   "char": "c2",
+   "anim": "guard",
+   "start": "L6",
+   "end": "L6.end+0.2",
+   "fade": 0.2
+  },
+  {
+   "char": "c3",
+   "anim": "guard",
+   "start": "L6",
+   "end": "L6.end+0.2",
+   "fade": 0.2
+  },
+  {
+   "char": "grandma",
+   "anim": "brag",
+   "start": "L7",
+   "end": "L7.end+0.2",
+   "fade": 0.2
+  },
+  {
+   "char": "interviewer",
+   "anim": "think",
+   "start": "L8",
+   "end": "L8.end+0.2",
+   "fade": 0.2
+  },
+  {
+   "char": "applicant",
+   "anim": "guard",
+   "start": "L8@pressed",
+   "end": "L8.end+0.2",
+   "fade": 0.2
+  },
+  {
+   "char": "teacher",
+   "anim": "point",
+   "start": "L9@button",
+   "end": "L9@spider",
+   "fade": 0.2
+  },
+  {
+   "char": "kid2",
+   "anim": "scared",
+   "start": "L9@spider",
+   "end": "L10",
+   "fade": 0.2
+  },
+  {
+   "char": "kid1",
+   "anim": "laugh",
+   "start": "L9@spider+0.2",
+   "end": "L10",
+   "fade": 0.2
+  },
+  {
+   "char": "me",
+   "anim": "sit",
+   "start": "L9-0.05",
+   "end": "L10-0.05",
+   "fade": 0.01
+  },
+  {
+   "char": "leo",
+   "anim": "sit",
+   "start": "L9-0.05",
+   "end": "L10-0.05",
+   "fade": 0.01
+  },
+  {
+   "char": "kid1",
+   "anim": "sit",
+   "start": "L9-0.05",
+   "end": "L9@spider",
+   "fade": 0.01
+  },
+  {
+   "char": "kid2",
+   "anim": "sit",
+   "start": "L9-0.05",
+   "end": "L9@spider",
+   "fade": 0.01
+  },
+  {
+   "char": "kid3",
+   "anim": "sit",
+   "start": "L9-0.05",
+   "end": "L10-0.05",
+   "fade": 0.01
+  },
+  {
+   "char": "mom",
+   "anim": "point",
+   "start": "L11@Never",
+   "end": "L11@touching+0.3",
+   "fade": 0.2
+  },
+  {
+   "char": "me",
+   "anim": "sad",
+   "start": "L11@trouble",
+   "end": "L11.end",
+   "fade": 0.2
+  },
+  {
+   "char": "brother",
+   "anim": "holdR",
+   "start": "L12@brother",
+   "end": "L12.end+0.3",
+   "fade": 0.2
+  },
+  {
+   "char": "neighbor",
+   "anim": "holdL",
+   "start": "L12@brother",
+   "end": "L12@pressed",
+   "fade": 0.2
+  },
+  {
+   "char": "brother",
+   "anim": "press",
+   "start": "L12@pressed-0.1",
+   "end": "L12.end+0.3",
+   "fade": 0.1
+  },
+  {
+   "char": "neighbor",
+   "anim": "shocked",
+   "start": "L12@pressed",
+   "end": "L12.end+0.4",
+   "fade": 0.2
+  },
+  {
+   "char": "me",
+   "anim": "showWrist",
+   "start": "L13@button",
+   "end": "L13.end+0.2",
+   "fade": 0.2
+  },
+  {
+   "char": "leo",
+   "anim": "wave",
+   "start": "L14",
+   "end": "L14@button",
+   "fade": 0.2
+  },
+  {
+   "char": "leo",
+   "anim": "showWrist",
+   "start": "L14@button",
+   "end": "L14.end+0.2",
+   "fade": 0.2
+  },
+  {
+   "char": "leoKid",
+   "anim": "scared",
+   "start": "L15",
+   "end": "L15@pressed",
+   "fade": 0.2
+  },
+  {
+   "char": "leoKid",
+   "anim": "press",
+   "start": "L15@pressed-0.1",
+   "end": "L15.end",
+   "fade": 0.2
+  },
+  {
+   "char": "leo",
+   "anim": "sad",
+   "start": "L16",
+   "end": "L16.end+0.3",
+   "fade": 0.2
+  },
+  {
+   "char": "me",
+   "anim": "point",
+   "start": "L17@promise",
+   "end": "L17@ever",
+   "fade": 0.2
+  },
+  {
+   "char": "me",
+   "anim": "holdR",
+   "start": "L17@ever",
+   "end": "L17.end+0.2",
+   "fade": 0.2
+  },
+  {
+   "char": "me",
+   "anim": "sit",
+   "start": "L18-0.05",
+   "end": "L19.end",
+   "fade": 0.01
+  },
+  {
+   "char": "leo",
+   "anim": "sit",
+   "start": "L18-0.05",
+   "end": "L19.end",
+   "fade": 0.01
+  },
+  {
+   "char": "leo",
+   "anim": "think",
+   "start": "L19",
+   "end": "L19.end",
+   "fade": 0.2
+  },
+  {
+   "char": "kid1",
+   "anim": "walk",
+   "start": "L20",
+   "end": "L22",
+   "fade": 0.2
+  },
+  {
+   "char": "kid2",
+   "anim": "walk",
+   "start": "L20",
+   "end": "L22",
+   "fade": 0.2
+  },
+  {
+   "char": "kid3",
+   "anim": "walk",
+   "start": "L20",
+   "end": "L22",
+   "fade": 0.2
+  },
+  {
+   "char": "teacher",
+   "anim": "walk",
+   "start": "L20",
+   "end": "L22",
+   "fade": 0.2
+  },
+  {
+   "char": "me",
+   "anim": "walk",
+   "start": "L20",
+   "end": "L22",
+   "fade": 0.2
+  },
+  {
+   "char": "leo",
+   "anim": "walk",
+   "start": "L20",
+   "end": "L22",
+   "fade": 0.2
+  },
+  {
+   "char": "me",
+   "anim": "shocked",
+   "start": "L22@Crack",
+   "end": "L24",
+   "fade": 0.2
+  },
+  {
+   "char": "leo",
+   "anim": "shocked",
+   "start": "L22@Crack",
+   "end": "L24",
+   "fade": 0.2
+  },
+  {
+   "char": "kid1",
+   "anim": "shocked",
+   "start": "L22@Crack",
+   "end": "L24",
+   "fade": 0.2
+  },
+  {
+   "char": "kid2",
+   "anim": "shocked",
+   "start": "L22@Crack",
+   "end": "L24",
+   "fade": 0.2
+  },
+  {
+   "char": "kid3",
+   "anim": "shocked",
+   "start": "L22@Crack",
+   "end": "L24",
+   "fade": 0.2
+  },
+  {
+   "char": "teacher",
+   "anim": "shocked",
+   "start": "L22@Crack",
+   "end": "L24",
+   "fade": 0.2
+  },
+  {
+   "char": "kid1",
+   "anim": "press",
+   "start": "L24@Click+-0.30",
+   "end": "L24@Click+0.05",
+   "fade": 0.08
+  },
+  {
+   "char": "kid2",
+   "anim": "press",
+   "start": "L24@Click+0.15",
+   "end": "L24@Click+0.50",
+   "fade": 0.08
+  },
+  {
+   "char": "kid3",
+   "anim": "press",
+   "start": "L24@Click+0.60",
+   "end": "L24@Click+0.95",
+   "fade": 0.08
+  },
+  {
+   "char": "teacher",
+   "anim": "press",
+   "start": "L24@Kids-0.3",
+   "end": "L24@Kids",
+   "fade": 0.08
+  },
+  {
+   "char": "leo",
+   "anim": "scared",
+   "start": "L24",
+   "end": "L25.end",
+   "fade": 0.2
+  },
+  {
+   "char": "me",
+   "anim": "run",
+   "start": "L25@ran",
+   "end": "L25.end",
+   "fade": 0.2
+  },
+  {
+   "char": "me",
+   "anim": "holdL",
+   "start": "L26@grabbed",
+   "end": "L30@Click",
+   "fade": 0.2
+  },
+  {
+   "char": "leo",
+   "anim": "holdL",
+   "start": "L26@grabbed",
+   "end": "L30@Click",
+   "fade": 0.2
+  },
+  {
+   "char": "me",
+   "anim": "shocked",
+   "start": "L29",
+   "end": "L29.end",
+   "fade": 0.2
+  },
+  {
+   "char": "leo",
+   "anim": "press",
+   "start": "L30@pressed-0.1",
+   "end": "L30@Click",
+   "fade": 0.1
+  },
+  {
+   "char": "leo",
+   "anim": "reachDown",
+   "start": "L30@Click+0.05",
+   "end": "L34@Click+0.05",
+   "fade": 0.05
+  },
+  {
+   "char": "me",
+   "anim": "flail",
+   "start": "L30@Click+0.05",
+   "end": "L34@squeezed",
+   "fade": 0.05
+  },
+  {
+   "char": "me",
+   "anim": "press",
+   "start": "L34@pressed-0.1",
+   "end": "L34@Click+0.05",
+   "fade": 0.1
+  },
+  {
+   "char": "leo",
+   "anim": "flail",
+   "start": "L34@Click+0.05",
+   "end": "L36@hit",
+   "fade": 0.05
+  },
+  {
+   "char": "me",
+   "anim": "cheer",
+   "start": "L35@landed+0.4",
+   "end": "L35@trouble",
+   "fade": 0.2
+  },
+  {
+   "char": "leo",
+   "anim": "swim",
+   "start": "L36@hit+0.2",
+   "end": "L36.end+0.3",
+   "fade": 0.1
+  },
+  {
+   "char": "leo",
+   "anim": "sad",
+   "start": "L37",
+   "end": "L38.end+1",
+   "fade": 0.2
+  },
+  {
+   "char": "me",
+   "anim": "holdL",
+   "start": "L37@nobody",
+   "end": "L38.end+1",
+   "fade": 0.2
+  },
+  {
+   "char": "kid1",
+   "anim": "holdL",
+   "start": "L37@nobody",
+   "end": "L38.end+1",
+   "fade": 0.2
+  },
+  {
+   "char": "kid2",
+   "anim": "holdL",
+   "start": "L37@nobody",
+   "end": "L38.end+1",
+   "fade": 0.2
+  },
+  {
+   "char": "kid3",
+   "anim": "holdL",
+   "start": "L37@nobody",
+   "end": "L38.end+1",
+   "fade": 0.2
+  },
+  {
+   "char": "kid1",
+   "anim": "holdR",
+   "start": "L37@nobody",
+   "end": "L38.end+1",
+   "fade": 0.2
+  },
+  {
+   "char": "kid2",
+   "anim": "holdR",
+   "start": "L37@nobody",
+   "end": "L38.end+1",
+   "fade": 0.2
+  },
+  {
+   "char": "kid3",
+   "anim": "holdR",
+   "start": "L37@nobody",
+   "end": "L38.end+1",
+   "fade": 0.2
+  },
+  {
+   "char": "teacher",
+   "anim": "holdR",
+   "start": "L37@nobody",
+   "end": "L38.end+1",
+   "fade": 0.2
+  },
+  {
+   "char": "me",
+   "anim": "showWrist",
+   "start": "L38",
+   "end": "L38@Best",
+   "fade": 0.2
+  }
+ ],
+ "moves": [
+  {
+   "char": "me",
+   "t": "L9-0.05",
+   "pos": [
+    0,
+    0,
+    -63.8
+   ],
+   "ease": "step",
+   "yaw": 3.141592653589793
+  },
+  {
+   "char": "leo",
+   "t": "L9-0.05",
+   "pos": [
+    9,
+    0,
+    -63.8
+   ],
+   "ease": "step",
+   "yaw": 3.141592653589793
+  },
+  {
+   "char": "me",
+   "t": "L10-0.05",
+   "pos": [
+    -68,
+    0,
+    -74
+   ],
+   "ease": "step",
+   "yaw": -0.5
+  },
+  {
+   "char": "me",
+   "t": "L13-0.05",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "ease": "step",
+   "yaw": 0.0
+  },
+  {
+   "char": "leo",
+   "t": "L13-0.05",
+   "pos": [
+    3.2,
+    0,
+    0.4
+   ],
+   "ease": "step",
+   "yaw": -0.25
+  },
+  {
+   "char": "me",
+   "t": "L18-0.05",
+   "pos": [
+    108.5,
+    0,
+    -34.4
+   ],
+   "ease": "step",
+   "yaw": 3.141592653589793
+  },
+  {
+   "char": "leo",
+   "t": "L18-0.05",
+   "pos": [
+    111.5,
+    0,
+    -34.4
+   ],
+   "ease": "step",
+   "yaw": 3.141592653589793
+  },
+  {
+   "char": "teacher",
+   "t": "L20-0.05",
+   "pos": [
+    206,
+    40.6,
+    1.5
+   ],
+   "ease": "step",
+   "yaw": 1.5707963267948966
+  },
+  {
+   "char": "kid1",
+   "t": "L20-0.05",
+   "pos": [
+    202,
+    40.6,
+    -1.5
+   ],
+   "ease": "step",
+   "yaw": 1.5707963267948966
+  },
+  {
+   "char": "kid2",
+   "t": "L20-0.05",
+   "pos": [
+    209,
+    40.6,
+    -1.8
+   ],
+   "ease": "step",
+   "yaw": 1.5707963267948966
+  },
+  {
+   "char": "kid3",
+   "t": "L20-0.05",
+   "pos": [
+    213,
+    40.6,
+    1.8
+   ],
+   "ease": "step",
+   "yaw": 1.5707963267948966
+  },
+  {
+   "char": "me",
+   "t": "L20-0.05",
+   "pos": [
+    198,
+    40.6,
+    0.5
+   ],
+   "ease": "step",
+   "yaw": 1.5707963267948966
+  },
+  {
+   "char": "leo",
+   "t": "L20-0.05",
+   "pos": [
+    211,
+    40.6,
+    0.4
+   ],
+   "ease": "step",
+   "yaw": 1.5707963267948966
+  },
+  {
+   "char": "teacher",
+   "t": "L22",
+   "pos": [
+    212,
+    40.6,
+    1.5
+   ],
+   "ease": "linear",
+   "yaw": 1.5707963267948966
+  },
+  {
+   "char": "kid1",
+   "t": "L22",
+   "pos": [
+    208,
+    40.6,
+    -1.5
+   ],
+   "ease": "linear",
+   "yaw": 1.5707963267948966
+  },
+  {
+   "char": "kid2",
+   "t": "L22",
+   "pos": [
+    215,
+    40.6,
+    -1.8
+   ],
+   "ease": "linear",
+   "yaw": 1.5707963267948966
+  },
+  {
+   "char": "kid3",
+   "t": "L22",
+   "pos": [
+    219,
+    40.6,
+    1.8
+   ],
+   "ease": "linear",
+   "yaw": 1.5707963267948966
+  },
+  {
+   "char": "me",
+   "t": "L22",
+   "pos": [
+    204,
+    40.6,
+    0.5
+   ],
+   "ease": "linear",
+   "yaw": 1.5707963267948966
+  },
+  {
+   "char": "leo",
+   "t": "L22",
+   "pos": [
+    217,
+    40.6,
+    0.4
+   ],
+   "ease": "linear",
+   "yaw": 1.5707963267948966
+  },
+  {
+   "char": "kid1",
+   "t": "L24@Click+0.05",
+   "pos": [
+    234.0,
+    40.8,
+    -4
+   ],
+   "ease": "step",
+   "yaw": -1.5707963267948966
+  },
+  {
+   "char": "kid2",
+   "t": "L24@Click+0.50",
+   "pos": [
+    236.5,
+    40.8,
+    -1
+   ],
+   "ease": "step",
+   "yaw": -1.5707963267948966
+  },
+  {
+   "char": "kid3",
+   "t": "L24@Click+0.95",
+   "pos": [
+    239.0,
+    40.8,
+    2
+   ],
+   "ease": "step",
+   "yaw": -1.5707963267948966
+  },
+  {
+   "char": "teacher",
+   "t": "L24@Kids",
+   "pos": [
+    242,
+    40.8,
+    2
+   ],
+   "ease": "step",
+   "yaw": -1.5707963267948966
+  },
+  {
+   "char": "me",
+   "t": "L25@ran",
+   "pos": [
+    204,
+    40.6,
+    0.5
+   ],
+   "ease": "step",
+   "yaw": 1.5707963267948966
+  },
+  {
+   "char": "me",
+   "t": "L25.end",
+   "pos": [
+    214.6,
+    40.6,
+    0.4
+   ],
+   "ease": "io",
+   "yaw": 1.5707963267948966
+  },
+  {
+   "char": "leo",
+   "t": "L25.end",
+   "pos": [
+    217,
+    40.6,
+    0.4
+   ],
+   "ease": "step",
+   "yaw": -1.5707963267948966
+  },
+  {
+   "char": "me",
+   "t": "L26@floor+0.25",
+   "pos": [
+    214.6,
+    40.6,
+    0.4
+   ],
+   "ease": "step",
+   "yaw": 1.5707963267948966
+  },
+  {
+   "char": "me",
+   "t": "L26@floor+0.55",
+   "pos": [
+    214.6,
+    40.0,
+    0.4
+   ],
+   "ease": "in",
+   "yaw": 1.5707963267948966
+  },
+  {
+   "char": "leo",
+   "t": "L26@floor+0.25",
+   "pos": [
+    217,
+    40.6,
+    0.4
+   ],
+   "ease": "step",
+   "yaw": -1.5707963267948966
+  },
+  {
+   "char": "leo",
+   "t": "L26@floor+0.55",
+   "pos": [
+    217,
+    40.0,
+    0.4
+   ],
+   "ease": "in",
+   "yaw": -1.5707963267948966
+  },
+  {
+   "char": "leo",
+   "t": "L30@Click+0.05",
+   "pos": [
+    190.8,
+    40.8,
+    0.3
+   ],
+   "ease": "step",
+   "yaw": 1.5707963267948966
+  },
+  {
+   "char": "me",
+   "t": "L30@Click+0.05",
+   "pos": [
+    193.6,
+    34.4,
+    0.3
+   ],
+   "ease": "step",
+   "yaw": -1.5707963267948966
+  },
+  {
+   "char": "me",
+   "t": "L34@Click+0.05",
+   "pos": [
+    188,
+    43.5,
+    1.8
+   ],
+   "ease": "step",
+   "yaw": 1.5707963267948966
+  },
+  {
+   "char": "me",
+   "t": "L35+0.45",
+   "pos": [
+    188,
+    40.8,
+    1.8
+   ],
+   "ease": "out",
+   "yaw": 1.5707963267948966
+  },
+  {
+   "char": "leo",
+   "t": "L34@Click+0.05",
+   "pos": [
+    193.6,
+    34.4,
+    0.3
+   ],
+   "ease": "step",
+   "yaw": -1.5707963267948966
+  },
+  {
+   "char": "leo",
+   "t": "L36@slipped",
+   "pos": [
+    193.6,
+    34.4,
+    0.3
+   ],
+   "ease": "step",
+   "yaw": -1.5707963267948966
+  },
+  {
+   "char": "leo",
+   "t": "L36@hit",
+   "pos": [
+    211,
+    0.2,
+    0.3
+   ],
+   "ease": "in",
+   "yaw": -1.5707963267948966
+  },
+  {
+   "char": "leo",
+   "t": "L37-0.05",
+   "pos": [
+    211,
+    0.0,
+    0.3
+   ],
+   "ease": "step",
+   "yaw": 0.0
+  },
+  {
+   "char": "me",
+   "t": "L37-0.05",
+   "pos": [
+    186,
+    40.8,
+    -2
+   ],
+   "ease": "step",
+   "yaw": 0.0
+  },
+  {
+   "char": "kid1",
+   "t": "L37-0.05",
+   "pos": [
+    188.6,
+    40.8,
+    -2
+   ],
+   "ease": "step",
+   "yaw": 0.0
+  },
+  {
+   "char": "kid2",
+   "t": "L37-0.05",
+   "pos": [
+    191.2,
+    40.8,
+    -2
+   ],
+   "ease": "step",
+   "yaw": 0.0
+  },
+  {
+   "char": "kid3",
+   "t": "L37-0.05",
+   "pos": [
+    193.8,
+    40.8,
+    -2
+   ],
+   "ease": "step",
+   "yaw": 0.0
+  },
+  {
+   "char": "teacher",
+   "t": "L37-0.05",
+   "pos": [
+    196.4,
+    40.8,
+    -2
+   ],
+   "ease": "step",
+   "yaw": 0.0
+  }
+ ],
+ "props": [
+  {
+   "size": [
+    90,
+    0.1,
+    7
+   ],
+   "pos": [
+    0,
+    0.05,
+    9
+   ],
+   "color": "#3A3A40",
+   "noShadow": true
+  },
+  {
+   "size": [
+    8,
+    6,
+    7
+   ],
+   "pos": [
+    -21,
+    3.0,
+    -9
+   ],
+   "color": "#E8D9B5"
+  },
+  {
+   "size": [
+    9,
+    1,
+    8
+   ],
+   "pos": [
+    -21,
+    6.5,
+    -9
+   ],
+   "color": "#9E3B2E"
+  },
+  {
+   "size": [
+    4.8,
+    1,
+    4.2
+   ],
+   "pos": [
+    -21,
+    7.5,
+    -9
+   ],
+   "color": "#9E3B2E"
+  },
+  {
+   "size": [
+    1.6,
+    3,
+    0.2
+   ],
+   "pos": [
+    -21,
+    1.5,
+    -5.45
+   ],
+   "color": "#5B3A21"
+  },
+  {
+   "size": [
+    1.4,
+    1.4,
+    0.2
+   ],
+   "pos": [
+    -23.4,
+    3.8,
+    -5.45
+   ],
+   "color": "#9FD3FF"
+  },
+  {
+   "size": [
+    1.4,
+    1.4,
+    0.2
+   ],
+   "pos": [
+    -18.6,
+    3.8,
+    -5.45
+   ],
+   "color": "#9FD3FF"
+  },
+  {
+   "size": [
+    8,
+    6,
+    7
+   ],
+   "pos": [
+    -7,
+    3.0,
+    -9
+   ],
+   "color": "#BFD8E8"
+  },
+  {
+   "size": [
+    9,
+    1,
+    8
+   ],
+   "pos": [
+    -7,
+    6.5,
+    -9
+   ],
+   "color": "#3B5A8C"
+  },
+  {
+   "size": [
+    4.8,
+    1,
+    4.2
+   ],
+   "pos": [
+    -7,
+    7.5,
+    -9
+   ],
+   "color": "#3B5A8C"
+  },
+  {
+   "size": [
+    1.6,
+    3,
+    0.2
+   ],
+   "pos": [
+    -7,
+    1.5,
+    -5.45
+   ],
+   "color": "#5B3A21"
+  },
+  {
+   "size": [
+    1.4,
+    1.4,
+    0.2
+   ],
+   "pos": [
+    -9.4,
+    3.8,
+    -5.45
+   ],
+   "color": "#9FD3FF"
+  },
+  {
+   "size": [
+    1.4,
+    1.4,
+    0.2
+   ],
+   "pos": [
+    -4.6,
+    3.8,
+    -5.45
+   ],
+   "color": "#9FD3FF"
+  },
+  {
+   "size": [
+    8,
+    6,
+    7
+   ],
+   "pos": [
+    7,
+    3.0,
+    -9
+   ],
+   "color": "#F2C4C4"
+  },
+  {
+   "size": [
+    9,
+    1,
+    8
+   ],
+   "pos": [
+    7,
+    6.5,
+    -9
+   ],
+   "color": "#7A3B3B"
+  },
+  {
+   "size": [
+    4.8,
+    1,
+    4.2
+   ],
+   "pos": [
+    7,
+    7.5,
+    -9
+   ],
+   "color": "#7A3B3B"
+  },
+  {
+   "size": [
+    1.6,
+    3,
+    0.2
+   ],
+   "pos": [
+    7,
+    1.5,
+    -5.45
+   ],
+   "color": "#5B3A21"
+  },
+  {
+   "size": [
+    1.4,
+    1.4,
+    0.2
+   ],
+   "pos": [
+    4.6,
+    3.8,
+    -5.45
+   ],
+   "color": "#9FD3FF"
+  },
+  {
+   "size": [
+    1.4,
+    1.4,
+    0.2
+   ],
+   "pos": [
+    9.4,
+    3.8,
+    -5.45
+   ],
+   "color": "#9FD3FF"
+  },
+  {
+   "size": [
+    8,
+    6,
+    7
+   ],
+   "pos": [
+    21,
+    3.0,
+    -9
+   ],
+   "color": "#D8E8BF"
+  },
+  {
+   "size": [
+    9,
+    1,
+    8
+   ],
+   "pos": [
+    21,
+    6.5,
+    -9
+   ],
+   "color": "#4C6B2E"
+  },
+  {
+   "size": [
+    4.8,
+    1,
+    4.2
+   ],
+   "pos": [
+    21,
+    7.5,
+    -9
+   ],
+   "color": "#4C6B2E"
+  },
+  {
+   "size": [
+    1.6,
+    3,
+    0.2
+   ],
+   "pos": [
+    21,
+    1.5,
+    -5.45
+   ],
+   "color": "#5B3A21"
+  },
+  {
+   "size": [
+    1.4,
+    1.4,
+    0.2
+   ],
+   "pos": [
+    18.6,
+    3.8,
+    -5.45
+   ],
+   "color": "#9FD3FF"
+  },
+  {
+   "size": [
+    1.4,
+    1.4,
+    0.2
+   ],
+   "pos": [
+    23.4,
+    3.8,
+    -5.45
+   ],
+   "color": "#9FD3FF"
+  },
+  {
+   "size": [
+    1.1700000000000002,
+    5.2,
+    1.1700000000000002
+   ],
+   "pos": [
+    -28,
+    2.6,
+    16
+   ],
+   "color": "#6B4423",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    5.2,
+    5.2,
+    5.2
+   ],
+   "pos": [
+    -28,
+    6.5,
+    16
+   ],
+   "color": "#3E8E3A",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.9,
+    4.0,
+    0.9
+   ],
+   "pos": [
+    -12,
+    2.0,
+    16
+   ],
+   "color": "#6B4423",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "pos": [
+    -12,
+    5.0,
+    16
+   ],
+   "color": "#3E8E3A",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.9,
+    4.0,
+    0.9
+   ],
+   "pos": [
+    6,
+    2.0,
+    16
+   ],
+   "color": "#6B4423",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "pos": [
+    6,
+    5.0,
+    16
+   ],
+   "color": "#3E8E3A",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    1.035,
+    4.6,
+    1.035
+   ],
+   "pos": [
+    22,
+    2.3,
+    16
+   ],
+   "color": "#6B4423",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    4.6,
+    4.6,
+    4.6
+   ],
+   "pos": [
+    22,
+    5.75,
+    16
+   ],
+   "color": "#3E8E3A",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.9,
+    4.0,
+    0.9
+   ],
+   "pos": [
+    30,
+    2.0,
+    16
+   ],
+   "color": "#6B4423",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "pos": [
+    30,
+    5.0,
+    16
+   ],
+   "color": "#3E8E3A",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    60,
+    0.1,
+    7
+   ],
+   "pos": [
+    -45,
+    0.05,
+    10
+   ],
+   "color": "#3A3A40",
+   "noShadow": true
+  },
+  {
+   "size": [
+    4.4,
+    1.3,
+    2.2
+   ],
+   "pos": [
+    -75,
+    1.15,
+    10
+   ],
+   "color": "#D93030",
+   "id": "car",
+   "keys": [
+    {
+     "t": "L4-0.2",
+     "pos": [
+      -75,
+      1.15,
+      10
+     ]
+    },
+    {
+     "t": "L4@Press",
+     "pos": [
+      -48.6,
+      1.15,
+      10
+     ],
+     "ease": "linear"
+    },
+    {
+     "t": "L4@Press+0.25",
+     "pos": [
+      -48.1,
+      1.15,
+      10
+     ],
+     "ease": "out"
+    }
+   ]
+  },
+  {
+   "size": [
+    2.6,
+    1.1,
+    2.0
+   ],
+   "pos": [
+    -0.3,
+    1.2,
+    0
+   ],
+   "color": "#2B2F3A",
+   "parent": "car"
+  },
+  {
+   "size": [
+    1.1,
+    0.4,
+    1.1
+   ],
+   "pos": [
+    -1.4,
+    -0.6,
+    -1.15
+   ],
+   "color": "#151515",
+   "shape": "cylinder",
+   "parent": "car",
+   "rotX": 1.5707963267948966
+  },
+  {
+   "size": [
+    1.1,
+    0.4,
+    1.1
+   ],
+   "pos": [
+    -1.4,
+    -0.6,
+    1.15
+   ],
+   "color": "#151515",
+   "shape": "cylinder",
+   "parent": "car",
+   "rotX": 1.5707963267948966
+  },
+  {
+   "size": [
+    1.1,
+    0.4,
+    1.1
+   ],
+   "pos": [
+    1.4,
+    -0.6,
+    -1.15
+   ],
+   "color": "#151515",
+   "shape": "cylinder",
+   "parent": "car",
+   "rotX": 1.5707963267948966
+  },
+  {
+   "size": [
+    1.1,
+    0.4,
+    1.1
+   ],
+   "pos": [
+    1.4,
+    -0.6,
+    1.15
+   ],
+   "color": "#151515",
+   "shape": "cylinder",
+   "parent": "car",
+   "rotX": 1.5707963267948966
+  },
+  {
+   "size": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "pos": [
+    2.25,
+    0.1,
+    0.7
+   ],
+   "color": "#000",
+   "glow": "#FFF4C2",
+   "parent": "car"
+  },
+  {
+   "size": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "pos": [
+    2.25,
+    0.1,
+    -0.7
+   ],
+   "color": "#000",
+   "glow": "#FFF4C2",
+   "parent": "car"
+  },
+  {
+   "size": [
+    50,
+    0.3,
+    30
+   ],
+   "pos": [
+    -45,
+    0.15,
+    -45
+   ],
+   "color": "#2C7FB8",
+   "alpha": 0.85,
+   "noShadow": true
+  },
+  {
+   "size": [
+    3.6,
+    1.0,
+    1.2
+   ],
+   "pos": [
+    -61,
+    0.6,
+    -45
+   ],
+   "color": "#7D8B99",
+   "id": "shark",
+   "shape": "sphere",
+   "keys": [
+    {
+     "t": "L5-0.2",
+     "pos": [
+      -61,
+      0.6,
+      -45
+     ],
+     "rotY": 0
+    },
+    {
+     "t": "L5@Press",
+     "pos": [
+      -48.2,
+      0.6,
+      -45
+     ],
+     "ease": "linear",
+     "rotY": 0
+    },
+    {
+     "t": "L5@turns",
+     "pos": [
+      -48.6,
+      0.6,
+      -44.5
+     ],
+     "rotY": 1.2
+    },
+    {
+     "t": "L5.end+0.4",
+     "pos": [
+      -57,
+      0.6,
+      -37
+     ],
+     "rotY": 2.4,
+     "ease": "in"
+    }
+   ]
+  },
+  {
+   "size": [
+    0.6,
+    1.4,
+    0.2
+   ],
+   "pos": [
+    -0.2,
+    0.9,
+    0
+   ],
+   "color": "#7D8B99",
+   "parent": "shark",
+   "rotZ": -0.4
+  },
+  {
+   "size": [
+    0.8,
+    0.7,
+    0.2
+   ],
+   "pos": [
+    -1.9,
+    0.2,
+    0
+   ],
+   "color": "#7D8B99",
+   "parent": "shark",
+   "rotZ": 0.5
+  },
+  {
+   "size": [
+    8,
+    6,
+    7
+   ],
+   "pos": [
+    35,
+    3.0,
+    -32
+   ],
+   "color": "#E9D8F2"
+  },
+  {
+   "size": [
+    9,
+    1,
+    8
+   ],
+   "pos": [
+    35,
+    6.5,
+    -32
+   ],
+   "color": "#6A4C93"
+  },
+  {
+   "size": [
+    4.8,
+    1,
+    4.2
+   ],
+   "pos": [
+    35,
+    7.5,
+    -32
+   ],
+   "color": "#6A4C93"
+  },
+  {
+   "size": [
+    1.6,
+    3,
+    0.2
+   ],
+   "pos": [
+    35,
+    1.5,
+    -28.45
+   ],
+   "color": "#5B3A21"
+  },
+  {
+   "size": [
+    1.4,
+    1.4,
+    0.2
+   ],
+   "pos": [
+    32.6,
+    3.8,
+    -28.45
+   ],
+   "color": "#9FD3FF"
+  },
+  {
+   "size": [
+    1.4,
+    1.4,
+    0.2
+   ],
+   "pos": [
+    37.4,
+    3.8,
+    -28.45
+   ],
+   "color": "#9FD3FF"
+  },
+  {
+   "size": [
+    2.2,
+    1.0,
+    2.0
+   ],
+   "pos": [
+    38,
+    0.5,
+    -26.5
+   ],
+   "color": "#8B5A2B"
+  },
+  {
+   "size": [
+    6,
+    2.6,
+    3
+   ],
+   "pos": [
+    70,
+    1.3,
+    0
+   ],
+   "color": "#5A4632"
+  },
+  {
+   "size": [
+    14,
+    9,
+    0.6
+   ],
+   "pos": [
+    70,
+    4.5,
+    -6
+   ],
+   "color": "#D5D8DD"
+  },
+  {
+   "size": [
+    3,
+    2,
+    0.2
+   ],
+   "pos": [
+    73,
+    5,
+    -5.6
+   ],
+   "color": "#2B2B2B"
+  },
+  {
+   "size": [
+    18,
+    10,
+    0.6
+   ],
+   "pos": [
+    0,
+    5,
+    -78
+   ],
+   "color": "#E8DCC0"
+  },
+  {
+   "size": [
+    9,
+    3.8,
+    0.2
+   ],
+   "pos": [
+    0,
+    5.2,
+    -77.6
+   ],
+   "color": "#24452F"
+  },
+  {
+   "size": [
+    3,
+    2.2,
+    2
+   ],
+   "pos": [
+    -4.5,
+    1.1,
+    -66
+   ],
+   "color": "#B07A45"
+  },
+  {
+   "size": [
+    3,
+    2.2,
+    2
+   ],
+   "pos": [
+    0,
+    1.1,
+    -66
+   ],
+   "color": "#B07A45"
+  },
+  {
+   "size": [
+    3,
+    2.2,
+    2
+   ],
+   "pos": [
+    4.5,
+    1.1,
+    -66
+   ],
+   "color": "#B07A45"
+  },
+  {
+   "size": [
+    0.5,
+    0.35,
+    0.5
+   ],
+   "pos": [
+    4.5,
+    2.4,
+    -66
+   ],
+   "color": "#111111",
+   "shape": "sphere",
+   "id": "spider",
+   "show": [
+    "L9@spider-0.1",
+    "L10"
+   ]
+  },
+  {
+   "size": [
+    16,
+    10,
+    0.6
+   ],
+   "pos": [
+    -70,
+    5,
+    -81
+   ],
+   "color": "#F3E6C8"
+  },
+  {
+   "size": [
+    8,
+    3.2,
+    2.4
+   ],
+   "pos": [
+    -73,
+    1.6,
+    -79.5
+   ],
+   "color": "#FFFFFF"
+  },
+  {
+   "size": [
+    2.6,
+    7,
+    2.4
+   ],
+   "pos": [
+    -65,
+    3.5,
+    -79.5
+   ],
+   "color": "#C9D3DC"
+  },
+  {
+   "size": [
+    8,
+    6,
+    7
+   ],
+   "pos": [
+    40,
+    3.0,
+    34
+   ],
+   "color": "#CFC2A8"
+  },
+  {
+   "size": [
+    9,
+    1,
+    8
+   ],
+   "pos": [
+    40,
+    6.5,
+    34
+   ],
+   "color": "#4A3B30"
+  },
+  {
+   "size": [
+    4.8,
+    1,
+    4.2
+   ],
+   "pos": [
+    40,
+    7.5,
+    34
+   ],
+   "color": "#4A3B30"
+  },
+  {
+   "size": [
+    1.6,
+    3,
+    0.2
+   ],
+   "pos": [
+    40,
+    1.5,
+    37.55
+   ],
+   "color": "#5B3A21"
+  },
+  {
+   "size": [
+    1.4,
+    1.4,
+    0.2
+   ],
+   "pos": [
+    37.6,
+    3.8,
+    37.55
+   ],
+   "color": "#9FD3FF"
+  },
+  {
+   "size": [
+    1.4,
+    1.4,
+    0.2
+   ],
+   "pos": [
+    42.4,
+    3.8,
+    37.55
+   ],
+   "color": "#9FD3FF"
+  },
+  {
+   "size": [
+    1.4,
+    2.2,
+    1.4
+   ],
+   "pos": [
+    37.5,
+    7.5,
+    36
+   ],
+   "color": "#000",
+   "glow": "#FF7A1A",
+   "show": [
+    "L12-0.5",
+    "L13"
+   ]
+  },
+  {
+   "size": [
+    1.4,
+    3,
+    1.4
+   ],
+   "pos": [
+    41.5,
+    8,
+    36
+   ],
+   "color": "#000",
+   "glow": "#FF7A1A",
+   "show": [
+    "L12-0.5",
+    "L13"
+   ]
+  },
+  {
+   "size": [
+    1.4,
+    1.6,
+    1.4
+   ],
+   "pos": [
+    43.5,
+    7.2,
+    36
+   ],
+   "color": "#000",
+   "glow": "#FF7A1A",
+   "show": [
+    "L12-0.5",
+    "L13"
+   ]
+  },
+  {
+   "size": [
+    1.4,
+    1.4,
+    1.4
+   ],
+   "pos": [
+    39,
+    6.8,
+    36
+   ],
+   "color": "#000",
+   "glow": "#FF7A1A",
+   "show": [
+    "L12-0.5",
+    "L13"
+   ]
+  },
+  {
+   "size": [
+    8,
+    6,
+    7
+   ],
+   "pos": [
+    80,
+    3.0,
+    39
+   ],
+   "color": "#D7C9E8"
+  },
+  {
+   "size": [
+    9,
+    1,
+    8
+   ],
+   "pos": [
+    80,
+    6.5,
+    39
+   ],
+   "color": "#3C2F52"
+  },
+  {
+   "size": [
+    4.8,
+    1,
+    4.2
+   ],
+   "pos": [
+    80,
+    7.5,
+    39
+   ],
+   "color": "#3C2F52"
+  },
+  {
+   "size": [
+    1.6,
+    3,
+    0.2
+   ],
+   "pos": [
+    80,
+    1.5,
+    42.55
+   ],
+   "color": "#5B3A21"
+  },
+  {
+   "size": [
+    1.4,
+    1.4,
+    0.2
+   ],
+   "pos": [
+    77.6,
+    3.8,
+    42.55
+   ],
+   "color": "#9FD3FF"
+  },
+  {
+   "size": [
+    1.4,
+    1.4,
+    0.2
+   ],
+   "pos": [
+    82.4,
+    3.8,
+    42.55
+   ],
+   "color": "#9FD3FF"
+  },
+  {
+   "size": [
+    1.5,
+    2.6,
+    1.5
+   ],
+   "pos": [
+    78,
+    7.5,
+    41
+   ],
+   "color": "#000",
+   "glow": "#FF6A10"
+  },
+  {
+   "size": [
+    1.5,
+    2.2,
+    1.5
+   ],
+   "pos": [
+    82,
+    7.8,
+    41
+   ],
+   "color": "#000",
+   "glow": "#FF6A10"
+  },
+  {
+   "size": [
+    1.5,
+    3.4,
+    1.5
+   ],
+   "pos": [
+    80,
+    8.5,
+    41
+   ],
+   "color": "#000",
+   "glow": "#FF6A10"
+  },
+  {
+   "size": [
+    7,
+    1.8,
+    3
+   ],
+   "pos": [
+    110,
+    0.9,
+    -37.5
+   ],
+   "color": "#9C6B3C"
+  },
+  {
+   "size": [
+    7,
+    1.0,
+    1.2
+   ],
+   "pos": [
+    110,
+    0.5,
+    -35
+   ],
+   "color": "#7A5230"
+  },
+  {
+   "size": [
+    16,
+    6,
+    5.5
+   ],
+   "pos": [
+    114,
+    3.4,
+    -47
+   ],
+   "color": "#F2B705"
+  },
+  {
+   "size": [
+    2,
+    1.6,
+    0.2
+   ],
+   "pos": [
+    109.0,
+    4.6,
+    -44.2
+   ],
+   "color": "#9FD3FF"
+  },
+  {
+   "size": [
+    2,
+    1.6,
+    0.2
+   ],
+   "pos": [
+    111.6,
+    4.6,
+    -44.2
+   ],
+   "color": "#9FD3FF"
+  },
+  {
+   "size": [
+    2,
+    1.6,
+    0.2
+   ],
+   "pos": [
+    114.2,
+    4.6,
+    -44.2
+   ],
+   "color": "#9FD3FF"
+  },
+  {
+   "size": [
+    2,
+    1.6,
+    0.2
+   ],
+   "pos": [
+    116.8,
+    4.6,
+    -44.2
+   ],
+   "color": "#9FD3FF"
+  },
+  {
+   "size": [
+    2,
+    1.6,
+    0.2
+   ],
+   "pos": [
+    119.4,
+    4.6,
+    -44.2
+   ],
+   "color": "#9FD3FF"
+  },
+  {
+   "size": [
+    26,
+    40.0,
+    34
+   ],
+   "pos": [
+    179,
+    20.0,
+    0
+   ],
+   "color": "#6E6A64"
+  },
+  {
+   "size": [
+    26,
+    40.0,
+    34
+   ],
+   "pos": [
+    241,
+    20.0,
+    0
+   ],
+   "color": "#6E6A64"
+  },
+  {
+   "size": [
+    26,
+    0.8,
+    34
+   ],
+   "pos": [
+    179,
+    40.4,
+    0
+   ],
+   "color": "#5E8F3A"
+  },
+  {
+   "size": [
+    26,
+    0.8,
+    34
+   ],
+   "pos": [
+    241,
+    40.4,
+    0
+   ],
+   "color": "#5E8F3A"
+  },
+  {
+   "size": [
+    1.2,
+    5,
+    1.2
+   ],
+   "pos": [
+    174,
+    43.3,
+    -10
+   ],
+   "color": "#6B4423",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    5,
+    5,
+    5
+   ],
+   "pos": [
+    174,
+    47.0,
+    -10
+   ],
+   "color": "#3E8E3A",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    1.2,
+    5,
+    1.2
+   ],
+   "pos": [
+    184,
+    43.3,
+    12
+   ],
+   "color": "#6B4423",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    5,
+    5,
+    5
+   ],
+   "pos": [
+    184,
+    47.0,
+    12
+   ],
+   "color": "#3E8E3A",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    1.2,
+    5,
+    1.2
+   ],
+   "pos": [
+    238,
+    43.3,
+    -9
+   ],
+   "color": "#6B4423",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    5,
+    5,
+    5
+   ],
+   "pos": [
+    238,
+    47.0,
+    -9
+   ],
+   "color": "#3E8E3A",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    1.2,
+    5,
+    1.2
+   ],
+   "pos": [
+    247,
+    43.3,
+    10
+   ],
+   "color": "#6B4423",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    5,
+    5,
+    5
+   ],
+   "pos": [
+    247,
+    47.0,
+    10
+   ],
+   "color": "#3E8E3A",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    36,
+    0.6,
+    60
+   ],
+   "pos": [
+    210,
+    0.3,
+    0
+   ],
+   "color": "#2E86C1",
+   "alpha": 0.9,
+   "noShadow": true
+  },
+  {
+   "size": [
+    5.9,
+    0.4,
+    6
+   ],
+   "pos": [
+    195,
+    40.4,
+    0
+   ],
+   "color": "#BFEFFF",
+   "alpha": 0.35,
+   "id": "panel0",
+   "fall": {
+    "t": "L32@hanging-0.4",
+    "spin": 0.8,
+    "g": 22
+   }
+  },
+  {
+   "size": [
+    5.9,
+    0.4,
+    6
+   ],
+   "pos": [
+    201,
+    40.4,
+    0
+   ],
+   "color": "#BFEFFF",
+   "alpha": 0.35,
+   "id": "panel1",
+   "fall": {
+    "t": "L32@hanging-0.4",
+    "spin": 1.0,
+    "g": 22
+   }
+  },
+  {
+   "size": [
+    5.9,
+    0.4,
+    6
+   ],
+   "pos": [
+    207,
+    40.4,
+    0
+   ],
+   "color": "#BFEFFF",
+   "alpha": 0.35,
+   "id": "panel2",
+   "fall": {
+    "t": "L31-0.6",
+    "spin": 1.2000000000000002,
+    "g": 22
+   }
+  },
+  {
+   "size": [
+    5.9,
+    0.4,
+    6
+   ],
+   "pos": [
+    213,
+    40.4,
+    0
+   ],
+   "color": "#BFEFFF",
+   "alpha": 0.35,
+   "id": "panel3",
+   "fall": {
+    "t": "L26@floor+0.25",
+    "spin": 1.4000000000000001,
+    "g": 22
+   }
+  },
+  {
+   "size": [
+    5.9,
+    0.4,
+    6
+   ],
+   "pos": [
+    219,
+    40.4,
+    0
+   ],
+   "color": "#BFEFFF",
+   "alpha": 0.35,
+   "id": "panel4",
+   "fall": {
+    "t": "L31-0.6",
+    "spin": 1.6,
+    "g": 22
+   }
+  },
+  {
+   "size": [
+    5.9,
+    0.4,
+    6
+   ],
+   "pos": [
+    225,
+    40.4,
+    0
+   ],
+   "color": "#BFEFFF",
+   "alpha": 0.35,
+   "id": "panel5",
+   "fall": {
+    "t": "L31-0.6",
+    "spin": 1.8,
+    "g": 22
+   }
+  },
+  {
+   "size": [
+    36,
+    0.3,
+    0.3
+   ],
+   "pos": [
+    210,
+    41.6,
+    3.1
+   ],
+   "color": "#000",
+   "glow": "#7FE6FF",
+   "fall": {
+    "t": "L32@hanging-0.3",
+    "spin": 0.4,
+    "g": 22
+   }
+  },
+  {
+   "size": [
+    36,
+    0.3,
+    0.3
+   ],
+   "pos": [
+    210,
+    41.6,
+    -3.1
+   ],
+   "color": "#000",
+   "glow": "#7FE6FF",
+   "fall": {
+    "t": "L32@hanging-0.3",
+    "spin": 0.4,
+    "g": 22
+   }
+  },
+  {
+   "size": [
+    34,
+    0.06,
+    0.12
+   ],
+   "pos": [
+    210,
+    40.62,
+    0
+   ],
+   "color": "#000",
+   "glow": "#FFFFFF",
+   "show": [
+    "L23",
+    "L26@floor+0.25"
+   ]
+  },
+  {
+   "size": [
+    7,
+    3,
+    7
+   ],
+   "pos": [
+    211,
+    0.8,
+    0
+   ],
+   "color": "#000",
+   "glow": "#DFF6FF",
+   "shape": "sphere",
+   "show": [
+    "L36@hit",
+    "L36@hit+0.9"
+   ]
+  }
+ ],
+ "lights": [
+  {
+   "pos": [
+    40,
+    9,
+    39
+   ],
+   "color": "#FF8A2A",
+   "intensity": 1.4,
+   "range": 18
+  },
+  {
+   "pos": [
+    80,
+    9,
+    44
+   ],
+   "color": "#FF7A1A",
+   "intensity": 1.6,
+   "range": 18
+  }
+ ]
+}

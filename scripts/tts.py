@@ -115,7 +115,7 @@ def main():
         ref = voice.get("ref")
         if ref and not os.path.isabs(ref):
             ref = os.path.join(base, ref)
-        pace = {**{"wps": 4.1, "maxTempo": 1.6, "minTempo": 1.0}, **script.get("pace", {}), **ln.get("pace", {})}
+        pace = {**{"wps": 4.1, "maxTempo": 1.15, "minTempo": 1.0}, **script.get("pace", {}), **ln.get("pace", {})}
         key = hashlib.sha1(json.dumps([ln["text"], voice, pace], sort_keys=True).encode()).hexdigest()
         wav_path = os.path.join(build, f"line_{i:02d}.wav")
         if cache.get(str(i), {}).get("key") == key and os.path.exists(wav_path):
@@ -165,7 +165,7 @@ def main():
         t = start + entry["duration"]
 
     # Pitch: shift each character's lines so their pooled median F0 hits the target
-    # (Gneef narrator measured at ~183 Hz). Formants preserved, tempo unchanged, so word timings hold.
+    # (Gneef narrator measured at ~183 Hz). Off unless script.json sets "pitch"; large shifts sound robotic.
     pitch_cfg = {**{"targetHz": 183, "formant": "preserved"}, **(script.get("pitch") or {})}
     by_char = {}
     for i, ln in enumerate(out_lines):
@@ -173,7 +173,7 @@ def main():
     for c, idxs in by_char.items():
         target = chars.get(c, {}).get("voice", {}).get("pitchHz", pitch_cfg["targetHz"])
         pooled = [f for i in idxs for f in (cache[str(i)].get("f0") or [])]
-        if not target or script.get("pitch") is False or len(pooled) < 20:
+        if not target or not script.get("pitch") or len(pooled) < 20:  # opt-in: shifting can sound robotic
             continue
         ratio = float(target) / float(np.median(pooled))
         print(f"[tts] pitch {c}: {np.median(pooled):.0f} Hz -> {target} Hz (x{ratio:.3f})", flush=True)

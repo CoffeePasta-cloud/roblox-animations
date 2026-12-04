@@ -51,11 +51,11 @@ Writing rules:
   "fps": 30,
   "duration": 5,                  // optional; default = end of last line + "tail" (0.8 s)
   "startDelay": 0.3,              // when the first line starts if it has no "start"
-  "pace": { "wps": 4.1, "maxTempo": 1.6 },   // narration speed: each line is sped up (pitch kept) to 4.1 words/sec
+  "pace": { "wps": 4.1, "maxTempo": 1.15 },  // narration speed; speed-up capped at 1.15x (more sounds robotic)
   "pause": 0.2,                   // gap between lines (Gneef: ~0.2 s)
   "captionStyle": "gneef",        // or "bold"
-  "pitch": { "targetHz": 183, "formant": "preserved" },   // narrator pitch (Gneef: ~183 Hz median); false to disable
-  "lighting": "gneef",            // or "cinematic" / "day"; fine-tune with "lightingOverrides"
+  "pitch": { "targetHz": 183 },  // OFF unless set: pitch-shifting sounds robotic. Gneef narrator ~183 Hz
+  "lighting": "cinematic",        // default; or "gneef" (night) / "day"; fine-tune with "lightingOverrides"
   "environment": { "ground": "#232846", "sky": ["#07081C", "#24275A"], "fog": true },   // optional, overrides the preset
   "lights": [ { "pos": [-5, 3.2, -4], "color": "#FFB36B", "intensity": 1, "range": 10 } ],  // extra point lights (lamps, neon)
   "characters": {
@@ -81,8 +81,8 @@ Writing rules:
 ```
 
 - **Voice**: `ref` is an optional 5–10 s reference WAV for voice cloning (path relative to the short's folder). Without it Chatterbox uses its default voice.
-- **Pitch**: each character's lines are pitch-shifted together (ffmpeg rubberband, formants preserved, timing unchanged) so that their pooled median pitch hits `pitch.targetHz`. The default is 183 Hz, the median of Gneef's narrator measured across 3 shorts; Chatterbox's default voice is about 137 Hz. Set a different target per character with `voice.pitchHz`.
- Raise `exaggeration` (0.7–1.0) and lower `cfg_weight` (0.3) for more dramatic, faster speech. Change `seed` for another take.
+- **Pitch**: off by default (the user found shifted voices robotic). With `"pitch"` set, each character's lines are shifted together (rubberband, formants preserved) to `targetHz` (or `voice.pitchHz`). The default voice (exaggeration 0.5, cfg 0.5) already reads ~4.6 words/sec, so it needs no speed-up.
+- Raise `exaggeration` (0.7–1.0) and lower `cfg_weight` (0.3) for more dramatic, faster speech. Change `seed` for another take.
 - **Animations** (`actions[].anim`): `wave`, `point`, `walk`, `run`, `jump`, `shrug`, `cheer`, `dance`, `think`, `facepalm`, `scared`, `laugh`, `sit`, `fall`. `idle` is always running underneath. Speaking characters get a head bob on each word automatically. Pair `walk` or `run` actions with `moves` over the same time span.
 - **Shots** (the default): with no `shots` and no `camera`, cuts are planned automatically from the voice timing.
   - A new shot starts on each sentence. A long sentence is split at a word boundary after 1.8 s. No shot is shorter than 0.8 s (`shotMin` / `shotMax`).
@@ -92,6 +92,17 @@ Writing rules:
 - **Camera** keyframes: used only if `camera` is given without `shots`. They are eased (cubic in-out). For one character in 9:16, full body is about z = 12–13 from the character and upper body about z = 8–9, with target y ≈ 3–3.5.
 - **Units** are Roblox studs. Character height is about 5.1 and the ground is y = 0.
 
+## Staging features (see `shorts/the-button/build_script.py` for a full example)
+
+- **Time anchors**: any time (`actions` start/end, `moves.t`, `shots.start`, prop `show`/`keys`/`fall`, button changes) can be a number or an anchor: `"L12"` (line 12 start), `"L12.end"`, `"L12@word"` (that word's start), plus an offset `"L12@Click+0.3"`. Staging then follows the voice. Writing the script.json from a small Python generator keeps big sets readable.
+- **Moves**: `pos` is `[x, z]` or `[x, y, z]`; `ease` is `io` (default), `linear`, `in`, `out` or `step` (teleport, for scene changes).
+- **Wrist buttons**: `"buttons": true` gives every character a button on the left wrist; per character `"button": { "color": "#E3171B", "changes": [{ "t": "L4@Press", "color": "#6E6E73" }] }` or `false`.
+- **Props**: `shape` box/cylinder/sphere, `id`, `show: [t0, t1]`, `keys: [{ t, pos, rotY, ease }]`, `fall: { t, g, spin }` (drops with gravity), `parent: "<id>"` (positioned relative to it), `alpha` (glass), `glow`, `noShadow`, `rotX/rotY/rotZ`.
+- **Characters**: `scale` (0.72 for a kid), `bob: false` to skip the talking head bob (use for a narrator who isn't on screen).
+- **Per-line shots**: a dialogue line can take `"shot": ["wrist", "establish"]` (types for that line's cuts in order), `"focusList"`, `"shotOpts"` and `"cut": true` (always cut on its first word). `focus` can be a character, a prop id or a point `[x, y, z]`. Shots track a moving focus.
+- **Shot types**: wide, medium, close, low, high, side, dutch, plus `wrist` (button insert), `face`, `two` (two-shot), `establish` and `top` (straight down).
+- **More animations**: press, showWrist, guard, holdL, holdR, reachDown, flail, sad, angry, brag, swim, sitSlump, shocked.
+
 ## Rules that are already handled (don't re-implement)
 
 - **Character**: `assets/RobloxRig.fbx` is the user's R6 rig, one unskinned mesh. Babylon has no FBX loader, so it was converted once to `assets/RobloxRig.glb` with `node tools/fbx-to-glb.mjs assets/RobloxRig.fbx assets/RobloxRig.glb`. Re-run that if the FBX changes. At load the mesh is split into head, torso, two arms and two legs.
@@ -100,7 +111,7 @@ Writing rules:
   - The R6 joints are Neck (0,4,0), Shoulders (±1.5,3.65,0) and Hips (±0.5,2,0).
   - Default colors are the noob BrickColors: Bright yellow, Bright blue, Br. yellowish green.
 - **Face**: `assets/face.png` (transparent PNG, the user's smile face) is mapped onto the front of the head. Set `"face": "/shorts/<name>/face.png"` in script.json to use another face.
-- **Lighting**: set `"lighting"` to `"gneef"` (the default), `"cinematic"` or `"day"` in script.json. Tweak any value with `"lightingOverrides": { ... }` (keys are listed in `LIGHTING` in `src/engine.js`).
+- **Lighting**: set `"lighting"` to `"cinematic"` (the default, preferred by the user), `"gneef"` or `"day"` in script.json. Tweak any value with `"lightingOverrides": { ... }` (keys are listed in `LIGHTING` in `src/engine.js`).
   - `gneef` was tuned against 254 frames of Gneef's shorts. It matches their mean brightness (about 0.17) and contrast (about 0.19), with about half the frame near black. It is a low-key night look: deep blue-violet ambient light and fog, cool moonlight, a warm practical light pooling on the first character plus a cyan one behind, and a purple rim light. It also adds glowing props (`"glow"`), floating glowing particles, strong bloom, a vignette, grain and a shallow depth of field. Put lamps or neon (`glow` props, `lights`) in the set: Gneef's scenes are lit by these.
   - `cinematic` is modeled on popular Roblox animation channels: a warm golden key light from the side, a cool soft fill from the camera side, a warm rim light from behind, and a warm/teal color grade.
   - It also adds a vignette, light bloom, film grain, and a shallow depth of field that auto-focuses on the camera target.
