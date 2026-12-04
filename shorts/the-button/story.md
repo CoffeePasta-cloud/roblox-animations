@@ -8,7 +8,7 @@ So people guard their buttons like gold. My grandma brags that she's kept hers f
 
 Mom has one more rule, and she says it every morning. Never hold hands with someone when they press. The trouble doesn't disappear. It jumps to whoever you're touching. That's how our neighbor lost his house. His brother grabbed his hand and pressed.
 
-Me? I'm twelve, and my button is still bright red. My best friend Leo's button is grey. He pressed it when he was six, the night his house caught fire. So he's got nothing left.
+Me? My button is still bright red. My best friend Leo's button is grey. He pressed it when he was six, the night his house caught fire. So he's got nothing left.
 
 That's why I made him a promise. If you're ever in trouble, I've got you. And for six years, Leo never left my side. At lunch, on the bus, he was always right next to me. I thought that was just friendship.
 

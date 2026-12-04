@@ -26,7 +26,7 @@ L = [
     ("Mom has one more rule, and she says it every morning.", "mom", ["two", "close"]),
     ("Never hold hands with someone when they press. The trouble doesn't disappear. It jumps to whoever you're touching.", "mom", ["face", "close", "medium"]),
     ("That's how our neighbor lost his house. His brother grabbed his hand and pressed.", "neighbor", ["wide", "two", "wrist"]),
-    ("Me? I'm twelve, and my button is still bright red.", "me", ["close", "wrist"]),
+    ("Me? My button is still bright red.", "me", ["close", "wrist"]),
     ("My best friend Leo's button is grey.", "leo", ["medium", "wrist"]),
     ("He pressed it when he was six, the night his house caught fire.", "leoKid", ["wide", "wrist"]),
     ("So he's got nothing left.", "leo", ["face"]),

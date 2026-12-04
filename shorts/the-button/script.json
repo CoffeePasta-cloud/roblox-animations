@@ -466,7 +466,7 @@
   },
   {
    "char": "me",
-   "text": "Me? I'm twelve, and my button is still bright red.",
+   "text": "Me? My button is still bright red.",
    "focus": "me",
    "shot": [
     "close",
