@@ -57,14 +57,14 @@ async function loadAccessory(url) {
 // Built-in accessories. joint: root (torso) / neck (head) / lsh / rsh / lhip / rhip. Positions are in character studs.
 // fit: centre x/z on the joint, put the model's top at "top" (y) and offset by "offset".
 const ACCESSORIES = {
-  redCap: { file: '/assets/accessories/red_cap.glb', joint: 'neck', top: 5.6, offset: [0, 0, 0], rotY: Math.PI },
-  shortHair: { file: '/assets/accessories/short_neat_hair.glb', joint: 'neck', top: 5.7, offset: [0, 0, 0], rotY: 0 },
-  topHat: { file: '/assets/accessories/top_hat.glb', joint: 'neck', top: 6.15, offset: [0, 0, 0], rotY: 0 },
-  bunHair: { file: '/assets/accessories/bun_hair.glb', joint: 'neck', top: 5.9, offset: [0, 0, 0], rotY: 0 },
-  longHair: { file: '/assets/accessories/long_brown_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.1], rotY: Math.PI },
+  redCap: { file: '/assets/accessories/red_cap.glb', joint: 'neck', top: 5.6, offset: [0, 0, -0.15], rotY: Math.PI },
+  shortHair: { file: '/assets/accessories/short_neat_hair.glb', joint: 'neck', top: 5.7, offset: [0, 0, -0.15], rotY: Math.PI / 2 },
+  topHat: { file: '/assets/accessories/top_hat.glb', joint: 'neck', top: 6.15, offset: [0, 0, -0.15], rotY: 0 },
+  bunHair: { file: '/assets/accessories/bun_hair.glb', joint: 'neck', top: 5.9, offset: [0, 0, -0.15], rotY: 0 },
+  longHair: { file: '/assets/accessories/long_brown_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.25], rotY: Math.PI },
   glasses: { file: '/assets/accessories/glasses.glb', joint: 'neck', top: 4.85, offset: [0, 0, 0.3], rotY: Math.PI },
   roundGlasses: { file: '/assets/accessories/round_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.35], rotY: Math.PI },
-  scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI + Math.PI / 4 },   // R faces forward, turned 45° so the long end sits on the noob's left
+  scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI + 51 * Math.PI / 180 },   // R faces forward, turned 51° so the long end sits on the noob's left
 };
 
 async function readGLB(url) {
