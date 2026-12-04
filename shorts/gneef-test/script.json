@@ -1,31 +1,175 @@
 {
   "title": "The Wish (Gneef-style test)",
   "fps": 30,
-  "lighting": "cinematic",
+  "lighting": "gneef",
   "captionStyle": "gneef",
-  "pace": { "wps": 4.1 },
+  "pace": {
+    "wps": 4.1
+  },
   "characters": {
-    "me":  { "position": [-1.6, 0, 0], "rotationY": 0.25, "voice": { "exaggeration": 0.55, "cfg_weight": 0.45 } },
-    "max": { "position": [1.8, 0, -0.5], "rotationY": -0.3, "colors": { "torso": "#C4281C", "legs": "#27313B" } }
+    "me": {
+      "position": [
+        -1.6,
+        0,
+        0
+      ],
+      "rotationY": 0.25,
+      "voice": {
+        "exaggeration": 0.55,
+        "cfg_weight": 0.45
+      }
+    },
+    "max": {
+      "position": [
+        1.8,
+        0,
+        -0.5
+      ],
+      "rotationY": -0.3,
+      "colors": {
+        "torso": "#C4281C",
+        "legs": "#27313B"
+      }
+    }
   },
   "dialogue": [
-    { "char": "me", "text": "In this world, every kid gets one wish on their tenth birthday.", "focus": "me" },
-    { "char": "me", "text": "But there's a catch.", "focus": "me" },
-    { "char": "me", "text": "Whatever you wish for, your best friend loses it.", "focus": "max" },
-    { "char": "me", "text": "That's why nobody here has a best friend.", "focus": "me" },
-    { "char": "me", "text": "Me? I turn ten tomorrow.", "focus": "me" },
-    { "char": "me", "text": "And my best friend Max has been acting really weird.", "focus": "max" }
+    {
+      "char": "me",
+      "text": "In this world, every kid gets one wish on their tenth birthday.",
+      "focus": "me"
+    },
+    {
+      "char": "me",
+      "text": "But there's a catch.",
+      "focus": "me"
+    },
+    {
+      "char": "me",
+      "text": "Whatever you wish for, your best friend loses it.",
+      "focus": "max"
+    },
+    {
+      "char": "me",
+      "text": "That's why nobody here has a best friend.",
+      "focus": "me"
+    },
+    {
+      "char": "me",
+      "text": "Me? I turn ten tomorrow.",
+      "focus": "me"
+    },
+    {
+      "char": "me",
+      "text": "And my best friend Max has been acting really weird.",
+      "focus": "max"
+    }
   ],
   "actions": [
-    { "char": "me", "anim": "shrug", "start": 3.2, "end": 4.6 },
-    { "char": "max", "anim": "think", "start": 4.5, "end": 8.0 },
-    { "char": "me", "anim": "point", "start": 10.4, "end": 11.6 },
-    { "char": "max", "anim": "scared", "start": 12.2, "end": 15.5 }
+    {
+      "char": "me",
+      "anim": "shrug",
+      "start": 3.2,
+      "end": 4.6
+    },
+    {
+      "char": "max",
+      "anim": "think",
+      "start": 4.5,
+      "end": 8.0
+    },
+    {
+      "char": "me",
+      "anim": "point",
+      "start": 10.4,
+      "end": 11.6
+    },
+    {
+      "char": "max",
+      "anim": "scared",
+      "start": 12.2,
+      "end": 15.5
+    }
   ],
   "props": [
-    { "size": [6, 1, 6], "pos": [-9, 0.5, -14], "color": "#A3A2A5" },
-    { "size": [4, 8, 4], "pos": [10, 4, -20], "color": "#C4281C" },
-    { "size": [3, 3, 3], "pos": [-6, 1.5, -6], "color": "#F5CD30" },
-    { "size": [12, 2, 2], "pos": [2, 1, -26], "color": "#0D69AC" }
+    {
+      "size": [
+        6,
+        1,
+        6
+      ],
+      "pos": [
+        -9,
+        0.5,
+        -14
+      ],
+      "color": "#3A3F66"
+    },
+    {
+      "size": [
+        4,
+        8,
+        4
+      ],
+      "pos": [
+        10,
+        4,
+        -20
+      ],
+      "color": "#2B2E55"
+    },
+    {
+      "size": [
+        0.6,
+        0.6,
+        0.6
+      ],
+      "pos": [
+        -5,
+        3.2,
+        -4
+      ],
+      "color": "#000",
+      "glow": "#FFB36B"
+    },
+    {
+      "size": [
+        0.4,
+        3,
+        0.4
+      ],
+      "pos": [
+        -5,
+        1.5,
+        -4
+      ],
+      "color": "#2A2A3A"
+    },
+    {
+      "size": [
+        10,
+        0.3,
+        0.3
+      ],
+      "pos": [
+        2,
+        6,
+        -12
+      ],
+      "color": "#000",
+      "glow": "#3FD8FF"
+    },
+    {
+      "size": [
+        3,
+        3,
+        3
+      ],
+      "pos": [
+        6,
+        1.5,
+        -7
+      ],
+      "color": "#3B2F55"
+    }
   ]
 }

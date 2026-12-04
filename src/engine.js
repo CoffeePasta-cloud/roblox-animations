@@ -131,7 +131,7 @@ class Character {
     const mat = (hex) => {
       const m = new B.StandardMaterial(id + hex, scene);
       m.diffuseColor = Color3.FromHexString(hex);
-      const sp = (LIGHTING[S_.lighting || 'cinematic'] || {}).specular ?? 0.15; m.specularColor = new Color3(sp, sp, sp); m.specularPower = 24;
+      const sp = (LIGHTING[S_.lighting || 'gneef'] || {}).specular ?? 0.15; m.specularColor = new Color3(sp, sp, sp); m.specularPower = 24;
       m.backFaceCulling = false;
       return m;
     };
@@ -328,6 +328,25 @@ function planShots(script, tl) {
 // cinematic: warm golden key, cool dim fill, rim light, warm grade, vignette, bloom, shallow depth of field.
 // day: the earlier neutral bright look.
 export const LIGHTING = {
+  // gneef: measured from 3 Gneef shorts. Low-key night look: mean brightness ~0.17, about half the frame near black,
+  // high saturation. Deep blue-violet ambient + fog, cool moonlight, a warm practical light pooling on the
+  // characters, a coloured rim, glowing props with strong bloom, floating glowing motes.
+  gneef: {
+    sky: ['#07081C', '#24275A'], ground: '#232846', fog: [14, 75],
+    ambient: 0.35, ambientSky: '#5A5FE0', ambientGround: '#1A1030',
+    key: 0.55, keyColor: '#8E9BFF', keyDir: [-0.6, -1, -0.35],
+    fill: 0.0, fillColor: '#6070FF', fillDir: [0.6, -0.25, -1],
+    rim: 1.3, rimColor: '#C27BFF', rimDir: [0.5, -0.4, 1],
+    practical: [{ offset: [2.2, 6.5, 3.2], color: '#FFD2A1', intensity: 0.9, range: 12 },
+                { offset: [-3.5, 2.5, -2.5], color: '#3FD8FF', intensity: 0.7, range: 9 }],
+    particles: { count: 70, color: '#B58CFF', area: [24, 9, 24], size: 0.06 },
+    shadowDarkness: 0.5, ao: 0.6,
+    exposure: 1.3, contrast: 1.35,
+    grade: { globalSaturation: -15, shadowsHue: 245, shadowsDensity: 30, shadowsSaturation: 10, highlightsHue: 50, highlightsDensity: 5 },
+    vignette: 3.0, bloom: { threshold: 0.7, weight: 0.4 }, grain: 8, glow: 0.9,
+    dof: { fStop: 1.8, focalLength: 50 },
+    specular: 0.12,
+  },
   cinematic: {
     sky: ['#6FA0D8', '#FBE1BC'], ground: '#4E8F35', fog: [40, 170],
     ambient: 0.55, ambientSky: '#B9CCF0', ambientGround: '#8A6A45',
@@ -352,7 +371,7 @@ export const LIGHTING = {
 };
 
 // ---------- Scene ----------
-let SHOTS, PIPE, engine, scene, camera, glCanvas, out2d, outCanvas, chars = {}, S_, TL;
+let MOTES = [], SHOTS, PIPE, engine, scene, camera, glCanvas, out2d, outCanvas, chars = {}, S_, TL;
 
 function studTexture(hex) {
   const t = new B.DynamicTexture('studs', { width: 128, height: 128 }, scene, true);
@@ -379,7 +398,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   scene = new B.Scene(engine);
   scene.useRightHandedSystem = true;
 
-  const L = { ...LIGHTING[script.lighting || 'cinematic'], ...(script.lightingOverrides || {}) };
+  const L = { ...LIGHTING[script.lighting || 'gneef'], ...(script.lightingOverrides || {}) };
   const env = { ground: L.ground, sky: L.sky, fog: true, ...(script.environment || {}) };
   const skyTop = Color3.FromHexString(env.sky[0]), skyBot = Color3.FromHexString(env.sky[1]);
   scene.clearColor = Color4.FromColor3(skyBot);
@@ -410,6 +429,25 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   fill.intensity = L.fill; fill.diffuse = Color3.FromHexString(L.fillColor); fill.specular = Color3.Black();
   const rim = new B.DirectionalLight('rim', new Vector3(...L.rimDir).normalize(), scene);
   rim.intensity = L.rim; rim.diffuse = Color3.FromHexString(L.rimColor); rim.specular = Color3.FromHexString(L.rimColor);
+  // practical lights: preset ones sit relative to the first character; script "lights" are absolute
+  const c0 = Object.values(script.characters || {})[0]?.position || [0, 0, 0];
+  const mkPoint = (pos, l, i) => {
+    const pl = new B.PointLight('practical' + i, new Vector3(...pos), scene);
+    pl.diffuse = Color3.FromHexString(l.color); pl.specular = pl.diffuse.scale(0.5); pl.intensity = l.intensity; pl.range = l.range || 12;
+  };
+  (L.practical || []).forEach((l, i) => mkPoint(l.offset.map((v, k) => v + (c0[k] || 0)), l, i));
+  (script.lights || []).forEach((l, i) => mkPoint(l.pos, l, 'x' + i));
+  if (L.glow) { const gl = new B.GlowLayer('glow', scene, { mainTextureSamples: 2 }); gl.intensity = L.glow; gl.addExcludedMesh(sky); }
+  MOTES = [];
+  if (L.particles?.count) {
+    const pc = L.particles, mm = new B.StandardMaterial('mote', scene);
+    mm.emissiveColor = Color3.FromHexString(pc.color); mm.disableLighting = true; mm.fogEnabled = false;
+    const base = B.MeshBuilder.CreateSphere('mote', { diameter: pc.size * 2, segments: 6 }, scene); base.material = mm;
+    for (let i = 0; i < pc.count; i++) {
+      const inst = i ? base.createInstance('mote' + i) : base;
+      MOTES.push({ m: inst, x: (rand(i * 3) - 0.5) * pc.area[0] + c0[0], y: 0.5 + rand(i * 3 + 1) * pc.area[1], z: (rand(i * 3 + 2) - 0.5) * pc.area[2] + c0[2], ph: rand(i + 99) * 6.28 });
+    }
+  }
 
   const ground = B.MeshBuilder.CreateGround('ground', { width: 512, height: 512 }, scene);
   const gm = new B.StandardMaterial('groundMat', scene);
@@ -422,6 +460,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     m.position = new Vector3(...p.pos); if (p.rotY) m.rotation.y = p.rotY;
     const pm = new B.StandardMaterial('propMat', scene); pm.diffuseColor = Color3.FromHexString(p.color || '#A3A2A5');
     pm.specularColor = new Color3(0.1, 0.1, 0.1); m.material = pm; m.receiveShadows = true; shadow.addShadowCaster(m);
+    if (p.glow) { pm.emissiveColor = Color3.FromHexString(p.glow); pm.disableLighting = true; pm.diffuseColor = Color3.Black(); }
   }
 
   const faceTex = new B.Texture(faceUrl, scene, false, true, B.Texture.TRILINEAR_SAMPLINGMODE);
@@ -461,6 +500,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     ssao.radius = 1.2; ssao.totalStrength = L.ao; ssao.samples = 16; ssao.expensiveBlur = true; ssao.maxZ = 60;
   }
 
+  for (const m of scene.materials) m.maxSimultaneousLights = 8;
   SUB = CAPTION_STYLES[script.captionStyle || 'gneef'];
   SHOTS = (script.camera && !script.shots) ? null : planShots(script, timeline);
   outCanvas = document.createElement('canvas'); outCanvas.width = W; outCanvas.height = H;
@@ -494,6 +534,7 @@ function charState(id, t) {
 
 export function renderAt(t) {
   for (const id in chars) charState(id, t);
+  for (const o of MOTES) o.m.position.set(o.x + 0.4 * S(t * 0.5 + o.ph), o.y + 0.3 * S(t * 0.7 + o.ph * 2) + 0.15 * t, o.z + 0.4 * S(t * 0.4 + o.ph * 3));
   let cam;
   if (SHOTS) {
     let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++;

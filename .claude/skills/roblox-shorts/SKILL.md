@@ -54,8 +54,10 @@ Writing rules:
   "pace": { "wps": 4.1, "maxTempo": 1.6 },   // narration speed: each line is sped up (pitch kept) to 4.1 words/sec
   "pause": 0.2,                   // gap between lines (Gneef: ~0.2 s)
   "captionStyle": "gneef",        // or "bold"
-  "lighting": "cinematic",        // or "day"; fine-tune with "lightingOverrides"
-  "environment": { "ground": "#4E8F35", "sky": ["#6FA0D8", "#FBE1BC"], "fog": true },   // optional, overrides the preset
+  "pitch": { "targetHz": 183, "formant": "preserved" },   // narrator pitch (Gneef: ~183 Hz median); false to disable
+  "lighting": "gneef",            // or "cinematic" / "day"; fine-tune with "lightingOverrides"
+  "environment": { "ground": "#232846", "sky": ["#07081C", "#24275A"], "fog": true },   // optional, overrides the preset
+  "lights": [ { "pos": [-5, 3.2, -4], "color": "#FFB36B", "intensity": 1, "range": 10 } ],  // extra point lights (lamps, neon)
   "characters": {
     "noob": {
       "position": [0, 0, 0], "rotationY": 0,           // studs; faces +Z (toward default camera)
@@ -73,11 +75,14 @@ Writing rules:
   // camera: leave out for automatic Gneef-style cuts. Or give "shots" (hard cuts) or "camera" (one continuous eased move):
   "shots":   [ { "start": 0, "type": "close", "focus": "noob", "side": 1, "push": 0.08 } ],
   "camera":  [ { "t": 0, "pos": [3, 4.4, 13], "target": [0, 3, 0], "fov": 40, "shake": 0 } ],
-  "props":   [ { "size": [4, 8, 4], "pos": [10, 4, -20], "color": "#C4281C", "rotY": 0 } ]
+  "props":   [ { "size": [4, 8, 4], "pos": [10, 4, -20], "color": "#C4281C", "rotY": 0 },
+              { "size": [10, 0.3, 0.3], "pos": [2, 6, -12], "glow": "#3FD8FF" } ]   // "glow" = emissive neon/lamp part
 }
 ```
 
-- **Voice**: `ref` is an optional 5–10 s reference WAV for voice cloning (path relative to the short's folder). Without it Chatterbox uses its default voice. Raise `exaggeration` (0.7–1.0) and lower `cfg_weight` (0.3) for more dramatic, faster speech. Change `seed` for another take.
+- **Voice**: `ref` is an optional 5–10 s reference WAV for voice cloning (path relative to the short's folder). Without it Chatterbox uses its default voice.
+- **Pitch**: each character's lines are pitch-shifted together (ffmpeg rubberband, formants preserved, timing unchanged) so that their pooled median pitch hits `pitch.targetHz`. The default is 183 Hz, the median of Gneef's narrator measured across 3 shorts; Chatterbox's default voice is about 137 Hz. Set a different target per character with `voice.pitchHz`.
+ Raise `exaggeration` (0.7–1.0) and lower `cfg_weight` (0.3) for more dramatic, faster speech. Change `seed` for another take.
 - **Animations** (`actions[].anim`): `wave`, `point`, `walk`, `run`, `jump`, `shrug`, `cheer`, `dance`, `think`, `facepalm`, `scared`, `laugh`, `sit`, `fall`. `idle` is always running underneath. Speaking characters get a head bob on each word automatically. Pair `walk` or `run` actions with `moves` over the same time span.
 - **Shots** (the default): with no `shots` and no `camera`, cuts are planned automatically from the voice timing.
   - A new shot starts on each sentence. A long sentence is split at a word boundary after 1.8 s. No shot is shorter than 0.8 s (`shotMin` / `shotMax`).
@@ -95,11 +100,12 @@ Writing rules:
   - The R6 joints are Neck (0,4,0), Shoulders (±1.5,3.65,0) and Hips (±0.5,2,0).
   - Default colors are the noob BrickColors: Bright yellow, Bright blue, Br. yellowish green.
 - **Face**: `assets/face.png` (transparent PNG, the user's smile face) is mapped onto the front of the head. Set `"face": "/shorts/<name>/face.png"` in script.json to use another face.
-- **Lighting**: set `"lighting": "cinematic"` (the default) or `"day"` in script.json. Tweak any value with `"lightingOverrides": { ... }` (keys are listed in `LIGHTING` in `src/engine.js`).
+- **Lighting**: set `"lighting"` to `"gneef"` (the default), `"cinematic"` or `"day"` in script.json. Tweak any value with `"lightingOverrides": { ... }` (keys are listed in `LIGHTING` in `src/engine.js`).
+  - `gneef` was tuned against 254 frames of Gneef's shorts. It matches their mean brightness (about 0.17) and contrast (about 0.19), with about half the frame near black. It is a low-key night look: deep blue-violet ambient light and fog, cool moonlight, a warm practical light pooling on the first character plus a cyan one behind, and a purple rim light. It also adds glowing props (`"glow"`), floating glowing particles, strong bloom, a vignette, grain and a shallow depth of field. Put lamps or neon (`glow` props, `lights`) in the set: Gneef's scenes are lit by these.
   - `cinematic` is modeled on popular Roblox animation channels: a warm golden key light from the side, a cool soft fill from the camera side, a warm rim light from behind, and a warm/teal color grade.
   - It also adds a vignette, light bloom, film grain, and a shallow depth of field that auto-focuses on the camera target.
   - `day` is the plain, bright baseplate look.
-  - Both use soft PCF shadows, SSAO2, MSAA x4 and ACES tone mapping. `--draft` turns off depth of field, SSAO and MSAA.
+  - All presets use soft PCF shadows, SSAO2, MSAA x4 and ACES tone mapping. `--draft` turns off depth of field, SSAO and MSAA.
 - The scene uses `scene.useRightHandedSystem = true`, so coordinates match the docs: the character faces +Z.
 - **Captions**: one word at a time, always inside the Shorts safe area. A word stays up until the next word starts, or for at most 0.6 s after it ends.
   - `gneef` (default, measured from Gneef's shorts): the word as spoken, not uppercased, in white Montserrat ExtraBold at about 86 px. It has a thin dark outline and a soft shadow, sits at 68% height, and drops trailing punctuation.

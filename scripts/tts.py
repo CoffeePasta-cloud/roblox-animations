@@ -48,6 +48,17 @@ def resample(wav, sr_in, sr_out):
     return np.interp(np.linspace(0, len(wav) - 1, n), np.arange(len(wav)), wav).astype(np.float32)
 
 
+def voiced_f0(path, max_n=400):
+    """Voiced pitch samples (Hz) for pooling per character."""
+    import librosa
+    y, sr = librosa.load(path, sr=16000, mono=True)
+    f, v, _ = librosa.pyin(y, fmin=60, fmax=500, sr=sr, frame_length=1024)
+    f = f[v]
+    if len(f) > max_n:
+        f = f[np.linspace(0, len(f) - 1, max_n).astype(int)]
+    return [round(float(x), 1) for x in f]
+
+
 def align_words(text, wav_path, duration, whisper):
     """Map the script's words to times. Whisper word timestamps where they match,
     character-length interpolation for the rest."""
@@ -109,6 +120,9 @@ def main():
         wav_path = os.path.join(build, f"line_{i:02d}.wav")
         if cache.get(str(i), {}).get("key") == key and os.path.exists(wav_path):
             entry = cache[str(i)]
+            if "f0" not in entry:
+                entry["f0"] = voiced_f0(wav_path)
+                json.dump(cache, open(cache_path, "w"), indent=1)
         else:
             if model is None:
                 import torch
@@ -139,7 +153,8 @@ def main():
                 wav, _ = sf.read(wav_path, dtype="float32")
             print(f"[tts]   {raw_wps:.2f} -> {raw_wps * tempo:.2f} words/sec (x{tempo:.2f})", flush=True)
             dur = len(wav) / SR_OUT
-            entry = {"key": key, "duration": dur, "words": align_words(ln["text"], wav_path, dur, whisper)}
+            entry = {"key": key, "duration": dur, "words": align_words(ln["text"], wav_path, dur, whisper),
+                     "f0": voiced_f0(wav_path)}
             cache[str(i)] = entry
             json.dump(cache, open(cache_path, "w"), indent=1)
         start = float(ln["start"]) if "start" in ln else t + (float(ln.get("pause", script.get("pause", 0.2))) if i else 0)
@@ -148,6 +163,26 @@ def main():
                           "words": [{**w, "start": round(start + w["start"], 3), "end": round(start + w["end"], 3)}
                                     for w in entry["words"]]})
         t = start + entry["duration"]
+
+    # Pitch: shift each character's lines so their pooled median F0 hits the target
+    # (Gneef narrator measured at ~183 Hz). Formants preserved, tempo unchanged, so word timings hold.
+    pitch_cfg = {**{"targetHz": 183, "formant": "preserved"}, **(script.get("pitch") or {})}
+    by_char = {}
+    for i, ln in enumerate(out_lines):
+        by_char.setdefault(ln["char"], []).append(i)
+    for c, idxs in by_char.items():
+        target = chars.get(c, {}).get("voice", {}).get("pitchHz", pitch_cfg["targetHz"])
+        pooled = [f for i in idxs for f in (cache[str(i)].get("f0") or [])]
+        if not target or script.get("pitch") is False or len(pooled) < 20:
+            continue
+        ratio = float(target) / float(np.median(pooled))
+        print(f"[tts] pitch {c}: {np.median(pooled):.0f} Hz -> {target} Hz (x{ratio:.3f})", flush=True)
+        for i in idxs:
+            src = os.path.join(build, out_lines[i]["wav"])
+            dst = src.replace(".wav", ".pitched.wav")
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", src, "-filter:a",
+                            f"rubberband=pitch={ratio:.4f}:formant={pitch_cfg['formant']}:pitchq=quality", dst], check=True)
+            out_lines[i]["wav"] = os.path.basename(dst)
 
     duration = script.get("duration") or round(t + float(script.get("tail", 0.8)), 3)
     mix = np.zeros(int(duration * SR_OUT) + 1, np.float32)
