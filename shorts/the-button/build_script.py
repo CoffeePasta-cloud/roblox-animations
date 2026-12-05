@@ -487,6 +487,16 @@ for i, (text, focus, shots) in enumerate(L):
     if i == 5:  # swimmer's head is at the waterline: aim the shots low so the face shows
         d["shotOpts"] = {"tweak": {"ty": 1.4, "h": 2.4}}
         d["focusList"] = [[SEA[0] - 5, 0, SEA[1], PI / 2 - 0.45], [SEA[0] - 3, 0, SEA[1] + 1, -2.2], "shark"]   # behind the swimmer as the shark comes; then from the front: swimmer face + shark turning away
+    # hand-placed cameras where the thing mentioned is far from the speaker: low in front, looking up past them to the roof fire / bus / river
+    if i == 12:
+        d["shotOpts"] = [{"pos": [NEIGH[0], 3, NEIGH[1] + 21], "endPos": [NEIGH[0], 3, NEIGH[1] + 19.5], "target": [NEIGH[0], 8.2, NEIGH[1] - 2], "fov": 50}]
+    if i == 15:
+        d["shotOpts"] = [{"pos": [FIRE[0], 2.5, FIRE[1] + 18], "endPos": [FIRE[0], 2.5, FIRE[1] + 17], "target": [FIRE[0], 7.5, FIRE[1] - 6], "fov": 56}]
+    if i == 18:
+        d["shotOpts"] = [{"pos": [LUNCH[0] + 3, 4.5, LUNCH[1] - 30], "endPos": [LUNCH[0] + 3, 4.5, LUNCH[1] - 28], "target": [LUNCH[0] + 3, 5, LUNCH[1] + 10], "fov": 46}]
+    if i == 21:
+        d["focusList"] = [[BX, BH, 0, 0], "teacher"]
+        d["shotOpts"] = [{"pos": [BX - 40, 28, 40], "endPos": [BX - 37, 28, 37], "target": [BX, 16, 0], "fov": 50}]
     dialogue.append(d)
 
 script = {

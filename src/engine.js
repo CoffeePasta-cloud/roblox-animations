@@ -505,7 +505,8 @@ function planShots(script, tl) {
     const list = d.shot ? [].concat(d.shot) : null;
     const type = list ? list[Math.min(k, list.length - 1)] : AUTO_CYCLE[i % AUTO_CYCLE.length];
     const fl = d.focusList ? d.focusList[Math.min(k, d.focusList.length - 1)] : null;
-    const s = { start: t, type, focus: fl ?? focusAt(t + 0.05), ...(d.shotOpts || {}) };
+    const so = Array.isArray(d.shotOpts) ? d.shotOpts[k] || {} : d.shotOpts || {}; // one set for all the line's shots, or one per shot
+    const s = { start: t, type, focus: fl ?? focusAt(t + 0.05), ...so };
     return { ...s, ...shotCam(s, i) };
   });
 }
@@ -1068,7 +1069,7 @@ function assignShows() { // each thing a line mentions ("show") is required in o
       for (const i of idx) {
         if (SHOTS[i].type === 'wrist') continue;
         const a = SHOTS[i].start, b = SHOTS[i + 1]?.start ?? TL.duration, n = [0.1, 0.3, 0.5, 0.7, 0.9].filter(u => present(id, a + u * (b - a))).length;
-        const len = (b - a) * n / 5 / (1 + 2 * (SHOTS[i].require?.length || 0)); // spread items over the line's shots
+        const len = (b - a) * n / 5 / (1 + 2 * (SHOTS[i].require?.length || 0)) * (SHOTS[i].pos ? 10 : 1); // spread items over the line's shots; a hand-placed camera was placed for them
         if (n >= 1 && len > bestLen) { best = i; bestLen = len; }
       }
       if (best !== null) (SHOTS[best].require ??= []).push(id);
