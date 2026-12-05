@@ -1,4 +1,4 @@
-// Render a short: node scripts/render.mjs shorts/<name> [--seconds N] [--still t1,t2,...] [--draft]
+// Render a short: node scripts/render.mjs shorts/<name> [--seconds N] [--still t1,t2,...] [--draft] [--from FRAME]
 // Needs build/timeline.json + build/voice.wav from scripts/tts.py.
 import http from 'http';
 import fs from 'fs';
@@ -30,13 +30,18 @@ const server = http.createServer((req, res) => {
 const port = server.address().port;
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const page = await browser.newPage({ viewport: { width: 400, height: 600 } });
-page.on('console', m => m.type() === 'error' && !m.text().includes('404') && console.error('[page]', m.text()));
-page.on('pageerror', e => console.error('[page]', e.message));
-await page.goto(`http://localhost:${port}/src/index.html`);
-await page.waitForFunction(() => window.engineReady);
 const rig = script.rig || '/assets/RobloxRig.glb', face = script.face || '/assets/face.png';
-await page.evaluate(([s, t, r, f]) => window.setup(s, t, r, f), [script, timeline, rig, face]);
+let page;
+const boot = async () => { // (re)load the page and set the scene up
+  if (page) await page.close().catch(() => {});
+  page = await browser.newPage({ viewport: { width: 400, height: 600 } });
+  page.on('console', m => m.type() === 'error' && !m.text().includes('404') && console.error('[page]', m.text()));
+  page.on('pageerror', e => console.error('[page]', e.message));
+  await page.goto(`http://localhost:${port}/src/index.html`);
+  await page.waitForFunction(() => window.engineReady);
+  await page.evaluate(([s, t, r, f]) => window.setup(s, t, r, f), [script, timeline, rig, face]);
+};
+await boot();
 
 const frame = async (t) => Buffer.from((await page.evaluate((t) => window.renderAt(t), t)).split(',')[1], 'base64');
 const build = path.join(dir, 'build');
@@ -59,16 +64,25 @@ if (opt('--debug')) {
 } else if (stills) {
   for (const t of stills) { const f = path.join(build, `still_${t}.jpg`); fs.writeFileSync(f, await frame(t)); console.log(f); }
 } else {
-  const outFile = path.join(dir, `${path.basename(dir)}.mp4`);
+  // --from F: render frames F.. into <name>.part.mp4 (video only), to redo the end of a broken render
+  const from = Number(opt('--from') || 0);
+  const outFile = path.join(dir, `${path.basename(dir)}${from ? '.part' : ''}.mp4`);
+  const audio = from ? [] : ['-i', path.join(build, 'voice.wav')];
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
-    '-i', path.join(build, 'voice.wav'),
-    '-map', '0:v', '-map', '1:a', '-t', String(seconds),
+    ...audio, '-map', '0:v', ...(from ? [] : ['-map', '1:a']), '-t', String(seconds - from / fps),
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-r', String(fps),
-    '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', outFile], { stdio: ['pipe', 'inherit', 'inherit'] });
+    ...(from ? [] : ['-c:a', 'aac', '-b:a', '192k', '-ar', '48000']), '-movflags', '+faststart', outFile], { stdio: ['pipe', 'inherit', 'inherit'] });
   const n = Math.round(seconds * fps);
-  const t0 = Date.now();
-  for (let i = 0; i < n; i++) {
-    const buf = await frame(i / fps);
+  const t0 = Date.now(), sizes = [];
+  for (let i = from; i < n; i++) {
+    let buf = await frame(i / fps);
+    // the software GPU can lose its context on a long run, and every frame after is black: a frame far smaller than the recent ones means reload and redraw
+    const med = sizes.length >= 10 ? [...sizes].sort((a, b) => a - b)[sizes.length >> 1] : 0;
+    if (med && buf.length < med * 0.3) {
+      console.error(`\n[render] frame ${i} looks blank (${buf.length} vs ${med} bytes): reloading`);
+      await boot(); buf = await frame(i / fps);
+    }
+    sizes.push(buf.length); if (sizes.length > 30) sizes.shift();
     if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r));
     if (i % fps === 0) process.stdout.write(`\r[render] ${i}/${n} frames (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
   }
