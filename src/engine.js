@@ -201,7 +201,8 @@ class Character {
     const colors = { ...NOOB, ...(cfg.colors || {}) };
     const mat = (hex) => {
       const m = new B.StandardMaterial(id + hex, scene);
-      m.diffuseColor = Color3.FromHexString(hex); m.emissiveColor = m.diffuseColor.scale(S_.charGlow ?? 0.1); // light floor: characters never go muddy brown in shade
+      const base = Color3.FromHexString(hex), flat = S_.charFlat ?? 0.55; // flatter, Roblox-like shading: less light response, more own colour, so skin reads the same in sun and shade
+      m.diffuseColor = base.scale(1 - flat); m.emissiveColor = base.scale(flat * 0.75);
       const sp = (LIGHTING[S_.lighting || 'cinematic'] || {}).specular ?? 0.15; m.specularColor = new Color3(sp, sp, sp); m.specularPower = 24;
       m.backFaceCulling = false;
       return m;
@@ -534,7 +535,7 @@ export const LIGHTING = {
   },
   cinematic: {
     sky: ['#6FA0D8', '#FBE1BC'], ground: '#4E8F35', fog: [40, 170],
-    ambient: 0.55, ambientSky: '#B9CCF0', ambientGround: '#B09A86',
+    ambient: 0.55, ambientSky: '#B9CCF0', ambientGround: '#9E8670',
     key: 1.7, keyColor: '#FFD6A3', keyDir: [-1, -0.75, 0.05],
     fill: 0.7, fillColor: '#A9BDE6', fillDir: [0.6, -0.25, -1],
     rim: 1.1, rimColor: '#FFE6C4', rimDir: [0.6, -0.3, 1],
@@ -910,7 +911,7 @@ export function renderAt(t) {
     const fwd = new Vector3(...cam.target).subtract(camera.position).normalize();
     FILL.direction = fwd.add(new Vector3(0, -0.12, 0)).normalize();
     const back = Math.max(0, -Vector3.Dot(SUN.direction.normalize(), fwd));
-    FILL.intensity = FILL_BASE.i * (1 + 0.9 * back);
+    FILL.intensity = FILL_BASE.i * (0.85 + 2.2 * back);
     FILL.diffuse = Color3.Lerp(FILL_BASE.c, Color3.FromHexString('#FFE6CC'), 0.6 * back);
   }
   if (PIPE?.depthOfFieldEnabled) PIPE.depthOfField.focusDistance = Vector3.Distance(camera.position, new Vector3(...cam.target)) * 1000;
@@ -983,15 +984,25 @@ function viewProblems(id, whole = true) {
   if (c) {
     if (!c.root.isEnabled()) return ['hidden'];
     const part = (n) => scene.getMeshByName(id + n), hb = c.faceMesh.parent && part('head').getBoundingInfo().boundingBox;
-    const pts = [['head', hb.centerWorld], ['head top', new Vector3(hb.centerWorld.x, hb.maximumWorld.y, hb.centerWorld.z)]];
+    const nm = c.j.neck.getWorldMatrix(), sideV = Vector3.TransformNormal(new Vector3(1, 0, 0), nm).normalize(), sc = c.cfg.scale || 1;
+    let topY = hb.maximumWorld.y; for (const m of c.root.getChildMeshes(false)) if (m.name.startsWith(id + 'acc') && !m.metadata?.faceWear && m.parent === c.j.neck) topY = Math.max(topY, m.getBoundingInfo().boundingBox.maximumWorld.y);
+    const hc = hb.centerWorld;
+    const pts = [['head', hc], ['head top', new Vector3(hc.x, topY, hc.z)], ['chin', new Vector3(hc.x, hb.minimumWorld.y, hc.z)],
+      ['head side', hc.add(sideV.scale(0.6 * sc))], ['head side', hc.add(sideV.scale(-0.6 * sc))]];
     if (whole) for (const n of ['torso', 'larm', 'rarm', 'lleg', 'rleg']) { const m = part(n); if (m) pts.push([n, m.getBoundingInfo().boundingBox.centerWorld]); }
     if (whole) { const lb = part('lleg')?.getBoundingInfo().boundingBox; if (lb) pts.push(['feet', new Vector3(lb.centerWorld.x, lb.minimumWorld.y, lb.centerWorld.z)]); }
-    const off = pts.filter(([, v]) => !inFrame(v)).map(([n]) => n);
+    const off = [...new Set(pts.filter(([, v]) => !inFrame(v)).map(([n]) => n))];
     if (off.length) out.push(`${id} cut off (${off.join(', ')})`);
+    { // big enough to read: the whole body at least a fifth of the frame height, a head at least a tenth
+      const ys = pts.filter(([n]) => whole ? (n === 'head top' || n === 'feet') : (n === 'head top' || n === 'chin')).map(([, v]) => project(v)[1]);
+      const hgt = ys.length === 2 ? Math.abs(ys[0] - ys[1]) : 1;
+      if (hgt < (whole ? 0.2 : 0.1)) out.push(`${id} too small (${(hgt * 100).toFixed(0)}% of frame height)`);
+    }
     for (const [n, v] of pts) {
-      if (n === 'head top' || n === 'feet' || !inFrame(v)) continue;
-      const m = hitBy(v); if (!m) continue;
-      const o = ownerOf(m); if (o === id) continue;
+      if (n === 'head top' || n === 'feet' || n === 'chin' || !inFrame(v)) continue;
+      const m = hitBy(n === 'head' || n === 'head side' ? v.add(cp.subtract(v).normalizeToNew().scale(0.7 * (c.cfg.scale || 1))) : v); if (!m) continue;
+      const o = ownerOf(m);
+      if (o === id && !((n === 'head' || n === 'head side') && /(l|r)arm$/.test(m.name))) continue; // own body is fine, except an arm over the head
       if ((n === 'lleg' || n === 'rleg' || isWater(m)) && !o) continue;
       if (!o && PROPS.some(p => p.glow && p.m === m)) continue; // fire, splash and light effects don't hide anyone // legs behind a table or bench, or anything under water, are fine
       out.push(`${id} ${n} blocked by ${o ? o + ' ' + m.name.slice(o.length) : (PROPS.find(p => p.m === m)?.id || m.name)}`);
@@ -1022,7 +1033,7 @@ function frameIssues(t) {
     const bm = chars[sh.track].btnMesh, bp = bm.getAbsolutePosition(), [x, y, z] = project(bp);
     if (!chars[sh.track].root.isEnabled()) issues.push('button owner hidden');
     if (z < 0 || z > 1 || x < 0.08 || x > 0.92 || y < 0.06 || y > 0.9) issues.push('button out of frame');
-    else { const pt = bp.add(cp.subtract(bp).normalize().scale(0.1)), d = pt.subtract(cp), hit = scene.pickWithRay(new B.Ray(cp, d.normalize(), d.length() - 0.05), pickable);
+    else { const pt = bp.add(cp.subtract(bp).normalize().scale(0.1)), d = pt.subtract(cp), hit = scene.pickWithRay(new B.Ray(cp, d.normalizeToNew(), d.length() - 0.05), pickable);
       if (hit?.hit && !under(hit.pickedMesh, chars[sh.track].j.lsh)) issues.push(`button blocked by ${ownerOf(hit.pickedMesh) || hit.pickedMesh.name}`); }
     const nrm = Vector3.TransformNormal(new Vector3(0, 1, 0), bm.getWorldMatrix()).normalize();
     if (Vector3.Dot(nrm, cp.subtract(bp).normalize()) < 0.2) issues.push('button faces away');
@@ -1104,9 +1115,11 @@ let AUTOFRAME_LOG = [], SHOWN = {};
 export const shownLog = () => Object.values(SHOWN);
 export const autoFrameLog = () => AUTOFRAME_LOG;
 export function debugFrame(t) {
-  const r = frameIssues(t), c = chars[r.sh.focus]; if (!c) return r.issues;
+  const r = frameIssues(t), c = chars[r.sh.focus];
+  if (r.sh.type === 'wrist') { const bm = chars[r.sh.track].btnMesh, bp = bm.getAbsolutePosition(), cp = camera.position, d = bp.subtract(cp); const hs = scene.multiPickWithRay(new B.Ray(cp, d.normalizeToNew(), d.length() + 0.2), pickable).map(h => h.pickedMesh.name + '@' + h.distance.toFixed(2)); return { issues: r.issues, track: r.sh.track, bp: bp.asArray().map(v => +v.toFixed(2)), cam: cp.asArray().map(v => +v.toFixed(2)), proj: project(bp).map(v => +v.toFixed(2)), dist: d.length().toFixed(2), hits: hs, enabledMe: chars.me.root.isEnabled() }; }
+  if (!c) return r.issues;
   const fc = c.faceMesh.getBoundingInfo().boundingBox.centerWorld.clone(), fwd = Vector3.TransformNormal(new Vector3(0, 0, 1), c.j.neck.getWorldMatrix()).normalize();
-  const hp = c.j.neck.getAbsolutePosition(), cp = camera.position; const tp = fc.add(fwd.scale(0.35)), dd = tp.subtract(cp), hh = scene.pickWithRay(new B.Ray(cp, dd.normalize(), dd.length() - 0.05), pickable); r.hit = hh?.hit ? hh.pickedMesh.name + '@' + hh.distance.toFixed(2) + '/' + dd.length().toFixed(2) : 'none';
+  const hp = c.j.neck.getAbsolutePosition(), cp = camera.position; const tp = fc.add(fwd.scale(0.35)), dd = tp.subtract(cp), hh = scene.pickWithRay(new B.Ray(cp, dd.normalizeToNew(), dd.length() - 0.05), pickable); r.hit = hh?.hit ? hh.pickedMesh.name + '@' + hh.distance.toFixed(2) + '/' + dd.length().toFixed(2) : 'none';
   const upv = Vector3.TransformNormal(new Vector3(0, 1, 0), c.j.neck.getWorldMatrix()).normalize(); return { up: upv.asArray().map(v => +v.toFixed(2)), camUp: Vector3.TransformNormal(new Vector3(0, 1, 0), camera.getWorldMatrix()).normalize().asArray().map(v => +v.toFixed(2)), issues: r.issues, hit: r.hit, shot: r.i, type: r.sh.type, fc: fc.asArray().map(v => +v.toFixed(2)), neck: hp.asArray().map(v => +v.toFixed(2)), fwd: fwd.asArray().map(v => +v.toFixed(2)), cam: cp.asArray().map(v => +v.toFixed(2)), proj: project(fc).map(v => +v.toFixed(2)), root: c.root.position.asArray() };
 }
 
