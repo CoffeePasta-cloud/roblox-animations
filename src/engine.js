@@ -1024,7 +1024,8 @@ function viewProblems(id, whole = true) {
   if (inside < (Math.max(...pr.size) > 10 ? 5 : 7)) { out.push(`${id} out of frame`); return out; } // a big thing (bus, river, house fire) may run off the edges
   const xs = pj.map(p => p[0]), ys = pj.map(p => p[1]), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
   if (h < 0.09 && w < 0.16) out.push(`${id} too small (${(h * 100).toFixed(0)}% of frame height)`);
-  let blocked = 0; for (const v of pts) { const m = hitBy(v); if (m && !ms.includes(m) && !isWater(m)) blocked++; } // under the water line is fine }
+  const grown = new B.BoundingBox(mn.subtract(new Vector3(0.6, 0.6, 0.6)), mx.add(new Vector3(0.6, 0.6, 0.6))); // parts touching it (bus windows, the roof a flame sits in) are part of it
+  let blocked = 0; for (const v of pts) { const m = hitBy(v); if (m && !ms.includes(m) && !isWater(m) && !(!ownerOf(m) && B.BoundingBox.Intersects(grown, m.getBoundingInfo().boundingBox))) blocked++; } // under the water line is fine }
   if (blocked > 3) out.push(`${id} blocked (${blocked}/9 points)`);
   return out;
 }
