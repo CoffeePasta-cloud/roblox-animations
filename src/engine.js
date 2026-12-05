@@ -994,8 +994,8 @@ function viewProblems(id, whole = true) {
     const off = [...new Set(pts.filter(([, v]) => !inFrame(v)).map(([n]) => n))];
     if (off.length) out.push(`${id} cut off (${off.join(', ')})`);
     { // big enough to read: the whole body at least a fifth of the frame height, a head at least a tenth
-      const ys = pts.filter(([n]) => whole ? (n === 'head top' || n === 'feet') : (n === 'head top' || n === 'chin')).map(([, v]) => project(v)[1]);
-      const hgt = ys.length === 2 ? Math.abs(ys[0] - ys[1]) : 1;
+      const ps = pts.filter(([n]) => whole ? (n === 'head top' || n === 'feet') : (n === 'head top' || n === 'chin')).map(([, v]) => project(v));
+      const hgt = ps.length === 2 ? Math.hypot((ps[0][0] - ps[1][0]) * 9 / 16, ps[0][1] - ps[1][1]) : 1; // screen length, so a body seen from above counts too
       if (hgt < (whole ? 0.2 : 0.1)) out.push(`${id} too small (${(hgt * 100).toFixed(0)}% of frame height)`);
     }
     for (const [n, v] of pts) {
@@ -1116,6 +1116,7 @@ export const shownLog = () => Object.values(SHOWN);
 export const autoFrameLog = () => AUTOFRAME_LOG;
 export function debugFrame(t) {
   const r = frameIssues(t), c = chars[r.sh.focus];
+  if (r.sh.require?.length) return { issues: r.issues, shot: r.i, type: r.sh.type, cam: camera.position.asArray(), tgt: camera.getTarget().asArray(), pos: r.sh.pos, req: r.sh.require.map(id => { const pr = PROPS.find(p => p.id === id); if (!pr) return id; const g = propGroup(pr); return { id, en: pr.m.isEnabled(), n: g.ms.length, mn: g.mn.asArray(), mx: g.mx.asArray(), pj: project(g.mn.add(g.mx).scale(0.5)) }; }) };
   if (r.sh.type === 'wrist') { const bm = chars[r.sh.track].btnMesh, bp = bm.getAbsolutePosition(), cp = camera.position, d = bp.subtract(cp); const hs = scene.multiPickWithRay(new B.Ray(cp, d.normalizeToNew(), d.length() + 0.2), pickable).map(h => h.pickedMesh.name + '@' + h.distance.toFixed(2)); return { issues: r.issues, track: r.sh.track, bp: bp.asArray().map(v => +v.toFixed(2)), cam: cp.asArray().map(v => +v.toFixed(2)), proj: project(bp).map(v => +v.toFixed(2)), dist: d.length().toFixed(2), hits: hs, enabledMe: chars.me.root.isEnabled() }; }
   if (!c) return r.issues;
   const fc = c.faceMesh.getBoundingInfo().boundingBox.centerWorld.clone(), fwd = Vector3.TransformNormal(new Vector3(0, 0, 1), c.j.neck.getWorldMatrix()).normalize();
