@@ -125,9 +125,10 @@ Run `node scripts/render.mjs shorts/<name> --check`. It samples the whole timeli
 ## Before a full render: view check (every frame)
 
 Run `node scripts/render.mjs shorts/<name> --check-view`. It poses every frame (no rendering, about 30 s) and writes `build/view-check.json`, with each frame's issues and each visible character's screen position. Per frame it checks the shot's subject:
-- **Character focus**: the face is above the caption band, turned toward the camera, not tilted or upside down, and its centre, eyes and mouth aren't blocked. Only the head, glasses or scarf may sit in front of it; an arm, a hat brim or another character may not.
+- **Character focus**: the whole body is in frame: head, hat top, chin, head sides, torso, arms, legs and feet (`close`/`face` shots need only the head). Nothing may block it except its own body. Exceptions: a prop may hide the legs, water may cover anything, and glow effects (fire, splash) never block. The character's own arm in front of its head does count. The body must be at least 20% of the frame height, measured as on-screen length so top-down views count. Establish shots, and shots that must also hold something big, need 12%. The face doesn't have to show.
+- **Fog**: anything past a third of the way into the fog counts as "lost in fog".
+- **Mentioned things**: a line's `"show": ["shark", "swimmer"]` lists what it talks about. Each item is required in one of the line's shots, spread over the shots and preferring a shot with a hand-placed `pos`. A required character must pass the same whole-body rules. A required prop needs 7 of 9 sample points in frame (5 of 9 if it is bigger than 10 studs), at least 9% of the frame height or 16% of its width, and at most 3 points blocked. Parts touching it (bus windows, the roof a flame sits on) don't count as blocking. The log prints `[shown] L# id: clear Xs of Ys`, and an item is OK at 0.8 s or 40% of the line.
 - **Wrist shots**: the button is in frame, facing the camera, and only its own arm sits in front of it.
-- **Prop focus**: the prop is in frame and not blocked.
 - **Any shot**: the camera is not inside a prop.
 
 **Auto framing** runs in `setup` before every render or check. Each shot is scored on 9 sample frames. When one is bad, it tries both sides, other angles, distances and heights (wrist shots: other offsets), then other shot types, and keeps the best. Shots with a fixed `pos`, `establish` and `top` shots are left alone. Turn it off with `"autoFrame": false`. The `--check-view` log lists every shot it changed and any it couldn't fix.
@@ -136,6 +137,8 @@ What's left is usually fine: one or two frames at a cut, or wide shots where tur
 - Don't make a character face a wall the camera can't get behind, e.g. someone hanging on a cliff should face out.
 - A focus can be a point with a yaw, `[x, y, z, yaw]`, which frames two things at once. The yaw is the direction the camera looks from.
 - Make what the line talks about the focus (`focusList`), e.g. the shark in "a shark swims at you".
+- When the mentioned thing is far from the speaker (a fire on a roof, a bus behind the table, a river 40 studs below a bridge), auto framing can't fit both. Hand-place that shot's camera: `"shotOpts"` can be a list with one entry per shot, e.g. `[{"pos": [...], "endPos": [...], "target": [...], "fov": 54}]`. Put the camera low in front and look up past the characters, with a wider fov (50–60). Don't cut away to the prop alone, because a lone glow box or a slab of bus doesn't read.
+- Colour: characters use flat shading (`charFlat`, default 0.55, part emissive) plus a fill light that follows the camera and gets stronger when the character is backlit, so skin keeps the same tone in sun and shadow.
 
 Colour check on a finished video: `python3 tools/color-check.py shorts/<name>/<name>.mp4 shorts/<name>/build/view-check.json shorts/<name>/script.json`. It samples each character's torso and head pixels and lists, per shot, any frames whose hue is off from that character's usual colour. Run `--check-view` first, on the same version of the script as the video.
 
