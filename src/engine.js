@@ -461,8 +461,8 @@ function shotCam(shot, i) {
   let ty = { ...(SHOT_TYPES[shot.type || 'medium'] || SHOT_TYPES.medium), ...(shot.tweak || {}) };
   const fpr = typeof shot.focus === 'string' && !chars[shot.focus] && PROPS.find(p => p.id === shot.focus);
   if (fpr && !shot.tweak) { // frame a prop by its own size, not a character's
-    const big = Math.max(...fpr.size), k = { close: 2.4, face: 2, medium: 3.2, side: 3.2, low: 3, wide: 5, high: 4 }[shot.type] ?? 3.2;
-    ty = { ...ty, dist: Math.max(2.5, big * k), ty: fpr.size[1] * 0.5, h: fpr.size[1] * 0.5 + big * 0.5 + (shot.type === 'high' ? big * 1.5 : shot.type === 'low' ? -big * 0.4 : 0) };
+    const big = Math.max(...fpr.size), k = { close: 0.9, face: 0.8, medium: 1.2, side: 1.2, low: 1.1, wide: 1.6, high: 1.5 }[shot.type] ?? 1.2;
+    ty = { ...ty, dist: Math.max(fpr.glow ? 14 : 4, big * k), // fire and light effects need their surroundings to read ty: fpr.size[1] * 0.5, h: fpr.size[1] * 0.5 + big * 0.5 + (shot.type === 'high' ? big * 1.5 : shot.type === 'low' ? -big * 0.4 : 0) };
   }
   const fp = focusPos(shot.focus ?? Object.keys(chars)[0], shot.start + 0.05);
   const yaw = (shot.yaw ?? fp.yaw);
@@ -976,6 +976,8 @@ function propGroup(pr) {
 // Is a character or prop clearly visible from the camera right now? whole: the full body (else the head only).
 // Returns a list of problems (empty = clearly visible).
 const isWater = (m) => m.name.startsWith('water') || PROPS.some(p => p.water && p.m === m);
+// too far into the fog to read clearly: past a third of the way from where the fog starts to where it's full
+const fogged = (v) => scene.fogMode === B.Scene.FOGMODE_LINEAR && Vector3.Distance(v, camera.position) > scene.fogStart + 0.33 * (scene.fogEnd - scene.fogStart);
 function viewProblems(id, whole = true) {
   const cp = camera.position, out = [];
   const inFrame = (v, m = 0.02) => { const [x, y, z] = project(v); return z > 0 && z < 1 && x > m && x < 1 - m && y > m && y < 1 - m; };
@@ -991,6 +993,7 @@ function viewProblems(id, whole = true) {
       ['head side', hc.add(sideV.scale(0.6 * sc))], ['head side', hc.add(sideV.scale(-0.6 * sc))]];
     if (whole) for (const n of ['torso', 'larm', 'rarm', 'lleg', 'rleg']) { const m = part(n); if (m) pts.push([n, m.getBoundingInfo().boundingBox.centerWorld]); }
     if (whole) { const lb = part('lleg')?.getBoundingInfo().boundingBox; if (lb) pts.push(['feet', new Vector3(lb.centerWorld.x, lb.minimumWorld.y, lb.centerWorld.z)]); }
+    if (fogged(hc)) out.push(`${id} lost in fog`);
     const off = [...new Set(pts.filter(([, v]) => !inFrame(v)).map(([n]) => n))];
     if (off.length) out.push(`${id} cut off (${off.join(', ')})`);
     { // big enough to read: the whole body at least a fifth of the frame height, a head at least a tenth
@@ -1011,6 +1014,7 @@ function viewProblems(id, whole = true) {
   }
   const pr = id && PROPS.find(p => p.id === id);
   if (!pr) return [];
+  if (fogged(propGroup(pr).mn.add(propGroup(pr).mx).scale(0.5))) return [`${id} lost in fog`];
   if (!pr.m.isEnabled()) return [`${id} not shown`];
   const { ms, mn, mx } = propGroup(pr), ctr = mn.add(mx).scale(0.5), pts = [ctr];
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) pts.push(ctr.add(new Vector3(sx * (mx.x - mn.x), sy * (mx.y - mn.y), sz * (mx.z - mn.z)).scale(0.3)));
