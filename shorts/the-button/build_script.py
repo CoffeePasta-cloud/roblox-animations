@@ -146,19 +146,21 @@ P([0.4, 0.5, 4.6], [5.55, -0.8, 0], "#BDBDBD", parent="car")                  # 
 P([120, 0.25, 80], [SEA[0], 0.175, SEA[1]], "#2C8FC8", alpha=0.88, noShadow=True, water=True)
 P([40, 0.6, 20], [SEA[0], 0.3, SEA[1] + 48], "#E8D39A")                        # beach
 # the shark: half under water, dark back, white belly, tall dorsal fin, tail, side fins, eyes. Faces +x.
-SHARK_Y = 0.45
-P([5.4, 1.5, 1.8], [SEA[0] - 16, SHARK_Y, SEA[1]], "#3A4A5C", id="shark", shape="sphere", wake=True,
-  keys=[{"t": "L5-0.2", "pos": [SEA[0] - 16, SHARK_Y, SEA[1]], "rotY": 0},
-        {"t": "L5@Press", "pos": [SEA[0] - 3.6, SHARK_Y, SEA[1]], "ease": "linear", "rotY": 0},
-        {"t": "L5@turns", "pos": [SEA[0] - 4.0, SHARK_Y, SEA[1] + 0.5], "rotY": 1.2},
-        {"t": "L5.end+0.4", "pos": [SEA[0] - 12, SHARK_Y, SEA[1] + 8], "rotY": 2.4, "ease": "in"}])
-P([4.6, 0.9, 1.5], [0.2, -0.32, 0], "#E9EEF2", parent="shark", shape="sphere")                 # belly
-P([0.3, 2.0, 2.0], [-0.3, 1.45, 0], "#3A4A5C", parent="shark", shape="wedge", rotY=PI / 2)      # dorsal fin
-P([0.25, 1.5, 1.1], [-3.0, 0.75, 0], "#3A4A5C", parent="shark", shape="wedge", rotY=PI / 2)     # tail, upper lobe
-P([0.25, 0.8, 0.8], [-2.95, -0.2, 0], "#3A4A5C", parent="shark", shape="wedge", rotY=PI / 2, rotX=PI)   # tail, lower lobe
+SHARK_Y, K = 0.6, 1.5          # K: shark scale (1.5 = 8 studs long, bigger than the swimmer)
+def SP(size, pos, color, **kw):  # a shark part, sized and placed relative to the body
+    P([v * K for v in size], [v * K for v in pos], color, parent="shark", **kw)
+P([5.4 * K, 1.5 * K, 1.8 * K], [SEA[0] - 20, SHARK_Y, SEA[1]], "#3A4A5C", id="shark", shape="sphere", wake=True,
+  keys=[{"t": "L5-0.2", "pos": [SEA[0] - 20, SHARK_Y, SEA[1]], "rotY": 0},
+        {"t": "L5@Press", "pos": [SEA[0] - 6.0, SHARK_Y, SEA[1]], "ease": "linear", "rotY": 0},
+        {"t": "L5@turns", "pos": [SEA[0] - 6.4, SHARK_Y, SEA[1] + 0.6], "rotY": 1.2},
+        {"t": "L5.end+0.4", "pos": [SEA[0] - 16, SHARK_Y, SEA[1] + 10], "rotY": 2.4, "ease": "in"}])
+SP([4.6, 0.9, 1.5], [0.2, -0.32, 0], "#E9EEF2", shape="sphere")                 # belly
+SP([0.3, 2.0, 2.0], [-0.3, 1.45, 0], "#3A4A5C", shape="wedge", rotY=PI / 2)      # dorsal fin
+SP([0.25, 1.5, 1.1], [-3.0, 0.75, 0], "#3A4A5C", shape="wedge", rotY=PI / 2)     # tail, upper lobe
+SP([0.25, 0.8, 0.8], [-2.95, -0.2, 0], "#3A4A5C", shape="wedge", rotY=PI / 2, rotX=PI)   # tail, lower lobe
 for dz in (-1, 1):
-    P([1.1, 0.12, 0.8], [0.5, -0.3, 0.95 * dz], "#3A4A5C", parent="shark", rotY=-0.5 * dz)      # side fins
-    P([0.22, 0.22, 0.22], [1.95, 0.3, 0.66 * dz], "#0B0B0B", parent="shark", shape="sphere")    # eyes
+    SP([1.1, 0.12, 0.8], [0.5, -0.3, 0.95 * dz], "#3A4A5C", rotY=-0.5 * dz)      # side fins
+    SP([0.22, 0.22, 0.22], [1.95, 0.3, 0.66 * dz], "#0B0B0B", shape="sphere")    # eyes
 
 # grandma's porch
 house(GRAN[0], GRAN[1] - 5, "#E9D8F2", "#6A4C93")
@@ -211,11 +213,12 @@ P([5, 2.6, 3], [KITCHEN[0] + 9, 1.3, KITCHEN[1] + 4], "#9C6B3C")                
 # neighbour's house on fire, Leo's old house on fire (glowing fire blocks + warm lights)
 top = house(NEIGH[0], NEIGH[1] - 4, "#CFC2A8", "#4A3B30")
 for dx, dz, h in ((-6, -6, 5), (2, -9, 7), (7, -5, 4), (-1, -3, 3.5), (-9, -10, 4)):
-    P([3, h, 3], [NEIGH[0] + dx, top - 3 + h / 2, NEIGH[1] - 4 + dz], "#000", glow="#FF7A1A", show=["L12-0.5", "L13"])
+    P([3, h, 3], [NEIGH[0] + dx, top - 3 + h / 2, NEIGH[1] - 4 + dz], "#000", glow="#FF7A1A", show=["L12-0.5", "L13"],
+      **({"id": "neighFire"} if h == 7 else {}))
 lights.append({"pos": [NEIGH[0], top, NEIGH[1] + 6], "color": "#FF8A2A", "intensity": 1.4, "range": 34})
 top = house(FIRE[0], FIRE[1] - 4, "#D7C9E8", "#3C2F52")
 for dx, dz, h in ((-5, -6, 6), (3, -9, 8), (8, -5, 4.5), (0, -3, 4)):
-    P([3.2, h, 3.2], [FIRE[0] + dx, top - 3 + h / 2, FIRE[1] - 4 + dz], "#000", glow="#FF6A10")
+    P([3.2, h, 3.2], [FIRE[0] + dx, top - 3 + h / 2, FIRE[1] - 4 + dz], "#000", glow="#FF6A10", **({"id": "fire"} if h == 8 else {}))
 lights.append({"pos": [FIRE[0], top, FIRE[1] + 6], "color": "#FF7A1A", "intensity": 1.6, "range": 34})
 
 # lunch: table and bench outside, a full-size school bus behind
@@ -223,7 +226,7 @@ P([9, 0.5, 4], [LUNCH[0], 3, LUNCH[1] + 3.6], "#9C6B3C")
 for sx in (-1, 1):
     P([0.6, 2.8, 3.4], [LUNCH[0] + sx * 4, 1.4, LUNCH[1] + 3.6], "#7A5230")
 P([9, 0.5, 1.6], [LUNCH[0], 0.25, LUNCH[1] + 1.0], "#7A5230", noCollide=True)                     # bench under the seated hips
-P([36, 9, 9], [LUNCH[0] + 6, 5.5, LUNCH[1] + 22], "#F2B705")
+P([36, 9, 9], [LUNCH[0] + 6, 5.5, LUNCH[1] + 22], "#F2B705", id="bus")
 P([36.2, 0.7, 9.2], [LUNCH[0] + 6, 4.2, LUNCH[1] + 22], "#1A1A1A")
 for i in range(7):
     P([3.4, 2.8, 0.2], [LUNCH[0] - 9 + i * 4.6, 7.6, LUNCH[1] + 17.45], "#9FD3FF")
@@ -239,7 +242,7 @@ P([26, 0.8, 34], [EAST_EDGE + 13, BH + 0.4, 0], "#5E8F3A")
 for x, z in ((WEST_EDGE - 18, -10), (WEST_EDGE - 8, 12), (EAST_EDGE + 10, -9), (EAST_EDGE + 19, 10)):
     P([1.6, 9, 1.6], [x, BH + 5.3, z], "#6B4423", shape="cylinder")
     P([9, 8, 9], [x, BH + 11.5, z], "#3E8E3A", shape="sphere")
-P([36, 0.55, 60], [BX, 0.325, 0], "#2E86C1", alpha=0.9, noShadow=True, water=True)       # river
+P([36, 0.55, 60], [BX, 0.325, 0], "#2E86C1", alpha=0.9, noShadow=True, water=True, id="river")       # river
 DECK = BH + 0.6
 panels = [(x, f"panel{i}") for i, x in enumerate(range(WEST_EDGE + 3, EAST_EDGE, 6))]
 for i, (x, pid) in enumerate(panels):
@@ -248,8 +251,8 @@ for i, (x, pid) in enumerate(panels):
       fall={"t": fall_t, "spin": 0.8 + 0.2 * i, "g": 22})
 P([36, 0.3, 0.3], [BX, BH + 1.6, 3.1], "#000", glow="#7FE6FF", fall={"t": "L32@hanging-0.3", "spin": 0.4, "g": 22})
 P([36, 0.3, 0.3], [BX, BH + 1.6, -3.1], "#000", glow="#7FE6FF", fall={"t": "L32@hanging-0.3", "spin": 0.4, "g": 22})
-P([34, 0.06, 0.12], [BX, BH + 0.62, 0], "#000", glow="#FFFFFF", show=["L23", "L26@floor+0.25"])   # crack line
-P([7, 3, 7], [BX + 1, 0.8, 0], "#000", glow="#DFF6FF", shape="sphere", show=["L36@hit", "L36@hit+0.9"])  # splash
+P([34, 0.06, 0.12], [BX, BH + 0.62, 0], "#000", glow="#FFFFFF", show=["L23", "L26@floor+0.25"], id="crack")   # crack line
+P([7, 3, 7], [BX + 1, 0.8, 0], "#000", glow="#DFF6FF", shape="sphere", show=["L36@hit", "L36@hit+0.9"], id="splash")  # splash
 
 # ---------------------------------------------------------------- characters
 def C(colors=None, pos=(0, 0, 0), yaw=0.0, button=True, **kw):
@@ -476,6 +479,11 @@ F("me", "smug", "L38@Best", "L38.end+1")
 dialogue = []
 for i, (text, focus, shots) in enumerate(L):
     d = {"char": "me", "text": text, "focus": focus, "shot": shots, "cut": True}
+    SHOW = {4: ["car", "walker"], 5: ["shark", "swimmer"], 7: ["grandma"], 8: ["interviewer", "applicant"], 9: ["teacher", "spider"],
+            11: ["mom"], 12: ["neighbor", "brother", "neighFire"], 15: ["leoKid", "fire"], 18: ["bus"], 21: ["river"], 23: ["crack"],
+            26: ["leo"], 31: ["leo"], 36: ["leo", "splash"], 37: ["leo"]}
+    if i in SHOW:
+        d["show"] = SHOW[i]   # things the line mentions: --check-view reports how long each is clearly on screen
     if i == 5:  # swimmer's head is at the waterline: aim the shots low so the face shows
         d["shotOpts"] = {"tweak": {"ty": 1.4, "h": 2.4}}
         d["focusList"] = [[SEA[0] - 5, 0, SEA[1], PI / 2 - 0.45], [SEA[0] - 3, 0, SEA[1] + 1, -2.2], "shark"]   # behind the swimmer as the shark comes; then from the front: swimmer face + shark turning away

@@ -457,7 +457,12 @@ function focusPos(f, t) {
   return charPos(Object.keys(chars)[0], t);
 }
 function shotCam(shot, i) {
-  const ty = { ...(SHOT_TYPES[shot.type || 'medium'] || SHOT_TYPES.medium), ...(shot.tweak || {}) };
+  let ty = { ...(SHOT_TYPES[shot.type || 'medium'] || SHOT_TYPES.medium), ...(shot.tweak || {}) };
+  const fpr = typeof shot.focus === 'string' && !chars[shot.focus] && PROPS.find(p => p.id === shot.focus);
+  if (fpr && !shot.tweak) { // frame a prop by its own size, not a character's
+    const big = Math.max(...fpr.size), k = { close: 2.4, face: 2, medium: 3.2, side: 3.2, low: 3, wide: 5, high: 4 }[shot.type] ?? 3.2;
+    ty = { ...ty, dist: Math.max(2.5, big * k), ty: fpr.size[1] * 0.5, h: fpr.size[1] * 0.5 + big * 0.5 + (shot.type === 'high' ? big * 1.5 : shot.type === 'low' ? -big * 0.4 : 0) };
+  }
   const fp = focusPos(shot.focus ?? Object.keys(chars)[0], shot.start + 0.05);
   const yaw = (shot.yaw ?? fp.yaw);
   const side = shot.side ?? ty.sideFix ?? (rand(i) < 0.5 ? -1 : 1);
@@ -878,7 +883,8 @@ function poseAt(t) {
   camera.position.set(...cam.pos);
   { // hide characters standing between the camera and what the shot looks at
     const P = cam.pos, Tg = cam.target, dv = Tg.map((v, k) => v - P[k]), dl = Math.hypot(...dv) || 1, u = dv.map(v => v / dl);
-    const keep = SHOTS ? SHOTS.find((s, i) => s.start <= t && !(SHOTS[i + 1]?.start <= t))?.track : null;
+    const cur = SHOTS ? SHOTS.find((s, i) => s.start <= t && !(SHOTS[i + 1]?.start <= t)) : null;
+    const keepSet = new Set([cur?.track, cur?.focus, ...(cur?.require || [])].filter(x => typeof x === 'string'));
     for (const id in chars) {
       const c = chars[id], q = charPos(id, t), sc = c.cfg.scale || 1;
       let block = false;
@@ -887,7 +893,7 @@ function poseAt(t) {
         const perp = Math.hypot(...w.map((v, k) => v - s * u[k]));
         if (s > -0.8 && s < dl - 1.0 && perp < 1.7 * sc) block = true;
       }
-      c.root.setEnabled(id === keep || !block);
+      c.root.setEnabled(keepSet.has(id) || !block);
     }
   }
   camera.fov = (cam.fov || 40) * PI / 180;
@@ -959,78 +965,110 @@ const VP = new B.Viewport(0, 0, 1, 1);
 const project = (v) => { const p = Vector3.Project(v, B.Matrix.Identity(), scene.getTransformMatrix(), VP); return [p.x, p.y, p.z]; };
 const pickable = (m) => m.isEnabled() && m.isVisible && m.isPickable && m.name !== 'sky' && !m.name.startsWith('mote') && (m.material?.alpha ?? 1) > 0.5 && m.getTotalVertices() > 0;
 // pose the scene at t and list what is wrong with the view: subject out of frame, blocked, face turned away, camera inside a prop
+// all meshes of a prop group (a prop and the props parented to it) and their world bounding box
+function propGroup(pr) {
+  const ms = [pr.m, ...pr.m.getChildMeshes(false)];
+  let mn = new Vector3(1e9, 1e9, 1e9), mx = new Vector3(-1e9, -1e9, -1e9);
+  for (const m of ms) { const bb = m.getBoundingInfo().boundingBox; mn = Vector3.Minimize(mn, bb.minimumWorld); mx = Vector3.Maximize(mx, bb.maximumWorld); }
+  return { ms, mn, mx };
+}
+// Is a character or prop clearly visible from the camera right now? whole: the full body (else the head only).
+// Returns a list of problems (empty = clearly visible).
+const isWater = (m) => m.name.startsWith('water') || PROPS.some(p => p.water && p.m === m);
+function viewProblems(id, whole = true) {
+  const cp = camera.position, out = [];
+  const inFrame = (v, m = 0.02) => { const [x, y, z] = project(v); return z > 0 && z < 1 && x > m && x < 1 - m && y > m && y < 1 - m; };
+  const hitBy = (pt) => { const d = pt.subtract(cp), L = d.length(), h = scene.pickWithRay(new B.Ray(cp, d.normalize(), L - 0.08), pickable); return h?.hit ? h.pickedMesh : null; };
+  const c = chars[id];
+  if (c) {
+    if (!c.root.isEnabled()) return ['hidden'];
+    const part = (n) => scene.getMeshByName(id + n), hb = c.faceMesh.parent && part('head').getBoundingInfo().boundingBox;
+    const pts = [['head', hb.centerWorld], ['head top', new Vector3(hb.centerWorld.x, hb.maximumWorld.y, hb.centerWorld.z)]];
+    if (whole) for (const n of ['torso', 'larm', 'rarm', 'lleg', 'rleg']) { const m = part(n); if (m) pts.push([n, m.getBoundingInfo().boundingBox.centerWorld]); }
+    if (whole) { const lb = part('lleg')?.getBoundingInfo().boundingBox; if (lb) pts.push(['feet', new Vector3(lb.centerWorld.x, lb.minimumWorld.y, lb.centerWorld.z)]); }
+    const off = pts.filter(([, v]) => !inFrame(v)).map(([n]) => n);
+    if (off.length) out.push(`${id} cut off (${off.join(', ')})`);
+    for (const [n, v] of pts) {
+      if (n === 'head top' || n === 'feet' || !inFrame(v)) continue;
+      const m = hitBy(v); if (!m) continue;
+      const o = ownerOf(m); if (o === id) continue;
+      if ((n === 'lleg' || n === 'rleg' || isWater(m)) && !o) continue;
+      if (!o && PROPS.some(p => p.glow && p.m === m)) continue; // fire, splash and light effects don't hide anyone // legs behind a table or bench, or anything under water, are fine
+      out.push(`${id} ${n} blocked by ${o ? o + ' ' + m.name.slice(o.length) : (PROPS.find(p => p.m === m)?.id || m.name)}`);
+    }
+    return out;
+  }
+  const pr = id && PROPS.find(p => p.id === id);
+  if (!pr) return [];
+  if (!pr.m.isEnabled()) return [`${id} not shown`];
+  const { ms, mn, mx } = propGroup(pr), ctr = mn.add(mx).scale(0.5), pts = [ctr];
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) pts.push(ctr.add(new Vector3(sx * (mx.x - mn.x), sy * (mx.y - mn.y), sz * (mx.z - mn.z)).scale(0.3)));
+  const pj = pts.map(v => project(v)), inside = pj.filter(([x, y, z]) => z > 0 && z < 1 && x > 0.02 && x < 0.98 && y > 0.02 && y < 0.98).length;
+  if (inside < 7) { out.push(`${id} out of frame`); return out; }
+  const xs = pj.map(p => p[0]), ys = pj.map(p => p[1]), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+  if (h < 0.09 && w < 0.16) out.push(`${id} too small (${(h * 100).toFixed(0)}% of frame height)`);
+  let blocked = 0; for (const v of pts) { const m = hitBy(v); if (m && !ms.includes(m) && !isWater(m)) blocked++; } // under the water line is fine }
+  if (blocked > 3) out.push(`${id} blocked (${blocked}/9 points)`);
+  return out;
+}
+// pose the scene at t and list what is wrong with the view: the focus not clearly visible, the wrist button hidden, camera inside a prop
 function frameIssues(t) {
   poseAt(t); scene.updateTransformMatrix(true); updateWorld();
   let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++;
   const sh = SHOTS[i], cp = camera.position.clone(), issues = [];
-  // okJoint: only meshes under this joint of the subject (or its accessories) may sit in front of the point
   const under = (m, j) => { for (let x = m; x; x = x.parent) if (x === j) return true; return false; };
-  const see = (pt, who, label, okJoint, framePt = pt, box = [0.04, 0.96, 0.04, 0.96]) => {
-    const [x, y, z] = project(framePt);
-    if (z < 0 || z > 1 || x < box[0] || x > box[1] || y < box[2] || y > box[3]) { issues.push(`${label} out of frame (${x.toFixed(2)},${y.toFixed(2)})`); return; }
-    const d = pt.subtract(cp), L = d.length(), hit = scene.pickWithRay(new B.Ray(cp, d.normalize(), L - 0.05), pickable);
-    if (hit?.hit) {
-      const m = hit.pickedMesh, o = ownerOf(m);
-      const ok = who && o === who && (!okJoint || (okJoint === 'face' ? (m === chars[who].faceMesh || m.name === who + 'head' || m.metadata?.faceWear) : under(m, okJoint)));
-      if (!ok) issues.push(`${label} blocked by ${o ? o + ' ' + m.name.slice(o.length) : m.name} at ${hit.distance.toFixed(1)}/${L.toFixed(1)}`);
-    }
-  };
   for (const p of PROPS) if (!p.glow && p.alpha === undefined && p.m.isEnabled() && p.m.getBoundingInfo().boundingBox.intersectsPoint(cp)) { issues.push(`camera inside ${p.id || p.m.name}`); break; }
-  const c = chars[sh.focus];
   if (sh.type === 'wrist' && chars[sh.track]?.btnMesh) {
-    const bm = chars[sh.track].btnMesh, bp = bm.getAbsolutePosition();
+    const bm = chars[sh.track].btnMesh, bp = bm.getAbsolutePosition(), [x, y, z] = project(bp);
     if (!chars[sh.track].root.isEnabled()) issues.push('button owner hidden');
-    see(bp.add(cp.subtract(bp).normalize().scale(0.1)), sh.track, 'button', chars[sh.track].j.lsh);
+    if (z < 0 || z > 1 || x < 0.08 || x > 0.92 || y < 0.06 || y > 0.9) issues.push('button out of frame');
+    else { const pt = bp.add(cp.subtract(bp).normalize().scale(0.1)), d = pt.subtract(cp), hit = scene.pickWithRay(new B.Ray(cp, d.normalize(), d.length() - 0.05), pickable);
+      if (hit?.hit && !under(hit.pickedMesh, chars[sh.track].j.lsh)) issues.push(`button blocked by ${ownerOf(hit.pickedMesh) || hit.pickedMesh.name}`); }
     const nrm = Vector3.TransformNormal(new Vector3(0, 1, 0), bm.getWorldMatrix()).normalize();
     if (Vector3.Dot(nrm, cp.subtract(bp).normalize()) < 0.2) issues.push('button faces away');
-  } else if (c) {
-    if (!c.root.isEnabled()) issues.push('focus hidden');
-    const fc = c.faceMesh.getBoundingInfo().boundingBox.centerWorld.clone();
-    const fwd = Vector3.TransformNormal(new Vector3(0, 0, 1), c.j.neck.getWorldMatrix()).normalize();
-    const dot = Vector3.Dot(fwd, cp.subtract(fc).normalize());
-    if (sh.type !== 'top' && sh.type !== 'establish') {
-      if (dot < 0.15) issues.push(`face turned away (dot ${dot.toFixed(2)})`);
-      const up = Vector3.TransformNormal(new Vector3(0, 1, 0), c.j.neck.getWorldMatrix()).normalize(), camUp = camera.upVector ? Vector3.TransformNormal(new Vector3(0, 1, 0), camera.getWorldMatrix()).normalize() : new Vector3(0, 1, 0);
-      if (Vector3.Dot(up, camUp) < 0.35) issues.push('face tilted or upside down');
-      see(fc.add(fwd.scale(0.35)), sh.focus, 'face', 'face', fc, [0.08, 0.92, 0.06, 0.62]); // faces sit above the caption band
-      { // eyes and mouth: at least 2 of 3 must be clear
-        const wm = c.j.neck.getWorldMatrix(), side = Vector3.TransformNormal(new Vector3(1, 0, 0), wm).normalize(), upv = Vector3.TransformNormal(new Vector3(0, 1, 0), wm).normalize();
-        const sc = c.cfg.scale || 1, before = issues.length;
-        let blocked = 0;
-        for (const off of [side.scale(0.35 * sc).add(upv.scale(0.15 * sc)), side.scale(-0.35 * sc).add(upv.scale(0.15 * sc)), upv.scale(-0.35 * sc)]) {
-          const n0 = issues.length; see(fc.add(off).add(fwd.scale(0.35)), sh.focus, 'face part', 'face', fc.add(off), [0, 1, 0, 1]); if (issues.length > n0) blocked++;
-        }
-        issues.length = before; if (blocked >= 2) issues.push('face part blocked');
-      }
-    } else see(c.j.root.getAbsolutePosition(), sh.focus, 'body');
+  } else if (typeof sh.focus === 'string' && (chars[sh.focus] || PROPS.some(p => p.id === sh.focus))) {
+    const whole = !['close', 'face'].includes(sh.type), big = sh.type === 'top' || sh.type === 'establish';
+    issues.push(...(big ? viewProblems(sh.focus, true).filter(s => !/cut off|(arm|leg) blocked/.test(s)) : viewProblems(sh.focus, whole)));
   } else if (sh.focus !== undefined) {
-    const pr = !Array.isArray(sh.focus) && PROPS.find(p => p.id === sh.focus);
-    if (pr) { // a prop: its centre must be in frame and not hidden behind something else
-      const pc = pr.m.getBoundingInfo().boundingBox.centerWorld.clone(), [x, y, z] = project(pc);
-      if (z < 0 || z > 1 || x < 0.05 || x > 0.95 || y < 0.05 || y > 0.9) issues.push(`${sh.focus} out of frame`);
-      else { const d = pc.subtract(cp), hit = scene.pickWithRay(new B.Ray(cp, d.normalize(), d.length()), pickable);
-        if (hit?.hit && hit.pickedMesh !== pr.m && hit.pickedMesh.parent !== pr.m && hit.distance < d.length() - 0.8) issues.push(`${sh.focus} blocked by ${ownerOf(hit.pickedMesh) || hit.pickedMesh.name}`); }
-    } else {
-      const fp = focusPos(sh.focus, t), [x, y, z] = project(new Vector3(fp.x, fp.y + 1, fp.z));
-      if (z < 0 || z > 1 || x < 0 || x > 1 || y < 0 || y > 1) issues.push('focus point out of frame');
-    }
+    const fp = focusPos(sh.focus, t), [x, y, z] = project(new Vector3(fp.x, fp.y + 1, fp.z));
+    if (z < 0 || z > 1 || x < 0 || x > 1 || y < 0 || y > 1) issues.push('focus point out of frame');
   }
+  for (const id of sh.require || []) issues.push(...viewProblems(id, true).filter(x => !/not shown$/.test(x)).map(x => 'needs ' + x)); // an item not there yet (a splash before the hit) can't be asked for
   return { i, sh, cp, issues };
 }
 
 // Auto framing: score every shot on a few sample frames; when the subject is not clearly seen, try other sides, angles,
 // distances, heights (and for wrist shots, other offsets), then other shot types, and keep the best. Off with "autoFrame": false.
 const ALT_TYPES = ['medium', 'close', 'side', 'low', 'face', 'wide'];
+function assignShows() { // each thing a line mentions ("show") is required in one of the line's shots: the one it's the focus of, else the longest one it is present in
+  const lineOf = (t) => { let li = -1; TL.lines.forEach((l, k) => { if (l.start <= t + 0.05) li = k; }); return li; };
+  const present = (id, t) => { const pr = PROPS.find(p => p.id === id); return !pr?.show || (t >= pr.show[0] && t < pr.show[1]); };
+  (S_.dialogue || []).forEach((d, li) => {
+    const idx = SHOTS.map((s, i) => i).filter(i => lineOf(SHOTS[i].start + 0.01) === li);
+    for (const id of d.show || []) {
+      if (idx.some(i => SHOTS[i].focus === id)) continue;
+      let best = null, bestLen = 0;
+      for (const i of idx) {
+        if (SHOTS[i].type === 'wrist') continue;
+        const a = SHOTS[i].start, b = SHOTS[i + 1]?.start ?? TL.duration, n = [0.1, 0.3, 0.5, 0.7, 0.9].filter(u => present(id, a + u * (b - a))).length;
+        const len = (b - a) * n / 5 / (1 + 2 * (SHOTS[i].require?.length || 0)); // spread items over the line's shots
+        if (n >= 1 && len > bestLen) { best = i; bestLen = len; }
+      }
+      if (best !== null) (SHOTS[best].require ??= []).push(id);
+    }
+  });
+}
 function autoFrame() {
   AUTOFRAME_LOG = [];
+  assignShows();
   for (let i = 0; i < SHOTS.length; i++) {
     const orig = SHOTS[i], end = SHOTS[i + 1]?.start ?? TL.duration;
-    if (orig.pos || orig.fixed || orig.type === 'establish' || orig.type === 'top') continue;
+    if (orig.pos || orig.fixed || ((orig.type === 'establish' || orig.type === 'top') && !orig.require?.length)) continue;
     const ts = [0.03, 0.15, 0.27, 0.39, 0.5, 0.62, 0.74, 0.86, 0.97].map(u => orig.start + u * (end - orig.start - 0.034));
     const score = (shot) => { SHOTS[i] = shot; let n = 0; for (const t of ts) n += frameIssues(t).issues.length ? 1 : 0; return n; };
     let best = orig, bestS = score(orig);
     if (!bestS) { SHOTS[i] = orig; continue; }
-    const base = { start: orig.start, type: orig.type, focus: orig.focus, tweak: orig.tweak, push: orig.push, track: orig.track, shake: orig.shake };
+    const base = { start: orig.start, type: orig.type, focus: orig.focus, tweak: orig.tweak, push: orig.push, track: orig.track, shake: orig.shake, require: orig.require };
     const make = (o) => { const s = { ...base, ...o }; return { ...s, ...shotCam(s, i) }; };
     const cands = [];
     if (orig.type === 'wrist') {
@@ -1041,13 +1079,29 @@ function autoFrame() {
       for (const type of types) for (const side of [-1, 1]) for (const angMul of [1, 0.4, 1.6, 0]) for (const distMul of [1, 0.75, 1.35]) for (const dy of [0, -1.2, 1.2]) {
         cands.push(make({ type, side, angMul, distMul, dy }));
       }
+      if (orig.require?.length || !chars[orig.focus]) { // frame the focus and the required things together: aim between them, from around the circle, pulled back
+        const t0 = orig.start + 0.3 * (end - orig.start), ids = [orig.focus, ...(orig.require || [])].filter(x => typeof x === 'string' && (chars[x] || PROPS.some(p => p.id === x)));
+        const pts = ids.map(id => { if (chars[id]) { const q = charPos(id, t0); return [q.x, q.y + 2.5, q.z]; } const g = propGroup(PROPS.find(p => p.id === id)); const c = g.mn.add(g.mx).scale(0.5); return [c.x, c.y, c.z]; });
+        if (pts.length) {
+          const mid = [0, 1, 2].map(k => pts.reduce((a, p) => a + p[k], 0) / pts.length);
+          const spread = Math.max(4, ...pts.map(p => Math.hypot(p[0] - mid[0], p[1] - mid[1], p[2] - mid[2]) * 2));
+          const sizes = ids.map(id => chars[id] ? 6 : Math.max(...PROPS.find(p => p.id === id).size));
+          const span = Math.max(spread, ...sizes);
+          for (let a = 0; a < 12; a++) for (const dm of [1.6, 2.3, 3.2]) for (const hm of [0.15, 0.45]) {
+            const ang = a * PI / 6, d = span * dm, pos = [mid[0] + Math.sin(ang) * d, mid[1] + d * hm, mid[2] + Math.cos(ang) * d];
+            cands.push({ ...base, type: 'wide', pos, target: mid, fov: 42, from: { pos, target: mid, fov: 42, roll: 0 }, to: { pos: [pos[0] + (mid[0] - pos[0]) * 0.06, pos[1] + (mid[1] - pos[1]) * 0.06, pos[2] + (mid[2] - pos[2]) * 0.06], target: mid, fov: 42, roll: 0 }, track: null, base: { x: 0, y: 0, z: 0 } });
+          }
+        }
+      }
     }
     for (const c of cands) { const sc = score(c); if (sc < bestS) { best = c; bestS = sc; if (!sc) break; } }
     SHOTS[i] = best;
     AUTOFRAME_LOG.push({ shot: i, t: +orig.start.toFixed(2), was: orig.type, now: best.type, ok: bestS === 0, left: bestS });
   }
 }
-let AUTOFRAME_LOG = [];
+let AUTOFRAME_LOG = [], SHOWN = {};
+// things each line mentions (dialogue "show": [ids]): how many of the line's frames show them clearly
+export const shownLog = () => Object.values(SHOWN);
 export const autoFrameLog = () => AUTOFRAME_LOG;
 export function debugFrame(t) {
   const r = frameIssues(t), c = chars[r.sh.focus]; if (!c) return r.issues;
@@ -1057,12 +1111,15 @@ export function debugFrame(t) {
 }
 
 export function checkView(fps = 30) {
+  SHOWN = {};
   const out = [], n = Math.round(TL.duration * fps);
   const owner = ownerOf, proj = project;
   for (let f = 0; f < n; f++) {
     const t = f / fps, { i, sh, cp, issues } = frameIssues(t);
     let li = -1; TL.lines.forEach((l, k) => { if (l.start <= t + 0.05) li = k; });
     const r = { f, t: +t.toFixed(3), shot: i, type: sh.type, focus: Array.isArray(sh.focus) ? 'point' : sh.focus, line: li, issues };
+    for (const id of S_.dialogue?.[li]?.show || []) { const k = li + ':' + id; SHOWN[k] ??= { line: li, id, frames: 0, clear: 0, why: {} }; SHOWN[k].frames++;
+      const pb = viewProblems(id, true); if (!pb.length) SHOWN[k].clear++; else for (const w of pb) { const ww = w.replace(/\(.*\)/, '').trim(); SHOWN[k].why[ww] = (SHOWN[k].why[ww] || 0) + 1; } }
     r.vis = {};
     for (const id in chars) { const ch = chars[id]; if (!ch.root.isEnabled()) continue;
       const hd = ch.faceMesh.getBoundingInfo().boundingBox.centerWorld, ts = ch.j.root.getAbsolutePosition().add(new Vector3(0, 0.0, 0));

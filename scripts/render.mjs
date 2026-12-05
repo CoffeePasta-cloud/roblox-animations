@@ -48,6 +48,10 @@ if (opt('--debug')) {
   for (const a of await page.evaluate(() => window.autoFrameLog())) console.log(`[auto-frame] shot ${a.shot} @${a.t}s ${a.was} -> ${a.now} ${a.ok ? 'fixed' : a.left + '/9 sample frames still bad'}`);
   const of = path.join(build, 'view-check.json'); fs.writeFileSync(of, JSON.stringify(rows));
   console.log(`[check-view] ${rows.filter(r => r.issues.length).length}/${rows.length} frames with issues -> ${of}`);
+  for (const r of await page.evaluate(() => window.shownLog())) {
+    const sec = r.clear / fps, ok = sec >= 0.8 || r.clear >= r.frames * 0.4;
+    console.log(`[shown] L${r.line} ${r.id}: clear ${sec.toFixed(1)}s of ${(r.frames / fps).toFixed(1)}s ${ok ? 'OK' : 'NOT CLEAR ' + JSON.stringify(r.why)}`);
+  }
 } else if (args.includes('--check')) {
   const issues = await page.evaluate(() => window.checkScene());
   for (const r of issues) console.log(`${r.t0.toFixed(1)}-${r.t1.toFixed(1)}s  ${r.what}`);
