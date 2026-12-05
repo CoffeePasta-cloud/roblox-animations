@@ -45,7 +45,7 @@ L = [
     ("Leo looked at me and said, sorry. You were always the closest.", "leo", ["face", "close"]),
     ("Then he pressed it. Click.", "leo", ["wrist", "wide"]),
     ("Leo was suddenly safe on the edge of the mountain. But he was still holding my hand.", "leo", ["wide", "close"]),
-    ("And I was hanging over a thousand feet of nothing. All his trouble had jumped onto me.", "me", ["top", "low"]),
+    ("And I was hanging over a thousand feet of nothing. All his trouble had jumped onto me.", "me", ["high", "low"]),
     ("Leo started opening his fingers, one at a time. He forgot Mom's rule.", "leo", ["face", "close"]),
     ("I squeezed his hand as hard as I could, and I pressed mine. Click.", "me", ["close", "wrist"]),
     ("I landed on the mountain, soft as a pillow. And the trouble jumped right back to the only person touching me.", "me", ["medium", "close", "face"]),

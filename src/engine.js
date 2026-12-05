@@ -1034,7 +1034,7 @@ function frameIssues(t) {
   poseAt(t); scene.updateTransformMatrix(true); updateWorld();
   let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++;
   const sh = SHOTS[i], cp = camera.position.clone(), issues = [];
-  MIN_BODY = (sh.require || []).some(id => { const p = PROPS.find(q => q.id === id); return p && Math.max(...p.size) > 6; }) ? 0.12 : 0.2;
+  MIN_BODY = sh.type === 'establish' || (sh.require || []).some(id => { const p = PROPS.find(q => q.id === id); return p && Math.max(...p.size) > 6; }) ? 0.12 : 0.2;
   const under = (m, j) => { for (let x = m; x; x = x.parent) if (x === j) return true; return false; };
   for (const p of PROPS) if (!p.glow && p.alpha === undefined && p.m.isEnabled() && p.m.getBoundingInfo().boundingBox.intersectsPoint(cp)) { issues.push(`camera inside ${p.id || p.m.name}`); break; }
   if (sh.type === 'wrist' && chars[sh.track]?.btnMesh) {
