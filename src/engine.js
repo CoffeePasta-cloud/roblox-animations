@@ -462,7 +462,7 @@ function shotCam(shot, i) {
   const fpr = typeof shot.focus === 'string' && !chars[shot.focus] && PROPS.find(p => p.id === shot.focus);
   if (fpr && !shot.tweak) { // frame a prop by its own size, not a character's
     const big = Math.max(...fpr.size), k = { close: 0.9, face: 0.8, medium: 1.2, side: 1.2, low: 1.1, wide: 1.6, high: 1.5 }[shot.type] ?? 1.2;
-    ty = { ...ty, dist: Math.max(fpr.glow ? 14 : 4, big * k), // fire and light effects need their surroundings to read ty: fpr.size[1] * 0.5, h: fpr.size[1] * 0.5 + big * 0.5 + (shot.type === 'high' ? big * 1.5 : shot.type === 'low' ? -big * 0.4 : 0) };
+    ty = { ...ty, dist: Math.max(fpr.glow ? 14 : 4, big * k), /* fire and light effects need their surroundings to read */ ty: fpr.size[1] * 0.5, h: fpr.size[1] * 0.5 + big * 0.5 + (shot.type === 'high' ? big * 1.5 : shot.type === 'low' ? -big * 0.4 : 0) };
   }
   const fp = focusPos(shot.focus ?? Object.keys(chars)[0], shot.start + 0.05);
   const yaw = (shot.yaw ?? fp.yaw);
