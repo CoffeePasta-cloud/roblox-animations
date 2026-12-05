@@ -977,6 +977,7 @@ function propGroup(pr) {
 // Returns a list of problems (empty = clearly visible).
 const isWater = (m) => m.name.startsWith('water') || PROPS.some(p => p.water && p.m === m);
 // too far into the fog to read clearly: past a third of the way from where the fog starts to where it's full
+let MIN_BODY = 0.2; // smallest whole body, as a share of frame height; lower while a shot must also hold something big
 const fogged = (v) => scene.fogMode === B.Scene.FOGMODE_LINEAR && Vector3.Distance(v, camera.position) > scene.fogStart + 0.33 * (scene.fogEnd - scene.fogStart);
 function viewProblems(id, whole = true) {
   const cp = camera.position, out = [];
@@ -999,7 +1000,7 @@ function viewProblems(id, whole = true) {
     { // big enough to read: the whole body at least a fifth of the frame height, a head at least a tenth
       const ps = pts.filter(([n]) => whole ? (n === 'head top' || n === 'feet') : (n === 'head top' || n === 'chin')).map(([, v]) => project(v));
       const hgt = ps.length === 2 ? Math.hypot((ps[0][0] - ps[1][0]) * 9 / 16, ps[0][1] - ps[1][1]) : 1; // screen length, so a body seen from above counts too
-      if (hgt < (whole ? 0.2 : 0.1)) out.push(`${id} too small (${(hgt * 100).toFixed(0)}% of frame height)`);
+      if (hgt < (whole ? MIN_BODY : 0.1)) out.push(`${id} too small (${(hgt * 100).toFixed(0)}% of frame height)`);
     }
     for (const [n, v] of pts) {
       if (n === 'head top' || n === 'feet' || n === 'chin' || !inFrame(v)) continue;
@@ -1019,7 +1020,7 @@ function viewProblems(id, whole = true) {
   const { ms, mn, mx } = propGroup(pr), ctr = mn.add(mx).scale(0.5), pts = [ctr];
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) pts.push(ctr.add(new Vector3(sx * (mx.x - mn.x), sy * (mx.y - mn.y), sz * (mx.z - mn.z)).scale(0.3)));
   const pj = pts.map(v => project(v)), inside = pj.filter(([x, y, z]) => z > 0 && z < 1 && x > 0.02 && x < 0.98 && y > 0.02 && y < 0.98).length;
-  if (inside < 7) { out.push(`${id} out of frame`); return out; }
+  if (inside < (Math.max(...pr.size) > 10 ? 5 : 7)) { out.push(`${id} out of frame`); return out; } // a big thing (bus, river, house fire) may run off the edges
   const xs = pj.map(p => p[0]), ys = pj.map(p => p[1]), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
   if (h < 0.09 && w < 0.16) out.push(`${id} too small (${(h * 100).toFixed(0)}% of frame height)`);
   let blocked = 0; for (const v of pts) { const m = hitBy(v); if (m && !ms.includes(m) && !isWater(m)) blocked++; } // under the water line is fine }
@@ -1031,6 +1032,7 @@ function frameIssues(t) {
   poseAt(t); scene.updateTransformMatrix(true); updateWorld();
   let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++;
   const sh = SHOTS[i], cp = camera.position.clone(), issues = [];
+  MIN_BODY = (sh.require || []).some(id => { const p = PROPS.find(q => q.id === id); return p && Math.max(...p.size) > 6; }) ? 0.12 : 0.2;
   const under = (m, j) => { for (let x = m; x; x = x.parent) if (x === j) return true; return false; };
   for (const p of PROPS) if (!p.glow && p.alpha === undefined && p.m.isEnabled() && p.m.getBoundingInfo().boundingBox.intersectsPoint(cp)) { issues.push(`camera inside ${p.id || p.m.name}`); break; }
   if (sh.type === 'wrist' && chars[sh.track]?.btnMesh) {
@@ -1108,11 +1110,6 @@ function autoFrame() {
           }
         }
       }
-    }
-    for (const r of (orig.require || []).filter(x => PROPS.some(p => p.id === x))) { // cutaway: the mentioned thing is the shot's subject
-      const rest = orig.require.filter(x => x !== r);
-      for (const type of ['wide', 'medium', 'low', 'high']) for (const side of [-1, 1]) for (const angMul of [1, 0.4, 1.6]) for (const distMul of [1, 1.35, 0.75])
-        cands.push(make({ type, side, angMul, distMul, focus: r, require: rest, track: null }));
     }
     for (const c of cands) { const sc = score(c); if (sc < bestS) { best = c; bestS = sc; if (!sc) break; } }
     SHOTS[i] = best;
