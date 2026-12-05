@@ -41,7 +41,14 @@ await page.evaluate(([s, t, r, f]) => window.setup(s, t, r, f), [script, timelin
 const frame = async (t) => Buffer.from((await page.evaluate((t) => window.renderAt(t), t)).split(',')[1], 'base64');
 const build = path.join(dir, 'build');
 
-if (args.includes('--check')) {
+if (opt('--debug')) {
+  for (const t of opt('--debug').split(',').map(Number)) console.log(t, JSON.stringify(await page.evaluate((t) => window.debugFrame(t), t)));
+} else if (args.includes('--check-view')) {
+  const rows = await page.evaluate((f) => window.checkView(f), fps);
+  for (const a of await page.evaluate(() => window.autoFrameLog())) console.log(`[auto-frame] shot ${a.shot} @${a.t}s ${a.was} -> ${a.now} ${a.ok ? 'fixed' : a.left + '/9 sample frames still bad'}`);
+  const of = path.join(build, 'view-check.json'); fs.writeFileSync(of, JSON.stringify(rows));
+  console.log(`[check-view] ${rows.filter(r => r.issues.length).length}/${rows.length} frames with issues -> ${of}`);
+} else if (args.includes('--check')) {
   const issues = await page.evaluate(() => window.checkScene());
   for (const r of issues) console.log(`${r.t0.toFixed(1)}-${r.t1.toFixed(1)}s  ${r.what}`);
   console.log(`[check] ${issues.length} issue(s)`);

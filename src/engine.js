@@ -62,9 +62,9 @@ const ACCESSORIES = {
   topHat: { file: '/assets/accessories/top_hat.glb', joint: 'neck', top: 6.05, offset: [0, 0, -0.05], rotY: 0 },
   bunHair: { file: '/assets/accessories/bun_hair.glb', joint: 'neck', top: 5.9, offset: [0, 0, -0.15], rotY: 0 },
   longHair: { file: '/assets/accessories/long_brown_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.25], rotY: Math.PI },
-  glasses: { file: '/assets/accessories/glasses.glb', joint: 'neck', top: 4.85, offset: [0, 0, 0.3], rotY: Math.PI },
-  roundGlasses: { file: '/assets/accessories/round_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.35], rotY: Math.PI },
-  scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI + 51 * Math.PI / 180 },   // R faces forward, turned 51° so the long end sits on the noob's left
+  glasses: { file: '/assets/accessories/glasses.glb', joint: 'neck', top: 4.85, offset: [0, 0, 0.3], rotY: Math.PI , faceWear: true },
+  roundGlasses: { file: '/assets/accessories/round_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.35], rotY: Math.PI , faceWear: true },
+  scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI + 51 * Math.PI / 180 , faceWear: true },   // R faces forward, turned 51° so the long end sits on the noob's left
 };
 
 async function readGLB(url) {
@@ -201,7 +201,7 @@ class Character {
     const colors = { ...NOOB, ...(cfg.colors || {}) };
     const mat = (hex) => {
       const m = new B.StandardMaterial(id + hex, scene);
-      m.diffuseColor = Color3.FromHexString(hex);
+      m.diffuseColor = Color3.FromHexString(hex); m.emissiveColor = m.diffuseColor.scale(S_.charGlow ?? 0.1); // light floor: characters never go muddy brown in shade
       const sp = (LIGHTING[S_.lighting || 'cinematic'] || {}).specular ?? 0.15; m.specularColor = new Color3(sp, sp, sp); m.specularPower = 24;
       m.backFaceCulling = false;
       return m;
@@ -223,7 +223,7 @@ class Character {
     this.j.neck = joint('neck', this.j.root, PIVOT.neck, PIVOT.root);
     const head = meshFromSoup(id + 'head', RIG.head.pos, RIG.head.normals, scene);
     head.position = new Vector3(...PIVOT.neck.map(v => -v)); head.parent = this.j.neck;
-    head.material = mat(colors.head); head.receiveShadows = true; shadow.addShadowCaster(head);
+    head.material = mat(colors.head); head.receiveShadows = false; shadow.addShadowCaster(head); // a hat must not shade its own face dark
     // face decal: front-facing head triangles with planar UVs
     const hp = RIG.head.pos, hn = RIG.head.normals, mn = RIG.head.min, mx = RIG.head.max, fp = [], fnm = [], fu = [];
     for (let i = 0; i < hp.length; i += 9) {
@@ -237,7 +237,7 @@ class Character {
     const fm = new B.StandardMaterial(id + 'faceMat', scene);
     fm.diffuseTexture = faceTex; fm.useAlphaFromDiffuseTexture = true;
     fm.specularColor = new Color3(0.1, 0.1, 0.1); fm.zOffset = -2; fm.backFaceCulling = false;
-    face.material = fm; face.parent = this.j.neck; face.position = head.position.clone();
+    face.material = fm; face.parent = this.j.neck; face.position = head.position.clone(); this.faceMesh = face;
     this.faceMat = fm; this.faceDefault = faceTex;
     for (const k of ['lsh', 'rsh', 'lhip', 'rhip']) {
       this.j[k] = joint(k, this.j.root, PIVOT[k], PIVOT.root);
@@ -278,7 +278,7 @@ class Character {
         if (pr.img || a.texture) { const tx = new B.Texture(a.texture || pr.img, scene, false, a.flipV ?? false); tx.hasAlpha = !!a.alpha; mt.diffuseTexture = tx; mt.useAlphaFromDiffuseTexture = !!a.alpha; } // opaque unless the accessory sets alpha: true
         else if (pr.color) mt.diffuseColor = new Color3(...pr.color.slice(0, 3));
         mt.specularColor = new Color3(0.08, 0.08, 0.08); mt.backFaceCulling = !pr.doubleSided; // OBJ accessories are rewound outward by tools/obj-to-glb.py, so culling hides only inner faces
-        m.material = mt; m.parent = this.j[a.joint || 'root']; m.receiveShadows = true; shadow.addShadowCaster(m);
+        m.material = mt; m.parent = this.j[a.joint || 'root']; m.receiveShadows = true; m.metadata = { faceWear: !!a.faceWear }; shadow.addShadowCaster(m);
       });
     }
     if (cfg.scale) this.root.scaling.setAll(cfg.scale);
@@ -347,7 +347,7 @@ export const ANIMS = {
   sad: (t) => pose({ headPitch: 0.45, lean: 0.08, lArmR: 0.02, rArmR: 0.02, rootY: -0.05 }),
   angry: (t) => pose({ lArmP: 0.35, rArmP: 0.35, lArmR: -0.25, rArmR: -0.25, lean: 0.12, rootY: 0.03 * S(t * 25) }),
   brag: (t) => pose({ lArmP: 1.4, lArmR: 0.2, headPitch: -0.2, headRoll: 0.1, rootY: 0.04 * Math.abs(S(t * 4)) }),
-  swim: (t) => { const s = S(t * 6); return pose({ lArmP: 2.6 + 0.6 * s, rArmP: 2.6 - 0.6 * s, lean: 1.2, rootY: -2.2, lLegP: 0.3 * s, rLegP: -0.3 * s }); },
+  swim: (t) => { const s = S(t * 6); return pose({ lArmP: 2.6 + 0.6 * s, rArmP: 2.6 - 0.6 * s, lean: 1.2, headPitch: -1.05, rootY: -2.2, lLegP: 0.3 * s, rLegP: -0.3 * s }); },
   sitSlump: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.4, rArmP: 0.4, headPitch: 0.4, lean: 0.15 }),
   shocked: (t) => pose({ lArmP: 0.6, rArmP: 0.6, lArmR: 0.5, rArmR: 0.5, lean: -0.12, headPitch: -0.15, rootY: 0.02 * S(t * 30) }),
 };
@@ -461,12 +461,13 @@ function shotCam(shot, i) {
   const fp = focusPos(shot.focus ?? Object.keys(chars)[0], shot.start + 0.05);
   const yaw = (shot.yaw ?? fp.yaw);
   const side = shot.side ?? ty.sideFix ?? (rand(i) < 0.5 ? -1 : 1);
-  const ang = yaw + side * (ty.ang * PI / 180) * (0.7 + 0.6 * rand(i + 7));
+  const ang = yaw + side * (ty.ang * PI / 180) * (shot.angMul ?? (0.7 + 0.6 * rand(i + 7)));
   const lx = ty.lx || 0, lz = ty.lz || 0;
   const tx = fp.x + Math.cos(yaw) * lx + Math.sin(yaw) * lz, tz = fp.z - Math.sin(yaw) * lx + Math.cos(yaw) * lz;
-  const at = (d) => [tx + Math.sin(ang) * d, fp.y + ty.h, tz + Math.cos(ang) * d];
+  const dy = shot.dy || 0, dm = shot.distMul || 1;
+  const at = (d) => [tx + Math.sin(ang) * d * dm, fp.y + ty.h + dy, tz + Math.cos(ang) * d * dm];
   const push = shot.push ?? 0.08; // slow push-in during the shot
-  const tgt = [tx, fp.y + ty.ty, tz];
+  const tgt = [tx, fp.y + ty.ty + dy, tz];
   return {
     from: { pos: shot.pos || at(ty.dist), target: shot.target || tgt, fov: shot.fov || ty.fov, roll: (ty.roll || 0) * side },
     to: { pos: shot.endPos || shot.pos || at(ty.dist * (1 - push)), target: shot.endTarget || shot.target || [tgt[0], tgt[1] + 0.05, tgt[2]], fov: shot.fov || ty.fov, roll: (ty.roll || 0) * side },
@@ -528,7 +529,7 @@ export const LIGHTING = {
   },
   cinematic: {
     sky: ['#6FA0D8', '#FBE1BC'], ground: '#4E8F35', fog: [40, 170],
-    ambient: 0.55, ambientSky: '#B9CCF0', ambientGround: '#8A6A45',
+    ambient: 0.55, ambientSky: '#B9CCF0', ambientGround: '#B09A86',
     key: 1.7, keyColor: '#FFD6A3', keyDir: [-1, -0.75, 0.05],
     fill: 0.7, fillColor: '#A9BDE6', fillDir: [0.6, -0.25, -1],
     rim: 1.1, rimColor: '#FFE6C4', rimDir: [0.6, -0.3, 1],
@@ -609,7 +610,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   SUN = sun;
   // fill from the camera side, rim from behind for bright edges
   const fill = new B.DirectionalLight('fill', new Vector3(...L.fillDir).normalize(), scene);
-  fill.intensity = L.fill; fill.diffuse = Color3.FromHexString(L.fillColor); fill.specular = Color3.Black();
+  fill.intensity = L.fill; fill.diffuse = Color3.FromHexString(L.fillColor); FILL = fill; FILL_BASE = { i: L.fill, c: fill.diffuse.clone() }; fill.specular = Color3.Black();
   const rim = new B.DirectionalLight('rim', new Vector3(...L.rimDir).normalize(), scene);
   rim.intensity = L.rim; rim.diffuse = Color3.FromHexString(L.rimColor); rim.specular = Color3.FromHexString(L.rimColor);
   // practical lights: preset ones sit relative to the first character; script "lights" are absolute
@@ -666,6 +667,28 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     if (keys) for (let k = 1; k < keys.length; k++) { keys[k].pos ??= keys[k - 1].pos; keys[k].rotY ??= keys[k - 1].rotY; }
     PROPS.push({ ...p, m, keys, show: p.show ? p.show.map(parseT) : null, fall: p.fall ? { ...p.fall, t: parseT(p.fall.t) } : null });
   }
+  // "water": true props: an animated wave surface on top (crests lighter, glossy), the box below darkened as depth;
+  // characters and "wake": true props floating in it get expanding ripple rings
+  WATERS = [];
+  for (const p of PROPS.filter(q => q.water)) {
+    const top = p.pos[1] + p.size[1] / 2 + 0.02, n = Math.min(160, Math.max(24, Math.round(Math.max(p.size[0], p.size[2]) * 1.2)));
+    const g = B.MeshBuilder.CreateGround('water' + PROPS.indexOf(p), { width: p.size[0], height: p.size[2], subdivisions: n, updatable: true }, scene);
+    g.position.set(p.pos[0], top, p.pos[2]); g.rotation.y = p.rotY || 0;
+    const wm = new B.StandardMaterial('waterMat' + PROPS.indexOf(p), scene), base = Color3.FromHexString(p.color || '#2C7FB8');
+    wm.diffuseColor = Color3.White(); wm.specularColor = new Color3(0.55, 0.55, 0.5); wm.specularPower = 120; wm.alpha = p.alpha ?? 0.9; wm.backFaceCulling = false;
+    g.material = wm; g.receiveShadows = true; g.hasVertexAlpha = false; g.useVertexColors = true;
+    p.m.material = p.m.material.clone('waterDeep' + PROPS.indexOf(p)); p.m.material.diffuseColor = base.scale(0.45); p.m.material.alpha = 1; p.pos = [p.pos[0], p.pos[1] - 0.22, p.pos[2]];
+    const P0 = Float32Array.from(g.getVerticesData(B.VertexBuffer.PositionKind)), cols = new Float32Array(P0.length / 3 * 4);
+    WATERS.push({ p, g, P0, cols, top, base, light: Color3.Lerp(base, Color3.White(), 0.55), rings: [] });
+  }
+  RIPPLE_INIT = () => { for (const w of WATERS) {
+    const srcs = [...Object.keys(chars).map(id => ({ char: id })), ...PROPS.filter(q => q.wake).map(q => ({ prop: q }))];
+    const rm = new B.StandardMaterial('ringMat', scene); rm.emissiveColor = new Color3(0.95, 0.98, 1); rm.disableLighting = true; rm.alpha = 0.6;
+    for (const src of srcs) for (let k = 0; k < 3; k++) {
+      const r = B.MeshBuilder.CreateTorus('ripple', { diameter: 2, thickness: 0.09, tessellation: 40 }, scene);
+      r.material = rm.clone('ringMat'); r.setEnabled(false); r.isPickable = false; w.rings.push({ ...src, k, m: r });
+    }
+  } };
   FLOORS = PROPS.filter(p => p.floor && !p.keys && !p.fall);
   // "parent": another prop's id; pos/rot are then relative to it (build a car from parts and move only the body)
   for (const p of PROPS) if (p.parent) {
@@ -689,6 +712,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     tx.hasAlpha = true; tx.wrapU = tx.wrapV = B.Texture.CLAMP_ADDRESSMODE; tx.anisotropicFilteringLevel = 8; FACES[name] = tx;
   }
   for (const [id, cfg] of Object.entries(script.characters || {})) chars[id] = new Character(id, cfg, scene, faceTex, shadow);
+  RIPPLE_INIT();
 
   camera = new B.FreeCamera('cam', new Vector3(0, 4.5, 9), scene);
   camera.minZ = 0.3; camera.maxZ = 1000; // near plane 0.3 keeps depth precise enough for the anti z-fighting offsets camera.fovMode = B.Camera.FOVMODE_VERTICAL_FIXED;
@@ -727,6 +751,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   for (const m of scene.materials) m.maxSimultaneousLights = 8;
   SUB = CAPTION_STYLES[script.captionStyle || 'gneef'];
   SHOTS = (script.camera && !script.shots) ? null : planShots(script, timeline);
+  if (SHOTS && script.autoFrame !== false) autoFrame();
   outCanvas = document.createElement('canvas'); outCanvas.width = W; outCanvas.height = H;
   out2d = outCanvas.getContext('2d');
   await scene.whenReadyAsync();
@@ -794,10 +819,32 @@ function charState(id, t) {
   c.apply(p, x, y, z, yaw);
   c.setButton(t); c.setFace(t);
 }
-let ACTIONS = [];
+let ACTIONS = [], FILL = null, FILL_BASE = null, WATERS = [], RIPPLE_INIT = () => {};
 const FACES = {};
 
-export function renderAt(t) {
+function animateWater(w, t) {
+  const { g, P0, cols, base, light } = w, P = new Float32Array(P0.length), ox = w.p.pos[0], oz = w.p.pos[2];
+  for (let i = 0, c = 0; i < P0.length; i += 3, c += 4) {
+    const x = P0[i] + ox, z = P0[i + 2] + oz;
+    const h = 0.07 * S(x * 0.55 + t * 1.6) + 0.05 * S(z * 0.7 - t * 1.25 + x * 0.2) + 0.025 * S((x + z) * 1.7 + t * 2.6);
+    P[i] = P0[i]; P[i + 1] = h; P[i + 2] = P0[i + 2];
+    const u = Math.min(1, Math.max(0, (h + 0.08) / 0.2)), col = Color3.Lerp(base, light, u * u * 0.8);
+    cols[c] = col.r; cols[c + 1] = col.g; cols[c + 2] = col.b; cols[c + 3] = 1;
+  }
+  g.updateVerticesData(B.VertexBuffer.PositionKind, P); g.setVerticesData(B.VertexBuffer.ColorKind, cols, true);
+  const nrm = []; B.VertexData.ComputeNormals(P, g.getIndices(), nrm); g.updateVerticesData(B.VertexBuffer.NormalKind, nrm);
+  const hs = [w.p.size[0] / 2, w.p.size[2] / 2];
+  for (const r of w.rings) {
+    let x, y, z, on = false;
+    if (r.char) { const q = charPos(r.char, t); x = q.x; y = q.y; z = q.z; on = chars[r.char].root.isEnabled(); }
+    else { if (r.prop.show && (t < r.prop.show[0] || t >= r.prop.show[1])) { r.m.setEnabled(false); continue; } const q = propState(r.prop, t).pos; x = q[0]; y = q[1]; z = q[2]; on = true; }
+    on = on && Math.abs(x - ox) < hs[0] && Math.abs(z - oz) < hs[1] && Math.abs(y - w.top) < 1.6;
+    r.m.setEnabled(on); if (!on) continue;
+    const age = ((t * 0.7 + r.k / 3) % 1), R = (r.prop ? 1.6 : 0.9) + 2.6 * age;
+    r.m.position.set(x, w.top + 0.06, z); r.m.scaling.set(R, 1, R); r.m.material.alpha = 0.7 * (1 - age) * Math.min(1, age * 5);
+  }
+}
+function poseAt(t) {
   for (const id in chars) charState(id, t);
   for (const p of PROPS) {
     const vis = !p.show || (t >= p.show[0] && t < p.show[1]);
@@ -805,6 +852,7 @@ export function renderAt(t) {
     if (vis && (p.keys || p.fall)) { const q = propState(p, t); p.m.position.set(...q.pos); p.m.rotation.set(q.rx + (p.rotX || 0), q.rotY, q.rz + (p.rotZ || 0)); }
     else if (vis && !p._placed && !p.child) { p.m.position.set(...p.pos); p.m.rotation.y = p.rotY || 0; p._placed = true; }
   }
+  for (const w of WATERS) animateWater(w, t);
   for (const o of MOTES) o.m.position.set(o.x + 0.4 * S(t * 0.5 + o.ph), o.y + 0.3 * S(t * 0.7 + o.ph * 2) + 0.15 * t, o.z + 0.4 * S(t * 0.4 + o.ph * 3));
   let cam;
   if (SHOTS) {
@@ -822,8 +870,8 @@ export function renderAt(t) {
       chain.forEach(n => n.computeWorldMatrix(true));
       const wm = d.getWorldMatrix(), bp = d.getAbsolutePosition();
       const nrm = Vector3.TransformNormal(new Vector3(0, 1, 0), wm).normalize(), sideV = Vector3.TransformNormal(new Vector3(1, 0, 0), wm).normalize();
-      const dist = 4.2 * (chars[sh.track].cfg.scale || 1) * (1 - 0.1 * w);
-      const cp = bp.add(nrm.scale(dist)).add(sideV.scale(0.9)).add(new Vector3(0, 0.9, 0));
+      const dist = (sh.wDist ?? 4.2) * (chars[sh.track].cfg.scale || 1) * (1 - 0.1 * w);
+      const cp = bp.add(nrm.scale(dist)).add(sideV.scale(sh.wSide ?? 0.9)).add(new Vector3(0, sh.wUp ?? 0.9, 0));
       cam.pos = [cp.x, cp.y, cp.z]; cam.target = [bp.x, bp.y, bp.z]; cam.fov = 26; cam.roll = 0;
     }
   } else cam = samplePath(S_.camera || [{ t: 0, pos: [0, 4.5, 9], target: [0, 3.3, 0], fov: 40 }], t, ['pos', 'target', 'fov', 'shake']);
@@ -844,10 +892,22 @@ export function renderAt(t) {
   }
   camera.fov = (cam.fov || 40) * PI / 180;
   camera.setTarget(new Vector3(...cam.target));
-  if (SUN) SUN.position = new Vector3(...cam.target).subtract(SUN.direction.scale(80));
-  if (PIPE?.depthOfFieldEnabled) PIPE.depthOfField.focusDistance = Vector3.Distance(camera.position, new Vector3(...cam.target)) * 1000;
   if (cam.roll) camera.rotation.z += cam.roll;
   if (cam.shake) camera.rotation.z += 0.01 * cam.shake * S(t * 37);
+  return cam;
+}
+
+export function renderAt(t) {
+  const cam = poseAt(t);
+  if (SUN) SUN.position = new Vector3(...cam.target).subtract(SUN.direction.scale(80));
+  if (FILL && S_.cameraFill !== false) { // fill from the camera: faces toward the lens never sit in deep shadow; stronger and warmer when the shot looks into the sun
+    const fwd = new Vector3(...cam.target).subtract(camera.position).normalize();
+    FILL.direction = fwd.add(new Vector3(0, -0.12, 0)).normalize();
+    const back = Math.max(0, -Vector3.Dot(SUN.direction.normalize(), fwd));
+    FILL.intensity = FILL_BASE.i * (1 + 0.9 * back);
+    FILL.diffuse = Color3.Lerp(FILL_BASE.c, Color3.FromHexString('#FFE6CC'), 0.6 * back);
+  }
+  if (PIPE?.depthOfFieldEnabled) PIPE.depthOfField.focusDistance = Vector3.Distance(camera.position, new Vector3(...cam.target)) * 1000;
   scene.render();
   out2d.clearRect(0, 0, W, H); out2d.drawImage(glCanvas, 0, 0, W, H);
   const aw = activeWord(TL.lines, t);
@@ -883,4 +943,136 @@ export function checkScene(step = 0.1) {
     }
   }
   return [...found.entries()].map(([k, r]) => ({ what: k.split('#')[0], t0: +r.t0.toFixed(1), t1: +r.t1.toFixed(1) }));
+}
+
+// View check, every frame: is the shot's subject (focus character's face, the wrist button, or the focus prop/point)
+// inside the frame, not blocked by anything, and is the focus character's face turned toward the camera?
+// Also reports, per frame, the screen position of each visible character's torso and head (for colour checks on the video).
+// world matrices in parent-before-child order (without a render, Babylon's cached parent matrices go stale)
+function updateWorld() {
+  const depth = (n) => { let d = 0; for (let x = n.parent; x; x = x.parent) d++; return d; };
+  const all = [...scene.transformNodes, ...scene.meshes].sort((a, b) => depth(a) - depth(b));
+  for (const n of all) { n.computeWorldMatrix(true); if (n.refreshBoundingInfo && n.getTotalVertices?.() > 0 && !n.skeleton) n.getBoundingInfo().update(n.getWorldMatrix()); }
+}
+const ownerOf = (m) => { for (let x = m; x; x = x.parent) for (const id in chars) if (chars[id].root === x) return id; return null; };
+const VP = new B.Viewport(0, 0, 1, 1);
+const project = (v) => { const p = Vector3.Project(v, B.Matrix.Identity(), scene.getTransformMatrix(), VP); return [p.x, p.y, p.z]; };
+const pickable = (m) => m.isEnabled() && m.isVisible && m.isPickable && m.name !== 'sky' && !m.name.startsWith('mote') && (m.material?.alpha ?? 1) > 0.5 && m.getTotalVertices() > 0;
+// pose the scene at t and list what is wrong with the view: subject out of frame, blocked, face turned away, camera inside a prop
+function frameIssues(t) {
+  poseAt(t); scene.updateTransformMatrix(true); updateWorld();
+  let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++;
+  const sh = SHOTS[i], cp = camera.position.clone(), issues = [];
+  // okJoint: only meshes under this joint of the subject (or its accessories) may sit in front of the point
+  const under = (m, j) => { for (let x = m; x; x = x.parent) if (x === j) return true; return false; };
+  const see = (pt, who, label, okJoint, framePt = pt, box = [0.04, 0.96, 0.04, 0.96]) => {
+    const [x, y, z] = project(framePt);
+    if (z < 0 || z > 1 || x < box[0] || x > box[1] || y < box[2] || y > box[3]) { issues.push(`${label} out of frame (${x.toFixed(2)},${y.toFixed(2)})`); return; }
+    const d = pt.subtract(cp), L = d.length(), hit = scene.pickWithRay(new B.Ray(cp, d.normalize(), L - 0.05), pickable);
+    if (hit?.hit) {
+      const m = hit.pickedMesh, o = ownerOf(m);
+      const ok = who && o === who && (!okJoint || (okJoint === 'face' ? (m === chars[who].faceMesh || m.name === who + 'head' || m.metadata?.faceWear) : under(m, okJoint)));
+      if (!ok) issues.push(`${label} blocked by ${o ? o + ' ' + m.name.slice(o.length) : m.name} at ${hit.distance.toFixed(1)}/${L.toFixed(1)}`);
+    }
+  };
+  for (const p of PROPS) if (!p.glow && p.alpha === undefined && p.m.isEnabled() && p.m.getBoundingInfo().boundingBox.intersectsPoint(cp)) { issues.push(`camera inside ${p.id || p.m.name}`); break; }
+  const c = chars[sh.focus];
+  if (sh.type === 'wrist' && chars[sh.track]?.btnMesh) {
+    const bm = chars[sh.track].btnMesh, bp = bm.getAbsolutePosition();
+    if (!chars[sh.track].root.isEnabled()) issues.push('button owner hidden');
+    see(bp.add(cp.subtract(bp).normalize().scale(0.1)), sh.track, 'button', chars[sh.track].j.lsh);
+    const nrm = Vector3.TransformNormal(new Vector3(0, 1, 0), bm.getWorldMatrix()).normalize();
+    if (Vector3.Dot(nrm, cp.subtract(bp).normalize()) < 0.2) issues.push('button faces away');
+  } else if (c) {
+    if (!c.root.isEnabled()) issues.push('focus hidden');
+    const fc = c.faceMesh.getBoundingInfo().boundingBox.centerWorld.clone();
+    const fwd = Vector3.TransformNormal(new Vector3(0, 0, 1), c.j.neck.getWorldMatrix()).normalize();
+    const dot = Vector3.Dot(fwd, cp.subtract(fc).normalize());
+    if (sh.type !== 'top' && sh.type !== 'establish') {
+      if (dot < 0.15) issues.push(`face turned away (dot ${dot.toFixed(2)})`);
+      const up = Vector3.TransformNormal(new Vector3(0, 1, 0), c.j.neck.getWorldMatrix()).normalize(), camUp = camera.upVector ? Vector3.TransformNormal(new Vector3(0, 1, 0), camera.getWorldMatrix()).normalize() : new Vector3(0, 1, 0);
+      if (Vector3.Dot(up, camUp) < 0.35) issues.push('face tilted or upside down');
+      see(fc.add(fwd.scale(0.35)), sh.focus, 'face', 'face', fc, [0.08, 0.92, 0.06, 0.62]); // faces sit above the caption band
+      { // eyes and mouth: at least 2 of 3 must be clear
+        const wm = c.j.neck.getWorldMatrix(), side = Vector3.TransformNormal(new Vector3(1, 0, 0), wm).normalize(), upv = Vector3.TransformNormal(new Vector3(0, 1, 0), wm).normalize();
+        const sc = c.cfg.scale || 1, before = issues.length;
+        let blocked = 0;
+        for (const off of [side.scale(0.35 * sc).add(upv.scale(0.15 * sc)), side.scale(-0.35 * sc).add(upv.scale(0.15 * sc)), upv.scale(-0.35 * sc)]) {
+          const n0 = issues.length; see(fc.add(off).add(fwd.scale(0.35)), sh.focus, 'face part', 'face', fc.add(off), [0, 1, 0, 1]); if (issues.length > n0) blocked++;
+        }
+        issues.length = before; if (blocked >= 2) issues.push('face part blocked');
+      }
+    } else see(c.j.root.getAbsolutePosition(), sh.focus, 'body');
+  } else if (sh.focus !== undefined) {
+    const pr = !Array.isArray(sh.focus) && PROPS.find(p => p.id === sh.focus);
+    if (pr) { // a prop: its centre must be in frame and not hidden behind something else
+      const pc = pr.m.getBoundingInfo().boundingBox.centerWorld.clone(), [x, y, z] = project(pc);
+      if (z < 0 || z > 1 || x < 0.05 || x > 0.95 || y < 0.05 || y > 0.9) issues.push(`${sh.focus} out of frame`);
+      else { const d = pc.subtract(cp), hit = scene.pickWithRay(new B.Ray(cp, d.normalize(), d.length()), pickable);
+        if (hit?.hit && hit.pickedMesh !== pr.m && hit.pickedMesh.parent !== pr.m && hit.distance < d.length() - 0.8) issues.push(`${sh.focus} blocked by ${ownerOf(hit.pickedMesh) || hit.pickedMesh.name}`); }
+    } else {
+      const fp = focusPos(sh.focus, t), [x, y, z] = project(new Vector3(fp.x, fp.y + 1, fp.z));
+      if (z < 0 || z > 1 || x < 0 || x > 1 || y < 0 || y > 1) issues.push('focus point out of frame');
+    }
+  }
+  return { i, sh, cp, issues };
+}
+
+// Auto framing: score every shot on a few sample frames; when the subject is not clearly seen, try other sides, angles,
+// distances, heights (and for wrist shots, other offsets), then other shot types, and keep the best. Off with "autoFrame": false.
+const ALT_TYPES = ['medium', 'close', 'side', 'low', 'face', 'wide'];
+function autoFrame() {
+  AUTOFRAME_LOG = [];
+  for (let i = 0; i < SHOTS.length; i++) {
+    const orig = SHOTS[i], end = SHOTS[i + 1]?.start ?? TL.duration;
+    if (orig.pos || orig.fixed || orig.type === 'establish' || orig.type === 'top') continue;
+    const ts = [0.03, 0.15, 0.27, 0.39, 0.5, 0.62, 0.74, 0.86, 0.97].map(u => orig.start + u * (end - orig.start - 0.034));
+    const score = (shot) => { SHOTS[i] = shot; let n = 0; for (const t of ts) n += frameIssues(t).issues.length ? 1 : 0; return n; };
+    let best = orig, bestS = score(orig);
+    if (!bestS) { SHOTS[i] = orig; continue; }
+    const base = { start: orig.start, type: orig.type, focus: orig.focus, tweak: orig.tweak, push: orig.push, track: orig.track, shake: orig.shake };
+    const make = (o) => { const s = { ...base, ...o }; return { ...s, ...shotCam(s, i) }; };
+    const cands = [];
+    if (orig.type === 'wrist') {
+      for (const wSide of [0.9, -0.9, 0, 1.8, -1.8]) for (const wUp of [0.9, 2.2, -0.4]) for (const wDist of [4.2, 3.0]) cands.push(make({ wSide, wUp, wDist }));
+      for (const type of ['close', 'medium']) cands.push(make({ type }));
+    } else {
+      const types = [orig.type, ...(orig.type === 'two' ? ['medium'] : []), ...ALT_TYPES.filter(t => t !== orig.type)];
+      for (const type of types) for (const side of [-1, 1]) for (const angMul of [1, 0.4, 1.6, 0]) for (const distMul of [1, 0.75, 1.35]) for (const dy of [0, -1.2, 1.2]) {
+        cands.push(make({ type, side, angMul, distMul, dy }));
+      }
+    }
+    for (const c of cands) { const sc = score(c); if (sc < bestS) { best = c; bestS = sc; if (!sc) break; } }
+    SHOTS[i] = best;
+    AUTOFRAME_LOG.push({ shot: i, t: +orig.start.toFixed(2), was: orig.type, now: best.type, ok: bestS === 0, left: bestS });
+  }
+}
+let AUTOFRAME_LOG = [];
+export const autoFrameLog = () => AUTOFRAME_LOG;
+export function debugFrame(t) {
+  const r = frameIssues(t), c = chars[r.sh.focus]; if (!c) return r.issues;
+  const fc = c.faceMesh.getBoundingInfo().boundingBox.centerWorld.clone(), fwd = Vector3.TransformNormal(new Vector3(0, 0, 1), c.j.neck.getWorldMatrix()).normalize();
+  const hp = c.j.neck.getAbsolutePosition(), cp = camera.position; const tp = fc.add(fwd.scale(0.35)), dd = tp.subtract(cp), hh = scene.pickWithRay(new B.Ray(cp, dd.normalize(), dd.length() - 0.05), pickable); r.hit = hh?.hit ? hh.pickedMesh.name + '@' + hh.distance.toFixed(2) + '/' + dd.length().toFixed(2) : 'none';
+  const upv = Vector3.TransformNormal(new Vector3(0, 1, 0), c.j.neck.getWorldMatrix()).normalize(); return { up: upv.asArray().map(v => +v.toFixed(2)), camUp: Vector3.TransformNormal(new Vector3(0, 1, 0), camera.getWorldMatrix()).normalize().asArray().map(v => +v.toFixed(2)), issues: r.issues, hit: r.hit, shot: r.i, type: r.sh.type, fc: fc.asArray().map(v => +v.toFixed(2)), neck: hp.asArray().map(v => +v.toFixed(2)), fwd: fwd.asArray().map(v => +v.toFixed(2)), cam: cp.asArray().map(v => +v.toFixed(2)), proj: project(fc).map(v => +v.toFixed(2)), root: c.root.position.asArray() };
+}
+
+export function checkView(fps = 30) {
+  const out = [], n = Math.round(TL.duration * fps);
+  const owner = ownerOf, proj = project;
+  for (let f = 0; f < n; f++) {
+    const t = f / fps, { i, sh, cp, issues } = frameIssues(t);
+    let li = -1; TL.lines.forEach((l, k) => { if (l.start <= t + 0.05) li = k; });
+    const r = { f, t: +t.toFixed(3), shot: i, type: sh.type, focus: Array.isArray(sh.focus) ? 'point' : sh.focus, line: li, issues };
+    r.vis = {};
+    for (const id in chars) { const ch = chars[id]; if (!ch.root.isEnabled()) continue;
+      const hd = ch.faceMesh.getBoundingInfo().boundingBox.centerWorld, ts = ch.j.root.getAbsolutePosition().add(new Vector3(0, 0.0, 0));
+      const torso = Vector3.TransformCoordinates(new Vector3(0, 0, 0.45), ch.j.root.getWorldMatrix());
+      const pr = [proj(torso), proj(hd)];
+      if (pr.some(p => p[2] < 0 || p[2] > 1 || p[0] < 0 || p[0] > 1 || p[1] < 0 || p[1] > 1)) continue;
+      const vis = [torso, hd].map(pt => { const d = pt.subtract(cp), L = d.length(), h = scene.pickWithRay(new B.Ray(cp, d.normalize(), L + 0.6), pickable); return h?.hit && owner(h.pickedMesh) === id ? h.pickedMesh.name : null; });
+      r.vis[id] = pr.map((p, k) => vis[k] ? [+p[0].toFixed(4), +p[1].toFixed(4), vis[k]] : null);
+    }
+    out.push(r);
+  }
+  return out;
 }

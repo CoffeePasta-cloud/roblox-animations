@@ -18,7 +18,7 @@ L = [
     ("But you only get one press, your whole life.", "c1", ["wide", "close"]),
     ("You see, nobody knows how it works. It just does.", "c2", ["medium", "two"]),
     ("A car is about to hit you? Press. It stops an inch from your nose.", "walker", ["side", "wrist", "face"]),
-    ("A shark swims at you? Press. It turns around like it forgot something.", "swimmer", ["high", "high", "high"]),
+    ("A shark swims at you? Press. It turns around like it forgot something.", "swimmer", ["wide", "wide", "side"]),
     ("So people guard their buttons like gold.", "c3", ["medium", "close"]),
     ("My grandma brags that she's kept hers for ninety years.", "grandma", ["low", "wrist"]),
     ("Job interviews ask if you're pressed or unpressed.", "interviewer", ["two", "close"]),
@@ -143,15 +143,22 @@ for dz in (-1.8, 1.8):
 P([0.4, 0.5, 4.6], [5.55, -0.8, 0], "#BDBDBD", parent="car")                  # bumper
 
 # sea and shark (water surface at y 0.3; the swimmer floats there)
-P([120, 0.25, 80], [SEA[0], 0.175, SEA[1]], "#2C7FB8", alpha=0.85, noShadow=True)
+P([120, 0.25, 80], [SEA[0], 0.175, SEA[1]], "#2C8FC8", alpha=0.88, noShadow=True, water=True)
 P([40, 0.6, 20], [SEA[0], 0.3, SEA[1] + 48], "#E8D39A")                        # beach
-P([3.6, 1.0, 1.2], [SEA[0] - 16, 0.6, SEA[1]], "#7D8B99", id="shark", shape="sphere",
-  keys=[{"t": "L5-0.2", "pos": [SEA[0] - 16, 0.6, SEA[1]], "rotY": 0},
-        {"t": "L5@Press", "pos": [SEA[0] - 3.2, 0.6, SEA[1]], "ease": "linear", "rotY": 0},
-        {"t": "L5@turns", "pos": [SEA[0] - 3.6, 0.6, SEA[1] + 0.5], "rotY": 1.2},
-        {"t": "L5.end+0.4", "pos": [SEA[0] - 12, 0.6, SEA[1] + 8], "rotY": 2.4, "ease": "in"}])
-P([0.6, 1.4, 0.2], [-0.2, 0.9, 0], "#7D8B99", parent="shark", rotZ=-0.4)
-P([0.8, 0.7, 0.2], [-1.9, 0.2, 0], "#7D8B99", parent="shark", rotZ=0.5)
+# the shark: half under water, dark back, white belly, tall dorsal fin, tail, side fins, eyes. Faces +x.
+SHARK_Y = 0.45
+P([5.4, 1.5, 1.8], [SEA[0] - 16, SHARK_Y, SEA[1]], "#3A4A5C", id="shark", shape="sphere", wake=True,
+  keys=[{"t": "L5-0.2", "pos": [SEA[0] - 16, SHARK_Y, SEA[1]], "rotY": 0},
+        {"t": "L5@Press", "pos": [SEA[0] - 3.6, SHARK_Y, SEA[1]], "ease": "linear", "rotY": 0},
+        {"t": "L5@turns", "pos": [SEA[0] - 4.0, SHARK_Y, SEA[1] + 0.5], "rotY": 1.2},
+        {"t": "L5.end+0.4", "pos": [SEA[0] - 12, SHARK_Y, SEA[1] + 8], "rotY": 2.4, "ease": "in"}])
+P([4.6, 0.9, 1.5], [0.2, -0.32, 0], "#E9EEF2", parent="shark", shape="sphere")                 # belly
+P([0.3, 2.0, 2.0], [-0.3, 1.45, 0], "#3A4A5C", parent="shark", shape="wedge", rotY=PI / 2)      # dorsal fin
+P([0.25, 1.5, 1.1], [-3.0, 0.75, 0], "#3A4A5C", parent="shark", shape="wedge", rotY=PI / 2)     # tail, upper lobe
+P([0.25, 0.8, 0.8], [-2.95, -0.2, 0], "#3A4A5C", parent="shark", shape="wedge", rotY=PI / 2, rotX=PI)   # tail, lower lobe
+for dz in (-1, 1):
+    P([1.1, 0.12, 0.8], [0.5, -0.3, 0.95 * dz], "#3A4A5C", parent="shark", rotY=-0.5 * dz)      # side fins
+    P([0.22, 0.22, 0.22], [1.95, 0.3, 0.66 * dz], "#0B0B0B", parent="shark", shape="sphere")    # eyes
 
 # grandma's porch
 house(GRAN[0], GRAN[1] - 5, "#E9D8F2", "#6A4C93")
@@ -232,7 +239,7 @@ P([26, 0.8, 34], [EAST_EDGE + 13, BH + 0.4, 0], "#5E8F3A")
 for x, z in ((WEST_EDGE - 18, -10), (WEST_EDGE - 8, 12), (EAST_EDGE + 10, -9), (EAST_EDGE + 19, 10)):
     P([1.6, 9, 1.6], [x, BH + 5.3, z], "#6B4423", shape="cylinder")
     P([9, 8, 9], [x, BH + 11.5, z], "#3E8E3A", shape="sphere")
-P([36, 0.55, 60], [BX, 0.325, 0], "#2E86C1", alpha=0.9, noShadow=True)       # river
+P([36, 0.55, 60], [BX, 0.325, 0], "#2E86C1", alpha=0.9, noShadow=True, water=True)       # river
 DECK = BH + 0.6
 panels = [(x, f"panel{i}") for i, x in enumerate(range(WEST_EDGE + 3, EAST_EDGE, 6))]
 for i, (x, pid) in enumerate(panels):
@@ -347,12 +354,12 @@ M("leo", "L26@floor+0.25", (BX + 7, y, 0.4), -FACE_X)
 M("leo", "L26@floor+0.55", (BX + 7, y - 0.6, 0.4), -FACE_X, "in")
 # Leo presses: he is safe on the west edge, still holding me; I hang below the edge
 M("leo", "L30@Click+0.05", (WEST_EDGE - 1.2, BH + 0.8, 0.3), FACE_X)
-M("me", "L30@Click+0.05", (WEST_EDGE + 1.6, BH - 5.6, 0.3), -FACE_X)
+M("me", "L30@Click+0.05", (WEST_EDGE + 1.6, BH - 5.6, 0.3), FACE_X)  # hang facing out, so the face can be filmed
 # I press: I land on the mountain, Leo is the one hanging, then falls into the river
 M("me", "L34@Click+0.05", (WEST_EDGE - 4, BH + 3.5, 1.8), FACE_X)
 M("me", "L35+0.45", (WEST_EDGE - 4, BH + 0.8, 1.8), FACE_X, "out")
-M("leo", "L34@Click+0.05", (WEST_EDGE + 1.6, BH - 5.6, 0.3), -FACE_X)
-M("leo", "L36@slipped", (WEST_EDGE + 1.6, BH - 5.6, 0.3), -FACE_X)
+M("leo", "L34@Click+0.05", (WEST_EDGE + 1.6, BH - 5.6, 0.3), FACE_X)
+M("leo", "L36@slipped", (WEST_EDGE + 1.6, BH - 5.6, 0.3), FACE_X)
 M("leo", "L36@hit", (BX + 1, 0.2, 0.3), -FACE_X, "in")
 # aftermath: Leo alone in the river; the class holds hands on the cliff
 M("leo", "L37-0.05", (BX + 1, 0.0, 0.3), 0.0)
@@ -469,8 +476,9 @@ F("me", "smug", "L38@Best", "L38.end+1")
 dialogue = []
 for i, (text, focus, shots) in enumerate(L):
     d = {"char": "me", "text": text, "focus": focus, "shot": shots, "cut": True}
-    if i == 5:  # swimmer lies at the waterline: aim the shots low
-        d["shotOpts"] = {"tweak": {"dist": 11, "h": 9}}
+    if i == 5:  # swimmer's head is at the waterline: aim the shots low so the face shows
+        d["shotOpts"] = {"tweak": {"ty": 1.4, "h": 2.4}}
+        d["focusList"] = [[SEA[0] - 5, 0, SEA[1], PI / 2 - 0.45], [SEA[0] - 3, 0, SEA[1] + 1, -2.2], "shark"]   # behind the swimmer as the shark comes; then from the front: swimmer face + shark turning away
     dialogue.append(d)
 
 script = {

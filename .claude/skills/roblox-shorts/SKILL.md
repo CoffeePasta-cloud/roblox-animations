@@ -120,7 +120,29 @@ Run `node scripts/render.mjs shorts/<name> --check`. It samples the whole timeli
 - Mark walkable surfaces (roads, sidewalks, porches, room floors) with `"floor": true`. Characters on them are lifted onto the top.
 - Mark seats with `"noCollide": true`.
 - Z-fighting is handled in the engine: every box/wedge prop grows by a tiny unique amount (2–10 thousandths of a stud), and the camera near plane is 0.3. Still never make a see-through prop (water, glass) whose face sits flush with the ground or another face.
-- A lying-down pose (`swim`) sits below the default shot heights. Use `high` shots for it.
+- A lying-down pose (`swim`, head lifted so the face looks forward) sits below the default shot heights. Lower the line's shots with `"shotOpts": {"tweak": {"ty": 1.4, "h": 2.4}}`.
+
+## Before a full render: view check (every frame)
+
+Run `node scripts/render.mjs shorts/<name> --check-view`. It poses every frame (no rendering, about 30 s) and writes `build/view-check.json`, with each frame's issues and each visible character's screen position. Per frame it checks the shot's subject:
+- **Character focus**: the face is above the caption band, turned toward the camera, not tilted or upside down, and its centre, eyes and mouth aren't blocked. Only the head, glasses or scarf may sit in front of it; an arm, a hat brim or another character may not.
+- **Wrist shots**: the button is in frame, facing the camera, and only its own arm sits in front of it.
+- **Prop focus**: the prop is in frame and not blocked.
+- **Any shot**: the camera is not inside a prop.
+
+**Auto framing** runs in `setup` before every render or check. Each shot is scored on 9 sample frames. When one is bad, it tries both sides, other angles, distances and heights (wrist shots: other offsets), then other shot types, and keeps the best. Shots with a fixed `pos`, `establish` and `top` shots are left alone. Turn it off with `"autoFrame": false`. The `--check-view` log lists every shot it changed and any it couldn't fix.
+
+What's left is usually fine: one or two frames at a cut, or wide shots where turning away is the action (kids teleporting off, a fall into water). Fix anything else in the staging:
+- Don't make a character face a wall the camera can't get behind, e.g. someone hanging on a cliff should face out.
+- A focus can be a point with a yaw, `[x, y, z, yaw]`, which frames two things at once. The yaw is the direction the camera looks from.
+- Make what the line talks about the focus (`focusList`), e.g. the shark in "a shark swims at you".
+
+Colour check on a finished video: `python3 tools/color-check.py shorts/<name>/<name>.mp4 shorts/<name>/build/view-check.json shorts/<name>/script.json`. It samples each character's torso and head pixels and lists, per shot, any frames whose hue is off from that character's usual colour. Run `--check-view` first, on the same version of the script as the video.
+
+## Lighting and water (handled by the engine)
+
+- The fill light follows the camera, and grows stronger and warmer when the shot faces into the sun. Character materials have a small self-light floor (`"charGlow"`, default 0.1). Heads don't receive shadows, so a hat never shades its own face. Together these keep skin the same colour in every shot.
+- `"water": true` on a box prop turns it into animated water: a wave surface with lighter crests and gloss, and the box below darkened as depth. Characters, and props marked `"wake": true`, floating in it get expanding ripple rings. Build animals and vehicles from parented parts (see the shark in `the-button`): a dark back, a light belly, wedge fins, eyes.
 
 ## Rules that are already handled (don't re-implement)
 
