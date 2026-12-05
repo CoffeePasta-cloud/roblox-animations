@@ -493,7 +493,7 @@ for i, (text, focus, shots) in enumerate(L):
     if i == 15:
         d["shotOpts"] = [{"pos": [FIRE[0], 6, FIRE[1] + 22], "endPos": [FIRE[0], 6, FIRE[1] + 21], "target": [FIRE[0], 8.5, FIRE[1] - 4], "fov": 58}]
     if i == 18:
-        d["shotOpts"] = [{"pos": [LUNCH[0] + 4, 2.5, LUNCH[1] - 20], "endPos": [LUNCH[0] + 4, 2.5, LUNCH[1] - 19], "target": [LUNCH[0] + 4, 6, LUNCH[1] + 10], "fov": 58}]
+        d["shotOpts"] = [{"pos": [LUNCH[0] + 0.5, 2.5, LUNCH[1] - 20], "endPos": [LUNCH[0] + 0.5, 2.5, LUNCH[1] - 19], "target": [LUNCH[0] + 1.5, 6, LUNCH[1] + 10], "fov": 58}]
     if i == 21:
         d["focusList"] = [[BX, BH, 0, 0], "teacher"]
         d["shotOpts"] = [{"pos": [BX, 22, 70], "endPos": [BX, 22, 66], "target": [BX, 16.7, 0], "fov": 46}]
