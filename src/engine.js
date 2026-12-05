@@ -1076,7 +1076,7 @@ function autoFrame() {
     const orig = SHOTS[i], end = SHOTS[i + 1]?.start ?? TL.duration;
     if (orig.pos || orig.fixed || ((orig.type === 'establish' || orig.type === 'top') && !orig.require?.length)) continue;
     const ts = [0.03, 0.15, 0.27, 0.39, 0.5, 0.62, 0.74, 0.86, 0.97].map(u => orig.start + u * (end - orig.start - 0.034));
-    const score = (shot) => { SHOTS[i] = shot; let n = 0; for (const t of ts) n += frameIssues(t).issues.length ? 1 : 0; return n; };
+    const score = (shot) => { SHOTS[i] = shot; let n = 0; for (const t of ts) { const k = frameIssues(t).issues.length; n += k ? 100 + k : 0; } return n; }; // bad frames first, then how many problems
     let best = orig, bestS = score(orig);
     if (!bestS) { SHOTS[i] = orig; continue; }
     const base = { start: orig.start, type: orig.type, focus: orig.focus, tweak: orig.tweak, push: orig.push, track: orig.track, shake: orig.shake, require: orig.require };
@@ -1105,9 +1105,14 @@ function autoFrame() {
         }
       }
     }
+    for (const r of (orig.require || []).filter(x => PROPS.some(p => p.id === x))) { // cutaway: the mentioned thing is the shot's subject
+      const rest = orig.require.filter(x => x !== r);
+      for (const type of ['wide', 'medium', 'low', 'high']) for (const side of [-1, 1]) for (const angMul of [1, 0.4, 1.6]) for (const distMul of [1, 1.35, 0.75])
+        cands.push(make({ type, side, angMul, distMul, focus: r, require: rest, track: null }));
+    }
     for (const c of cands) { const sc = score(c); if (sc < bestS) { best = c; bestS = sc; if (!sc) break; } }
     SHOTS[i] = best;
-    AUTOFRAME_LOG.push({ shot: i, t: +orig.start.toFixed(2), was: orig.type, now: best.type, ok: bestS === 0, left: bestS });
+    AUTOFRAME_LOG.push({ shot: i, t: +orig.start.toFixed(2), was: orig.type, now: best.type + (best.focus !== orig.focus ? ' on ' + best.focus : ''), ok: bestS === 0, left: Math.round(bestS / 100) });
   }
 }
 let AUTOFRAME_LOG = [], SHOWN = {};
