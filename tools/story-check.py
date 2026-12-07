@@ -2,7 +2,7 @@
 """Check a short's script against what makes Shorts go viral, before any voice or render work.
 
 Usage: python3 tools/story-check.py shorts/<name>/script.json
-Checks length (35-60 s), the first line (no intro, the rule or the surprise up front),
+Checks length (at least 30 s, no maximum), the first line (no intro, the rule or the surprise up front),
 long sentences, a lesson tacked on at the end, and whether the last line loops back into the first.
 """
 import json
@@ -29,10 +29,7 @@ def main():
     warn = []
 
     print(f"{len(lines)} lines, {n_words} words, about {secs:.0f} s at {wps} words/sec")
-    if secs > 60:
-        warn.append(f"About {secs:.0f} s long. Viral shorts run 35-60 s: cut about {int((secs - 55) * wps)} words. "
-                    "Drop every sentence that doesn't move the story forward.")
-    elif secs < 30:
+    if secs < 30:
         warn.append(f"Only about {secs:.0f} s: there may not be room for problem, twist and answer.")
 
     first = lines[0].lower()

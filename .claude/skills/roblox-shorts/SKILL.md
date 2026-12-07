@@ -48,7 +48,7 @@ The idea matters more than the animation. On the same channels, with the same an
 6. **Loop it**: the last sentence leads back into the first, so people watch twice without noticing (`story-check` tests this).
 
 Further rules:
-- **35–60 seconds.** Cut every sentence that doesn't move the story forward. At 4.1 words per second that's about 130–230 words.
+- **No maximum length.** Make it as long as the story needs, but cut every sentence that doesn't move the story forward. At 4.1 words per second, a minute is about 245 words.
 - Don't make two videos in one, like a story followed by a lesson. Let the story do the explaining.
 - A good trick: ask a question, give a funny or absurd answer, then the real answer.
 - **Mute test**: many people watch with the sound off, so the picture must tell the story by itself. Show the rule on screen in the first second, so people see it before they hear it: the first shot is the rule in action, not an establishing view. Every line's `show` list should put what it talks about on screen (see the view check).
@@ -72,7 +72,7 @@ Further rules:
 
 ## Story style (measured from 3 Gneef shorts: The Lock, Stone Heads, The Deep)
 
-Gneef's own shorts run **2:40–3:00 (650–760 words)**, but default to **35–60 s (about 130–230 words)** as above. Go longer only when every line moves the story. Narrate in the first person. Read at **~4.1 words/sec (~250 WPM)** with only about 0.2 s between sentences and almost no dramatic pauses. Cut to a new shot every **~1.2 s** (most shots are 0.8–1.8 s). That is about one cut per sentence, and two-thirds of cuts land on a sentence start.
+Gneef's own shorts run **2:40–3:00 (650–760 words)**. There is no length cap: go as long as the story holds, as long as every line moves it. Narrate in the first person. Read at **~4.1 words/sec (~250 WPM)** with only about 0.2 s between sentences and almost no dramatic pauses. Cut to a new shot every **~1.2 s** (most shots are 0.8–1.8 s). That is about one cut per sentence, and two-thirds of cuts land on a sentence start.
 
 Structure:
 1. **The world rule (first 1–2 sentences, the hook).** Open with "In this world, …" or "In this town, …" and state one strange rule or system, then "You see, …" to explain it. The first shot shows the rule happening. Example: "In this world, every prisoner lives in a massive tower called The Lock."
