@@ -72,6 +72,63 @@ const ACCESSORIES = {
 
 // Body shapes: "body": "female" on a character swaps the torso block for the user's female torso (assets/bodies/src).
 const BODIES = { female: '/assets/bodies/female_torso.glb' };
+let OUTFIT_TEX = {};
+// Outfits: the user's textured R6 clothing bodies (assets/outfits/*.glb). Each is fitted to the rig (arm span -> 4 studs,
+// feet -> y 0, shoulders -> y 4), split into torso / arms / legs riding on their joints, and drawn just outside the body parts;
+// transparent texels show the body colour underneath. "flip": the model faces -z (Roblox) and is turned to face +z.
+const OUTFITS = {
+  school: { file: '/assets/outfits/girl_school_outfit.glb', flip: true, skin: '#F8E888' },
+  maid: { file: '/assets/outfits/girl_maid_outfit.glb', flip: true, skin: '#F8F0B8' },
+  pinkHoodie: { file: '/assets/outfits/girl_pink_hoodie.glb', flip: true, skin: '#F8E0D0' },
+  hoodie: { file: '/assets/outfits/hoodie_clothing.glb', flip: true },
+};
+function outfitBody(A) { // the body is the biggest primitive (hoods / fake heads are smaller)
+  const vol = (pr) => { const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (let i = 0; i < pr.P.length; i++) { mn[i % 3] = Math.min(mn[i % 3], pr.P[i]); mx[i % 3] = Math.max(mx[i % 3], pr.P[i]); } return (mx[0] - mn[0]) * (mx[1] - mn[1]) * (mx[2] - mn[2]); };
+  return A.prims.reduce((a, b) => vol(b) > vol(a) ? b : a);
+}
+function outfitParts(A, flip) {
+  const q = outfitBody(A), sg = flip ? -1 : 1, n = q.P.length / 3;
+  const X = (i, k) => (k === 1 ? 1 : sg) * q.P[i * 3 + k];
+  const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], X(i, k)); mx[k] = Math.max(mx[k], X(i, k)); }
+  const cx = (mn[0] + mx[0]) / 2, cz = (mn[2] + mx[2]) / 2, w = mx[0] - mn[0], d = mx[2] - mn[2];
+  let top = -1e9; for (let i = 0; i < n; i++) if (Math.abs(X(i, 0) - cx) > 0.3 * w) top = Math.max(top, X(i, 1)); // shoulder height = top of the arms
+  const V = (i) => [(X(i, 0) - cx) / w * 4, (X(i, 1) - mn[1]) / (top - mn[1]) * 4, (X(i, 2) - cz) / d * 1.2]; // rough fit: arm span 4, feet 0, shoulders 4
+  const I = q.I || [...Array(n).keys()], T = I.length / 3;
+  // connected pieces (Roblox exports each body part as its own box, often overlapping or offset)
+  const par = [...Array(n).keys()], seen = new Map(), find = (x) => { while (par[x] !== x) x = par[x] = par[par[x]]; return x; };
+  for (let i = 0; i < n; i++) { const k = [0, 1, 2].map(c => q.P[i * 3 + c].toFixed(3)).join(); if (seen.has(k)) par[find(i)] = find(seen.get(k)); else seen.set(k, i); }
+  for (let t = 0; t < T; t++) { par[find(I[t * 3 + 1])] = find(I[t * 3]); par[find(I[t * 3 + 2])] = find(I[t * 3]); }
+  const comps = new Map();
+  for (let t = 0; t < T; t++) { const r = find(I[t * 3]); if (!comps.has(r)) comps.set(r, []); comps.get(r).push(t); }
+  const slotOf = (c) => c[1] > 4.05 ? null : c[0] > 1 ? 'lsh' : c[0] < -1 ? 'rsh' : c[1] < 2 ? (c[0] > 0 ? 'lhip' : 'rhip') : 'root';
+  const groups = {}; // "<piece>|<slot>" -> triangles
+  for (const [r, tris] of comps) {
+    const bm = [1e9, 1e9, 1e9], bx = [-1e9, -1e9, -1e9];
+    for (const t of tris) for (let k = 0; k < 3; k++) { const v = V(I[t * 3 + k]); for (let c = 0; c < 3; c++) { bm[c] = Math.min(bm[c], v[c]); bx[c] = Math.max(bx[c], v[c]); } }
+    const one = bx[0] - bm[0] < 2.6 && bx[1] - bm[1] < 2.6, cc = [0, 1, 2].map(c => (bm[c] + bx[c]) / 2);
+    for (const t of tris) {
+      const vs = [0, 1, 2].map(k => V(I[t * 3 + k])), tc = [0, 1, 2].map(c => (vs[0][c] + vs[1][c] + vs[2][c]) / 3);
+      let slot = one ? slotOf(cc) : slotOf(tc);
+      if (one && slot && slot.endsWith('hip') && bx[0] - bm[0] > 1.5) slot = tc[0] > cc[0] ? 'lhip' : 'rhip'; // both legs in one piece
+      if (!slot || tc[1] > 4.05) continue; // head: the character keeps its own head and face
+      (groups[r + '|' + slot] ??= []).push(t);
+    }
+  }
+  // each piece is stretched onto its rig part's box, so the outfit has exactly the body's shape
+  const parts = {};
+  for (const [key, tris] of Object.entries(groups)) {
+    const j = key.split('|')[1], R = RIG[PART_OF[j] || 'torso'], bm = [1e9, 1e9, 1e9], bx = [-1e9, -1e9, -1e9];
+    for (const t of tris) for (let k = 0; k < 3; k++) { const v = V(I[t * 3 + k]); for (let c = 0; c < 3; c++) { bm[c] = Math.min(bm[c], v[c]); bx[c] = Math.max(bx[c], v[c]); } }
+    const pt = (parts[j] ??= { P: [], UV: [] });
+    for (const t of tris) for (let k = 0; k < 3; k++) {
+      const i = I[t * 3 + k], v = V(i);
+      pt.P.push(...[0, 1, 2].map(c => R.min[c] + (v[c] - bm[c]) / ((bx[c] - bm[c]) || 1) * (R.max[c] - R.min[c])));
+      if (q.UV) pt.UV.push(q.UV[i * 2], q.UV[i * 2 + 1]);
+    }
+  }
+  return { parts };
+}
 
 async function readGLB(url) {
   const buf = await (await fetch(url)).arrayBuffer();
@@ -261,6 +318,22 @@ class Character {
       this.j[k] = joint(k, this.j.root, PIVOT[k], PIVOT.root);
       box(PART_OF[k], k.endsWith('sh') ? colors.arms : colors.legs, this.j[k], PIVOT[k]);
     }
+    // outfit: clothing pieces on each joint, pushed 0.035 studs out from the part so they sit on top of it
+    const of = OUTFITS[cfg.outfit] || (typeof cfg.outfit === 'object' ? cfg.outfit : null), OA = of && ACC_CACHE[of.file];
+    if (OA) {
+      const { parts } = outfitParts(OA, of.flip ?? true), tex = OUTFIT_TEX[id];
+      const om = new B.StandardMaterial(id + 'outfit', scene), flat = S_.charFlat ?? 0.55;
+      if (tex) { om.diffuseTexture = tex; const et = tex.clone(); et.level = flat * 0.75; om.emissiveTexture = et; tex.level = 1 - flat * 0.6; }
+      om.specularColor = new Color3(0.06, 0.06, 0.06); om.backFaceCulling = false;
+      for (const [j, pt] of Object.entries(parts)) {
+        const pv = PIVOT[j], P = Float32Array.from(pt.P.map((v, i) => v - pv[i % 3]));
+        const ix = [...Array(P.length / 3).keys()], nn = []; B.VertexData.ComputeNormals(P, ix, nn);
+        const m = new B.Mesh(id + 'outfit' + j, scene), vd = new B.VertexData();
+        vd.positions = P; vd.indices = ix; vd.normals = nn; if (pt.UV.length) vd.uvs = pt.UV; vd.applyToMesh(m);
+        m.material = om; m.parent = this.j[j]; m.receiveShadows = true; shadow.addShadowCaster(m);
+      }
+      for (const n of ['torso', 'larm', 'rarm', 'lleg', 'rleg']) scene.getMeshByName(id + n)?.dispose(); // the outfit replaces the body
+    }
     // wrist button: small glowing disc on the front of the left wrist; colour can change over time
     const btn = cfg.button ?? S_.buttons;
     if (btn) {
@@ -367,6 +440,7 @@ export const ANIMS = {
   brag: (t) => pose({ lArmP: 1.4, lArmR: 0.2, headPitch: -0.2, headRoll: 0.1, rootY: 0.04 * Math.abs(S(t * 4)) }),
   swim: (t) => { const s = S(t * 6); return pose({ lArmP: 2.6 + 0.6 * s, rArmP: 2.6 - 0.6 * s, lean: 1.2, headPitch: -1.05, rootY: -2.2, lLegP: 0.3 * s, rLegP: -0.3 * s }); },
   sitSlump: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.4, rArmP: 0.4, headPitch: 0.4, lean: 0.15 }),
+  phone: (t) => pose({ rArmP: 2.45, rArmR: -0.62, headRoll: -0.12, headYaw: -0.1, lArmR: 0.08, headPitch: 0.03 * S(t * 2) }), // hand (and phone) at the right ear
   shocked: (t) => pose({ lArmP: 0.6, rArmP: 0.6, lArmR: 0.5, rArmR: 0.5, lean: -0.12, headPitch: -0.15, rootY: 0.02 * S(t * 30) }),
 };
 
@@ -728,6 +802,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   for (const [id, cfg] of Object.entries(script.characters || {}))
     for (const a of cfg.accessories ?? (id === main ? ['scarf'] : [])) { const f = typeof a === 'string' ? ACCESSORIES[a]?.file : (a.file || ACCESSORIES[a.preset]?.file); if (f) files.add(f); }
   for (const cfg of Object.values(script.characters || {})) if (BODIES[cfg.body]) files.add(BODIES[cfg.body]);
+  for (const cfg of Object.values(script.characters || {})) { const o = OUTFITS[cfg.outfit] || (typeof cfg.outfit === 'object' ? cfg.outfit : null); if (o) files.add(o.file); }
   for (const f of files) { try { await loadAccessory(f); } catch (e) { console.error('accessory ' + f + ': ' + e.message); } }
   for (const name of new Set(ACTIONS.filter(a => a.face).map(a => a.face))) { // assets/faces/<name>.png, else the default face
     const url = (script.faces || {})[name] || `/assets/faces/${name}.png`;
@@ -736,7 +811,33 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     await new Promise(r => tx.isReady() ? r() : tx.onLoadObservable.addOnce(r));
     tx.hasAlpha = true; tx.wrapU = tx.wrapV = B.Texture.CLAMP_ADDRESSMODE; tx.anisotropicFilteringLevel = 8; FACES[name] = tx;
   }
+  // outfit textures: drawn over the character's skin colour, so see-through texels show skin like in Roblox
+  OUTFIT_TEX = {};
+  for (const [id, cfg] of Object.entries(script.characters || {})) {
+    const of = OUTFITS[cfg.outfit] || (typeof cfg.outfit === 'object' ? cfg.outfit : null), OA = of && ACC_CACHE[of.file], img = OA && outfitBody(OA).img;
+    if (!img) continue;
+    const im = new Image(); im.src = img; await im.decode();
+    const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+    const body = ({ ...NOOB, ...(cfg.colors || {}) }).head, g = cv.getContext('2d');
+    g.fillStyle = body; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0);
+    if (of.skin) { // the skin baked into the texture (the outfit's "skin" colour) becomes this character's body colour, keeping its shading
+      const hx = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), K = hx(of.skin), Bc = hx(body), kl = K[0] + K[1] + K[2];
+      const id = g.getImageData(0, 0, cv.width, cv.height), px = id.data;
+      for (let i = 0; i < px.length; i += 4) {
+        if (Math.abs(px[i] - K[0]) + Math.abs(px[i + 1] - K[1]) + Math.abs(px[i + 2] - K[2]) > 40) continue;
+        const sh = (px[i] + px[i + 1] + px[i + 2]) / kl; for (let k = 0; k < 3; k++) px[i + k] = Math.min(255, Bc[k] * sh);
+      }
+      g.putImageData(id, 0, 0);
+    }
+    const tx = new B.Texture(cv.toDataURL('image/png'), scene, false, false);
+    await new Promise(r => tx.isReady() ? r() : tx.onLoadObservable.addOnce(r)); OUTFIT_TEX[id] = tx;
+  }
   for (const [id, cfg] of Object.entries(script.characters || {})) chars[id] = new Character(id, cfg, scene, faceTex, shadow);
+  // "attach": { char, joint }: the prop rides on a character joint (root/neck/lsh/rsh/lhip/rhip); pos/rot are relative to that joint's pivot
+  for (const p of PROPS) if (p.attach) {
+    const j = chars[p.attach.char]?.j[p.attach.joint || 'rsh']; if (!j) throw new Error('no joint for attached prop ' + (p.id || ''));
+    p.m.parent = j; p.m.position.set(...p.pos); p.m.rotation.set(p.rotX || 0, p.rotY || 0, p.rotZ || 0); p._placed = true; p.child = true;
+  }
   RIPPLE_INIT();
 
   camera = new B.FreeCamera('cam', new Vector3(0, 4.5, 9), scene);
