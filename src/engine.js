@@ -64,8 +64,14 @@ const ACCESSORIES = {
   longHair: { file: '/assets/accessories/long_brown_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.25], rotY: Math.PI },
   glasses: { file: '/assets/accessories/glasses.glb', joint: 'neck', top: 4.85, offset: [0, 0, 0.3], rotY: Math.PI , faceWear: true },
   roundGlasses: { file: '/assets/accessories/round_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.35], rotY: Math.PI , faceWear: true },
+  pinkHair: { file: '/assets/accessories/pink_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.15], rotY: -Math.PI / 2 },
+  longBlackHair: { file: '/assets/accessories/long_black_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.25], rotY: Math.PI },
+  whiteHood: { file: '/assets/accessories/white_hood.glb', joint: 'neck', top: 5.7, offset: [0, 0, -0.15], rotY: 0 },
   scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI + 51 * Math.PI / 180 , faceWear: true },   // R faces forward, turned 51° so the long end sits on the noob's left
 };
+
+// Body shapes: "body": "female" on a character swaps the torso block for the user's female torso (assets/bodies/src).
+const BODIES = { female: '/assets/bodies/female_torso.glb' };
 
 async function readGLB(url) {
   const buf = await (await fetch(url)).arrayBuffer();
@@ -220,7 +226,18 @@ class Character {
       m.material = mat(color); m.parent = j; m.receiveShadows = true; shadow.addShadowCaster(m); return m;
     };
     this.j = { root: joint('root', this.root, PIVOT.root, [0, 0, 0]) };
-    box('torso', colors.torso, this.j.root, PIVOT.root);
+    const bodyA = ACC_CACHE[BODIES[cfg.body]];
+    if (bodyA) { // custom torso mesh, turned so its 2-stud width is along x, then fitted to the rig torso's box
+      const T = RIG.torso, src = bodyA.prims.flatMap(pr => [...pr.P]), sw = (bodyA.max[0] - bodyA.min[0]) < (bodyA.max[2] - bodyA.min[2]);
+      const mn = sw ? [bodyA.min[2], bodyA.min[1], bodyA.min[0]] : bodyA.min, mx = sw ? [bodyA.max[2], bodyA.max[1], bodyA.max[0]] : bodyA.max, P = new Float32Array(src.length);
+      for (let i = 0; i < P.length; i += 3) {
+        const v = sw ? [src[i + 2], src[i + 1], src[i]] : [src[i], src[i + 1], src[i + 2]];
+        for (let k = 0; k < 3; k++) P[i + k] = T.min[k] + (v[k] - mn[k]) / (mx[k] - mn[k]) * (T.max[k] - T.min[k]) - PIVOT.root[k];
+      }
+      if (sw) for (let i = 0; i < P.length; i += 9) for (let k = 0; k < 3; k++) { const t = P[i + 3 + k]; P[i + 3 + k] = P[i + 6 + k]; P[i + 6 + k] = t; } // the axis swap mirrors, so rewind
+      const m = meshFromSoup(id + 'torso', P, smoothNormals(P, 40), scene);
+      m.material = mat(colors.torso); m.parent = this.j.root; m.receiveShadows = true; shadow.addShadowCaster(m);
+    } else box('torso', colors.torso, this.j.root, PIVOT.root);
     this.j.neck = joint('neck', this.j.root, PIVOT.neck, PIVOT.root);
     const head = meshFromSoup(id + 'head', RIG.head.pos, RIG.head.normals, scene);
     head.position = new Vector3(...PIVOT.neck.map(v => -v)); head.parent = this.j.neck;
@@ -710,6 +727,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   const main = script.mainCharacter ?? Object.keys(script.characters || {})[0], files = new Set();
   for (const [id, cfg] of Object.entries(script.characters || {}))
     for (const a of cfg.accessories ?? (id === main ? ['scarf'] : [])) { const f = typeof a === 'string' ? ACCESSORIES[a]?.file : (a.file || ACCESSORIES[a.preset]?.file); if (f) files.add(f); }
+  for (const cfg of Object.values(script.characters || {})) if (BODIES[cfg.body]) files.add(BODIES[cfg.body]);
   for (const f of files) { try { await loadAccessory(f); } catch (e) { console.error('accessory ' + f + ': ' + e.message); } }
   for (const name of new Set(ACTIONS.filter(a => a.face).map(a => a.face))) { // assets/faces/<name>.png, else the default face
     const url = (script.faces || {})[name] || `/assets/faces/${name}.png`;

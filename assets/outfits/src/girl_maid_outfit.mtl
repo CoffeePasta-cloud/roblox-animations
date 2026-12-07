@@ -1,0 +1,14 @@
+newmtl NekoGirl1Mtl
+Material Color
+Ka 0.991393 0.899384 0.505432
+Kd 0.991393 0.899384 0.505432
+Ks 0.062205 0.056432 0.0317134 
+
+d 1
+
+Ns 0
+
+map_Ka NekoGirl1_diff.png
+map_Kd NekoGirl1_diff.png
+map_d NekoGirl1_diff.png
+
