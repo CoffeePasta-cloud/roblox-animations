@@ -124,20 +124,16 @@ function smoothNormals(pos, creaseDeg = 50) {
 }
 
 // Rounded box (true round edges + smooth normals) centred at c with half-extents h.
-// flatY: { min, max } leaves that end of the box square (no rounding), so two halves of a limb meet without a seam.
-function roundedBox(c, h, r = 0.12, seg = 5, flatY = {}) {
+function roundedBox(c, h, r = 0.12, seg = 5) {
   const P = [], N = [], I = [];
-  const coords = (a, ax) => { const l = [], lo = ax === 1 && flatY.min ? 0 : r, hi = ax === 1 && flatY.max ? 0 : r;
-    for (let k = 0; k <= seg; k++) l.push(-a + lo * k / seg); for (let k = 0; k <= seg; k++) l.push(a - hi + hi * k / seg); return l; };
-  const cmin = h.map((v, i) => -(i === 1 && flatY.min ? v : v - r)), cmax = h.map((v, i) => i === 1 && flatY.max ? v : v - r);
+  const coords = (a) => { const l = []; for (let k = 0; k <= seg; k++) l.push(-a + r * k / seg); for (let k = 0; k <= seg; k++) l.push(a - r + r * k / seg); return l; };
+  const core = h.map(v => v - r);
   for (const [ax, u, v] of [[0, 1, 2], [1, 2, 0], [2, 0, 1]]) for (const sgn of [-1, 1]) {
-    const U = coords(h[u], u), V = coords(h[v], v), base = P.length / 3;
+    const U = coords(h[u]), V = coords(h[v]), base = P.length / 3;
     for (const vv of V) for (const uu of U) {
       const p = []; p[ax] = sgn * h[ax]; p[u] = uu; p[v] = vv;
-      const cl = p.map((x, i) => Math.max(cmin[i], Math.min(cmax[i], x)));
-      let d = p.map((x, i) => x - cl[i]); const len = Math.hypot(...d);
-      if (len < 1e-9) { d = [0, 0, 0]; d[ax] = sgn; P.push(...p.map((x, i) => c[i] + x)); N.push(...d); continue; } // on a flat end face
-      d = d.map(x => x / len);
+      const cl = p.map((x, i) => Math.max(-core[i], Math.min(core[i], x)));
+      let d = p.map((x, i) => x - cl[i]); const len = Math.hypot(...d); d = d.map(x => x / len);
       P.push(...cl.map((x, i) => c[i] + x + d[i] * r)); N.push(...d);
     }
     const nu = U.length;
@@ -261,22 +257,9 @@ class Character {
     fm.specularColor = new Color3(0.1, 0.1, 0.1); fm.zOffset = -2; fm.backFaceCulling = false;
     face.material = fm; face.parent = this.j.neck; face.position = head.position.clone(); this.faceMesh = face;
     this.faceMat = fm; this.faceDefault = faceTex;
-    // limbs: upper + lower half, hinged at the elbow / knee (joint name + 'b'), with a round hinge filling the bend
     for (const k of ['lsh', 'rsh', 'lhip', 'rhip']) {
       this.j[k] = joint(k, this.j.root, PIVOT[k], PIVOT.root);
-      const part = RIG[PART_OF[k]], color = k.endsWith('sh') ? colors.arms : colors.legs, cm = mat(color);
-      const h = [0, 1, 2].map(i => (part.max[i] - part.min[i]) / 2), c = [0, 1, 2].map(i => (part.max[i] + part.min[i]) / 2);
-      const mid = c[1], bp = [c[0], mid, c[2]]; // bend pivot at the limb's middle
-      this.j[k + 'b'] = joint(k + 'b', this.j[k], bp, PIVOT[k]);
-      const seg = (name, cy, hy, j, pv, flat) => {
-        const g = roundedBox([c[0] - pv[0], cy - pv[1], c[2] - pv[2]], [h[0], hy, h[2]], 0.13, 5, flat), m = new B.Mesh(id + name, scene), vd = new B.VertexData();
-        Object.assign(vd, g); vd.applyToMesh(m); m.material = cm; m.parent = j; m.receiveShadows = true; shadow.addShadowCaster(m); return m;
-      };
-      const top = part.max[1], bot = part.min[1];
-      seg(PART_OF[k], (top + mid) / 2, (top - mid) / 2, this.j[k], PIVOT[k], { min: true });
-      seg(PART_OF[k] + 'Low', (mid + bot) / 2, (mid - bot) / 2, this.j[k + 'b'], bp, { max: true });
-      const hinge = B.MeshBuilder.CreateCylinder(id + k + 'Hinge', { diameter: 2 * h[2] - 0.04, height: 2 * h[0] - 0.12, tessellation: 48 }, scene);
-      hinge.rotation.z = PI / 2; hinge.parent = this.j[k + 'b']; hinge.material = cm; hinge.receiveShadows = true; shadow.addShadowCaster(hinge);
+      box(PART_OF[k], k.endsWith('sh') ? colors.arms : colors.legs, this.j[k], PIVOT[k]);
     }
     // wrist button: small glowing disc on the front of the left wrist; colour can change over time
     const btn = cfg.button ?? S_.buttons;
@@ -285,10 +268,10 @@ class Character {
       this.btnMat = new B.StandardMaterial(id + 'btn', scene);
       this.btnMat.specularColor = new Color3(0.5, 0.5, 0.5);
       const disc = B.MeshBuilder.CreateCylinder(id + 'btnMesh', { diameter: 0.42, height: 0.14, tessellation: 24 }, scene);
-      disc.rotation.x = PI / 2; disc.parent = this.j.lshb; disc.position = new Vector3(0.02 - this.j.lshb.position.x, 2.45 - PIVOT.lsh[1] - this.j.lshb.position.y, 0.55 - this.j.lshb.position.z);
+      disc.rotation.x = PI / 2; disc.parent = this.j.lsh; disc.position = new Vector3(0.02, 2.45 - PIVOT.lsh[1], 0.55);
       disc.material = this.btnMat; this.btnMesh = disc;
       const ring = B.MeshBuilder.CreateCylinder(id + 'btnRing', { diameter: 0.56, height: 0.08, tessellation: 24 }, scene);
-      ring.rotation.x = PI / 2; ring.parent = this.j.lshb; ring.position = new Vector3(0.02 - this.j.lshb.position.x, 2.45 - PIVOT.lsh[1] - this.j.lshb.position.y, 0.52 - this.j.lshb.position.z);
+      ring.rotation.x = PI / 2; ring.parent = this.j.lsh; ring.position = new Vector3(0.02, 2.45 - PIVOT.lsh[1], 0.52);
       const rm = new B.StandardMaterial(id + 'btnRingMat', scene); rm.diffuseColor = Color3.FromHexString('#2B2B30'); ring.material = rm;
       this.btnKeys = [{ t: -1e9, color: b.color || '#E3171B' }, ...(b.changes || []).map(c => ({ t: parseT(c.t), color: c.color }))].sort((a, b) => a.t - b.t);
     }
@@ -347,14 +330,11 @@ class Character {
     J.rsh.rotationQuaternion = qz(-p.rArmR).multiply(qx(-p.rArmP));
     J.lhip.rotationQuaternion = qz(p.lLegR).multiply(qx(-p.lLegP));
     J.rhip.rotationQuaternion = qz(-p.rLegR).multiply(qx(-p.rLegP));
-    // elbows bend the forearm forward/up, knees bend the shin backward (> 0 = bend)
-    J.lshb.rotationQuaternion = qx(-p.lElb); J.rshb.rotationQuaternion = qx(-p.rElb);
-    J.lhipb.rotationQuaternion = qx(p.lKnee); J.rhipb.rotationQuaternion = qx(p.rKnee);
   }
 }
 
 // ---------- Animation presets ----------
-const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRoll', 'lArmP', 'lArmR', 'rArmP', 'rArmR', 'lLegP', 'lLegR', 'rLegP', 'rLegR', 'lElb', 'rElb', 'lKnee', 'rKnee'];
+const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRoll', 'lArmP', 'lArmR', 'rArmP', 'rArmR', 'lLegP', 'lLegR', 'rLegP', 'rLegR'];
 const pose = (o = {}) => Object.fromEntries(KEYS.map(k => [k, o[k] || 0]));
 const S = Math.sin, PI = Math.PI;
 
@@ -387,11 +367,6 @@ export const ANIMS = {
   brag: (t) => pose({ lArmP: 1.4, lArmR: 0.2, headPitch: -0.2, headRoll: 0.1, rootY: 0.04 * Math.abs(S(t * 4)) }),
   swim: (t) => { const s = S(t * 6); return pose({ lArmP: 2.6 + 0.6 * s, rArmP: 2.6 - 0.6 * s, lean: 1.2, headPitch: -1.05, rootY: -2.2, lLegP: 0.3 * s, rLegP: -0.3 * s }); },
   sitSlump: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.4, rArmP: 0.4, headPitch: 0.4, lean: 0.15 }),
-  // bending joints (elbows / knees)
-  flex: (t) => { const b = 0.5 - 0.5 * Math.cos(t * 4); return pose({ lArmP: 1.45, rArmP: 1.45, lArmR: 0.5, rArmR: 0.5, lElb: 2.1 * b, rElb: 2.1 * b, headPitch: -0.1 * b, rootY: 0.03 * b }); }, // flex: arms out front, forearms curl up
-  armCurl: (t) => { const a = 0.5 - 0.5 * Math.cos(t * 5), b = 0.5 - 0.5 * Math.cos(t * 5 + PI); return pose({ lElb: 2.3 * a, rElb: 2.3 * b, lArmP: 0.1, rArmP: 0.1 }); },
-  squat: (t) => { const d = 0.5 - 0.5 * Math.cos(t * 3.2); const k = 1.9 * d, hip = 0.95 * d; // thighs forward, shins back, so feet stay planted
-    return pose({ rootY: -2 * (1 - Math.cos(hip)), lean: 0.35 * d, lLegP: hip, rLegP: hip, lKnee: k, rKnee: k, lArmP: 1.4 * d, rArmP: 1.4 * d, lElb: 0.4 * d, rElb: 0.4 * d }); },
   shocked: (t) => pose({ lArmP: 0.6, rArmP: 0.6, lArmR: 0.5, rArmR: 0.5, lean: -0.12, headPitch: -0.15, rootY: 0.02 * S(t * 30) }),
 };
 
