@@ -649,6 +649,37 @@ export const LIGHTING = {
 };
 
 // ---------- Scene ----------
+// "shape": "beam": a soft volumetric light shaft (sun through a window). size = [width, height, length]; it runs
+// along local +z from pos, so point it with rotX/rotY. Additive, unlit, fades at its edges and along its length;
+// "alpha" sets its strength (0.1-0.3 reads as a light ray).
+function beamMesh(name, p, scene) {
+  const [w, h, len] = p.size, pos = [], uv = [], idx = [];
+  for (let k = 0; k < 3; k++) {                   // three crossed quads, so the shaft has volume from any angle
+    const a = k * Math.PI / 3, cx = Math.cos(a) * w / 2, cy = Math.sin(a) * h / 2, b = pos.length / 3;
+    pos.push(-cx, -cy, 0, cx, cy, 0, cx, cy, len, -cx, -cy, len); uv.push(0, 0, 1, 0, 1, 1, 0, 1);
+    idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  }
+  const m = new B.Mesh(name, scene), vd = new B.VertexData();
+  vd.positions = pos; vd.uvs = uv; vd.indices = idx; vd.applyToMesh(m);
+  if (!BEAM_TEX) {
+    BEAM_TEX = new B.DynamicTexture('beamTex', { width: 64, height: 256 }, scene, true);
+    const g = BEAM_TEX.getContext(), img = g.createImageData(64, 256);
+    for (let y = 0; y < 256; y++) for (let x = 0; x < 64; x++) {
+      const u = x / 63, v = 1 - y / 255;            // v: 0 at the window, 1 at the far end
+      const a = Math.pow(Math.sin(Math.PI * u), 1.6) * Math.min(1, v * 12) * Math.pow(1 - v, 1.3);
+      const o = (y * 64 + x) * 4; img.data[o] = img.data[o + 1] = img.data[o + 2] = 255 * a; img.data[o + 3] = 255;
+    }
+    g.putImageData(img, 0, 0); BEAM_TEX.update();
+  }
+  const mt = new B.StandardMaterial(name + 'Mat', scene);
+  mt.disableLighting = true; mt.diffuseColor = Color3.Black(); mt.specularColor = Color3.Black();
+  mt.emissiveTexture = BEAM_TEX; mt.emissiveColor = Color3.FromHexString(p.color || '#FFC878').scale(p.alpha ?? 0.2);
+  mt.alphaMode = B.Engine.ALPHA_ONEONE; mt.alpha = 0.999; mt.backFaceCulling = false; mt.fogEnabled = false; mt.disableDepthWrite = true;
+  m.material = mt; m.receiveShadows = false;
+  return m;
+}
+let BEAM_TEX = null, GLOW = null;
+
 let SUN, PROPS = [], MOTES = [], SHOTS, PIPE, engine, scene, camera, glCanvas, out2d, outCanvas, chars = {}, S_, TL;
 
 function studTexture(hex) {
@@ -719,7 +750,8 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   };
   (L.practical || []).forEach((l, i) => mkPoint(l.offset.map((v, k) => v + (c0[k] || 0)), l, i));
   (script.lights || []).forEach((l, i) => mkPoint(l.pos, l, 'x' + i));
-  if (L.glow) { const gl = new B.GlowLayer('glow', scene, { mainTextureSamples: 2 }); gl.intensity = L.glow; gl.addExcludedMesh(sky); }
+  GLOW = null;
+  if (L.glow) { const gl = GLOW = new B.GlowLayer('glow', scene, { mainTextureSamples: 2 }); gl.intensity = L.glow; gl.addExcludedMesh(sky); }
   MOTES = [];
   if (L.particles?.count) {
     const pc = L.particles, mm = new B.StandardMaterial('mote', scene);
@@ -749,6 +781,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     const m = sh === 'cylinder' ? B.MeshBuilder.CreateCylinder('prop' + i, { diameter: p.size[0], height: p.size[1], tessellation: 28 }, scene)
       : sh === 'sphere' ? B.MeshBuilder.CreateSphere('prop' + i, { diameterX: p.size[0], diameterY: p.size[1], diameterZ: p.size[2], segments: 16 }, scene)
       : sh === 'wedge' ? wedgeMesh('prop' + i, gs, scene)
+      : sh === 'beam' ? beamMesh('prop' + i, p, scene)
       : B.MeshBuilder.CreateBox('prop' + i, { width: gs[0], height: gs[1], depth: gs[2] }, scene);
     const mk = [p.color, p.glow, p.alpha].join('|');
     let pm = matCache[mk];
@@ -758,6 +791,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       if (p.glow) { pm.emissiveColor = Color3.FromHexString(p.glow); pm.disableLighting = true; pm.diffuseColor = Color3.Black(); }
       if (p.alpha !== undefined) { pm.alpha = p.alpha; pm.specularColor = new Color3(0.9, 0.9, 0.9); pm.specularPower = 64; }
     }
+    if (sh === 'beam') { m.rotation.x = p.rotX || 0; m.rotation.z = p.rotZ || 0; m.isPickable = false; if (GLOW) GLOW.addExcludedMesh(m); PROPS.push({ ...p, noCollide: true, glow: p.color, m, keys: null, show: p.show ? p.show.map(parseT) : null, fall: null }); continue; }
     m.material = pm; m.receiveShadows = !p.glow;
     if (!p.glow && !p.noShadow && p.alpha === undefined) shadow.addShadowCaster(m);
     if (p.rotZ) m.rotation.z = p.rotZ; if (p.rotX) m.rotation.x = p.rotX;
