@@ -194,6 +194,15 @@ def main():
     sf.write(os.path.join(build, "voice.wav"), np.clip(mix, -1, 1), SR_OUT)
     json.dump({"duration": duration, "lines": out_lines}, open(os.path.join(build, "timeline.json"), "w"), indent=1)
     print(f"[tts] timeline: {len(out_lines)} lines, {duration:.2f}s", flush=True)
+    # captions file to upload with the short (YouTube: set the video language, then add this .srt): helps YouTube know what it's about
+    ts = lambda x: "%02d:%02d:%02d,%03d" % (x // 3600, x % 3600 // 60, x % 60, round(x * 1000) % 1000)
+    srt = os.path.join(os.path.dirname(build), os.path.basename(os.path.dirname(build)) + ".srt")
+    with open(srt, "w") as f:
+        for k, ln in enumerate(out_lines, 1):
+            f.write(f"{k}\n{ts(ln['start'])} --> {ts(ln['end'])}\n{ln['text']}\n\n")
+    print(f"[tts] captions: {srt}", flush=True)
+    if duration > 60:
+        print(f"[tts] WARNING: {duration:.0f}s is longer than the 35-60 s that viral shorts use. Cut lines that don't move the story.", flush=True)
 
 
 if __name__ == "__main__":

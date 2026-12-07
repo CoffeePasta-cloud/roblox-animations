@@ -16,7 +16,7 @@ Needs `ffmpeg`, Node 18+, Playwright Chromium. Chatterbox runs on CPU (~45 s per
 
 ## Make a short
 
-1. Write the story first, following **Story style** below. Then create `shorts/<name>/script.json` (format below). Start from `shorts/gneef-test/script.json`.
+1. Pick the idea and write the story first, following **What makes a short go viral** and **Story style** below. Then create `shorts/<name>/script.json` (format below), starting from `shorts/gneef-test/script.json`. Run `python3 tools/story-check.py shorts/<name>/script.json` and fix what it flags before any voice work.
 2. Run `node scripts/make.mjs shorts/<name>`. Output: `shorts/<name>/<name>.mp4`.
    - Add `--seconds 5` to render only the first 5 s.
    - Add `--still 0.5,2,4` to write JPEG stills to `build/` without rendering video. Check them before a full render.
@@ -25,24 +25,69 @@ Needs `ffmpeg`, Node 18+, Playwright Chromium. Chatterbox runs on CPU (~45 s per
 
 Iterate: render stills, look at them (Read the JPEGs), fix the camera or poses, then render.
 
+## What makes a short go viral (from a study of ~800 Shorts on 17 channels)
+
+The idea matters more than the animation. On the same channels, with the same animation, explainers got about 200K views while stories got 10–36M. One Roblox channel went from about 150K per joke video to 33M after switching to "a world with one strange rule". A great story with okay animation beats perfect animation with a weak story.
+
+**Pick the idea**
+- Base the strange rule on something the viewer has **seen, used or lived**: school, a phone, a game, siblings, money, a pet. Use your own rule, not another channel's. Take the recipe, not their dish.
+- Skip famous stories people already know: they swipe away.
+- **Open a curiosity gap**, a question the viewer needs answered. Ideas that win:
+  - something ordinary that causes something huge;
+  - someone everyone laughed at who turns out to be right;
+  - someone who finds a clever loophole in the rule.
+- **Friends test**: say the premise to someone as "Did you know…?" If they answer "Wait, what? How?", make it. If they answer "Oh, okay", try the next idea.
+- Timing multiplies a good idea: a holiday, a big game update or launch, a season, or what everyone is talking about this week.
+
+**Write the script (six steps)**
+1. **Start with the most surprising thing**: the rule or the shocking image. No intro, no "hi guys". The first second decides if people stay.
+2. **Who and what's at stake, in one sentence.**
+3. **The problem**: someone doubts it or laughs at it, or the rule makes it impossible. Make it bigger and crazier with every beat.
+4. **The twist** nobody sees coming.
+5. **The answer comes at the end, as the reward**, not at the start.
+6. **Loop it**: the last sentence leads back into the first, so people watch twice without noticing (`story-check` tests this).
+
+Further rules:
+- **35–60 seconds.** Cut every sentence that doesn't move the story forward. At 4.1 words per second that's about 130–230 words.
+- Don't make two videos in one, like a story followed by a lesson. Let the story do the explaining.
+- A good trick: ask a question, give a funny or absurd answer, then the real answer.
+- **Mute test**: many people watch with the sound off, so the picture must tell the story by itself. Show the rule on screen in the first second, so people see it before they hear it: the first shot is the rule in action, not an establishing view. Every line's `show` list should put what it talks about on screen (see the view check).
+- Before posting, watch it honestly and ask: "If this wasn't my video, would I still watch it?" Then show it to a friend and ask where they got bored.
+
+**Title**: the title should open the gap as well. "The Science Behind Slot Machines" only names a topic. "The Ancient Jar That Warned an Empire" makes people ask "what jar? warned about what?". Keep the "The <Noun>" style, but give the noun a hook, e.g. "The Button That Takes Your Trouble 🔴".
+
+**Make it yours**: keep your own characters, rules, voice and edits from round to round. Channels that post exactly what a tool makes look like everyone else, and YouTube demonetizes channels that all make the same thing. Showing a real person's work behind the channel got one channel its monetization back.
+
+**Upload**
+- Stick to one niche and one style, so YouTube learns who to show your videos to. A brand-new channel can warm up for 3–5 days by watching, liking and commenting in its niche like a normal viewer.
+- Set the video's language when uploading, and upload the captions file: `tts.py` writes `shorts/<name>/<name>.srt`.
+- Render in good quality, not the maximum. Phone versus PC upload doesn't matter. Posting time, posting more often and hashtags matter very little. Quality does.
+- Don't send your posted videos to friends for views: if the first viewers aren't the real audience, YouTube shows the video to the wrong people.
+
+**Read the stats**
+- **Stayed to watch vs swiped away**: this grades the hook. About 70% is a good start. If it's low, fix the first second.
+- **Average percentage viewed**: 100% or more means people rewatched. A tight script and a loop push it up.
+- **Retention graph**: where it drops, that sentence is boring. Fix it or cut it.
+- Many videos stall around 30K views, where YouTube starts showing them to strangers. Only a strong hook plus people watching to the end gets past that. On a new channel, 200 views doesn't mean the idea is bad. Compare your top 3 and bottom 3 videos on first second, topic, title, length and twist.
+
 ## Story style (measured from 3 Gneef shorts: The Lock, Stone Heads, The Deep)
 
-Target: **2:40–3:00 long, 650–760 words**, narrated in the first person. Read at **~4.1 words/sec (~250 WPM)** with only about 0.2 s between sentences and almost no dramatic pauses. Cut to a new shot every **~1.2 s** (most shots are 0.8–1.8 s). That is about one cut per sentence, and two-thirds of cuts land on a sentence start.
+Gneef's own shorts run **2:40–3:00 (650–760 words)**, but default to **35–60 s (about 130–230 words)** as above. Go longer only when every line moves the story. Narrate in the first person. Read at **~4.1 words/sec (~250 WPM)** with only about 0.2 s between sentences and almost no dramatic pauses. Cut to a new shot every **~1.2 s** (most shots are 0.8–1.8 s). That is about one cut per sentence, and two-thirds of cuts land on a sentence start.
 
 Structure:
-1. **The world rule (first 1–2 sentences, the hook).** Open with "In this world, …" and state one strange rule or system, then "You see, …" to explain it. Example: "In this world, every prisoner lives in a massive tower called The Lock."
+1. **The world rule (first 1–2 sentences, the hook).** Open with "In this world, …" or "In this town, …" and state one strange rule or system, then "You see, …" to explain it. The first shot shows the rule happening. Example: "In this world, every prisoner lives in a massive tower called The Lock."
 2. **Show the rule.** Give 3–5 quick, concrete, funny or creepy details of how people live with it (roosters banned, "quiet drills" at school, grandmas yelling answers at the TV).
 3. **The narrator.** "Me? I'm 17." Give the narrator one skill and a **best friend** with a shared secret or trait. **Plant a detail** that pays off later (the robot dog's hidden off-switch, the two of them being able to copy each other's voices).
 4. **The inciting event.** "Until one night…" / "Then, out of nowhere…" The narrator is forced into the rule's danger.
 5. **Escalation.** Rapid trials or action beats: very short sentences, sound effects as their own sentences ("Click!", "Boom!", "Crunch, crunch, crunch!"), characters' lines quoted inside the narration.
 6. **The twist.** The best friend is the betrayer: "Who do you think showed them through the teeth?"
 7. **The payoff.** The planted detail beats the betrayer.
-8. **The ironic last line**, which mirrors the hook: "And Theo's room doesn't have an answer." / "Kai can scream all he wants."
+8. **The ironic last line**, which mirrors the hook and leads back into it (the loop): "And Theo's room doesn't have an answer." / "Kai can scream all he wants."
 
 Writing rules:
 - One sentence per `dialogue` line. Mostly 3–12 words, and fragments are fine ("Shoulders. Chest. Arms like towers.").
 - Use plain kid-level words, concrete numbers ("12 million votes", "60 seconds") and present-day details.
-- Titles are "The <Noun>" plus one emoji, e.g. "The Lock 🧩", "Three Knocks 🚪".
+- Titles: "The <Noun>" plus one emoji, e.g. "The Lock 🧩", "Three Knocks 🚪", with a hook that opens the gap (see **Title** above).
 
 ## script.json
 
