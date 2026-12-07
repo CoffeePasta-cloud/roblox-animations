@@ -142,19 +142,22 @@ P([0.02, 0.2, 0.2], [0.5, -1.8, 0.15], "#5CC8FF", attach={"char": "teacher", "jo
 
 # ---------------------------------------------------------------- characters
 NOUGAT = "#CC8E69"
-def kid(x, z, torso, legs, **kw):
-    return {"position": [x, 0, z], "rotationY": PI, "colors": {"head": NOUGAT, "arms": NOUGAT, "torso": torso, "legs": legs}, "scale": 1, **kw}
+def kid(x, z, torso, legs, skin=NOUGAT, **kw):
+    return {"position": [x, 0, z], "rotationY": PI, "colors": {"head": skin, "arms": skin, "torso": torso, "legs": legs}, "scale": 1, **kw}
+
+# a range of skin tones, light to deep
+SKIN = {"teacher": "#E8B98F", "kid1": "#8D5A3B", "kid2": "#F3CDAA", "kid3": "#5C3A24", "kid4": "#C68A5E", "kid5": "#A9714B"}
 
 chars = {
     "noob": {"position": [NX, 0, NZ], "rotationY": PI},
     "teacher": {"position": [3, 0, -11], "rotationY": 0, "outfit": "school",
-                "colors": {"head": NOUGAT, "arms": NOUGAT, "torso": "#6B327C", "legs": "#27313B"},
+                "colors": {"head": SKIN["teacher"], "arms": SKIN["teacher"], "torso": "#6B327C", "legs": "#27313B"},
                 "accessories": ["bunHair", "roundGlasses"]},
-    "kid1": kid(*SEATS["kid1"], "#C4281C", "#27313B", outfit="hoodie", accessories=["redCap"]),
-    "kid2": kid(*SEATS["kid2"], "#E8A6C8", "#27313B", outfit="pinkHoodie", accessories=["pinkHair"]),
-    "kid3": kid(*SEATS["kid3"], "#4B974B", "#5A4632", accessories=["shortHair"]),
-    "kid4": kid(*SEATS["kid4"], "#F2F2F2", "#0D69AC", outfit="maid", accessories=["longHair"]),
-    "kid5": kid(*SEATS["kid5"], "#DA8541", "#27313B"),
+    "kid1": kid(*SEATS["kid1"], "#C4281C", "#27313B", skin=SKIN["kid1"], outfit="hoodie", accessories=["redCap"]),
+    "kid2": kid(*SEATS["kid2"], "#E8A6C8", "#27313B", skin=SKIN["kid2"], outfit="pinkHoodie", accessories=["pinkHair"]),
+    "kid3": kid(*SEATS["kid3"], "#4B974B", "#5A4632", skin=SKIN["kid3"], accessories=["shortHair"]),
+    "kid4": kid(*SEATS["kid4"], "#F2F2F2", "#0D69AC", skin=SKIN["kid4"], outfit="maid", accessories=["longHair"]),
+    "kid5": kid(*SEATS["kid5"], "#DA8541", "#27313B", skin=SKIN["kid5"]),
 }
 
 acts, moves = [], []

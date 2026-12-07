@@ -64,7 +64,7 @@ const ACCESSORIES = {
   longHair: { file: '/assets/accessories/long_brown_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.25], rotY: Math.PI },
   glasses: { file: '/assets/accessories/glasses.glb', joint: 'neck', top: 4.85, offset: [0, 0, 0.3], rotY: Math.PI , faceWear: true },
   roundGlasses: { file: '/assets/accessories/round_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.35], rotY: Math.PI , faceWear: true },
-  pinkHair: { file: '/assets/accessories/pink_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.15], rotY: -Math.PI / 2 },
+  pinkHair: { file: '/assets/accessories/pink_hair.glb', joint: 'neck', top: 6.15, offset: [0, 0, -0.15], rotY: -Math.PI / 2 },
   longBlackHair: { file: '/assets/accessories/long_black_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.25], rotY: Math.PI },
   whiteHood: { file: '/assets/accessories/white_hood.glb', joint: 'neck', top: 5.7, offset: [0, 0, -0.15], rotY: 0 },
   scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI + 51 * Math.PI / 180 , faceWear: true },   // R faces forward, turned 51° so the long end sits on the noob's left
@@ -80,7 +80,7 @@ const OUTFITS = {
   school: { file: '/assets/outfits/girl_school_outfit.glb', flip: true, skin: '#F8E888' },
   maid: { file: '/assets/outfits/girl_maid_outfit.glb', flip: true, skin: '#F8F0B8' },
   pinkHoodie: { file: '/assets/outfits/girl_pink_hoodie.glb', flip: true, skin: '#F8E0D0' },
-  hoodie: { file: '/assets/outfits/hoodie_clothing.glb', flip: true },
+  hoodie: { file: '/assets/outfits/hoodie_clothing.glb', flip: false },
 };
 function outfitBody(A) { // the body is the biggest primitive (hoods / fake heads are smaller)
   const vol = (pr) => { const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (let i = 0; i < pr.P.length; i++) { mn[i % 3] = Math.min(mn[i % 3], pr.P[i]); mx[i % 3] = Math.max(mx[i % 3], pr.P[i]); } return (mx[0] - mn[0]) * (mx[1] - mn[1]) * (mx[2] - mn[2]); };

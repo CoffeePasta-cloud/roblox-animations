@@ -23,8 +23,8 @@
    "rotationY": 0,
    "outfit": "school",
    "colors": {
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
+    "head": "#E8B98F",
+    "arms": "#E8B98F",
     "torso": "#6B327C",
     "legs": "#27313B"
    },
@@ -41,8 +41,8 @@
    ],
    "rotationY": 3.141592653589793,
    "colors": {
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
+    "head": "#8D5A3B",
+    "arms": "#8D5A3B",
     "torso": "#C4281C",
     "legs": "#27313B"
    },
@@ -60,8 +60,8 @@
    ],
    "rotationY": 3.141592653589793,
    "colors": {
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
+    "head": "#F3CDAA",
+    "arms": "#F3CDAA",
     "torso": "#E8A6C8",
     "legs": "#27313B"
    },
@@ -79,8 +79,8 @@
    ],
    "rotationY": 3.141592653589793,
    "colors": {
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
+    "head": "#5C3A24",
+    "arms": "#5C3A24",
     "torso": "#4B974B",
     "legs": "#5A4632"
    },
@@ -97,8 +97,8 @@
    ],
    "rotationY": 3.141592653589793,
    "colors": {
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
+    "head": "#C68A5E",
+    "arms": "#C68A5E",
     "torso": "#F2F2F2",
     "legs": "#0D69AC"
    },
@@ -116,8 +116,8 @@
    ],
    "rotationY": 3.141592653589793,
    "colors": {
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
+    "head": "#A9714B",
+    "arms": "#A9714B",
     "torso": "#DA8541",
     "legs": "#27313B"
    },
