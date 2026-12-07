@@ -496,7 +496,7 @@ function planShots(script, tl) {
   const focusAt = (t) => {
     let li = -1; tl.lines.forEach((l, k) => { if (l.start <= t + 0.1) li = k; }); const ln = tl.lines[li];
     const f = script.dialogue?.[li]?.focus ?? ln?.char;
-    return (chars[f] || Array.isArray(f) || PROPS.some(p => p.id === f)) ? f : (script.focus || Object.keys(chars)[0]);
+    return (chars[f] || Array.isArray(f) || (f != null && PROPS.some(p => p.id === f))) ? f : (script.focus || Object.keys(chars)[0]);
   };
   // per-line "shot": a type or a list of types used for that line's cuts in order; extra fields via "shotOpts"
   const used = {};
