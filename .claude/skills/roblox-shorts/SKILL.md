@@ -77,15 +77,16 @@ Gneef's own shorts run **2:40–3:00 (650–760 words)**. There is no length cap
 Structure:
 1. **The world rule (first 1–2 sentences, the hook).** Open with "In this world, …" or "In this town, …" and state one strange rule or system, then "You see, …" to explain it. The first shot shows the rule happening. Example: "In this world, every prisoner lives in a massive tower called The Lock."
 2. **Show the rule.** Give 3–5 quick, concrete, funny or creepy details of how people live with it (roosters banned, "quiet drills" at school, grandmas yelling answers at the TV).
-3. **The narrator.** "Me? I'm 17." Give the narrator one skill and a **best friend** with a shared secret or trait. **Plant a detail** that pays off later (the robot dog's hidden off-switch, the two of them being able to copy each other's voices).
-4. **The inciting event.** "Until one night…" / "Then, out of nowhere…" The narrator is forced into the rule's danger.
-5. **Escalation.** Rapid trials or action beats: very short sentences, sound effects as their own sentences ("Click!", "Boom!", "Crunch, crunch, crunch!"), characters' lines quoted inside the narration.
-6. **The twist.** The best friend is the betrayer: "Who do you think showed them through the teeth?"
-7. **The payoff.** The planted detail beats the betrayer.
-8. **The ironic last line**, which mirrors the hook and leads back into it (the loop): "And Theo's room doesn't have an answer." / "Kai can scream all he wants."
+3. **The narrator.** "Me? I'm a 4.9." Introduce the narrator by where they stand in the rule, **never by age**: no "I'm 17" and no other age. Give the narrator a **best friend** they would do anything for. **Plant a detail** that pays off later: a loophole in the rule that costs something huge to use ("Hug someone for ten seconds, and you can give them all your stars. All of them. Forever."). Frame it as something "nobody ever uses", so it sounds like world-building, not a setup.
+4. **The inciting event.** "Until one night…" / "Then, out of nowhere…" The rule's danger turns on the best friend. A villain (a bully, a rival, someone in charge) can be behind it.
+5. **Escalation.** Rapid trials or action beats: very short sentences, sound effects as their own sentences ("Ding.", "Click!", "Boom!"), characters' lines quoted inside the narration. The narrator tries to help and makes it worse. Count down to a deadline ("11:58 PM.").
+6. **The twist: the sacrifice.** At the darkest moment the narrator uses the planted loophole on themselves to save the friend, and pays its full price ("I don't think. I hug him."). The friend begs them to stop. Count it out ("One. Two. Three.").
+7. **The payoff.** The danger arrives, passes the friend and takes the narrator. No last-second rescue: show the cost plainly ("They walk right past Max. And grab me.").
+8. **The bittersweet last line**: what the friend does now because of the sacrifice. It mirrors the hook and leads back into it (the loop): "Because he knows what one person's stars can be worth."
 
 Writing rules:
 - One sentence per `dialogue` line. Mostly 3–12 words, and fragments are fine ("Shoulders. Chest. Arms like towers.").
+- Never state the narrator's age, or anyone's age.
 - Use plain kid-level words, concrete numbers ("12 million votes", "60 seconds") and present-day details.
 - Titles: "The <Noun>" plus one emoji, e.g. "The Lock 🧩", "Three Knocks 🚪", with a hook that opens the gap (see **Title** above).
 
