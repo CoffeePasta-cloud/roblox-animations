@@ -456,7 +456,7 @@ function drawSubtitle(g, aw, t, color) {
 // so walls and bodies hide it like any other object. Each change pops (a "ding"). "ratingHeight" moves it (studs).
 let RATINGS = {};
 function keyAt(keys, t) { let k = null; for (const x of keys) if (x.t <= t) k = x; return k; }
-function ratingColor(v) { return v >= 4 ? '#FFD23F' : v >= 2.5 ? '#FF9A3C' : v >= 1 ? '#FF5A4E' : '#9A9A9A'; }
+function ratingColor(v) { return v >= 4 ? '#FFD23F' : v >= 2.5 ? '#FF9A3C' : v >= 1 ? '#FF5A4E' : '#D0D0D0'; }
 function ratingPlane(name, w, h, tw, th) {
   const m = B.MeshBuilder.CreatePlane(name, { width: w, height: h, sideOrientation: B.Mesh.DOUBLESIDE }, scene);
   const tex = new B.DynamicTexture(name + 'Tex', { width: tw, height: th }, scene, true);
@@ -561,8 +561,8 @@ function focusPos(f, t) {
 }
 function shotCam(shot, i) {
   let ty = { ...(SHOT_TYPES[shot.type || 'medium'] || SHOT_TYPES.medium), ...(shot.tweak || {}) };
-  if (!shot.tweak && RATINGS[shot.focus] && (shot.type === 'close' || shot.type === 'face')) // leave room above the head for the star rating
-    ty = { ...ty, ty: ty.ty + 0.7, h: ty.h + 0.7, dist: ty.dist + 1.4 };
+  if (!shot.tweak && RATINGS[shot.focus]) // leave room above the head for the star rating
+    ty = { ...ty, ty: ty.ty + (shot.type === 'close' || shot.type === 'face' ? 0.7 : 0.4), h: ty.h + 0.5, dist: ty.dist + (shot.type === 'close' || shot.type === 'face' ? 1.4 : 0.8) };
   const fpr = typeof shot.focus === 'string' && !chars[shot.focus] && PROPS.find(p => p.id === shot.focus);
   if (fpr && !shot.tweak) { // frame a prop by its own size, not a character's
     const big = Math.max(...fpr.size), k = { close: 0.9, face: 0.8, medium: 1.2, side: 1.2, low: 1.1, wide: 1.6, high: 1.5 }[shot.type] ?? 1.2;
@@ -598,7 +598,7 @@ function planShots(script, tl) {
   }
   for (let t = cuts[cuts.length - 1] + maxLen; t < tl.duration - minLen; t += maxLen) { cuts.push(t); lineOf.push(tl.lines.length - 1); }
   const focusAt = (t) => {
-    let li = -1; tl.lines.forEach((l, k) => { if (l.start <= t + 0.1) li = k; }); const ln = tl.lines[li];
+    let li = -1; tl.lines.forEach((l, k) => { if (l.start <= t + 0.1) li = k; }); li = Math.max(0, li); const ln = tl.lines[li]; // a shot before the first line frames the first line's focus
     const f = script.dialogue?.[li]?.focus ?? ln?.char;
     return (chars[f] || Array.isArray(f) || PROPS.some(p => p.id === f)) ? f : (script.focus || Object.keys(chars)[0]);
   };
@@ -957,7 +957,9 @@ function animateWater(w, t) {
     r.m.position.set(x, w.top + 0.06, z); r.m.scaling.set(R, 1, R); r.m.material.alpha = 0.7 * (1 - age) * Math.min(1, age * 5);
   }
 }
+let POSE_T = 0;
 function poseAt(t) {
+  POSE_T = t;
   for (const id in chars) charState(id, t);
   for (const p of PROPS) {
     const vis = !p.show || (t >= p.show[0] && t < p.show[1]);
@@ -1102,6 +1104,13 @@ function viewProblems(id, whole = true) {
       ['head side', hc.add(sideV.scale(0.6 * sc))], ['head side', hc.add(sideV.scale(-0.6 * sc))]];
     if (whole) for (const n of ['torso', 'larm', 'rarm', 'lleg', 'rleg']) { const m = part(n); if (m) pts.push([n, m.getBoundingInfo().boundingBox.centerWorld]); }
     if (whole) { const lb = part('lleg')?.getBoundingInfo().boundingBox; if (lb) pts.push(['feet', new Vector3(lb.centerWorld.x, lb.minimumWorld.y, lb.centerWorld.z)]); }
+    const R = RATINGS[id], rk = R && keyAt(R.r, POSE_T);
+    if (rk && rk.v != null) { // the star rating badge over the head must be in frame (clear of the top bar) and not hidden
+      const wm = c.root.getWorldMatrix(), bc = Vector3.TransformCoordinates(new Vector3(0, R.h, 0), wm), right = camera.getDirection(new Vector3(1, 0, 0)).scale(1.0 * sc);
+      const bpts = [bc.add(right), bc.subtract(right), bc.add(new Vector3(0, 0.45 * sc, 0))];
+      if (!bpts.every(v => inFrame(v, 0.03)) || project(bc)[1] < 0.07) out.push(`${id} rating cut off`);
+      else { const m = hitBy(bc), o = m && ownerOf(m); if (m && o !== id) out.push(`${id} rating blocked by ${o || PROPS.find(p => p.m === m)?.id || m.name}`); }
+    }
     if (fogged(hc)) out.push(`${id} lost in fog`);
     const off = [...new Set(pts.filter(([, v]) => !inFrame(v)).map(([n]) => n))];
     if (off.length) out.push(`${id} cut off (${off.join(', ')})`);

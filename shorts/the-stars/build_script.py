@@ -186,7 +186,7 @@ def far(k):   # off-set parking spot, one per character, for characters not in a
     return (400 + 6 * FAR_IDS.index(k), 0, 400)
 
 chars = {
-    "me": C(pos=(TOWN[0] - 6, 0, TOWN[1] + 4), bob=False, voice={"exaggeration": 0.5, "cfg_weight": 0.5},
+    "me": C(pos=(TOWN[0] - 16, 0, TOWN[1] + 2), bob=False, voice={"exaggeration": 0.5, "cfg_weight": 0.5},
             rating=[{"t": -1e9, "v": 4.9}, {"t": "L27@Ding", "v": 4.5}, {"t": WK(28, 0), "v": 4.9},
                     {"t": WK(28, 1), "v": 4.1}, {"t": WK(28, 2), "v": 3.6}, {"t": "L40@Ding", "v": None}]),
     "max": C(T("#2E86C1", "#2C3E50"), pos=(TOWN[0] + 4, 0, TOWN[1] + 4), accessories=["redCap"],
