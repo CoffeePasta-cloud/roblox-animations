@@ -449,71 +449,81 @@ function drawSubtitle(g, aw, t, color) {
   g.restore();
 }
 
-// ---------- Floating star ratings above heads ----------
+// ---------- Floating star ratings above heads (3D) ----------
 // Per character: "rating": [{ "t": 0, "v": 4.9 }, { "t": "L22@Ding", "v": 4.7 }, { "t": "L40", "v": null }]
-// (v null hides it), and optionally "ratingName": [{ "t": "L48@MAX", "name": "MAX" }] for a name tag.
-// Each change pops (a "ding"). Drawn in the 2D overlay at the head top, sized with distance, hidden when blocked.
+// (v null hides it), and optionally "ratingName": [{ "t": "L48@MAX", "name": "MAX" }] for a name tag above it.
+// Each is a camera-facing plane in the scene, floating just over the head (hat included), lit by itself,
+// so walls and bodies hide it like any other object. Each change pops (a "ding"). "ratingHeight" moves it (studs).
 let RATINGS = {};
 function keyAt(keys, t) { let k = null; for (const x of keys) if (x.t <= t) k = x; return k; }
+function ratingColor(v) { return v >= 4 ? '#FFD23F' : v >= 2.5 ? '#FF9A3C' : v >= 1 ? '#FF5A4E' : '#9A9A9A'; }
+function ratingPlane(name, w, h, tw, th) {
+  const m = B.MeshBuilder.CreatePlane(name, { width: w, height: h, sideOrientation: B.Mesh.DOUBLESIDE }, scene);
+  const tex = new B.DynamicTexture(name + 'Tex', { width: tw, height: th }, scene, true);
+  tex.hasAlpha = true; tex.update();   // a DynamicTexture is not ready (and whenReadyAsync waits forever) until its first update
+  const mt = new B.StandardMaterial(name + 'Mat', scene);
+  mt.diffuseTexture = tex; mt.emissiveTexture = tex; mt.useAlphaFromDiffuseTexture = true;
+  mt.disableLighting = true; mt.backFaceCulling = false; mt.fogEnabled = false;
+  m.material = mt; m.billboardMode = B.Mesh.BILLBOARDMODE_ALL; m.isPickable = false; m.receiveShadows = false;
+  for (const l of scene.effectLayers || []) l.addExcludedMesh?.(m);
+  m.setEnabled(false);
+  return { m, tex, drawn: null };
+}
 function setupRatings() {
   RATINGS = {};
   for (const id in chars) {
     const c = S_.characters[id] || {};
     if (!c.rating && !c.ratingName) continue;
+    let top = 5.4;   // head top in character studs, raised to the top of any hat
+    const ch = chars[id], inv = B.Matrix.Invert(ch.root.getWorldMatrix());
+    for (const m of ch.root.getChildMeshes(false)) { m.computeWorldMatrix(true); const bb = m.getBoundingInfo().boundingBox;
+      const y = Vector3.TransformCoordinates(new Vector3(bb.centerWorld.x, bb.maximumWorld.y, bb.centerWorld.z), inv).y; if (y < 8) top = Math.max(top, y); }
     RATINGS[id] = { r: (c.rating || []).map(k => ({ ...k, t: parseT(k.t) })).sort((a, b) => a.t - b.t),
-                    n: (c.ratingName || []).map(k => ({ ...k, t: parseT(k.t) })).sort((a, b) => a.t - b.t) };
+                    n: (c.ratingName || []).map(k => ({ ...k, t: parseT(k.t) })).sort((a, b) => a.t - b.t),
+                    h: c.ratingHeight ?? top + 0.75,
+                    pr: ratingPlane(id + '_rating', 2.3, 0.87, 512, 194), pn: ratingPlane(id + '_rname', 2.8, 0.9, 512, 166) };
   }
 }
-function ratingColor(v) { return v >= 4 ? '#FFD23F' : v >= 2.5 ? '#FF9A3C' : v >= 1 ? '#FF5A4E' : '#9A9A9A'; }
-function drawRatings(g, t) {
-  const cp = camera.position;
-  const items = [];
+function drawRatingTex(pl, v, flash) {
+  const key = v + '|' + flash; if (pl.drawn === key) return; pl.drawn = key;
+  const g = pl.tex.getContext(), W2 = 512, H2 = 194; g.clearRect(0, 0, W2, H2);
+  const txt = v.toFixed(Math.abs(v * 10 - Math.round(v * 10)) > 1e-6 ? 2 : 1), col = flash ? '#FFFFFF' : ratingColor(v);
+  let size = 120; g.font = `900 ${size}px Montserrat`;
+  const tw = g.measureText(txt).width, sw = size * 0.95, w = Math.min(W2 - 8, tw + sw + size * 0.6), hh = H2 - 30;
+  g.fillStyle = 'rgba(15,15,25,0.78)'; g.beginPath(); g.roundRect((W2 - w) / 2, 15, w, hh, hh / 2); g.fill();
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const x0 = (W2 - w) / 2 + size * 0.3;
+  star(g, x0 + sw / 2, H2 / 2, sw / 2, col);
+  g.lineWidth = size * 0.1; g.strokeStyle = 'rgba(0,0,0,0.9)'; g.strokeText(txt, x0 + sw + tw / 2 + size * 0.05, H2 / 2 + 5);
+  g.fillStyle = col; g.fillText(txt, x0 + sw + tw / 2 + size * 0.05, H2 / 2 + 5);
+  pl.tex.update();
+}
+function drawNameTex(pl, name) {
+  if (pl.drawn === name) return; pl.drawn = name;
+  const g = pl.tex.getContext(); g.clearRect(0, 0, 512, 166);
+  let size = 130; g.font = `900 ${size}px Montserrat`; const w = g.measureText(name).width; if (w > 480) { size *= 480 / w; g.font = `900 ${size}px Montserrat`; }
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.lineWidth = size * 0.16; g.strokeStyle = '#FFFFFF'; g.strokeText(name, 256, 88);
+  g.fillStyle = '#E3171B'; g.fillText(name, 256, 88);
+  pl.tex.update();
+}
+function updateRatings(t) {
   for (const id in RATINGS) {
-    const ch = chars[id]; if (!ch.root.isEnabled()) continue;
-    const rk = keyAt(RATINGS[id].r, t), nk = keyAt(RATINGS[id].n, t);
-    if ((!rk || rk.v == null) && (!nk || !nk.name)) continue;
-    const wm = ch.root.getWorldMatrix();
-    const top = Vector3.TransformCoordinates(new Vector3(0, 6.9, 0), wm), up = Vector3.TransformCoordinates(new Vector3(0, 7.9, 0), wm);
-    const a = project(top), b = project(up), hd = ch.faceMesh.getBoundingInfo().boundingBox.centerWorld, c = project(hd);
-    if (c[2] < 0 || c[2] > 1 || c[0] < 0 || c[0] > 1 || c[1] < 0 || c[1] > 1) continue;   // head must be on screen
-    const ps = Math.hypot((a[0] - b[0]) * W, (a[1] - b[1]) * H); // pixels per stud here
-    if (ps < 14) continue;
-    const d = hd.subtract(cp), L = d.length();
-    const h = scene.pickWithRay(new B.Ray(cp, d.normalize(), L - 0.8), pickable);
-    if (h?.hit && ownerOf(h.pickedMesh) !== id && !(h.pickedMesh.material?.alpha < 0.95)) continue;
-    items.push({ x: a[0] * W, y: a[1] * H, z: a[2], ps, rk, nk });
-  }
-  items.sort((p, q) => q.z - p.z);
-  for (const it of items) {
-    const size = Math.max(30, Math.min(110, it.ps * 0.75));
-    // close shots: the head top is above the frame, so pin the label inside the top of the Shorts safe area
-    const lx = Math.max(size * 2, Math.min(W - size * 2.6, it.x)), ly = Math.max(0.12 * H + size * (it.nk?.name ? 2 : 0.7), it.y);
-    g.save(); g.translate(lx, ly);
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-    let y = 0;
-    if (it.rk && it.rk.v != null) {
-      const age = t - it.rk.t, pop = it.rk.t > -1e8 && age < 0.4 ? 1 + 0.45 * Math.sin(Math.PI * age / 0.4) : 1;
-      const v = it.rk.v, txt = v.toFixed(Math.abs(v * 10 - Math.round(v * 10)) > 1e-6 ? 2 : 1);
-      g.save(); g.scale(pop, pop);
-      g.font = `900 ${size}px Montserrat`;
-      const tw = g.measureText(txt).width, sw = size * 0.95, w = tw + sw + size * 0.55, hh = size * 1.25;
-      g.fillStyle = 'rgba(15,15,25,0.72)'; g.beginPath(); g.roundRect(-w / 2, -hh / 2, w, hh, hh / 2); g.fill();
-      const col = age < 0.25 && it.rk.t > -1e8 ? '#FFFFFF' : ratingColor(it.rk.v);
-      star(g, -w / 2 + size * 0.3 + sw / 2, 0, sw / 2, col);
-      g.lineWidth = size * 0.1; g.strokeStyle = 'rgba(0,0,0,0.9)'; g.strokeText(txt, -w / 2 + size * 0.3 + sw + tw / 2 + size * 0.05, size * 0.04);
-      g.fillStyle = col; g.fillText(txt, -w / 2 + size * 0.3 + sw + tw / 2 + size * 0.05, size * 0.04);
-      g.restore();
-      y -= size * 1.35;
+    const R = RATINGS[id], ch = chars[id], on = ch.root.isEnabled();
+    const rk = keyAt(R.r, t), nk = keyAt(R.n, t), wm = ch.root.getWorldMatrix(), sc = ch.root.scaling.y;
+    const showR = on && rk && rk.v != null, showN = on && nk && nk.name;
+    R.pr.m.setEnabled(!!showR); R.pn.m.setEnabled(!!showN);
+    if (showR) {
+      const age = t - rk.t, live = rk.t > -1e8;
+      drawRatingTex(R.pr, rk.v, live && age < 0.25);
+      const pop = live && age < 0.4 ? 1 + 0.45 * Math.sin(Math.PI * age / 0.4) : 1;
+      R.pr.m.position.copyFrom(Vector3.TransformCoordinates(new Vector3(0, R.h, 0), wm)); R.pr.m.scaling.setAll(pop * sc);
     }
-    if (it.nk && it.nk.name) {
-      const age = t - it.nk.t, pop = age < 0.5 ? 1 + 0.6 * Math.sin(Math.PI * Math.min(1, age / 0.5)) : 1, ns = size * 1.3;
-      g.save(); g.translate(0, y); g.scale(pop, pop);
-      g.font = `900 ${ns}px Montserrat`;
-      g.lineWidth = ns * 0.14; g.strokeStyle = '#FFFFFF'; g.strokeText(it.nk.name, 0, 0);
-      g.fillStyle = '#E3171B'; g.fillText(it.nk.name, 0, 0);
-      g.restore();
+    if (showN) {
+      const age = t - nk.t, pop = age < 0.5 ? 1 + 0.6 * Math.sin(Math.PI * Math.min(1, age / 0.5)) : 1;
+      drawNameTex(R.pn, nk.name);
+      R.pn.m.position.copyFrom(Vector3.TransformCoordinates(new Vector3(0, R.h + (showR ? 1.0 : 0), 0), wm)); R.pn.m.scaling.setAll(pop * sc);
     }
-    g.restore();
   }
 }
 function star(g, x, y, r, col) {
@@ -551,6 +561,8 @@ function focusPos(f, t) {
 }
 function shotCam(shot, i) {
   let ty = { ...(SHOT_TYPES[shot.type || 'medium'] || SHOT_TYPES.medium), ...(shot.tweak || {}) };
+  if (!shot.tweak && RATINGS[shot.focus] && (shot.type === 'close' || shot.type === 'face')) // leave room above the head for the star rating
+    ty = { ...ty, ty: ty.ty + 0.7, h: ty.h + 0.7, dist: ty.dist + 1.4 };
   const fpr = typeof shot.focus === 'string' && !chars[shot.focus] && PROPS.find(p => p.id === shot.focus);
   if (fpr && !shot.tweak) { // frame a prop by its own size, not a character's
     const big = Math.max(...fpr.size), k = { close: 0.9, face: 0.8, medium: 1.2, side: 1.2, low: 1.1, wide: 1.6, high: 1.5 }[shot.type] ?? 1.2;
@@ -1009,10 +1021,10 @@ export function renderAt(t) {
     FILL.intensity = FILL_BASE.i * (0.85 + 2.2 * back);
     FILL.diffuse = Color3.Lerp(FILL_BASE.c, Color3.FromHexString('#FFE6CC'), 0.6 * back);
   }
+  updateRatings(t);
   if (PIPE?.depthOfFieldEnabled) PIPE.depthOfField.focusDistance = Vector3.Distance(camera.position, new Vector3(...cam.target)) * 1000;
   scene.render();
   out2d.clearRect(0, 0, W, H); out2d.drawImage(glCanvas, 0, 0, W, H);
-  drawRatings(out2d, t);
   const aw = activeWord(TL.lines, t);
   drawSubtitle(out2d, aw, t, aw ? (S_.characters?.[aw.char]?.subtitleColor || '#FFFFFF') : '#fff');
   return outCanvas.toDataURL('image/jpeg', 0.93);

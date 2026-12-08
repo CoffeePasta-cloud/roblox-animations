@@ -142,12 +142,13 @@ Writing rules:
 
 - **Time anchors**: any time (`actions` start/end, `moves.t`, `shots.start`, prop `show`/`keys`/`fall`, button changes) can be a number or an anchor: `"L12"` (line 12 start), `"L12.end"`, `"L12@word"` (that word's start), plus an offset `"L12@Click+0.3"`. Staging then follows the voice. Writing the script.json from a small Python generator keeps big sets readable.
 - **Moves**: `pos` is `[x, z]` or `[x, y, z]`; `ease` is `io` (default), `linear`, `in`, `out` or `step` (teleport, for scene changes).
+- **Star ratings**: per character `"rating": [{ "t": -1e9, "v": 4.9 }, { "t": "L22@Ding", "v": 4.7 }, { "t": "L40", "v": null }]` floats a 3D star-rating badge just above the head (hat included); it faces the camera, is hidden by walls like any object, and pops on each change. `null` hides it. `"ratingName": [{ "t": ..., "name": "MAX" }]` adds a red name tag above it; `"ratingHeight"` moves it. Close and face shots on a rated character aim a little higher so the badge stays in frame.
 - **Wrist buttons**: `"buttons": true` gives every character a button on the left wrist; per character `"button": { "color": "#E3171B", "changes": [{ "t": "L4@Press", "color": "#6E6E73" }] }` or `false`.
 - **Props**: `shape` box/cylinder/sphere, `id`, `show: [t0, t1]`, `keys: [{ t, pos, rotY, ease }]`, `fall: { t, g, spin }` (drops with gravity), `parent: "<id>"` (positioned relative to it), `alpha` (glass), `glow`, `noShadow`, `rotX/rotY/rotZ`.
 - **Characters**: `scale` (0.72 for a kid), `bob: false` to skip the talking head bob (use for a narrator who isn't on screen).
 - **Per-line shots**: a dialogue line can take `"shot": ["wrist", "establish"]` (types for that line's cuts in order), `"focusList"`, `"shotOpts"` and `"cut": true` (always cut on its first word). `focus` can be a character, a prop id or a point `[x, y, z]`. Shots track a moving focus.
 - **Shot types**: wide, medium, close, low, high, side, dutch, plus `wrist` (button insert), `face`, `two` (two-shot), `establish` and `top` (straight down).
-- **More animations**: press, showWrist, guard, holdL, holdR, reachDown, flail, sad, angry, brag, swim, sitSlump, shocked.
+- **More animations**: hug, push, press, showWrist, guard, holdL, holdR, reachDown, flail, sad, angry, brag, swim, sitSlump, shocked.
 
 ## Main character, accessories, faces, sets
 
