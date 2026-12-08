@@ -474,11 +474,11 @@ function drawRatings(g, t) {
     if ((!rk || rk.v == null) && (!nk || !nk.name)) continue;
     const wm = ch.root.getWorldMatrix();
     const top = Vector3.TransformCoordinates(new Vector3(0, 6.9, 0), wm), up = Vector3.TransformCoordinates(new Vector3(0, 7.9, 0), wm);
-    const a = project(top), b = project(up);
-    if (a[2] < 0 || a[2] > 1 || a[0] < -0.1 || a[0] > 1.1 || a[1] < -0.1 || a[1] > 1.1) continue;
+    const a = project(top), b = project(up), hd = ch.faceMesh.getBoundingInfo().boundingBox.centerWorld, c = project(hd);
+    if (c[2] < 0 || c[2] > 1 || c[0] < 0 || c[0] > 1 || c[1] < 0 || c[1] > 1) continue;   // head must be on screen
     const ps = Math.hypot((a[0] - b[0]) * W, (a[1] - b[1]) * H); // pixels per stud here
     if (ps < 14) continue;
-    const hd = ch.faceMesh.getBoundingInfo().boundingBox.centerWorld, d = hd.subtract(cp), L = d.length();
+    const d = hd.subtract(cp), L = d.length();
     const h = scene.pickWithRay(new B.Ray(cp, d.normalize(), L - 0.8), pickable);
     if (h?.hit && ownerOf(h.pickedMesh) !== id && !(h.pickedMesh.material?.alpha < 0.95)) continue;
     items.push({ x: a[0] * W, y: a[1] * H, z: a[2], ps, rk, nk });
@@ -486,7 +486,9 @@ function drawRatings(g, t) {
   items.sort((p, q) => q.z - p.z);
   for (const it of items) {
     const size = Math.max(30, Math.min(110, it.ps * 0.75));
-    g.save(); g.translate(it.x, it.y);
+    // close shots: the head top is above the frame, so pin the label inside the top of the Shorts safe area
+    const lx = Math.max(size * 2, Math.min(W - size * 2.6, it.x)), ly = Math.max(0.12 * H + size * (it.nk?.name ? 2 : 0.7), it.y);
+    g.save(); g.translate(lx, ly);
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     let y = 0;
     if (it.rk && it.rk.v != null) {

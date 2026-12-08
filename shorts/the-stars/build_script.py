@@ -181,7 +181,9 @@ def C(colors=None, pos=(0, 0, 0), yaw=0.0, rating=None, **kw):
     d.update(kw)
     return d
 T = lambda c, l="#2B2B2B": {"torso": c, "head": SKIN, "arms": SKIN, "legs": l}
-FAR = (400, 0, 400)   # off-set parking spot for characters not in a scene
+FAR_IDS = ["me", "max", "jace", "oneKid", "r1", "r2", "fiveKid"]
+def far(k):   # off-set parking spot, one per character, for characters not in a scene
+    return (400 + 6 * FAR_IDS.index(k), 0, 400)
 
 chars = {
     "me": C(pos=(TOWN[0] - 6, 0, TOWN[1] + 4), bob=False, voice={"exaggeration": 0.5, "cfg_weight": 0.5},
@@ -191,22 +193,22 @@ chars = {
              rating=[{"t": -1e9, "v": 1.4}, {"t": "L20@Ding", "v": 1.3}, {"t": "L21@Ding", "v": 1.2},
                      {"t": "L22@another", "v": 1.15}, {"t": "L29@Max", "v": 1.05}, {"t": "L31@Ding", "v": 1.0},
                      {"t": "L33@Ding", "v": 0.99}, {"t": "L40@Ding", "v": 5.0}]),
-    "jace": C(T("#F1C40F", "#FFFFFF"), pos=FAR, accessories=["shortHair", "glasses"], rating=5.0),
+    "jace": C(T("#F1C40F", "#FFFFFF"), pos=far("jace"), accessories=["shortHair", "glasses"], rating=5.0),
     "k1": C(T("#E67E22", "#34495E"), pos=(TOWN[0] - 2, 0, TOWN[1] + 9), yaw=PI / 2,
             rating=[{"t": -1e9, "v": 4.2}, {"t": "L48@less", "v": 5.0}]),
     "k2": C(T("#8E44AD", "#2C3E50"), pos=(TOWN[0] + 2, 0, TOWN[1] + 9), yaw=-PI / 2, body="female", accessories=["longHair"],
             rating=[{"t": -1e9, "v": 3.0}, {"t": "L0@rate", "v": 4.0}, {"t": "L1@ding", "v": 4.2}]),
     "k3": C(T("#1ABC9C", "#2C3E50"), pos=(TOWN[0] + 9, 0, TOWN[1] + 3), yaw=-0.4, rating=3.8),
     "k4": C(T("#E84393", "#2D3436"), pos=(TOWN[0] - 11, 0, TOWN[1] + 3), yaw=0.4, body="female", accessories=["pinkHair"], rating=4.6),
-    "fiveKid": C(T("#FFFFFF", "#1F3A5F"), pos=(FOOD[0] - 14, 0, FOOD[1] + 4), yaw=FX, rating=5.0, accessories=["topHat"]),
+    "fiveKid": C(T("#FFFFFF", "#1F3A5F"), pos=(FOOD[0] - 14, 0, FOOD[1] + 5), yaw=FX, rating=5.0, accessories=["topHat"]),
     "vendor": C(T("#FFFFFF", "#333333"), pos=(FOOD[0] + 6, 0, FOOD[1] - 5.2), rating=4.4),
     "lk1": C(T("#7F8C8D"), pos=(FOOD[0] - 0.5, 0, FOOD[1] + 2), yaw=FX, rating=3.2),
     "lk2": C(T("#C0392B"), pos=(FOOD[0] - 3.5, 0, FOOD[1] + 2), yaw=FX, rating=2.7),
     "lk3": C(T("#16A085"), pos=(FOOD[0] - 6.5, 0, FOOD[1] + 2), yaw=FX, rating=3.5),
     "oneKid": C(T("#95A5A6", "#4A4A4A"), pos=(VEND[0] + 0, 0, VEND[1] + 1.5), yaw=0.6,
                 rating=[{"t": -1e9, "v": 1.1}, {"t": "L6@below", "v": 0.9}]),
-    "r1": C({"torso": "#141418", "legs": "#0B0B0B", "head": SKIN, "arms": "#141418"}, pos=FAR, accessories=["glasses"]),
-    "r2": C({"torso": "#141418", "legs": "#0B0B0B", "head": SKIN, "arms": "#141418"}, pos=FAR, accessories=["glasses"]),
+    "r1": C({"torso": "#141418", "legs": "#0B0B0B", "head": SKIN, "arms": "#141418"}, pos=far("r1"), accessories=["glasses"]),
+    "r2": C({"torso": "#141418", "legs": "#0B0B0B", "head": SKIN, "arms": "#141418"}, pos=far("r2"), accessories=["glasses"]),
     "doorKid": C(T("#27AE60"), pos=(DOOR[0] - 1.6, 0, DOOR[1] + 1.2), yaw=PI / 2, rating=4.8),
     "doorKid2": C(T("#D35400"), pos=(DOOR[0] - 10, 0, DOOR[1] + 5), yaw=PI / 2, rating=4.7),
     "mom": C({"torso": "#B85CA8", "legs": "#3B3B6D", "head": SKIN, "arms": SKIN}, pos=(DOOR[0] + 6, 0, DOOR[1] + 4),
@@ -232,8 +234,9 @@ def M(char, t, pos, yaw=None, ease="step"):
 SX, SZ = SCHOOL
 MX, MZh = MAXH
 # L4 the five-star kid walks past the line to the cart
-M("fiveKid", "L4", (FOOD[0] - 14, 0, FOOD[1] + 4), FX)
-M("fiveKid", "L4@never", (FOOD[0] + 3, 0, FOOD[1] + 2.4), FX, "linear")
+M("fiveKid", "L4", (FOOD[0] - 14, 0, FOOD[1] + 5), FX)
+M("fiveKid", "L4@free+0.2", (FOOD[0] + 1.5, 0, FOOD[1] + 5), FX, "linear")
+M("fiveKid", "L4@never", (FOOD[0] + 3, 0, FOOD[1] + 2.4), FX, "io")
 M("fiveKid", "L4@never+0.2", (FOOD[0] + 3, 0, FOOD[1] + 2.4), PI, "io")
 # L6 the Raters step out next to the one-star kid; L7 he's gone
 M("r1", "L6@Raters", (VEND[0] - 2.5, 0, VEND[1] + 5), PI * 0.85)
@@ -241,27 +244,27 @@ M("r2", "L6@Raters", (VEND[0] + 2.8, 0, VEND[1] + 5), -PI * 0.85)
 M("r1", "L6@take", (VEND[0] - 1.8, 0, VEND[1] + 3.4), PI * 0.8, "io")
 M("r2", "L6@take", (VEND[0] + 1.9, 0, VEND[1] + 3.4), -PI * 0.8, "io")
 for k in ("oneKid", "r1", "r2"):
-    M(k, "L7@sees", FAR)
+    M(k, "L7@sees", far(k))
 # L18-L28 school hallway
 M("max", "L17-0.05", (TOWN[0] + 4, 0, TOWN[1] + 4), 0)
 M("k1", "L18-0.05", (TOWN[0] + 1, 0, TOWN[1] + 9), 2.6)
 M("k2", "L18-0.05", (TOWN[0] + 7, 0, TOWN[1] + 9), -2.6)
 M("max", "L19-0.05", (SX + 2, 0, SZ - 6), 0)
-M("me", "L19-0.05", FAR)
+M("me", "L19-0.05", far("me"))
 for i, k in enumerate(("k1", "k2", "k3")):
     M(k, "L19-0.05", (SX - 8 + 3.2 * i, 0, SZ + 1 + (i % 2)), 0.7)
 # L22-L25 night at Max's: Max at his window, me behind a tree, Jace on the street
 M("max", "L22-0.05", (MX + 1.5, 0.4, MZh - 1.3), 0)
-M("max", "L23-0.05", FAR)
+M("max", "L23-0.05", far("max"))
 M("me", "L23-0.05", (MX - 21, 0, MZh + 5), 0.9)
 M("jace", "L24-0.05", (MX + 7, 0, MZh + 9), PI)
-M("jace", "L26-0.05", FAR)
+M("jace", "L26-0.05", far("jace"))
 # L26-L28 back at school: me telling everyone
-M("me", "L26-0.05", (SX - 2, 0, SZ + 2), -0.6)
+M("me", "L26-0.05", (SX + 1.5, 0, SZ + 3.5), -0.6)
 M("max", "L26-0.05", (SX + 6, 0, SZ - 5), 0)
 # L29 Friday; L30 on the porch bench, sitting
 M("max", "L29-0.05", (MX + 6, 0.4, MZh), 0)
-M("me", "L29-0.05", FAR)
+M("me", "L29-0.05", far("me"))
 M("max", "L30-0.05", (MX + 1.5, 0.4, MZh - 1.3), 0)
 M("me", "L30-0.05", (MX - 1.5, 0.4, MZh - 1.3), 0)
 # L36 I stand and hug him
@@ -280,15 +283,16 @@ M("r2", "L45", (MX + 3.4, 0.4, MZh + 3.4), PI, "linear")
 M("me", "L45-0.2", (MX - 1.1, 0.4, MZh + 0.6), 0)
 M("r2", "L45@grab", (MX + 0.2, 0.4, MZh + 2.8), PI * 1.3, "io")
 for k in ("me", "r1", "r2"):
-    M(k, "L46-0.05", FAR)
+    M(k, "L46-0.05", far(k))
 M("max", "L46-0.05", (MX - 1, 0.4, MZh + 2), 0.15)
 # L47 Max at the food cart, L48 rating a kid five stars
-M("max", "L47-0.05", (FOOD[0] - 10, 0, FOOD[1] + 4), FX)
-M("max", "L47@never", (FOOD[0] + 3, 0, FOOD[1] + 2.4), FX, "linear")
+M("max", "L47-0.05", (FOOD[0] - 10, 0, FOOD[1] + 5), FX)
+M("max", "L47@free+0.2", (FOOD[0] + 1.5, 0, FOOD[1] + 5), FX, "linear")
+M("max", "L47@never", (FOOD[0] + 3, 0, FOOD[1] + 2.4), FX, "io")
 M("lk1", "L47-0.05", (FOOD[0] - 0.5, 0, FOOD[1] + 2), FX)
 M("k1", "L48-0.05", (FOOD[0] + 0, 0, FOOD[1] + 6.4), PI * 0.8)
 M("max", "L48-0.05", (FOOD[0] + 3, 0, FOOD[1] + 2.4), -0.3)
-M("fiveKid", "L47-0.05", FAR)
+M("fiveKid", "L47-0.05", far("fiveKid"))
 M("max", "L49-0.05", (MX - 1, 0.4, MZh + 2), 0.15)
 
 # burger handed to the five-star kid, and later to Max
@@ -388,7 +392,7 @@ F("max", "happy", "L49", "L49.end+1.2")
 
 # ---------------------------------------------------------------- dialogue: focus and shot types per line
 FOC = {
-    0: ("k2", ["two", "close"]), 1: ("k1", ["two", "close"]), 2: ("k3", ["wide", "medium"]), 3: ("k3", ["close"]),
+    0: ("k2", ["close", "two"]), 1: ("k2", ["two", "close"]), 2: ("k3", ["wide", "medium"]), 3: ("k3", ["close"]),
     4: ("fiveKid", ["wide", "medium", "close"]), 5: ("oneKid", ["medium", "close"]),
     6: ("oneKid", ["wide", "medium"]), 7: ("van1", ["wide"]),
     8: ("k1", ["wide", "medium"]), 9: ("doorKid", ["medium", "two"]), 10: ("driver", ["medium", "close"]),
@@ -404,7 +408,7 @@ FOC = {
     45: ("me", ["medium"]), 46: ("max", ["face"]), 47: ("max", ["wide", "medium"]), 48: ("k1", ["two", "close"]),
     49: ("max", ["close", "face"]),
 }
-SHOW = {4: ["fiveKid", "lk1"], 5: ["oneKid", "vending"], 6: ["oneKid", "van1"], 10: ["driver", "bus"],
+SHOW = {4: ["fiveKid", "lk1"], 5: ["oneKid", "vending"], 6: ["oneKid", "van1"], 10: ["driver"],
         11: ["mom", "mailman"], 13: ["hugA", "hugB"], 24: ["jace"], 34: ["van2"], 43: ["van2"], 44: ["max", "r1"]}
 dialogue = []
 for i, text in enumerate(TEXT):
