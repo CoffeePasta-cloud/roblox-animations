@@ -359,7 +359,9 @@ export const ANIMS = {
   showWrist: (t) => pose({ lArmP: 1.35, lArmR: -0.2, headPitch: 0.25, headYaw: 0.15 }),                                 // looks at own wrist
   guard: (t) => pose({ lArmP: 0.9, lArmR: -0.55, rArmP: 0.8, rArmR: -0.7, lean: 0.05 }),                                 // covers wrist
   holdL: (t) => pose({ lArmP: 0.55, lArmR: 0.35 }),                                                                     // hand out to own left
-  holdR: (t) => pose({ rArmP: 0.55, rArmR: 0.35 }),                                                                     // hand out to own right
+  holdR: (t) => pose({ rArmP: 0.55, rArmR: 0.35 }),
+  hug: (t) => pose({ lArmP: 1.5, rArmP: 1.5, lArmR: -0.5, rArmR: -0.5, lean: 0.08, headPitch: 0.1 + 0.02 * S(t * 2) }),          // both arms round someone in front
+  push: (t) => pose({ lArmP: 1.55, rArmP: 1.55, lArmR: -0.05, rArmR: -0.05, lean: -0.12, headPitch: -0.1 + 0.05 * S(t * 14) }),  // shoving someone away                                                                     // hand out to own right
   reachDown: (t) => pose({ rArmP: 2.0, rArmR: 0.1, lean: 0.35, headPitch: 0.4 }),
   flail: (t) => pose({ lArmR: 2.4 + 0.5 * S(t * 18), rArmR: 2.4 - 0.5 * S(t * 18 + 1), lLegP: 0.5 * S(t * 14), rLegP: -0.5 * S(t * 14), headPitch: -0.3 }),
   sad: (t) => pose({ headPitch: 0.45, lean: 0.08, lArmR: 0.02, rArmR: 0.02, rootY: -0.05 }),
@@ -445,6 +447,77 @@ function drawSubtitle(g, aw, t, color) {
   g.lineWidth = SUB.stroke * 2 * size / SUB.size; g.strokeStyle = 'rgba(0,0,0,0.85)'; g.strokeText(text, 0, 0);
   g.shadowColor = 'transparent'; g.fillStyle = color; g.fillText(text, 0, 0);
   g.restore();
+}
+
+// ---------- Floating star ratings above heads ----------
+// Per character: "rating": [{ "t": 0, "v": 4.9 }, { "t": "L22@Ding", "v": 4.7 }, { "t": "L40", "v": null }]
+// (v null hides it), and optionally "ratingName": [{ "t": "L48@MAX", "name": "MAX" }] for a name tag.
+// Each change pops (a "ding"). Drawn in the 2D overlay at the head top, sized with distance, hidden when blocked.
+let RATINGS = {};
+function keyAt(keys, t) { let k = null; for (const x of keys) if (x.t <= t) k = x; return k; }
+function setupRatings() {
+  RATINGS = {};
+  for (const id in chars) {
+    const c = S_.characters[id] || {};
+    if (!c.rating && !c.ratingName) continue;
+    RATINGS[id] = { r: (c.rating || []).map(k => ({ ...k, t: parseT(k.t) })).sort((a, b) => a.t - b.t),
+                    n: (c.ratingName || []).map(k => ({ ...k, t: parseT(k.t) })).sort((a, b) => a.t - b.t) };
+  }
+}
+function ratingColor(v) { return v >= 4 ? '#FFD23F' : v >= 2.5 ? '#FF9A3C' : v >= 1 ? '#FF5A4E' : '#9A9A9A'; }
+function drawRatings(g, t) {
+  const cp = camera.position;
+  const items = [];
+  for (const id in RATINGS) {
+    const ch = chars[id]; if (!ch.root.isEnabled()) continue;
+    const rk = keyAt(RATINGS[id].r, t), nk = keyAt(RATINGS[id].n, t);
+    if ((!rk || rk.v == null) && (!nk || !nk.name)) continue;
+    const wm = ch.root.getWorldMatrix();
+    const top = Vector3.TransformCoordinates(new Vector3(0, 6.9, 0), wm), up = Vector3.TransformCoordinates(new Vector3(0, 7.9, 0), wm);
+    const a = project(top), b = project(up);
+    if (a[2] < 0 || a[2] > 1 || a[0] < -0.1 || a[0] > 1.1 || a[1] < -0.1 || a[1] > 1.1) continue;
+    const ps = Math.hypot((a[0] - b[0]) * W, (a[1] - b[1]) * H); // pixels per stud here
+    if (ps < 14) continue;
+    const hd = ch.faceMesh.getBoundingInfo().boundingBox.centerWorld, d = hd.subtract(cp), L = d.length();
+    const h = scene.pickWithRay(new B.Ray(cp, d.normalize(), L - 0.8), pickable);
+    if (h?.hit && ownerOf(h.pickedMesh) !== id && !(h.pickedMesh.material?.alpha < 0.95)) continue;
+    items.push({ x: a[0] * W, y: a[1] * H, z: a[2], ps, rk, nk });
+  }
+  items.sort((p, q) => q.z - p.z);
+  for (const it of items) {
+    const size = Math.max(30, Math.min(110, it.ps * 0.75));
+    g.save(); g.translate(it.x, it.y);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    let y = 0;
+    if (it.rk && it.rk.v != null) {
+      const age = t - it.rk.t, pop = it.rk.t > -1e8 && age < 0.4 ? 1 + 0.45 * Math.sin(Math.PI * age / 0.4) : 1;
+      const v = it.rk.v, txt = v.toFixed(Math.abs(v * 10 - Math.round(v * 10)) > 1e-6 ? 2 : 1);
+      g.save(); g.scale(pop, pop);
+      g.font = `900 ${size}px Montserrat`;
+      const tw = g.measureText(txt).width, sw = size * 0.95, w = tw + sw + size * 0.55, hh = size * 1.25;
+      g.fillStyle = 'rgba(15,15,25,0.72)'; g.beginPath(); g.roundRect(-w / 2, -hh / 2, w, hh, hh / 2); g.fill();
+      const col = age < 0.25 && it.rk.t > -1e8 ? '#FFFFFF' : ratingColor(it.rk.v);
+      star(g, -w / 2 + size * 0.3 + sw / 2, 0, sw / 2, col);
+      g.lineWidth = size * 0.1; g.strokeStyle = 'rgba(0,0,0,0.9)'; g.strokeText(txt, -w / 2 + size * 0.3 + sw + tw / 2 + size * 0.05, size * 0.04);
+      g.fillStyle = col; g.fillText(txt, -w / 2 + size * 0.3 + sw + tw / 2 + size * 0.05, size * 0.04);
+      g.restore();
+      y -= size * 1.35;
+    }
+    if (it.nk && it.nk.name) {
+      const age = t - it.nk.t, pop = age < 0.5 ? 1 + 0.6 * Math.sin(Math.PI * Math.min(1, age / 0.5)) : 1, ns = size * 1.3;
+      g.save(); g.translate(0, y); g.scale(pop, pop);
+      g.font = `900 ${ns}px Montserrat`;
+      g.lineWidth = ns * 0.14; g.strokeStyle = '#FFFFFF'; g.strokeText(it.nk.name, 0, 0);
+      g.fillStyle = '#E3171B'; g.fillText(it.nk.name, 0, 0);
+      g.restore();
+    }
+    g.restore();
+  }
+}
+function star(g, x, y, r, col) {
+  g.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; g.lineTo(x + rr * Math.cos(a), y + rr * Math.sin(a)); }
+  g.closePath(); g.lineWidth = r * 0.22; g.strokeStyle = 'rgba(0,0,0,0.9)'; g.stroke(); g.fillStyle = col; g.fill();
 }
 
 // ---------- Shots: hard cuts like Gneef's shorts ----------
@@ -773,6 +846,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
 
   ACTIONS = (script.actions || []).map(a => ({ ...a, start: parseT(a.start), end: parseT(a.end) }));
   buildMoves();
+  setupRatings();
   for (const m of scene.materials) m.maxSimultaneousLights = 8;
   SUB = CAPTION_STYLES[script.captionStyle || 'gneef'];
   SHOTS = (script.camera && !script.shots) ? null : planShots(script, timeline);
@@ -936,6 +1010,7 @@ export function renderAt(t) {
   if (PIPE?.depthOfFieldEnabled) PIPE.depthOfField.focusDistance = Vector3.Distance(camera.position, new Vector3(...cam.target)) * 1000;
   scene.render();
   out2d.clearRect(0, 0, W, H); out2d.drawImage(glCanvas, 0, 0, W, H);
+  drawRatings(out2d, t);
   const aw = activeWord(TL.lines, t);
   drawSubtitle(out2d, aw, t, aw ? (S_.characters?.[aw.char]?.subtitleColor || '#FFFFFF') : '#fff');
   return outCanvas.toDataURL('image/jpeg', 0.93);
