@@ -64,7 +64,7 @@ const ACCESSORIES = {
   longHair: { file: '/assets/accessories/long_brown_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.25], rotY: Math.PI },
   glasses: { file: '/assets/accessories/glasses.glb', joint: 'neck', top: 4.85, offset: [0, 0, 0.3], rotY: Math.PI , faceWear: true },
   roundGlasses: { file: '/assets/accessories/round_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.35], rotY: Math.PI , faceWear: true },
-  pinkHair: { file: '/assets/accessories/pink_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.15], rotY: -Math.PI / 2 },
+  pinkHair: { file: '/assets/accessories/pink_hair.glb', joint: 'neck', top: 6.05, offset: [0, 0, -0.15], rotY: Math.PI / 2 },
   longBlackHair: { file: '/assets/accessories/long_black_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.25], rotY: Math.PI },
   whiteHood: { file: '/assets/accessories/white_hood.glb', joint: 'neck', top: 5.7, offset: [0, 0, -0.15], rotY: 0 },
   scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI + 51 * Math.PI / 180 , faceWear: true },   // R faces forward, turned 51° so the long end sits on the noob's left
@@ -330,46 +330,62 @@ class Character {
     }
     if (cfg.scale) this.root.scaling.setAll(cfg.scale);
   }
+  // The outfit's texture painted on the character's own body blocks. All outfits are the same R6 body, so each block
+  // vertex takes its UV from the matching point on the same face of the outfit's matching part (fitted box to box).
   dress(OF, scene, shadow) {
-    const id = this.id, body = OF.prims.filter(pr => { let a = 1e9, b = -1e9; for (let i = 1; i < pr.P.length; i += 3) { a = Math.min(a, pr.P[i]); b = Math.max(b, pr.P[i]); } return b - a > 3; });
-    if (!body.length) return;
-    let y0 = 1e9; for (const pr of body) for (let i = 1; i < pr.P.length; i += 3) y0 = Math.min(y0, pr.P[i]);
+    const id = this.id, pr = OF.prims.find(pr => { if (!pr.img || !pr.UV) return false; let a = 1e9, b = -1e9; for (let i = 1; i < pr.P.length; i += 3) { a = Math.min(a, pr.P[i]); b = Math.max(b, pr.P[i]); } return b - a > 3; });
+    if (!pr) return;
+    let y0 = 1e9; for (let i = 1; i < pr.P.length; i += 3) y0 = Math.min(y0, pr.P[i]);
     const mn = [1e9, 0, 1e9], mx = [-1e9, 0, -1e9];
-    for (const pr of body) for (let i = 0; i < pr.P.length; i += 3) if (pr.P[i + 1] - y0 < 4.02) for (const k of [0, 2]) { mn[k] = Math.min(mn[k], pr.P[i + k]); mx[k] = Math.max(mx[k], pr.P[i + k]); }
+    for (let i = 0; i < pr.P.length; i += 3) if (pr.P[i + 1] - y0 < 4.02) for (const k of [0, 2]) { mn[k] = Math.min(mn[k], pr.P[i + k]); mx[k] = Math.max(mx[k], pr.P[i + k]); }
     const cx = (mn[0] + mx[0]) / 2, cz = (mn[2] + mx[2]) / 2, sx = 4.02 / (mx[0] - mn[0]), sz = 1.02 / (mx[2] - mn[2]);
-    let yTop = -1e9; for (const pr of body) for (let i = 0; i < pr.P.length; i += 3) if (Math.abs(pr.P[i] - cx) * sx > 1.3) yTop = Math.max(yTop, pr.P[i + 1]);
-    const sy = 4 / (yTop - y0);   // the arms' top is the shoulder line: fit it to the rig's (4 studs up)
-    const T = { torso: 'root', larm: 'lsh', rarm: 'rsh', lleg: 'lhip', rleg: 'rhip' }, flat = S_.charFlat ?? 0.55;
-    body.forEach((pr, k) => {
-      const parts = {}, I = pr.I || [...Array(pr.P.length / 3).keys()];
-      const V = (i) => [-(pr.P[i * 3] - cx) * sx, (pr.P[i * 3 + 1] - y0) * sy, -(pr.P[i * 3 + 2] - cz) * sz];   // Roblox faces -z: turn half round
-      for (let t = 0; t < I.length; t += 3) {
-        const v = [V(I[t]), V(I[t + 1]), V(I[t + 2])], c = [0, 1].map(a => (v[0][a] + v[1][a] + v[2][a]) / 3);
-        if (c[1] > 4.0) continue;                                                // the outfit's own head: dropped
-        const part = this.outfitPart(v, pr.N ? [0, 1, 2].reduce((a, j) => a - pr.N[I[t + j] * 3], 0) : 0);
-        const q = (parts[part] ??= { P: [], N: [], U: [] }), pv = PIVOT[T[part]];
-        for (let j = 0; j < 3; j++) {
-          const i = I[t + j]; q.P.push(v[j][0] - pv[0], v[j][1] - pv[1], v[j][2] - pv[2]);
-          if (pr.N) q.N.push(-pr.N[i * 3], pr.N[i * 3 + 1], -pr.N[i * 3 + 2]);
-          if (pr.UV) q.U.push(pr.UV[i * 2], pr.UV[i * 2 + 1]);
+    let yTop = -1e9; for (let i = 0; i < pr.P.length; i += 3) if (Math.abs(pr.P[i] - cx) * sx > 1.3) yTop = Math.max(yTop, pr.P[i + 1]);
+    const sy = 4 / (yTop - y0), I = pr.I || [...Array(pr.P.length / 3).keys()];
+    const V = (i) => [-(pr.P[i * 3] - cx) * sx, (pr.P[i * 3 + 1] - y0) * sy, -(pr.P[i * 3 + 2] - cz) * sz];   // Roblox faces -z: turn half round
+    const parts = {};   // part -> flat faces { ax, sgn, v (3 points), uv (3 pairs) } and the part's box
+    for (let t = 0; t < I.length; t += 3) {
+      const v = [V(I[t]), V(I[t + 1]), V(I[t + 2])];
+      if ((v[0][1] + v[1][1] + v[2][1]) / 3 > 4.0) continue;                // the outfit's own head
+      const n = [0, 1, 2].map(a => [0, 1, 2].reduce((s, j) => s + pr.N[I[t + j] * 3 + a], 0) * (a === 1 ? 1 : -1) / 3);
+      const part = this.outfitPart(v, n[0] * 3), q = (parts[part] ??= { faces: [], min: [1e9, 1e9, 1e9], max: [-1e9, -1e9, -1e9] });
+      for (const p of v) for (let a = 0; a < 3; a++) { q.min[a] = Math.min(q.min[a], p[a]); q.max[a] = Math.max(q.max[a], p[a]); }
+      const ax = [0, 1, 2].reduce((b, a) => Math.abs(n[a]) > Math.abs(n[b]) ? a : b, 0);
+      if (Math.abs(n[ax]) < 0.9) continue;                                   // bevels: no face of the box
+      q.faces.push({ ax, sgn: Math.sign(n[ax]), v, uv: [0, 1, 2].map(j => [pr.UV[I[t + j] * 2], pr.UV[I[t + j] * 2 + 1]]) });
+    }
+    const img = SKIN_TEX.get(pr.img + '|' + this.headHex) || pr.img, flat = S_.charFlat ?? 0.55;
+    const mt = new B.StandardMaterial(id + 'outfitMat', scene);
+    const tx = new B.Texture(img, scene, false, false); tx.level = 1 - flat * 0.6; mt.diffuseTexture = tx;
+    const te = new B.Texture(img, scene, false, false); te.level = flat * 0.6; mt.emissiveTexture = te;   // flat, Roblox-like shading
+    mt.specularColor = new Color3(0.06, 0.06, 0.06);
+    for (const [part, q] of Object.entries(parts)) {
+      const m = scene.getMeshByName(id + part); if (!m || !q.faces.length) continue;
+      const P = m.getVerticesData(B.VertexBuffer.PositionKind), N = m.getVerticesData(B.VertexBuffer.NormalKind), uv = [];
+      const bmn = [1e9, 1e9, 1e9], bmx = [-1e9, -1e9, -1e9];
+      for (let i = 0; i < P.length; i++) { bmn[i % 3] = Math.min(bmn[i % 3], P[i]); bmx[i % 3] = Math.max(bmx[i % 3], P[i]); }
+      for (let i = 0; i < P.length; i += 3) {
+        let ax = [0, 1, 2].reduce((b, a) => Math.abs(N[i + a]) > Math.abs(N[i + b]) ? a : b, 0);
+        let sgn = Math.sign(P[i + ax] - (bmn[ax] + bmx[ax]) / 2) || 1;   // the side from the position: some meshes' normals point inward
+        const top = part === 'torso' && ax === 1 && sgn > 0;   // shoulder tops: the outfit leaves them dark, so use the front's top edge
+        if (top) { ax = 2; sgn = 1; }
+        const u = ax === 0 ? 1 : 0, w = ax === 2 ? 1 : 2;   // the two in-face axes
+        // the point in the outfit part's box, pulled slightly inside so it lands on this face's triangles
+        const pt = [0, 1, 2].map(a => { const f = top && a === 1 ? 0.96 : Math.min(0.985, Math.max(0.015, (P[i + a] - bmn[a]) / (bmx[a] - bmn[a]))); return q.min[a] + f * (q.max[a] - q.min[a]); });
+        let best = null, bestD = 1e9;
+        for (const f of q.faces) {
+          if (f.ax !== ax || f.sgn !== sgn) continue;
+          const [a, b, c] = f.v, d = (b[u] - a[u]) * (c[w] - a[w]) - (c[u] - a[u]) * (b[w] - a[w]);
+          if (Math.abs(d) < 1e-9) continue;
+          const l1 = ((pt[u] - a[u]) * (c[w] - a[w]) - (c[u] - a[u]) * (pt[w] - a[w])) / d, l2 = ((b[u] - a[u]) * (pt[w] - a[w]) - (pt[u] - a[u]) * (b[w] - a[w])) / d, l0 = 1 - l1 - l2;
+          const out = Math.max(0, -l0, -l1, -l2) + Math.abs(pt[ax] - a[ax]) * 0.01;   // 0 inside; prefer the outermost layer
+          if (out < bestD) { bestD = out; best = [l0, l1, l2, f]; }
         }
+        if (!best) { uv.push(0, 0); continue; }
+        const [l0, l1, l2, f] = best, cl = [l0, l1, l2].map(x => Math.max(0, x)), sm = cl[0] + cl[1] + cl[2];
+        uv.push(...[0, 1].map(k => (cl[0] * f.uv[0][k] + cl[1] * f.uv[1][k] + cl[2] * f.uv[2][k]) / sm));
       }
-      for (const [part, q] of Object.entries(parts)) {
-        const m = new B.Mesh(id + 'outfit' + k + part, scene), vd = new B.VertexData();
-        vd.positions = q.P; vd.indices = [...Array(q.P.length / 3).keys()];
-        if (q.N.length) vd.normals = q.N; else { const nn = []; B.VertexData.ComputeNormals(q.P, vd.indices, nn); vd.normals = nn; }
-        if (q.U.length) vd.uvs = q.U;
-        vd.applyToMesh(m);
-        const mt = new B.StandardMaterial(id + 'outfitMat' + k + part, scene);
-        const img = pr.img && (SKIN_TEX.get(pr.img + '|' + this.headHex) || pr.img);
-        if (img) { const tx = new B.Texture(img, scene, false, false); tx.level = 1 - flat * 0.6; mt.diffuseTexture = tx;
-          const te = new B.Texture(img, scene, false, false); te.level = flat * 0.6; mt.emissiveTexture = te; }  // flat, Roblox-like shading as on the plain parts
-        else if (pr.color) mt.diffuseColor = new Color3(...pr.color.slice(0, 3));
-        mt.specularColor = new Color3(0.06, 0.06, 0.06);
-        m.material = mt; m.parent = this.j[T[part]]; m.receiveShadows = true; shadow.addShadowCaster(m);
-      }
-    });
-    for (const n of ['torso', 'larm', 'rarm', 'lleg', 'rleg']) { const m = scene.getMeshByName(id + n); if (m) { m.isVisible = false; shadow.removeShadowCaster(m); } }
+      m.setVerticesData(B.VertexBuffer.UVKind, uv, false); m.material = mt;
+    }
   }
   // Which rig part an outfit triangle (rig studs, turned to face -z) belongs to. Arms never reach below 1.7 studs, so
   // anything lower is leg; a side face at |x| ~ 1 that faces inward is an arm's inner side, outward a leg's or the torso's.

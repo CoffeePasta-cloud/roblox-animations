@@ -66,8 +66,8 @@
    "rotationY": 0.0,
    "colors": {
     "torso": "#2E86C1",
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
+    "head": "#F2C9A1",
+    "arms": "#F2C9A1",
     "legs": "#2C3E50"
    },
    "rating": [
@@ -119,8 +119,8 @@
    "rotationY": 0.0,
    "colors": {
     "torso": "#F1C40F",
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
+    "head": "#F2C9A1",
+    "arms": "#F2C9A1",
     "legs": "#FFFFFF"
    },
    "rating": [
@@ -145,8 +145,8 @@
    "rotationY": 1.5707963267948966,
    "colors": {
     "torso": "#E67E22",
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
+    "head": "#F2C9A1",
+    "arms": "#F2C9A1",
     "legs": "#34495E"
    },
    "rating": [
@@ -170,8 +170,8 @@
    "rotationY": -1.5707963267948966,
    "colors": {
     "torso": "#8E44AD",
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
+    "head": "#F2C9A1",
+    "arms": "#F2C9A1",
     "legs": "#2C3E50"
    },
    "rating": [
@@ -190,6 +190,7 @@
    ],
    "scale": 0.8,
    "outfit": "school",
+   "body": "female",
    "accessories": [
     "longHair"
    ]
@@ -203,8 +204,8 @@
    "rotationY": -0.4,
    "colors": {
     "torso": "#1ABC9C",
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
+    "head": "#F2C9A1",
+    "arms": "#F2C9A1",
     "legs": "#2C3E50"
    },
    "rating": [
@@ -224,8 +225,8 @@
    "rotationY": 0.4,
    "colors": {
     "torso": "#E84393",
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
+    "head": "#F2C9A1",
+    "arms": "#F2C9A1",
     "legs": "#2D3436"
    },
    "rating": [
@@ -240,6 +241,7 @@
    ],
    "scale": 0.8,
    "outfit": "pinkHoodie",
+   "body": "female",
    "accessories": [
     "pinkHair"
    ]
@@ -253,8 +255,8 @@
    "rotationY": 1.5707963267948966,
    "colors": {
     "torso": "#FFFFFF",
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
+    "head": "#F2C9A1",
+    "arms": "#F2C9A1",
     "legs": "#1F3A5F"
    },
    "rating": [
@@ -277,8 +279,8 @@
    "rotationY": 0.0,
    "colors": {
     "torso": "#FFFFFF",
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
+    "head": "#F2C9A1",
+    "arms": "#F2C9A1",
     "legs": "#333333"
    },
    "rating": [
@@ -301,8 +303,8 @@
    "rotationY": 1.5707963267948966,
    "colors": {
     "torso": "#7F8C8D",
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
+    "head": "#F2C9A1",
+    "arms": "#F2C9A1",
     "legs": "#2B2B2B"
    },
    "rating": [
@@ -322,8 +324,8 @@
    "rotationY": 1.5707963267948966,
    "colors": {
     "torso": "#C0392B",
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
+    "head": "#F2C9A1",
+    "arms": "#F2C9A1",
     "legs": "#2B2B2B"
    },
    "rating": [
@@ -343,8 +345,8 @@
    "rotationY": 1.5707963267948966,
    "colors": {
     "torso": "#16A085",
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
+    "head": "#F2C9A1",
+    "arms": "#F2C9A1",
     "legs": "#2B2B2B"
    },
    "rating": [
@@ -365,8 +367,8 @@
    "rotationY": 2.6,
    "colors": {
     "torso": "#95A5A6",
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
+    "head": "#F2C9A1",
+    "arms": "#F2C9A1",
     "legs": "#4A4A4A"
    },
    "rating": [
@@ -391,7 +393,7 @@
    "colors": {
     "torso": "#141418",
     "legs": "#0B0B0B",
-    "head": "#CC8E69",
+    "head": "#F2C9A1",
     "arms": "#141418"
    },
    "accessories": [
@@ -408,7 +410,7 @@
    "colors": {
     "torso": "#141418",
     "legs": "#0B0B0B",
-    "head": "#CC8E69",
+    "head": "#F2C9A1",
     "arms": "#141418"
    },
    "accessories": [
@@ -424,8 +426,8 @@
    "rotationY": 1.0,
    "colors": {
     "torso": "#27AE60",
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
+    "head": "#F2C9A1",
+    "arms": "#F2C9A1",
     "legs": "#2B2B2B"
    },
    "rating": [
@@ -445,8 +447,8 @@
    "rotationY": 1.5707963267948966,
    "colors": {
     "torso": "#D35400",
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
+    "head": "#F2C9A1",
+    "arms": "#F2C9A1",
     "legs": "#2B2B2B"
    },
    "rating": [
@@ -457,6 +459,7 @@
    ],
    "scale": 0.8,
    "outfit": "school",
+   "body": "female",
    "accessories": [
     "longBlackHair"
    ]
@@ -471,8 +474,8 @@
    "colors": {
     "torso": "#B85CA8",
     "legs": "#3B3B6D",
-    "head": "#CC8E69",
-    "arms": "#CC8E69"
+    "head": "#F2C9A1",
+    "arms": "#F2C9A1"
    },
    "rating": [
     {
@@ -494,8 +497,8 @@
    "rotationY": -1.5707963267948966,
    "colors": {
     "torso": "#3B5A8C",
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
+    "head": "#F2C9A1",
+    "arms": "#F2C9A1",
     "legs": "#2C3E50"
    },
    "rating": [
@@ -517,8 +520,8 @@
    "rotationY": -1.5707963267948966,
    "colors": {
     "torso": "#2C3E50",
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
+    "head": "#F2C9A1",
+    "arms": "#F2C9A1",
     "legs": "#2C3E50"
    },
    "rating": [
@@ -540,8 +543,8 @@
    "rotationY": 1.5707963267948966,
    "colors": {
     "torso": "#E74C3C",
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
+    "head": "#F2C9A1",
+    "arms": "#F2C9A1",
     "legs": "#2B2B2B"
    },
    "rating": [
@@ -561,8 +564,8 @@
    "rotationY": 1.5707963267948966,
    "colors": {
     "torso": "#2980B9",
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
+    "head": "#F2C9A1",
+    "arms": "#F2C9A1",
     "legs": "#2B2B2B"
    },
    "rating": [
@@ -573,6 +576,7 @@
    ],
    "scale": 0.8,
    "outfit": "pinkHoodie",
+   "body": "female",
    "accessories": [
     "pinkHair"
    ]
@@ -586,8 +590,8 @@
    "rotationY": 1.5707963267948966,
    "colors": {
     "torso": "#8E44AD",
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
+    "head": "#F2C9A1",
+    "arms": "#F2C9A1",
     "legs": "#2B2B2B"
    },
    "rating": [
@@ -609,8 +613,8 @@
    "rotationY": 1.5707963267948966,
    "colors": {
     "torso": "#9B59B6",
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
+    "head": "#F2C9A1",
+    "arms": "#F2C9A1",
     "legs": "#2B2B2B"
    },
    "rating": [
@@ -633,8 +637,8 @@
    "rotationY": -1.5707963267948966,
    "colors": {
     "torso": "#F39C12",
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
+    "head": "#F2C9A1",
+    "arms": "#F2C9A1",
     "legs": "#2B2B2B"
    },
    "rating": [

@@ -213,7 +213,7 @@ for p in props:   # slide the van2 door open
 lights.append({"pos": [MAXH[0] - 20, 3, MAXH[1] + 22], "color": "#FFF0C8", "intensity": 0.0, "range": 1})
 
 # ---------------------------------------------------------------- characters
-SKIN = "#CC8E69"
+SKIN = "#F2C9A1"
 def C(colors=None, pos=(0, 0, 0), yaw=0.0, rating=None, **kw):
     d = {"position": list(pos), "rotationY": yaw}
     if colors:
@@ -239,10 +239,10 @@ chars = {
     "jace": C(T("#F1C40F", "#FFFFFF"), pos=far("jace"), scale=KID, outfit="hoodie", accessories=["shortHair", "glasses"], rating=5.0),
     "k1": C(T("#E67E22", "#34495E"), pos=(TOWN[0] - 2, 0, TOWN[1] + 9), yaw=PI / 2, scale=KID,
             rating=[{"t": -1e9, "v": 4.2}, {"t": "L48@less", "v": 5.0}]),
-    "k2": C(T("#8E44AD", "#2C3E50"), pos=(TOWN[0] + 2, 0, TOWN[1] + 9), yaw=-PI / 2, scale=KID, outfit="school", accessories=["longHair"],
+    "k2": C(T("#8E44AD", "#2C3E50"), pos=(TOWN[0] + 2, 0, TOWN[1] + 9), yaw=-PI / 2, scale=KID, outfit="school", body="female", accessories=["longHair"],
             rating=[{"t": -1e9, "v": 3.0}, {"t": "L0@rate", "v": 4.0}, {"t": "L1@ding", "v": 4.2}]),
     "k3": C(T("#1ABC9C", "#2C3E50"), pos=(TOWN[0] + 9, 0, TOWN[1] + 3), yaw=-0.4, scale=KID, rating=3.8),
-    "k4": C(T("#E84393", "#2D3436"), pos=(TOWN[0] - 11, 0, TOWN[1] + 3), yaw=0.4, scale=KID, outfit="pinkHoodie", accessories=["pinkHair"],
+    "k4": C(T("#E84393", "#2D3436"), pos=(TOWN[0] - 11, 0, TOWN[1] + 3), yaw=0.4, scale=KID, outfit="pinkHoodie", body="female", accessories=["pinkHair"],
             rating=[{"t": -1e9, "v": 4.6}, {"t": "L0@other", "v": 4.7}]),
     "fiveKid": C(T("#FFFFFF", "#1F3A5F"), pos=(FOOD[0] - 14, 0, FOOD[1] + 5), yaw=FX, scale=KID, rating=5.0, accessories=["topHat"]),
     "vendor": C(T("#FFFFFF", "#333333"), pos=(FOOD[0] + 6, 0, FOOD[1] - 5.2), body="female", accessories=["bunHair"], rating=4.4),
@@ -254,13 +254,13 @@ chars = {
     "r1": C({"torso": "#141418", "legs": "#0B0B0B", "head": SKIN, "arms": "#141418"}, pos=far("r1"), accessories=["glasses"]),
     "r2": C({"torso": "#141418", "legs": "#0B0B0B", "head": SKIN, "arms": "#141418"}, pos=far("r2"), accessories=["glasses"]),
     "doorKid": C(T("#27AE60"), pos=(DOOR[0] - 3.4, 0, DZF + 4.6), yaw=1.0, scale=KID, rating=4.8),
-    "doorKid2": C(T("#D35400"), pos=(DOOR[0] - 26, 0, DOOR[1] + 7), yaw=PI / 2, scale=KID, outfit="school", accessories=["longBlackHair"], rating=4.7),
+    "doorKid2": C(T("#D35400"), pos=(DOOR[0] - 26, 0, DOOR[1] + 7), yaw=PI / 2, scale=KID, outfit="school", body="female", accessories=["longBlackHair"], rating=4.7),
     "mom": C({"torso": "#B85CA8", "legs": "#3B3B6D", "head": SKIN, "arms": SKIN}, pos=(DOOR[0] + 6, 0, DOOR[1] + 4.6),
              yaw=PI / 2, body="female", accessories=["longHair"], rating=4.9),
     "mailman": C(T("#3B5A8C", "#2C3E50"), pos=(DOOR[0] + 9.6, 0, DOOR[1] + 4.6), yaw=-PI / 2, accessories=["redCap"], rating=5.0),
     "driver": C(T("#2C3E50", "#2C3E50"), pos=(BUS[0] - 5.5, 0, BUS[1] + 3), yaw=-PI / 2, accessories=["topHat"], rating=5.0),
     "rider": C(T("#E74C3C"), pos=(BUS[0] - 16, 0, BUS[1] + 4.5), yaw=PI / 2, scale=KID, rating=4.3),
-    "rider2": C(T("#2980B9"), pos=(BUS[0] - 19, 0, BUS[1] + 4.5), yaw=PI / 2, scale=KID, outfit="pinkHoodie", accessories=["pinkHair"], rating=4.5),
+    "rider2": C(T("#2980B9"), pos=(BUS[0] - 19, 0, BUS[1] + 4.5), yaw=PI / 2, scale=KID, outfit="pinkHoodie", body="female", accessories=["pinkHair"], rating=4.5),
     "rider3": C(T("#8E44AD"), pos=(BUS[0] - 22, 0, BUS[1] + 4.5), yaw=PI / 2, rating=4.1, accessories=["shortHair"]),
     "hugA": C(T("#9B59B6"), pos=(TOWN[0] + 20, 0, TOWN[1] + 4), yaw=PI / 2, rating=[{"t": -1e9, "v": 4.0}, {"t": "L14@Forever", "v": None}]),
     "hugB": C(T("#F39C12"), pos=(TOWN[0] + 22.2, 0, TOWN[1] + 4), yaw=-PI / 2, body="female", accessories=["bunHair"],
