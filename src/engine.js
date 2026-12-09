@@ -73,6 +73,14 @@ const ACCESSORIES = {
 // Body shapes: "body": "female" on a character swaps the torso block for the user's female torso (assets/bodies/src).
 const BODIES = { female: '/assets/bodies/female_torso.glb' };
 
+// Outfits: "outfit": "<name>" dresses a character in one of the user's textured R6 outfit models (assets/outfits).
+// Only the body is used (head, hood and fake-head parts are dropped, so faces and hats still work): it is split
+// into torso, arms and legs like the rig, fitted to the rig's 4x4-stud body and hung on the joints, so it animates.
+const OUTFITS = {
+  maid: '/assets/outfits/girl_maid_outfit.glb', school: '/assets/outfits/girl_school_outfit.glb',
+  pinkHoodie: '/assets/outfits/girl_pink_hoodie.glb', hoodie: '/assets/outfits/hoodie_clothing.glb',
+};
+
 async function readGLB(url) {
   const buf = await (await fetch(url)).arrayBuffer();
   const dv = new DataView(buf);
@@ -261,6 +269,8 @@ class Character {
       this.j[k] = joint(k, this.j.root, PIVOT[k], PIVOT.root);
       box(PART_OF[k], k.endsWith('sh') ? colors.arms : colors.legs, this.j[k], PIVOT[k]);
     }
+    const OF = cfg.outfit && ACC_CACHE[OUTFITS[cfg.outfit]];
+    if (OF) this.dress(OF, scene, shadow);
     // wrist button: small glowing disc on the front of the left wrist; colour can change over time
     const btn = cfg.button ?? S_.buttons;
     if (btn) {
@@ -300,6 +310,46 @@ class Character {
       });
     }
     if (cfg.scale) this.root.scaling.setAll(cfg.scale);
+  }
+  dress(OF, scene, shadow) {
+    const id = this.id, body = OF.prims.filter(pr => { let a = 1e9, b = -1e9; for (let i = 1; i < pr.P.length; i += 3) { a = Math.min(a, pr.P[i]); b = Math.max(b, pr.P[i]); } return b - a > 3; });
+    if (!body.length) return;
+    let y0 = 1e9; for (const pr of body) for (let i = 1; i < pr.P.length; i += 3) y0 = Math.min(y0, pr.P[i]);
+    const mn = [1e9, 0, 1e9], mx = [-1e9, 0, -1e9];
+    for (const pr of body) for (let i = 0; i < pr.P.length; i += 3) if (pr.P[i + 1] - y0 < 4.02) for (const k of [0, 2]) { mn[k] = Math.min(mn[k], pr.P[i + k]); mx[k] = Math.max(mx[k], pr.P[i + k]); }
+    const cx = (mn[0] + mx[0]) / 2, cz = (mn[2] + mx[2]) / 2, sx = 4.02 / (mx[0] - mn[0]), sz = 1.02 / (mx[2] - mn[2]);
+    let yTop = -1e9; for (const pr of body) for (let i = 0; i < pr.P.length; i += 3) if (Math.abs(pr.P[i] - cx) * sx > 1.3) yTop = Math.max(yTop, pr.P[i + 1]);
+    const sy = 4 / (yTop - y0);   // the arms' top is the shoulder line: fit it to the rig's (4 studs up)
+    const T = { torso: 'root', larm: 'lsh', rarm: 'rsh', lleg: 'lhip', rleg: 'rhip' }, flat = S_.charFlat ?? 0.55;
+    body.forEach((pr, k) => {
+      const parts = {}, I = pr.I || [...Array(pr.P.length / 3).keys()];
+      const V = (i) => [-(pr.P[i * 3] - cx) * sx, (pr.P[i * 3 + 1] - y0) * sy, -(pr.P[i * 3 + 2] - cz) * sz];   // Roblox faces -z: turn half round
+      for (let t = 0; t < I.length; t += 3) {
+        const v = [V(I[t]), V(I[t + 1]), V(I[t + 2])], c = [0, 1].map(a => (v[0][a] + v[1][a] + v[2][a]) / 3);
+        if (c[1] > 4.0) continue;                                                // the outfit's own head: dropped
+        const part = c[0] > 1 ? 'larm' : c[0] < -1 ? 'rarm' : c[1] < 2 ? (c[0] > 0 ? 'lleg' : 'rleg') : 'torso';
+        const q = (parts[part] ??= { P: [], N: [], U: [] }), pv = PIVOT[T[part]];
+        for (let j = 0; j < 3; j++) {
+          const i = I[t + j]; q.P.push(v[j][0] - pv[0], v[j][1] - pv[1], v[j][2] - pv[2]);
+          if (pr.N) q.N.push(-pr.N[i * 3], pr.N[i * 3 + 1], -pr.N[i * 3 + 2]);
+          if (pr.UV) q.U.push(pr.UV[i * 2], pr.UV[i * 2 + 1]);
+        }
+      }
+      for (const [part, q] of Object.entries(parts)) {
+        const m = new B.Mesh(id + 'outfit' + k + part, scene), vd = new B.VertexData();
+        vd.positions = q.P; vd.indices = [...Array(q.P.length / 3).keys()];
+        if (q.N.length) vd.normals = q.N; else { const nn = []; B.VertexData.ComputeNormals(q.P, vd.indices, nn); vd.normals = nn; }
+        if (q.U.length) vd.uvs = q.U;
+        vd.applyToMesh(m);
+        const mt = new B.StandardMaterial(id + 'outfitMat' + k + part, scene);
+        if (pr.img) { const tx = new B.Texture(pr.img, scene, false, false); tx.level = 1 - flat * 0.6; mt.diffuseTexture = tx;
+          const te = new B.Texture(pr.img, scene, false, false); te.level = flat * 0.6; mt.emissiveTexture = te; }  // flat, Roblox-like shading as on the plain parts
+        else if (pr.color) mt.diffuseColor = new Color3(...pr.color.slice(0, 3));
+        mt.specularColor = new Color3(0.06, 0.06, 0.06);
+        m.material = mt; m.parent = this.j[T[part]]; m.receiveShadows = true; shadow.addShadowCaster(m);
+      }
+    });
+    for (const n of ['torso', 'larm', 'rarm', 'lleg', 'rleg']) { const m = scene.getMeshByName(id + n); if (m) { m.isVisible = false; shadow.removeShadowCaster(m); } }
   }
   accList() {
     const main = S_.mainCharacter ?? Object.keys(S_.characters || {})[0];
@@ -360,6 +410,7 @@ export const ANIMS = {
   guard: (t) => pose({ lArmP: 0.9, lArmR: -0.55, rArmP: 0.8, rArmR: -0.7, lean: 0.05 }),                                 // covers wrist
   holdL: (t) => pose({ lArmP: 0.55, lArmR: 0.35 }),                                                                     // hand out to own left
   holdR: (t) => pose({ rArmP: 0.55, rArmR: 0.35 }),
+  lookUp: (t) => pose({ headPitch: -0.55 + 0.03 * S(t * 1.5), lean: -0.05, lArmR: 0.08, rArmR: 0.08 }),                                  // gazing up at the sky
   hug: (t) => pose({ lArmP: 1.5, rArmP: 1.5, lArmR: -0.5, rArmR: -0.5, lean: 0.08, headPitch: 0.1 + 0.02 * S(t * 2) }),          // both arms round someone in front
   push: (t) => pose({ lArmP: 1.55, rArmP: 1.55, lArmR: -0.05, rArmR: -0.05, lean: -0.12, headPitch: -0.1 + 0.05 * S(t * 14) }),  // shoving someone away                                                                     // hand out to own right
   reachDown: (t) => pose({ rArmP: 2.0, rArmR: 0.1, lean: 0.35, headPitch: 0.4 }),
@@ -815,6 +866,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   for (const [id, cfg] of Object.entries(script.characters || {}))
     for (const a of cfg.accessories ?? (id === main ? ['scarf'] : [])) { const f = typeof a === 'string' ? ACCESSORIES[a]?.file : (a.file || ACCESSORIES[a.preset]?.file); if (f) files.add(f); }
   for (const cfg of Object.values(script.characters || {})) if (BODIES[cfg.body]) files.add(BODIES[cfg.body]);
+  for (const cfg of Object.values(script.characters || {})) if (OUTFITS[cfg.outfit]) files.add(OUTFITS[cfg.outfit]);
   for (const f of files) { try { await loadAccessory(f); } catch (e) { console.error('accessory ' + f + ': ' + e.message); } }
   for (const name of new Set(ACTIONS.filter(a => a.face).map(a => a.face))) { // assets/faces/<name>.png, else the default face
     const url = (script.faces || {})[name] || `/assets/faces/${name}.png`;
@@ -1109,7 +1161,7 @@ function viewProblems(id, whole = true) {
       const wm = c.root.getWorldMatrix(), bc = Vector3.TransformCoordinates(new Vector3(0, R.h, 0), wm), right = camera.getDirection(new Vector3(1, 0, 0)).scale(1.0 * sc);
       const bpts = [bc.add(right), bc.subtract(right), bc.add(new Vector3(0, 0.45 * sc, 0))];
       if (!bpts.every(v => inFrame(v, 0.03)) || project(bc)[1] < 0.07) out.push(`${id} rating cut off`);
-      else { const m = hitBy(bc), o = m && ownerOf(m); if (m && o !== id) out.push(`${id} rating blocked by ${o || PROPS.find(p => p.m === m)?.id || m.name}`); }
+      else { const m = hitBy(bc), o = m && ownerOf(m); if (m && o !== id && !(!o && PROPS.some(p => p.glow && p.m === m))) out.push(`${id} rating blocked by ${o || PROPS.find(p => p.m === m)?.id || m.name}`); }
     }
     if (fogged(hc)) out.push(`${id} lost in fog`);
     const off = [...new Set(pts.filter(([, v]) => !inFrame(v)).map(([n]) => n))];
