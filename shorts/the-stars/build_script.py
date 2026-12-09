@@ -245,7 +245,7 @@ chars = {
     "k4": C(T("#E84393", "#2D3436"), pos=(TOWN[0] - 11, 0, TOWN[1] + 3), yaw=0.4, scale=KID, outfit="pinkHoodie", accessories=["pinkHair"],
             rating=[{"t": -1e9, "v": 4.6}, {"t": "L0@other", "v": 4.7}]),
     "fiveKid": C(T("#FFFFFF", "#1F3A5F"), pos=(FOOD[0] - 14, 0, FOOD[1] + 5), yaw=FX, scale=KID, rating=5.0, accessories=["topHat"]),
-    "vendor": C(T("#FFFFFF", "#333333"), pos=(FOOD[0] + 6, 0, FOOD[1] - 5.2), outfit="maid", body="female", accessories=["bunHair"], rating=4.4),
+    "vendor": C(T("#FFFFFF", "#333333"), pos=(FOOD[0] + 6, 0, FOOD[1] - 5.2), body="female", accessories=["bunHair"], rating=4.4),
     "lk1": C(T("#7F8C8D"), pos=(FOOD[0] - 0.5, 0, FOOD[1] + 2), yaw=FX, scale=KID, rating=3.2),
     "lk2": C(T("#C0392B"), pos=(FOOD[0] - 3.5, 0, FOOD[1] + 2), yaw=FX, scale=KID, rating=2.7),
     "lk3": C(T("#16A085"), pos=(FOOD[0] - 6.5, 0, FOOD[1] + 2), yaw=FX, scale=KID, outfit="hoodie", rating=3.5),
@@ -263,7 +263,7 @@ chars = {
     "rider2": C(T("#2980B9"), pos=(BUS[0] - 19, 0, BUS[1] + 4.5), yaw=PI / 2, scale=KID, outfit="pinkHoodie", accessories=["pinkHair"], rating=4.5),
     "rider3": C(T("#8E44AD"), pos=(BUS[0] - 22, 0, BUS[1] + 4.5), yaw=PI / 2, rating=4.1, accessories=["shortHair"]),
     "hugA": C(T("#9B59B6"), pos=(TOWN[0] + 20, 0, TOWN[1] + 4), yaw=PI / 2, rating=[{"t": -1e9, "v": 4.0}, {"t": "L14@Forever", "v": None}]),
-    "hugB": C(T("#F39C12"), pos=(TOWN[0] + 22.2, 0, TOWN[1] + 4), yaw=-PI / 2, body="female", outfit="maid", accessories=["bunHair"],
+    "hugB": C(T("#F39C12"), pos=(TOWN[0] + 22.2, 0, TOWN[1] + 4), yaw=-PI / 2, body="female", accessories=["bunHair"],
               rating=[{"t": -1e9, "v": 1.2}, {"t": "L14@Forever", "v": 5.0}]),
 }
 chars["me"]["ratingName"] = [{"t": -1e9, "name": ""}]

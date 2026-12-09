@@ -80,6 +80,25 @@ const OUTFITS = {
   maid: '/assets/outfits/girl_maid_outfit.glb', school: '/assets/outfits/girl_school_outfit.glb',
   pinkHoodie: '/assets/outfits/girl_pink_hoodie.glb', hoodie: '/assets/outfits/hoodie_clothing.glb',
 };
+// The skin colour painted into each outfit's texture (hands, neck, bare legs). It is recoloured to the character's
+// head colour, so the skin matches the head. null: the outfit shows no skin.
+const OUTFIT_SKIN = { maid: '#FEF3BB', school: '#FDEA8D', pinkHoodie: '#FFE6D0', hoodie: null };
+const SKIN_TEX = new Map();   // `${img}|${head}` -> recoloured image URL
+async function recolorSkin(img, from, to) {
+  const key = img + '|' + to;
+  if (SKIN_TEX.has(key)) return;
+  const bmp = await createImageBitmap(await (await fetch(img)).blob());
+  const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
+  const g = cv.getContext('2d'); g.drawImage(bmp, 0, 0);
+  const d = g.getImageData(0, 0, cv.width, cv.height), px = d.data;
+  const hx = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), F = hx(from), T = hx(to);
+  for (let i = 0; i < px.length; i += 4) {
+    if (Math.abs(px[i] - F[0]) > 26 || Math.abs(px[i + 1] - F[1]) > 26 || Math.abs(px[i + 2] - F[2]) > 26) continue;
+    for (let c = 0; c < 3; c++) px[i + c] = Math.min(255, Math.round(T[c] * px[i + c] / F[c]));   // keeps the texture's own shading
+  }
+  g.putImageData(d, 0, 0);
+  SKIN_TEX.set(key, URL.createObjectURL(await new Promise(r => cv.toBlob(r, 'image/png'))));
+}
 
 async function readGLB(url) {
   const buf = await (await fetch(url)).arrayBuffer();
@@ -212,7 +231,7 @@ const PART_OF = { lsh: 'larm', rsh: 'rarm', lhip: 'lleg', rhip: 'rleg' };
 class Character {
   constructor(id, cfg, scene, faceTex, shadow) {
     this.id = id; this.cfg = cfg;
-    const colors = { ...NOOB, ...(cfg.colors || {}) };
+    const colors = { ...NOOB, ...(cfg.colors || {}) }; this.headHex = colors.head;
     const mat = (hex) => {
       const m = new B.StandardMaterial(id + hex, scene);
       const base = Color3.FromHexString(hex), flat = S_.charFlat ?? 0.55; // flatter, Roblox-like shading: less light response, more own colour, so skin reads the same in sun and shade
@@ -327,7 +346,7 @@ class Character {
       for (let t = 0; t < I.length; t += 3) {
         const v = [V(I[t]), V(I[t + 1]), V(I[t + 2])], c = [0, 1].map(a => (v[0][a] + v[1][a] + v[2][a]) / 3);
         if (c[1] > 4.0) continue;                                                // the outfit's own head: dropped
-        const part = c[0] > 1 ? 'larm' : c[0] < -1 ? 'rarm' : c[1] < 2 ? (c[0] > 0 ? 'lleg' : 'rleg') : 'torso';
+        const part = this.outfitPart(v, pr.N ? [0, 1, 2].reduce((a, j) => a - pr.N[I[t + j] * 3], 0) : 0);
         const q = (parts[part] ??= { P: [], N: [], U: [] }), pv = PIVOT[T[part]];
         for (let j = 0; j < 3; j++) {
           const i = I[t + j]; q.P.push(v[j][0] - pv[0], v[j][1] - pv[1], v[j][2] - pv[2]);
@@ -342,14 +361,29 @@ class Character {
         if (q.U.length) vd.uvs = q.U;
         vd.applyToMesh(m);
         const mt = new B.StandardMaterial(id + 'outfitMat' + k + part, scene);
-        if (pr.img) { const tx = new B.Texture(pr.img, scene, false, false); tx.level = 1 - flat * 0.6; mt.diffuseTexture = tx;
-          const te = new B.Texture(pr.img, scene, false, false); te.level = flat * 0.6; mt.emissiveTexture = te; }  // flat, Roblox-like shading as on the plain parts
+        const img = pr.img && (SKIN_TEX.get(pr.img + '|' + this.headHex) || pr.img);
+        if (img) { const tx = new B.Texture(img, scene, false, false); tx.level = 1 - flat * 0.6; mt.diffuseTexture = tx;
+          const te = new B.Texture(img, scene, false, false); te.level = flat * 0.6; mt.emissiveTexture = te; }  // flat, Roblox-like shading as on the plain parts
         else if (pr.color) mt.diffuseColor = new Color3(...pr.color.slice(0, 3));
         mt.specularColor = new Color3(0.06, 0.06, 0.06);
         m.material = mt; m.parent = this.j[T[part]]; m.receiveShadows = true; shadow.addShadowCaster(m);
       }
     });
     for (const n of ['torso', 'larm', 'rarm', 'lleg', 'rleg']) { const m = scene.getMeshByName(id + n); if (m) { m.isVisible = false; shadow.removeShadowCaster(m); } }
+  }
+  // Which rig part an outfit triangle (rig studs, turned to face -z) belongs to. Arms never reach below 1.7 studs, so
+  // anything lower is leg; a side face at |x| ~ 1 that faces inward is an arm's inner side, outward a leg's or the torso's.
+  outfitPart(v, nx) {
+    const c = [0, 1].map(a => (v[0][a] + v[1][a] + v[2][a]) / 3), side = (c[0] > 0 ? 'l' : 'r');
+    const leg = side + 'leg', arm = side + 'arm', minY = Math.min(v[0][1], v[1][1], v[2][1]);
+    const ax = v.map(p => Math.abs(p[0])), xs = v.map(p => p[0]);
+    if (minY < 1.7) return leg;
+    if (Math.abs(nx) > 2.1 && Math.max(...xs) - Math.min(...xs) < 0.05) {   // side face (nx: sum of 3 normals)
+      if (Math.abs(c[0]) > 1.3 || Math.sign(nx) !== Math.sign(c[0])) return arm;
+      return c[1] < 2 ? leg : 'torso';
+    }
+    if (Math.abs(c[0]) > 1.15 || (Math.min(...ax) > 0.99 && c[1] > 2.25)) return arm;
+    return c[1] < 2 ? leg : 'torso';
   }
   accList() {
     const main = S_.mainCharacter ?? Object.keys(S_.characters || {})[0];
@@ -868,6 +902,10 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   for (const cfg of Object.values(script.characters || {})) if (BODIES[cfg.body]) files.add(BODIES[cfg.body]);
   for (const cfg of Object.values(script.characters || {})) if (OUTFITS[cfg.outfit]) files.add(OUTFITS[cfg.outfit]);
   for (const f of files) { try { await loadAccessory(f); } catch (e) { console.error('accessory ' + f + ': ' + e.message); } }
+  for (const cfg of Object.values(script.characters || {})) {   // outfit skin in each wearer's head colour
+    const OF = OUTFITS[cfg.outfit] && ACC_CACHE[OUTFITS[cfg.outfit]], skin = OUTFIT_SKIN[cfg.outfit];
+    if (OF && skin) for (const pr of OF.prims) if (pr.img) await recolorSkin(pr.img, skin, { ...NOOB, ...(cfg.colors || {}) }.head);
+  }
   for (const name of new Set(ACTIONS.filter(a => a.face).map(a => a.face))) { // assets/faces/<name>.png, else the default face
     const url = (script.faces || {})[name] || `/assets/faces/${name}.png`;
     if (!(await fetch(url, { method: 'HEAD' })).ok) continue;
