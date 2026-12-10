@@ -64,7 +64,7 @@ const ACCESSORIES = {
   longHair: { file: '/assets/accessories/long_brown_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.25], rotY: Math.PI },
   glasses: { file: '/assets/accessories/glasses.glb', joint: 'neck', top: 4.85, offset: [0, 0, 0.3], rotY: Math.PI , faceWear: true },
   roundGlasses: { file: '/assets/accessories/round_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.35], rotY: Math.PI , faceWear: true },
-  pinkHair: { file: '/assets/accessories/pink_hair.glb', joint: 'neck', top: 6.05, offset: [0, 0, -0.15], rotY: Math.PI / 2 },
+  pinkHair: { file: '/assets/accessories/pink_hair.glb', joint: 'neck', top: 6.18, offset: [0, 0, -0.15], rotY: -Math.PI / 2 },
   longBlackHair: { file: '/assets/accessories/long_black_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.25], rotY: Math.PI },
   whiteHood: { file: '/assets/accessories/white_hood.glb', joint: 'neck', top: 5.7, offset: [0, 0, -0.15], rotY: 0 },
   scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI + 51 * Math.PI / 180 , faceWear: true },   // R faces forward, turned 51° so the long end sits on the noob's left
@@ -357,7 +357,7 @@ class Character {
     const mt = new B.StandardMaterial(id + 'outfitMat', scene);
     const tx = new B.Texture(img, scene, false, false); tx.level = 1 - flat * 0.6; mt.diffuseTexture = tx;
     const te = new B.Texture(img, scene, false, false); te.level = flat * 0.6; mt.emissiveTexture = te;   // flat, Roblox-like shading
-    mt.specularColor = new Color3(0.06, 0.06, 0.06);
+    mt.specularColor = new Color3(0.06, 0.06, 0.06); mt.backFaceCulling = false;   // like the plain blocks: inside-out meshes still show their outside
     for (const [part, q] of Object.entries(parts)) {
       const m = scene.getMeshByName(id + part); if (!m || !q.faces.length) continue;
       const P = m.getVerticesData(B.VertexBuffer.PositionKind), N = m.getVerticesData(B.VertexBuffer.NormalKind), uv = [];
@@ -384,6 +384,10 @@ class Character {
         const [l0, l1, l2, f] = best, cl = [l0, l1, l2].map(x => Math.max(0, x)), sm = cl[0] + cl[1] + cl[2];
         uv.push(...[0, 1].map(k => (cl[0] * f.uv[0][k] + cl[1] * f.uv[1][k] + cl[2] * f.uv[2][k]) / sm));
       }
+      // some blocks (the female torso) are wound inside out: point every normal away from the block's centre
+      const NN = Float32Array.from(N), ctr = [0, 1, 2].map(a => (bmn[a] + bmx[a]) / 2);
+      for (let i = 0; i < NN.length; i += 3) if ((P[i] - ctr[0]) * NN[i] + (P[i + 1] - ctr[1]) * NN[i + 1] + (P[i + 2] - ctr[2]) * NN[i + 2] < 0) for (let a = 0; a < 3; a++) NN[i + a] = -NN[i + a];
+      m.setVerticesData(B.VertexBuffer.NormalKind, NN, false);
       m.setVerticesData(B.VertexBuffer.UVKind, uv, false); m.material = mt;
     }
   }
