@@ -354,6 +354,11 @@ export const ANIMS = {
   shush: (t) => pose({ rArmP: 2.25, rArmR: -0.78, headPitch: 0.05, lean: 0.06, headYaw: 0.04 * S(t * 2) }),                // finger to the lips
   hug: (t) => pose({ lArmP: 1.25, rArmP: 1.25, lArmR: -0.62, rArmR: -0.62, lean: 0.04, rootY: 0.02 * S(t * 18) }),        // squeezes something to the chest
   tiptoe: (t) => { const s = S(t * 5); return pose({ rootY: 0.22 + 0.06 * Math.abs(s), lArmP: -0.25 * s, rArmP: 0.25 * s, lArmR: 0.25, rArmR: 0.25, lLegP: 0.35 * s, rLegP: -0.35 * s, lean: 0.08, headPitch: 0.1 }); },
+  read: (t) => pose({ lArmP: 1.05, rArmP: 1.05, lArmR: -0.42, rArmR: -0.42, headPitch: 0.42 + 0.03 * S(t * 1.3), lean: 0.05 }),      // holds an open book low in both hands, eyes down
+  readAloud: (t) => pose({ lArmP: 1.45, rArmP: 1.45, lArmR: -0.4, rArmR: -0.4, headPitch: 0.12 + 0.05 * S(t * 7), lean: -0.04, rootY: 0.02 * S(t * 7) }), // book up in front, reading out loud
+  carry: (t) => pose({ rArmP: 1.05, rArmR: -0.12, lArmR: 0.06, headPitch: 0.2 }),                                       // something held out in the right hand
+  shelve: (t) => pose({ rArmP: 1.75, rArmR: -0.05, lean: 0.06, headPitch: -0.1, lArmR: 0.08 }),                            // reaches forward and up to put a book on a shelf
+  hugBook: (t) => pose({ lArmP: 0.95, rArmP: 0.95, lArmR: -0.7, rArmR: -0.7, headPitch: 0.25, rootY: 0.015 * S(t * 3) }),   // holds a book against the chest
   shocked: (t) => pose({ lArmP: 0.6, rArmP: 0.6, lArmR: 0.5, rArmR: 0.5, lean: -0.12, headPitch: -0.15, rootY: 0.02 * S(t * 30) }),
 };
 
@@ -361,13 +366,13 @@ export const ANIMS = {
 // "L<i>@word" (start of the first word in line i that begins with "word"), each with an optional +/- offset.
 function parseT(v) {
   if (typeof v !== 'string') return v;
-  const m = v.match(/^L(\d+)(?:\.(end)|@([\w']+))?([+-][\d.]+)?$/i);
+  const m = v.match(/^L(\d+)(?:\.(end)|@([\w']+)(?::(\d+))?)?([+-][\d.]+)?$/i);   // "L12@word:2" = that word's 2nd time in the line
   if (!m) throw new Error('bad time anchor ' + v);
   const ln = TL.lines[+m[1]]; if (!ln) throw new Error('no dialogue line ' + m[1]);
   let t = ln.start;
   if (m[2]) t = ln.end;
-  if (m[3]) { const w = ln.words.find(x => x.w.toLowerCase().replace(/[^\w']/g, '').startsWith(m[3].toLowerCase())); if (!w) throw new Error(`no word ${m[3]} in line ${m[1]}`); t = w.start; }
-  return t + (m[4] ? parseFloat(m[4]) : 0);
+  if (m[3]) { const w = ln.words.filter(x => x.w.toLowerCase().replace(/[^\w']/g, '').startsWith(m[3].toLowerCase()))[(+m[4] || 1) - 1]; if (!w) throw new Error(`no word ${m[3]} in line ${m[1]}`); t = w.start; }
+  return t + (m[5] ? parseFloat(m[5]) : 0);
 }
 const lerp = (a, b, w) => a + (b - a) * w;
 const smooth = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
@@ -586,6 +591,15 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   document.body.appendChild(glCanvas);
   engine = new B.Engine(glCanvas, true, { preserveDrawingBuffer: true, stencil: true, antialias: true }, false);
   engine.setHardwareScalingLevel(1); engine.setSize(W, H);
+  if (script.heightFog) { // fog that thickens with depth (and a little with height): a bottomless well. Distance fog still applies.
+    const hf = script.heightFog, f = (v) => Number(v).toFixed(3);
+    B.Effect.IncludesShadersStore.fogVertex = '#ifdef FOG\nvFogDistance=vec3(length((view*worldPos).xyz),worldPos.y,0.0);\n#endif\n';
+    B.Effect.IncludesShadersStore.fogFragmentDeclaration = '#ifdef FOG\n#define FOGMODE_NONE 0.\n#define FOGMODE_EXP 1.\n#define FOGMODE_EXP2 2.\n#define FOGMODE_LINEAR 3.\n#define E 2.71828\n' +
+      'uniform vec4 vFogInfos;uniform vec3 vFogColor;varying vec3 vFogDistance;float CalcFogFactor(){float d=vFogDistance.x;float c=1.0;' +
+      'if (FOGMODE_LINEAR==vFogInfos.x){c=(vFogInfos.z-d)/(vFogInfos.z-vFogInfos.y);} else if (FOGMODE_EXP==vFogInfos.x){c=1.0/pow(E,d*vFogInfos.w);} else if (FOGMODE_EXP2==vFogInfos.x){c=1.0/pow(E,d*d*vFogInfos.w*vFogInfos.w);}' +
+      `float y=vFogDistance.y;float lo=clamp((${f(hf.below[0])}-y)/(${f(hf.below[0] - hf.below[1])}),0.0,1.0);float hi=clamp((y-${f(hf.above?.[0] ?? 1e5)})/(${f((hf.above?.[1] ?? 2e5) - (hf.above?.[0] ?? 1e5))}),0.0,1.0);` +
+      `c=min(c,1.0-${f(hf.max ?? 1)}*lo*lo*(3.0-2.0*lo));c=min(c,1.0-${f(hf.aboveMax ?? 0.8)}*hi*hi*(3.0-2.0*hi));return clamp(c,0.0,1.0);}\n#endif\n`;
+  }
   scene = new B.Scene(engine);
   scene.useRightHandedSystem = true;
 
@@ -713,7 +727,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   tlog('props created'); if (script.mergeStatic ?? PROPS.length > 400) {
     const groups = new Map(), C = 48;
     for (const p of PROPS) {
-      if (p.id || p.keys || p.fall || p.show || p.parent || p.water) continue;
+      if (p.id || p.keys || p.fall || p.show || p.parent || p.water || p.hold) continue;
       p.m.position.set(...p.pos); p.m.rotation.y = p.rotY || 0;
       const k = [p.m.material.name, (p.shape || 'box') === 'wedge' ? 'w' : 'o', Math.floor(p.pos[0] / C), Math.floor(p.pos[1] / C), Math.floor(p.pos[2] / C)].join('|');
       if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p);
@@ -744,7 +758,8 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     tx.hasAlpha = true; tx.wrapU = tx.wrapV = B.Texture.CLAMP_ADDRESSMODE; tx.anisotropicFilteringLevel = 8; FACES[name] = tx;
   }
   for (const [id, cfg] of Object.entries(script.characters || {})) chars[id] = new Character(id, cfg, scene, faceTex, shadow);
-  LIVE_PROPS = PROPS.filter(p => !p.merged); tlog('props+chars'); RIPPLE_INIT();
+  LIVE_PROPS = PROPS.filter(p => !p.merged);
+  HELD = PROPS.filter(p => p.hold).map(p => { p.hold = p.hold.map(h => ({ ...h, t0: parseT(h.t[0]), t1: parseT(h.t[1]) })); return p; }); tlog('props+chars'); RIPPLE_INIT();
 
   camera = new B.FreeCamera('cam', new Vector3(0, 4.5, 9), scene);
   camera.minZ = 0.3; camera.maxZ = 1000; // near plane 0.3 keeps depth precise enough for the anti z-fighting offsets camera.fovMode = B.Camera.FOVMODE_VERTICAL_FIXED;
@@ -784,7 +799,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   SUB = CAPTION_STYLES[script.captionStyle || 'gneef'];
   SHOTS = (script.camera && !script.shots) ? null : planShots(script, timeline);
   tlog('shots planned');
-  if (SHOTS) SHOTS.forEach((sh, i) => { sh._sig = JSON.stringify([sh.start, SHOTS[i + 1]?.start ?? null, sh.type, sh.focus, sh.pos ?? null, sh.target ?? null, sh.endPos ?? null, sh.tweak ?? null, sh.shake ?? null]); });
+  if (SHOTS) SHOTS.forEach((sh, i) => { sh._sig = JSON.stringify([sh.start, SHOTS[i + 1]?.start ?? null, sh.type, sh.focus, sh.pos ?? null, sh.target ?? null, sh.endPos ?? null, sh.tweak ?? null, sh.shake ?? null, sh.snap ?? null]); });
   if (SHOTS && script.autoFrame !== false) autoFrame(script._shotsCache || []); // shots unchanged since an earlier run reuse its framing
   tlog('autoFrame');
   outCanvas = document.createElement('canvas'); outCanvas.width = W; outCanvas.height = H;
@@ -827,7 +842,7 @@ function buildMoves() {
   }
 }
 // "floor": true props (roads, porches, room floors): characters standing on one are lifted onto its top
-let FLOORS = [];
+let FLOORS = [], HELD = [];
 function floorLift(x, y, z) {
   let lift = 0;
   for (const f of FLOORS) {
@@ -879,6 +894,23 @@ function animateWater(w, t) {
     r.m.position.set(x, w.top + 0.06, z); r.m.scaling.set(R, 1, R); r.m.material.alpha = 0.7 * (1 - age) * Math.min(1, age * 5);
   }
 }
+
+  return cam;
+}
+// impact snap (measured frame by frame from a reference Short): the shot starts zoomed in ~1.5x and rolled ~20 deg,
+// springs back (roll -20, +5, -1.5 deg; period 0.4 s) while the zoom eases out, and settles in ~0.5 s. amp scales it.
+function snapCam(cam, t, o) {
+  const a = o.amp ?? 1, ex = (tau) => Math.exp(-t / tau);
+  const roll = a * (o.roll ?? -20) * PI / 180 * ex(0.16) * Math.cos(2 * PI * t / 0.4);
+  const zoom = 1 - (1 - 1 / (o.zoom ?? 1.52)) * Math.min(1, a) * ex(0.12);     // < 1: narrower view (zoomed in)
+  const y0 = o.y ?? -0.105, sx = a * (o.x ?? 0.27) * ex(0.1) * Math.cos(2 * PI * t / 0.14), sy = a * (y0 * 0.65 * ex(0.04) + y0 * 0.35 * ex(0.5));
+  const fv = (cam.fov || 40) * PI / 180, fov2 = 2 * Math.atan(Math.tan(fv / 2) * zoom);
+  const dv = cam.target.map((v, k) => v - cam.pos[k]), dl = Math.hypot(...dv), fw = dv.map(v => v / dl);
+  let rt = [fw[2], 0, -fw[0]]; const rl = Math.hypot(...rt) || 1; rt = rt.map(v => v / rl);
+  const up = [fw[1] * rt[2] - fw[2] * rt[1], fw[2] * rt[0] - fw[0] * rt[2], fw[0] * rt[1] - fw[1] * rt[0]];
+  const hy = Math.tan(fov2 / 2) * dl, hx = hy * W / H;                          // half frame size at the target distance
+  return { ...cam, fov: fov2 * 180 / PI, roll: (cam.roll || 0) + roll, target: cam.target.map((v, k) => v - rt[k] * sx * 2 * hx + up[k] * sy * 2 * hy) };
+}
 function poseAt(t) {
   for (const id in chars) charState(id, t);
   for (const p of LIVE_PROPS) {
@@ -886,6 +918,23 @@ function poseAt(t) {
     p.m.setEnabled(vis);
     if (vis && (p.keys || p.fall)) { const q = propState(p, t); p.m.position.set(...q.pos); p.m.rotation.set(q.rx + (p.rotX || 0), q.rotY, q.rz + (p.rotZ || 0)); }
     else if (vis && !p._placed && !p.child) { p.m.position.set(...p.pos); p.m.rotation.y = p.rotY || 0; p._placed = true; }
+  }
+  for (const p of HELD) {
+    const h = p.hold.find(q => t >= q.t0 && t < q.t1);
+    if (!h || !p.m.isEnabled()) { if (p.m.rotationQuaternion) { p.m.rotationQuaternion = null; p._placed = false; if (!h && !(p.keys || p.fall)) { p.m.position.set(...p.pos); p.m.rotation.set(p.rotX || 0, p.rotY || 0, p.rotZ || 0); } } continue; }
+    const c = chars[h.char], chain = (j) => { const l = []; for (let n = j; n; n = n.parent) l.unshift(n); l.forEach(n => n.computeWorldMatrix(true)); return j.getWorldMatrix(); };
+    const HAND = [0, -1.8, 0], o = h.offset || [0, 0, 0];
+    let pos, q;
+    if (h.hand === 'both') { // between the hands, oriented with the torso
+      const a = Vector3.TransformCoordinates(new Vector3(...HAND), chain(c.j.lsh)), b = Vector3.TransformCoordinates(new Vector3(...HAND), chain(c.j.rsh));
+      const wm = chain(c.j.root), rq = new Quaternion(); wm.decompose(undefined, rq);
+      pos = a.add(b).scale(0.5).add(Vector3.TransformNormal(new Vector3(...o), wm)); q = rq;
+    } else {
+      const wm = chain(h.hand === 'l' ? c.j.lsh : c.j.rsh), rq = new Quaternion(); wm.decompose(undefined, rq);
+      pos = Vector3.TransformCoordinates(new Vector3(HAND[0] + o[0], HAND[1] + o[1], HAND[2] + o[2]), wm); q = rq;
+    }
+    const r = h.rot || [0, 0, 0];
+    p.m.position.copyFrom(pos); p.m.rotationQuaternion = q.multiply(Quaternion.RotationYawPitchRoll(r[1], r[0], r[2]));
   }
   for (const w of WATERS) animateWater(w, t);
   for (const o of MOTES) o.m.position.set(o.x + 0.4 * S(t * 0.5 + o.ph), o.y + 0.3 * S(t * 0.7 + o.ph * 2) + 0.15 * t, o.z + 0.4 * S(t * 0.4 + o.ph * 3));
@@ -910,7 +959,9 @@ function poseAt(t) {
       cam.pos = [cp.x, cp.y, cp.z]; cam.target = [bp.x, bp.y, bp.z]; cam.fov = 26; cam.roll = 0;
     }
   } else cam = samplePath(S_.camera || [{ t: 0, pos: [0, 4.5, 9], target: [0, 3.3, 0], fov: 40 }], t, ['pos', 'target', 'fov', 'shake']);
-  if (S_.openShake && t < S_.openShake.dur) { // a quick decaying rumble at the start of the video
+  if (S_.openShake?.style === 'snap' && t < (S_.openShake.dur ?? 0.9)) cam = snapCam(cam, t, S_.openShake);
+  if (SHOTS) { const sh = SHOTS.findLast?.(s => s.start <= t); if (sh?.snap && t - sh.start < (sh.snap.dur ?? 0.9)) cam = snapCam(cam, t - sh.start, sh.snap); }
+  if (S_.openShake && S_.openShake.style !== 'snap' && t < S_.openShake.dur) { // a quick decaying rumble at the start of the video
     const k = S_.openShake.amp * Math.pow(1 - t / S_.openShake.dur, 2), n = (a, b) => S(t * a) * 0.6 + S(t * b + 1.3) * 0.4;
     cam = { ...cam, pos: [cam.pos[0] + k * n(53, 91), cam.pos[1] + k * n(47, 83), cam.pos[2] + k * 0.6 * n(61, 29)], target: [cam.target[0] + k * 0.5 * n(41, 77), cam.target[1] + k * 0.5 * n(59, 37), cam.target[2]], roll: (cam.roll || 0) + 0.02 * S_.openShake.amp * Math.pow(1 - t / S_.openShake.dur, 2) * n(43, 71) };
   }
@@ -960,7 +1011,7 @@ export function renderAt(t) {
 export function checkScene(step = 0.1) {
   const ids = Object.keys(chars), found = new Map();
   const add = (k, t) => { const r = found.get(k); if (r && t - r.t1 <= step * 1.5) r.t1 = t; else if (!r) found.set(k, { t0: t, t1: t }); else found.set(k + '#' + t, { t0: t, t1: t }); };
-  const solid = PROPS.filter(p => !p.glow && !p.child && p.alpha === undefined && !p.noCollide && !p.floor);
+  const solid = PROPS.filter(p => !p.glow && !p.child && p.alpha === undefined && !p.noCollide && !p.floor && !p.hold);
   for (let t = 0; t <= TL.duration; t += step) {
     const P = {}; for (const id of ids) P[id] = charPos(id, t);
     for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
@@ -1123,7 +1174,7 @@ function autoFrame(cache = []) {
     const score = (shot) => { SHOTS[i] = shot; let n = 0; for (const t of ts) { const k = frameIssues(t).issues.length; n += k ? 100 + k : 0; } return n; }; // bad frames first, then how many problems
     let best = orig, bestS = score(orig);
     if (!bestS) { SHOTS[i] = orig; continue; }
-    const base = { _sig: orig._sig, start: orig.start, type: orig.type, focus: orig.focus, tweak: orig.tweak, push: orig.push, track: orig.track, shake: orig.shake, require: orig.require };
+    const base = { _sig: orig._sig, start: orig.start, type: orig.type, focus: orig.focus, tweak: orig.tweak, push: orig.push, track: orig.track, shake: orig.shake, snap: orig.snap, require: orig.require };
     const make = (o) => { const s = { ...base, ...o }; return { ...s, ...shotCam(s, i) }; };
     const cands = [];
     if (orig.type === 'wrist') {

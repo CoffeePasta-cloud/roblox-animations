@@ -173,15 +173,24 @@ def main():
     for c, idxs in by_char.items():
         target = chars.get(c, {}).get("voice", {}).get("pitchHz", pitch_cfg["targetHz"])
         pooled = [f for i in idxs for f in (cache[str(i)].get("f0") or [])]
-        if not target or not script.get("pitch") or len(pooled) < 20:  # opt-in: shifting can sound robotic
+        if not script.get("pitch"):  # opt-in: shifting can sound robotic
             continue
-        ratio = float(target) / float(np.median(pooled))
+        if pitch_cfg.get("ratio"):   # fixed ratio, e.g. 1.3 (user's pick for a younger, brighter narrator)
+            ratio = float(pitch_cfg["ratio"])
+        elif not target or len(pooled) < 20:
+            continue
+        else:
+            ratio = float(target) / float(np.median(pooled))
         print(f"[tts] pitch {c}: {np.median(pooled):.0f} Hz -> {target} Hz (x{ratio:.3f})", flush=True)
         for i in idxs:
             src = os.path.join(build, out_lines[i]["wav"])
             dst = src.replace(".wav", ".pitched.wav")
-            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", src, "-filter:a",
-                            f"rubberband=pitch={ratio:.4f}:formant={pitch_cfg['formant']}:pitchq=quality", dst], check=True)
+            sr = sf.info(src).samplerate
+            # "resample": play faster (pitch and voice shape both up), then WSOLA back to the same length. Clean on speech
+            # (measured HNR 12.4 dB vs 7.5 for rubberband at x1.3) and word timings stay valid. "rubberband": formants kept.
+            af = (f"asetrate={sr}*{ratio:.4f},aresample={sr},atempo={1 / ratio:.5f}" if pitch_cfg.get("method") == "resample"
+                  else f"rubberband=pitch={ratio:.4f}:formant={pitch_cfg['formant']}:pitchq=quality")
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", src, "-filter:a", af, dst], check=True)
             out_lines[i]["wav"] = os.path.basename(dst)
 
     duration = script.get("duration") or round(t + float(script.get("tail", 0.8)), 3)
