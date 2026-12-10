@@ -14,9 +14,21 @@ bash scripts/setup.sh        # npm deps + .venv (Python 3.11, chatterbox-tts, fa
 ```
 Needs `ffmpeg`, Node 18+, Playwright Chromium. Chatterbox runs on CPU (~45 s per line) or CUDA if present. Model weights come from huggingface.co.
 
+## Ask first (every new short)
+
+Before writing the story, ask the user a few short questions with the AskUserQuestion tool (1-4 questions, 2-4 options each, your recommended option first and marked "(Recommended)"). Ask only about things the request leaves open and that change the video. Don't ask about things the request already settles or that have a house default (lighting `cinematic`, `gneef` captions, the scarf on the main character, 35-60 s). Good candidates:
+- **Story direction**: two or three one-line premises or twists for the idea (e.g. "the narrator gets shelved and finds a party inside the books" vs "Benny turns out to be the Librarian's son").
+- **Tone**: funny, creepy, or heartwarming.
+- **Ending**: happy, twist-dark, or open loop.
+- **Cast**: names, how many characters, a sibling or best friend, who the narrator is.
+- **Length** only if the request hints at something other than 35-60 s, for example a long story.
+- **Voice**: Chatterbox default, or a reference WAV if the user has one.
+
+Write the story from the answers. If the user says "just make it" or the request is very detailed, skip the questions and say which defaults you picked.
+
 ## Make a short
 
-1. Pick the idea and write the story first, following **What makes a short go viral** and **Story style** below. Then create `shorts/<name>/script.json` (format below), starting from `shorts/gneef-test/script.json`. Run `python3 tools/story-check.py shorts/<name>/script.json` and fix what it flags before any voice work.
+1. Ask the questions above, then pick the idea and write the story, following **What makes a short go viral** and **Story style** below. Then create `shorts/<name>/script.json` (format below), starting from `shorts/gneef-test/script.json`. Run `python3 tools/story-check.py shorts/<name>/script.json` and fix what it flags before any voice work.
 2. Run `node scripts/make.mjs shorts/<name>`. Output: `shorts/<name>/<name>.mp4`.
    - Add `--seconds 5` to render only the first 5 s.
    - Add `--still 0.5,2,4` to write JPEG stills to `build/` without rendering video. Check them before a full render.
