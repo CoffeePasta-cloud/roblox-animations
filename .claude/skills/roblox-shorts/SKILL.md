@@ -16,12 +16,12 @@ Needs `ffmpeg`, Node 18+, Playwright Chromium. Chatterbox runs on CPU (~45 s per
 
 ## Ask first (every new short)
 
-Before writing the story, ask the user a few short questions with the AskUserQuestion tool (1-4 questions, 2-4 options each, your recommended option first and marked "(Recommended)"). Ask only about things the request leaves open and that change the video. Don't ask about things the request already settles or that have a house default (lighting `cinematic`, `gneef` captions, the scarf on the main character, 35-60 s). Good candidates:
+Before writing the story, ask the user a few short questions with the AskUserQuestion tool (1-4 questions, 2-4 options each, your recommended option first and marked "(Recommended)"). Ask only about things the request leaves open and that change the video. Don't ask about things the request already settles or that have a house default (lighting `cinematic`, `gneef` captions, the scarf on the main character, length). Good candidates:
 - **Story direction**: two or three one-line premises or twists for the idea (e.g. "the narrator gets shelved and finds a party inside the books" vs "Benny turns out to be the Librarian's son").
 - **Tone**: funny, creepy, or heartwarming.
 - **Ending**: happy, twist-dark, or open loop.
 - **Cast**: names, how many characters, a sibling or best friend, who the narrator is.
-- **Length** only if the request hints at something other than 35-60 s, for example a long story.
+- **Length** only if the request hints at a very short or very long video.
 - **Voice**: Chatterbox default, or a reference WAV if the user has one.
 
 Write the story from the answers. If the user says "just make it" or the request is very detailed, skip the questions and say which defaults you picked.
@@ -60,7 +60,7 @@ The idea matters more than the animation. On the same channels, with the same an
 6. **Loop it**: the last sentence leads back into the first, so people watch twice without noticing (`story-check` tests this).
 
 Further rules:
-- **35–60 seconds.** Cut every sentence that doesn't move the story forward. At 4.1 words per second that's about 130–230 words.
+- **Length: about 35–90 s, and longer than 60 s is fine** (the user's call; Shorts can run up to 3 minutes). What matters is that every sentence moves the story forward: cut the ones that don't, not the ones that only push past 60 s. At 4.1 words per second, 60 s is about 230 words.
 - Don't make two videos in one, like a story followed by a lesson. Let the story do the explaining.
 - A good trick: ask a question, give a funny or absurd answer, then the real answer.
 - **Mute test**: many people watch with the sound off, so the picture must tell the story by itself. Show the rule on screen in the first second, so people see it before they hear it: the first shot is the rule in action, not an establishing view. Every line's `show` list should put what it talks about on screen (see the view check).
@@ -84,7 +84,7 @@ Further rules:
 
 ## Story style (measured from 3 Gneef shorts: The Lock, Stone Heads, The Deep)
 
-Gneef's own shorts run **2:40–3:00 (650–760 words)**, but default to **35–60 s (about 130–230 words)** as above. Go longer only when every line moves the story. Narrate in the first person. Read at **~4.1 words/sec (~250 WPM)** with only about 0.2 s between sentences and almost no dramatic pauses. Cut to a new shot every **~1.2 s** (most shots are 0.8–1.8 s). That is about one cut per sentence, and two-thirds of cuts land on a sentence start.
+Gneef's own shorts run **2:40–3:00 (650–760 words)**, but default to **about 35–90 s** as above. Going past 60 s is fine when every line moves the story. Narrate in the first person. Read at **~4.1 words/sec (~250 WPM)** with only about 0.2 s between sentences and almost no dramatic pauses. Cut to a new shot every **~1.2 s** (most shots are 0.8–1.8 s). That is about one cut per sentence, and two-thirds of cuts land on a sentence start.
 
 Structure:
 1. **The world rule (first 1–2 sentences, the hook).** Open with "In this world, …" or "In this town, …" and state one strange rule or system, then "You see, …" to explain it. The first shot shows the rule happening. Example: "In this world, every prisoner lives in a massive tower called The Lock."
