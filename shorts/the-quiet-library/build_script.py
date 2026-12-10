@@ -27,7 +27,7 @@ N = 36                    # bays per floor (10 degrees each)
 FH = 22                   # floor-to-floor height
 R_IN, R_WALL = 44.0, 60.0  # walkway inner edge (railing) and the face of the outer wall
 R_RAIL = 44.6
-FLOORS = range(-5, 5)     # floor index k: y = k * FH; floor 0 is "4,012"
+FLOORS = range(-6, 9)     # floor index k: y = k * FH; floor 0 is "4,012". Fog swallows both ends
 
 # ---------------------------------------------------------------- palette
 WOOD_D, WOOD, WOOD_L = "#3E2618", "#6E4429", "#9C6A40"
@@ -145,6 +145,28 @@ def wall_text(text, phi_c, y, px, R, glow, plaque=WOOD_D, lz=0.0, **kw):
         glyph(fr, ch, 0, 0, lz + 0.5, px, glow, **kw)
 
 
+def text_sign(fr, text, cx, cy, lz, w, h, glow=None, color=None, font=None, **kw):
+    """Real font text on a flat plane (engine "text" prop), facing the frame's +z."""
+    t = {"str": text}
+    if glow:
+        t["glow"] = glow
+    if color:
+        t["color"] = color
+    if font:
+        t["font"] = font
+    fr.P([w, h, 0.05], [cx, cy, lz], "#000", text=t, **kw)
+
+
+def wall_sign(phi, y, text, glow, w, h, lz=2.0, board=True, **kw):
+    """A neon word on a wooden board hung on the outer wall."""
+    fr = Fr(phi, R_WALL, y)
+    if board:
+        fr.P([w + 1.4, h + 1.2, 0.3], [0, 0, lz - 0.2], WOOD_D, noShadow=True)
+        for sy in (1, -1):
+            fr.P([w + 1.4, 0.25, 0.4], [0, sy * (h / 2 + 0.55), lz - 0.15], GOLD, noShadow=True)
+    text_sign(fr, text, 0, 0, lz, w, h, glow=glow, **kw)
+
+
 def flat_text(fr, text, cx, cy, lz, px, glow, **kw):
     adv = 6 * px
     width = len(text) * adv - px
@@ -250,7 +272,7 @@ def shop(fr, name, detail, w=10.2, **kw):
     fr.P([8.9, 0.25, 0.6], [0, 12.55, 1.3], GOLD, **kw)
     fr.P([8.9, 0.25, 0.6], [0, 10.25, 1.3], GOLD, **kw)
     if detail >= 1:
-        flat_text(fr, name, 0, 11.4, 1.55, 0.22 if len(name) <= 6 else 0.18, NEON[len(name) % 4], **kw)
+        text_sign(fr, name, 0, 11.4, 1.55, 7.8, 1.75, glow=NEON[len(name) % 4], **kw)
         fr.P([8.9, 0.14, 0.14], [0, 12.75, 1.65], "#000", glow=NEON[(len(name) + 1) % 4], **kw)
     else:
         fr.P([7.0, 1.0, 0.2], [0, 11.4, 1.5], "#000", glow=c1, **kw)
@@ -414,14 +436,14 @@ home.P([chord(R_WALL) - 0.2, 5.0, 0.6], [0, 17.9, 0.3], WOOD_D, noShadow=True)
 home.P([chord(R_WALL) - 0.2, 0.35, 1.0], [0, 20.25, 0.5], GOLD, noShadow=True)
 home.P([chord(R_WALL) - 0.2, 0.35, 1.0], [0, 15.55, 0.5], GOLD, noShadow=True)
 home.P([chord(R_WALL) - 1.0, 4.6, 0.4], [0, 17.9, 2.1], WOOD_D, noShadow=True, id="floorNum")
-flat_text(home, "4012", 0, 17.9, 2.45, 0.5, "#FFD27A")
+text_sign(home, "4012", 0, 17.9, 2.35, 8.6, 3.9, glow="#FFD27A")
 Fr(PI, R_WALL, 17.9).P([19.5, 6.4, 0.3], [0, 0, 1.85], WOOD_D, noShadow=True, id="quiet")
-wall_text("QUIET", PI, 17.9, 0.62, R_WALL, "#FFD27A", lz=2.0, show=[0, "L28@loudest"])
-wall_text("LOUD!", PI, 17.9, 0.62, R_WALL, "#FF3FA0", lz=2.0, show=["L28@loudest", 999])
+text_sign(Fr(PI, R_WALL, 17.9), "QUIET", 0, 0, 2.1, 17.5, 5.0, glow="#FFD27A", show=[0, "L33@loudest"])
+text_sign(Fr(PI, R_WALL, 17.9), "LOUD!", 0, 0, 2.1, 17.5, 5.0, glow="#FF3FA0", show=["L33@loudest", 999])
 for k in (-1, 1, 2, -2):
-    wall_text("QUIET", PI + (k * 40) * D, 17.9 + k * FH, 0.62, R_WALL, "#FFD27A", lz=2.0)
-wall_text("SHHH", 90 * D, 17.9, 0.55, R_WALL, NEON[0], lz=2.0)
-wall_text("SHHH", 270 * D, 17.9, 0.55, R_WALL, NEON[1], lz=2.0)
+    wall_sign(PI + (k * 40) * D, 17.9 + k * FH, "QUIET", "#FFD27A", 15.0, 4.2)
+wall_sign(90 * D, 17.9, "SHHH", NEON[0], 12.0, 4.0)
+wall_sign(270 * D, 17.9, "SHHH", NEON[1], 12.0, 4.0)
 
 
 # ---------------------------------------------------------------- the well: chandeliers, chains, reading bridges
@@ -439,7 +461,7 @@ def chandelier(y, r=8.0, glow=WARM_GLOW):
     P([0.25, FH * 2, 0.25], [0, y + FH + 3, 0], "#2A2A2A")                    # chain into the dark
 
 
-for y in (18, -FH + 18, -2 * FH + 18, FH + 18, -4 * FH + 18, 2 * FH + 18):
+for y in (18, -FH + 18, -2 * FH + 18, FH + 18, -4 * FH + 18, 2 * FH + 18, 4 * FH + 18, 6 * FH + 18):
     chandelier(y)
 
 
@@ -460,6 +482,8 @@ bridge(2, 35 * D)
 bridge(-2, 110 * D)
 bridge(-4, 160 * D)
 bridge(4, 70 * D)
+bridge(6, 140 * D)
+bridge(-5, 60 * D)
 
 # ---------------------------------------------------------------- story props on floor 0
 def char_frame(pos, yaw):
@@ -551,28 +575,25 @@ def shift(t, d):
     return f"{m.group(1)}{off:+.2f}" if abs(off) > 1e-9 else m.group(1)
 
 
+PARTICLES = []
+
+
 def poof(c, t, n=14, size=1.0, col="#FFF1C8", tag="p"):
-    """Turn-into-a-book (or back) puff: a bright flash, white smoke balls rolling out, sparkles flying."""
-    P([2.6 * size] * 3, c, "#000", glow="#FFF6DA", shape="sphere", show=[t, shift(t, 0.12)], noCollide=True, noShadow=True)
-    tt = lambda d: shift(t, d)
-    for j in range(8):
-        a = j / 8 * 2 * PI + 0.3
-        off = [math.sin(a) * 1.3 * size, (0.6 if j % 2 else -0.4) * size, math.cos(a) * 1.3 * size]
-        P([0.85 * size] * 3, c, "#F4F1EC", shape="sphere", noCollide=True, noShadow=True, show=[tt(0.0), tt(0.5)],
-          keys=[{"t": tt(0.0), "pos": c}, {"t": tt(0.45), "pos": [c[k] + off[k] * 1.5 for k in range(3)], "ease": "out"}])
-    for j in range(n):
-        a = j / n * 2 * PI
-        P([0.28 * size, 0.28 * size, 0.08], [c[0], c[1] + 0.4, c[2]], "#000", glow=[col, NEON[0], NEON[1], NEON[3]][j % 4], noCollide=True, noShadow=True,
-          show=[tt(0.0), tt(0.6)], fall={"t": tt(0.0), "g": 5, "spin": 6, "dx": 5.5 * size * math.sin(a), "dz": 5.5 * size * math.cos(a)})
+    """Turn-into-a-book (or back) puff: a bright flash, a ball of white smoke rolling out, neon sparkles flying."""
+    P([2.6 * size] * 3, c, "#000", glow="#FFF6DA", shape="sphere", show=[t, shift(t, 0.1)], noCollide=True, noShadow=True)
+    PARTICLES.append({"t": t, "count": int(18 * size), "pos": c, "radius": 0.6 * size, "speed": [2.5 * size, 5 * size], "spread": 1,
+                      "drag": 2.2, "gravity": -0.8, "life": [0.7, 1.2], "size": [1.0 * size, 2.0 * size], "sizeVar": 0.5,
+                      "colors": ["#F4F1EC", "#E8E2EE", "#FFFFFF"], "alpha": 0.6, "blend": "alpha", "fadeIn": 0.05})
+    PARTICLES.append({"t": t, "count": int(40 * size), "pos": c, "radius": 0.3, "speed": [5 * size, 9 * size], "spread": 1,
+                      "drag": 1.6, "gravity": 3, "life": [0.5, 0.9], "size": [0.32 * size, 0.05], "sizeVar": 0.6,
+                      "colors": [col, NEON[0], NEON[1], NEON[3]], "alpha": 1, "blend": "add"})
 
 
 def sparks(c, t0, t1, n, tag, spread=0.5):
-    """Glowing letters rising out of a book that's being read out loud."""
-    for j in range(n):
-        t = shift(t0, 0.25 + j * 0.32)
-        P([0.22, 0.28, 0.05], [c[0] + rng.uniform(-spread, spread), c[1] + rng.uniform(0, 0.4), c[2] + rng.uniform(-spread, spread)], "#000",
-          glow=rng.choice(["#FFE3A0", NEON[0], NEON[1], NEON[3]]), noCollide=True, noShadow=True,
-          show=[t, t1], fall={"t": t, "g": -2.6, "spin": 1.5, "dx": rng.uniform(-0.6, 0.6), "dz": rng.uniform(-0.6, 0.6)})
+    """Glowing motes rising out of a book that's being read (the magic that brings people back)."""
+    PARTICLES.append({"t": [shift(t0, 0.2), t1], "rate": n * 1.5, "pos": c, "box": [spread * 2, 0.3, spread * 2], "dir": [0, 1, 0],
+                      "speed": [0.6, 1.3], "spread": 0.35, "life": [1.2, 2.0], "size": [0.16, 0.03], "sizeVar": 0.5,
+                      "colors": ["#FFE3A0", NEON[0], NEON[1], NEON[3]], "alpha": 0.9, "blend": "add"})
 
 
 def book(bid, color, pos, rotY=0.0, size=(0.5, 2.1, 1.4), band="#C9A04A", **kw):
@@ -610,6 +631,8 @@ P([0.06, 2.2, 0.06], [0, -2.2, 0], "#EEEEEE", parent="balloon", id="string", sho
 P([0.5, 0.36, 0.1], [0.33, 0.4, 0.7], "#FFFFFF", parent="balloon", glow="#FFE6E6")
 HUG_M = char_frame(ME1, yaw_center(0.6 * D))(0, 3.0, 1.0)
 P([4.5, 4.5, 4.5], HUG_M, "#000", glow="#FFF2C0", shape="sphere", id="bang", show=["L17@Bang", "L17@Bang+0.18"], noCollide=True)
+PARTICLES.append({"t": "L17@Bang", "count": 70, "pos": [HUG_M[0], HUG_M[1], HUG_M[2]], "radius": 0.4, "speed": [7, 13], "spread": 1, "drag": 1.4,
+                  "gravity": 6, "life": [0.5, 1.0], "size": [0.3, 0.05], "colors": ["#FFF2C0", "#FFB43F", "#D9262E"], "blend": "add"})
 for j in range(14):
     a = j / 14 * 2 * PI
     P([0.35, 0.12, 0.35], [HUG_M[0] + 0.6 * math.sin(a), HUG_M[1] + 0.3, HUG_M[2] + 0.6 * math.cos(a)], "#D9262E",
@@ -630,10 +653,10 @@ LOUD_C = [LOUD[0], 3.0, LOUD[2]]
 poof(LOUD_C, "L9")
 f9 = Fr(90 * D, R_WALL, 0)
 LB_SHELF = f9.w(-2.0, 5.8 + 1.15, 2.05)
-book("loudBook", "#C0392B", LOUD_C, yc_ := yaw_center(100 * D), show=["L9", "L26@Poof"],
+book("loudBook", "#C0392B", LOUD_C, yc_ := yaw_center(100 * D), show=["L9", "L31@Poof"],
      keys=[{"t": "L9", "pos": LOUD_C, "rotY": yc_}, {"t": "L9+0.55", "pos": [LOUD_C[0], 4.3, LOUD_C[2]], "rotY": yc_ + 2 * PI, "ease": "out"},
            {"t": "L9@shelf+0.35", "pos": LB_SHELF, "rotY": 90 * D + PI, "ease": "step"},
-           {"t": "L26@Poof", "pos": LB_SHELF, "rotY": 90 * D + PI, "ease": "step"}],
+           {"t": "L31@Poof", "pos": LB_SHELF, "rotY": 90 * D + PI, "ease": "step"}],
      hold=[held("librarian", "L9+0.9", "L9@shelf+0.35", HOLD_HAND)])
 # me: poof, a little yellow book; the Librarian catches it; next cut it's on the shelf in bay 1 (low, Benny's height)
 ME_C = [ME1[0], 3.0, ME1[2]]
@@ -649,10 +672,28 @@ P([1.42, 0.14, 0.12], [0, 0.1, 0.62], "#A4BD47", parent="myBook")
 # shelf glow behind my book so it reads in the wide shots
 f1.P([1.4, 0.12, 0.12], [-2.5, 3.25, 2.55], "#000", glow="#FFE36B", show=["L19-0.05", "L23"])
 # Benny reading my book out loud, then me popping out of it
-open_book("myOpen", "#F5CD30", show=["L23", "L24@back"], hold=[held("benny", "L23", "L24@back", HOLD_BOOK)])
+open_book("myOpen", "#F5CD30", show=["L23", "L29@back"], hold=[held("benny", "L23", "L29@back", HOLD_BOOK)])
 BEN_BOOK_C = [BEN_SHELF[0] * 0.985, 3.0, BEN_SHELF[2] * 0.985]
-sparks(BEN_BOOK_C, "L23@read", "L24+0.6", 9, "ben")
-poof([ME_BACK[0], 3.0, ME_BACK[2]], "L24", col="#FFE36B")
+for k, (txt, t0, t1) in enumerate((("Page 1", "L23", "L24"), ("Page 200", "L24", "L24@Page:2"), ("Page 500", "L24@Page:2", "L28"), ("THE END", "L28", 999))):
+    P([0.78, 1.1, 0.02], [0.41, 0.0, -0.1], "#000", parent="myOpen", rotY=round(PI + 0.28, 3), show=[t0, t1],
+      text={"str": txt, "color": "#3A2A1A", "glow": "#2A1A10", "bg": "#F3E6C8", "font": "italic 800 {px}px Georgia, 'DejaVu Serif', serif"})
+    P([0.78, 1.1, 0.02], [-0.41, 0.0, -0.1], "#000", parent="myOpen", rotY=round(PI - 0.28, 3), show=[t0, t1],
+      text={"str": "...and then I", "color": "#5A4A3A", "glow": "#2A1A10", "bg": "#F3E6C8", "font": "italic 600 {px}px Georgia, 'DejaVu Serif', serif"})
+P([0.9, 0.9, 0.05], [0.41, 0.05, -0.14], "#000", parent="myOpen", glow="#FFE36B", alpha=0.25, show=["L28@last", 999])   # the last page glows
+poof([ME_BACK[0], 3.0, ME_BACK[2]], "L29", col="#FFE36B")
+sparks([BEN_SHELF[0] * 0.975, 3.0, BEN_SHELF[2] * 0.975], "L23", "L28", 2, "benMine", 0.3)   # my book glowing as he reads
+
+# the Librarian yells STOP: poof, she's a purple book; it drops to the floor; Benny reads it later; she's back at the end
+LIB_YELL = at(19.5, 50.8)
+LIB_C = [LIB_YELL[0], 5.2, LIB_YELL[2]]
+poof(LIB_C, "L27", size=1.6, col=NEON[2])
+LIB_FLOOR = [LIB_YELL[0], 1.05, LIB_YELL[2]]
+book("libBook", "#6B3A7A", LIB_C, yaw_center(19.5 * D), size=(0.6, 2.1, 1.5), band="#FFD27A", show=["L27", "L30-0.05"],
+     keys=[{"t": "L27", "pos": LIB_C, "rotY": yaw_center(19.5 * D)}, {"t": "L27+0.5", "pos": [LIB_C[0], 6.0, LIB_C[2]], "rotY": yaw_center(19.5 * D) + 2 * PI, "ease": "out"},
+           {"t": "L27.end", "pos": LIB_FLOOR, "rotY": yaw_center(19.5 * D) + 2.6 * PI, "ease": "in"}])
+open_book("libOpen", "#6B3A7A", w=1.0, h=1.4, show=["L30-0.05", "L32@Librarian"], hold=[held("benny", "L30-0.05", "L32@Librarian", HOLD_BOOK)])
+poof([LIB_YELL[0], 5.0, LIB_YELL[2]], "L32@Librarian", size=1.5, col=NEON[2])
+open_book("meRead", "#2E6B3A", show=["L30-0.05", "L33@loudest"], hold=[held("me", "L30-0.05", "L33@loudest", HOLD_BOOK)])
 
 # ---------------------------------------------------------------- Benny reads every rule book (BOOKS shop), then the oldest one
 open_book("benRead", "#2B4F8E", show=["L20", "L21"], hold=[held("benny", "L20", "L21", {**HOLD_BOOK, "rot": [-0.6, 0, 0]})])
@@ -674,13 +715,13 @@ for sx in (-1, 1):
 fl.P([0.12, 3.3, 0.25], [0, 3.6, 0.2], "#B89A6A")                                  # the crease
 for r in range(9):                                                                 # faded old text
     for sx in (-1, 1):
-        if r in (2, 3, 4) and sx == 1:
+        if r < 7:
             continue
         fl.P([2.0, 0.07, 0.04], [sx * 1.35, 4.95 - r * 0.32, 0.27], "#6A5A45")
-flat_text(fl, "READING", -1.35, 4.15, 0.3, 0.05, "#FFB43F", show=["L21@found-0.2", 999])
-flat_text(fl, "OUT LOUD", -1.35, 3.55, 0.3, 0.05, "#FFB43F", show=["L21@found-0.2", 999])
-flat_text(fl, "IS ALWAYS", 1.35, 4.15, 0.3, 0.045, "#FFB43F", show=["L21@found-0.2", 999])
-flat_text(fl, "ALLOWED", 1.35, 3.55, 0.3, 0.05, NEON[0], show=["L21@found-0.2", 999])
+OLD_INK = "italic 700 {px}px Georgia, 'DejaVu Serif', serif"
+text_sign(fl, "The Oldest Rule", -1.35, 4.75, 0.3, 2.3, 0.5, color="#4A2A18", font=OLD_INK)
+text_sign(fl, "Read a book\nfrom start\nto finish,", -1.35, 3.6, 0.3, 2.3, 1.7, glow="#FFB43F", font=OLD_INK, show=["L21@found-0.2", 999])
+text_sign(fl, "and the person\ninside comes\nback.", 1.35, 3.6, 0.3, 2.3, 1.7, glow=NEON[0], font=OLD_INK, show=["L21@found-0.2", 999])
 fl.P([5.0, 2.0, 0.05], [0, 3.85, 0.33], "#000", glow="#FFE6A8", alpha=0.08, show=["L21@found-0.2", 999], noShadow=True)
 lights.append({"pos": fl.w(0, 4.0, 2.5), "color": "#FFD38A", "intensity": 0.9, "range": 9})
 
@@ -730,8 +771,8 @@ for j, (nid, k, deg) in enumerate(near):
     p = at(deg, 53.3 if nid == "nx5" else 52.0, k * FH)
     chars[nid] = C(T(EXTRA_TORSO[(j + 3) % len(EXTRA_TORSO)], "#2B2B2B"), pos=p, yaw=round(deg * D + PI / 2, 4))
 # people who got loud long ago: they come back out of their books at the end
-returners = [("rx0", 0, 200.5, "L26@Poof:2"), ("rx1", 0, 159.5, "L26@Poof:3"), ("rx2", 1, 172, "L26@home-0.3"), ("rx3", -1, 191.5, "L26@home-0.2"),
-             ("rx4", 1, 188, "L26@home-0.1"), ("rx5", -1, 165.5, "L26@home"), ("rx6", 2, 186, "L26@home-0.25"), ("rx7", 0, 210.5, "L26@home-0.15")]
+returners = [("rx0", 0, 200.5, "L31@Poof:2"), ("rx1", 0, 159.5, "L31@Poof:3"), ("rx2", 1, 172, "L31@home-0.3"), ("rx3", -1, 191.5, "L31@home-0.2"),
+             ("rx4", 1, 188, "L31@home-0.1"), ("rx5", -1, 165.5, "L31@home"), ("rx6", 2, 186, "L31@home-0.25"), ("rx7", 0, 210.5, "L31@home-0.15")]
 for j, (rid, k, deg, t) in enumerate(returners):
     p = at(deg, 47.0, k * FH)
     chars[rid] = C(T(EXTRA_TORSO[(j + 5) % len(EXTRA_TORSO)], rng.choice(["#2B2B2B", "#3B3B6D", "#5A4632"])), pos=HIDE(j), yaw=yc(p),
@@ -754,7 +795,7 @@ for j, (nid, k, deg) in enumerate(near):     # tiptoeing neighbours near home: e
     M(nid, "L2.end", p1, (deg + d8) * D + wy, "linear")
     M(nid, "L12@Squeak", p1, (deg + d8) * D + wy, "step")
     M(nid, "L13", p1, yaw_to(p1, ME0))
-    M(nid, "L25-0.3", p1, yc(p1))
+    M(nid, "L30-0.3", p1, yc(p1))
 # the librarian: comes for the loud neighbour, poof, carries the book to the shelf, gone
 M("librarian", "L6@Librarian-0.2", LIB_A, yaw_to(LIB_A, LIB_B), "step")
 M("librarian", "L7@feet", LIB_B, yaw_to(LIB_A, LIB_B), "io")
@@ -771,13 +812,18 @@ M("librarian", "L15.end", LIB_END, yaw_to(LIB_END, BEN0), "out")
 M("librarian", "L16@grabbed+0.3", LIB_END, yaw_to(LIB_END, ME1))
 M("librarian", "L18+0.1", LIB_CATCH, yaw_to(LIB_CATCH, ME1), "out")
 M("librarian", "L19-0.05", HIDE(20), 0, "step")
-# ...and at the end she reads one too
-M("librarian", "L27-0.05", LIB_READ, yc(LIB_READ), "step")
+# ...she finds Benny reading, walks up and yells STOP: poof, a book; she's back when Benny reads her
+LIB_IN = at(44, 49.8)
+M("librarian", "L25-0.3", LIB_IN, yaw_to(LIB_IN, LIB_YELL), "step")
+M("librarian", "L25.end", LIB_YELL, yaw_to(LIB_YELL, BEN_SHELF), "linear")
+M("librarian", "L26", LIB_YELL, yaw_to(LIB_YELL, BEN_SHELF))
+M("librarian", "L27+0.02", HIDE(20), 0, "step")
+M("librarian", "L32@Librarian", LIB_YELL, yaw_to(LIB_YELL, BEN_SHELF), "step")
 # the loud neighbour: a book from L9 until the first Poof of the ending, then out again in front of the shelf
 M("loud", "L9+0.02", HIDE(21), 0, "step")
 LOUD_BACK = at(95.5, 53.4)
-M("loud", "L26@Poof", LOUD_BACK, yc(LOUD_BACK), "step")
-poof([LOUD_BACK[0], 3.0, LOUD_BACK[2]], "L26@Poof")
+M("loud", "L31@Poof", LOUD_BACK, yc(LOUD_BACK), "step")
+poof([LOUD_BACK[0], 3.0, LOUD_BACK[2]], "L31@Poof")
 # returners pop out of their books
 for j, (rid, k, deg, t) in enumerate(returners):
     M(rid, t, at(deg, 47.0, k * FH), yc(at(deg, 47.0, k * FH)), "step")
@@ -785,18 +831,18 @@ for j, (rid, k, deg, t) in enumerate(returners):
 for cid, p in (("baker", BAKER), ("barber", BARBER), ("owner", OWNER), ("party1", PARTY[0]), ("party2", PARTY[1]), ("party3", PARTY[2])):
     M(cid, "L12@Squeak", p, yc(p) if cid != "owner" else yaw_to(OWNER, DOG), "step")
     M(cid, "L13-0.1", p, yaw_to(p, ME0))
-    M(cid, "L25-0.3", p, yc(p))
+    M(cid, "L30-0.3", p, yc(p))
 for cid, p, k, deg in extras:
     M(cid, "L12@Squeak", p, yc(p), "step")
     M(cid, "L13-0.1", p, yaw_to(p, ME0))
-    M(cid, "L25-0.3", p, yc(p))
+    M(cid, "L30-0.3", p, yc(p))
 # me: step toward Benny to grab the balloon; a book from L18; back out in front of Benny at L24
 M("me", "L16@grabbed-0.2", ME0, yc(ME0))
 M("me", "L16@grabbed+0.2", ME1, yc(ME1))
 M("me", "L17", ME1, yaw_to(ME1, LIB_END))
 M("me", "L18+0.02", HIDE(22), 0, "step")
-M("me", "L24", ME_BACK, yaw_to(ME_BACK, BEN_SHELF), "step")
-M("me", "L25-0.2", ME_BACK, yc(ME_BACK))
+M("me", "L29", ME_BACK, yaw_to(ME_BACK, BEN_SHELF), "step")
+M("me", "L30-0.2", ME_BACK, yc(ME_BACK))
 # Benny
 M("benny", "L14.end", BEN0, yc(BEN0), "step")
 M("benny", "L15", BEN0, yaw_to(BEN0, LIB_END))
@@ -804,8 +850,8 @@ M("benny", "L19-0.05", BEN_SHELF, yout(BEN_SHELF), "step")
 M("benny", "L20-0.05", BEN_READ, yc(BEN_READ), "step")
 M("benny", "L21-0.05", BEN_LECT, yout(BEN_LECT), "step")
 M("benny", "L23-0.05", BEN_SHELF, yc(BEN_SHELF), "step")
-M("benny", "L24@back", BEN_SHELF, yaw_to(BEN_SHELF, ME_BACK))
-M("benny", "L25-0.2", BEN_SHELF, yc(BEN_SHELF))
+M("benny", "L29@back", BEN_SHELF, yaw_to(BEN_SHELF, ME_BACK))
+M("benny", "L30-0.2", BEN_SHELF, yc(BEN_SHELF))
 
 # ---------------------------------------------------------------- actions and faces
 acts = []
@@ -867,45 +913,54 @@ A("benny", "read", "L20", "L21", 0.15)
 F("benny", "nervous", "L20", "L21@found")
 A("benny", "think", "L21", "L21@found", 0.15)
 A("benny", "shocked", "L21@found", "L22.end", 0.1)
-F("benny", "shocked", "L21@found", "L22@always")
-F("benny", "happy", "L22@always", "L23")
-A("benny", "readAloud", "L23", "L24@back", 0.15)
-F("benny", "laugh", "L23", "L24@back")
-A("benny", "cheer", "L24@back", "L25-0.2", 0.1)
-F("benny", "crying", "L24@back", "L25")
-A("me", "hug", "L24@back-0.1", "L25-0.2", 0.1)
-F("me", "happy", "L24", "L28.end+2")
+F("benny", "shocked", "L21@found", "L22@comes")
+F("benny", "happy", "L22@comes", "L24")
+A("benny", "read", "L23", "L29@back", 0.15)
+F("benny", "nervous", "L24", "L26")
+A("benny", "scared", "L26", "L27.end", 0.1)
+F("benny", "scared", "L26", "L27")
+F("benny", "shocked", "L27", "L28")
+F("benny", "angry", "L28", "L29@back")
+A("librarian", "walk", "L25-0.3", "L25.end", 0.15)
+F("librarian", "angry", "L25", "L27")
+A("librarian", "point", "L26@STOP-0.1", "L27", 0.08)
+A("librarian", "shocked", "L32@Librarian", "L32.end", 0.1)
+F("librarian", "happy", "L32@Librarian", "L33.end+2")
+A("benny", "read", "L30-0.05", "L32@Librarian", 0.15)
+F("benny", "happy", "L30", "L32@Librarian")
+A("benny", "cheer", "L32@Librarian+0.1", "L33.end+2", 0.1)
+A("me", "read", "L30-0.05", "L33@loudest", 0.15)
+A("benny", "cheer", "L29@back", "L30-0.2", 0.1)
+F("benny", "crying", "L29@back", "L30")
+A("me", "hug", "L29@back-0.1", "L30-0.2", 0.1)
+F("me", "happy", "L29", "L33.end+2")
 # the whole library reads out loud
-readers = ["me", "benny", "baker", "barber", "owner", "party1", "party2", "party3"] + [n for n, *_ in near] + [c for c, *_ in extras]
+readers = ["baker", "barber", "owner", "party1", "party2", "party3"] + [n for n, *_ in near] + [c for c, *_ in extras]
 for j, cid in enumerate(readers):
     bid = f"rb{j}"
-    open_book(bid, rng.choice(BOOKS), show=["L25-0.3", "L28@loudest"], hold=[held(cid, "L25-0.3", "L28@loudest", HOLD_BOOK)])
-    A(cid, "readAloud", "L25-0.3", "L28@loudest", 0.15)
+    open_book(bid, rng.choice(BOOKS), show=["L30-0.3", "L33@loudest"], hold=[held(cid, "L30-0.3", "L33@loudest", HOLD_BOOK)])
+    A(cid, "readAloud", "L30-0.3", "L33@loudest", 0.15)
     if cid not in ("me", "benny"):
-        F(cid, "laugh", "L25-0.3", "L28.end+2")
+        F(cid, "laugh", "L30-0.3", "L33.end+2")
 for cid, p, k, deg in extras[:10]:
-    sparks([p[0] * 0.97, p[1] + 3.6, p[2] * 0.97], "L25", "L28.end+2", 4, cid, 0.3)
+    sparks([p[0] * 0.97, p[1] + 3.6, p[2] * 0.97], "L30", "L33.end+2", 4, cid, 0.3)
 for cid, p in (("baker", BAKER), ("party2", PARTY[1]), ("barber", BARBER)):
-    sparks([p[0] * 0.97, 3.6, p[2] * 0.97], "L25", "L28.end+2", 5, cid, 0.3)
-sparks([BEN_SHELF[0] * 0.975, 3.0, BEN_SHELF[2] * 0.975], "L25", "L28.end+2", 5, "ben2", 0.3)
+    sparks([p[0] * 0.97, 3.6, p[2] * 0.97], "L30", "L33.end+2", 5, cid, 0.3)
+sparks([BEN_SHELF[0] * 0.975, 3.0, BEN_SHELF[2] * 0.975], "L30", "L33.end+2", 5, "ben2", 0.3)
 for cid, *_ in returners:
-    A(cid, "cheer", "L26@home", "L28.end+2", 0.1)
-    F(cid, "laugh", "L26@home", "L28.end+2")
-A("loud", "cheer", "L26@Poof+0.1", "L28.end+2", 0.1)
-F("loud", "happy", "L26@Poof", "L28.end+2")
-open_book("libBook", "#6B3A7A", w=1.2, h=1.7, show=["L27-0.05", 999], hold=[held("librarian", "L27-0.05", "L28@loudest", HOLD_BOOK)])
-A("librarian", "readAloud", "L27-0.05", "L28@loudest", 0.1)
-F("librarian", "happy", "L27-0.05", "L27@loud")
-F("librarian", "laugh", "L27@loud", "L28.end+2")
-sparks([LIB_READ[0] * 0.95, 6.8, LIB_READ[2] * 0.95], "L27", "L28.end+2", 6, "lib", 0.5)
-for cid in readers + ["librarian"]:
-    A(cid, "cheer", "L28@loudest", "L28.end+2", 0.1)
-F("benny", "laugh", "L28@loudest", "L28.end+2")
-F("me", "laugh", "L28@loudest", "L28.end+2")
+    A(cid, "cheer", "L31@home", "L33.end+2", 0.1)
+    F(cid, "laugh", "L31@home", "L33.end+2")
+A("loud", "cheer", "L31@Poof+0.1", "L33.end+2", 0.1)
+F("loud", "happy", "L31@Poof", "L33.end+2")
+F("librarian", "laugh", "L33@loudest", "L33.end+2")
+for cid in readers + ["librarian", "me"]:
+    A(cid, "cheer", "L33@loudest", "L33.end+2", 0.1)
+F("benny", "laugh", "L33@loudest", "L33.end+2")
+F("me", "laugh", "L33@loudest", "L33.end+2")
 # confetti all down the well
 for j in range(110):
     a, r = rng.uniform(0, 2 * PI), rng.uniform(4, 40)
-    t0 = f"L28@loudest{rng.uniform(-0.1, 1.0):+.2f}"
+    t0 = f"L33@loudest{rng.uniform(-0.1, 1.0):+.2f}"
     P([0.5, 0.06, 0.32], [r * math.sin(a), rng.uniform(8, 40), r * math.cos(a)], "#000", glow=rng.choice(NEON + ["#FFE36B", "#7CFF6B"]),
       show=[t0, 999], fall={"t": t0, "g": 2.0, "spin": rng.uniform(2, 5)}, noShadow=True, noCollide=True)
 
@@ -1008,24 +1063,42 @@ L = [
         face_cam(BEN_LECT, yout(BEN_LECT), 2.0, BEN_HEAD, 46, side=0.2, up=0.1)], None),
     # 22 "Reading out loud is always allowed." the page itself
     (["establish"], [fl.w(0, 3.85, 0)], [cam(fl.w(-1.3, 3.85, 6.3), fl.w(-1.3, 3.85, 0), 46, endPos=fl.w(1.3, 3.85, 6.0), endTarget=fl.w(1.3, 3.85, 0))], None),
-    # 23 he opened my book and read me out loud
-    (["medium", "close"], ["benny", "benny"], [
-        cam([BEN_SHELF[0] * 0.9, 2.4, BEN_SHELF[2] * 0.9], [BEN_SHELF[0], 3.0, BEN_SHELF[2]], 46, endPos=[BEN_SHELF[0] * 0.92, 2.5, BEN_SHELF[2] * 0.92]), E], ["myOpen"]),
-    # 24 Poof. I was back.
+    # 23 he opened my book to page one: Benny with the book, then over his shoulder onto the page
+    (["medium", "close"], ["benny", "myOpen"], [
+        cam([BEN_SHELF[0] * 0.9, 2.4, BEN_SHELF[2] * 0.9], [BEN_SHELF[0], 3.0, BEN_SHELF[2]], 46, endPos=[BEN_SHELF[0] * 0.92, 2.5, BEN_SHELF[2] * 0.92]),
+        cam(at(13.6, 56.9, 3.9), at(12.3, 54.6, 1.9), 40, endPos=at(13.4, 56.6, 3.7))], ["myOpen"]),
+    # 24 page two hundred, page five hundred: tired Benny, then the page again
+    (["close", "close"], ["benny", "myOpen"], [
+        face_cam(BEN_SHELF, yc(BEN_SHELF), 4.0, BEN_HEAD - 0.4, 44, side=-0.3, up=0.3),
+        cam(at(11.6, 56.9, 3.9), at(12.6, 54.6, 1.9), 40, endPos=at(11.8, 56.6, 3.7))], None),
+    # 25 then the Librarian found him: from behind Benny, she comes along the ring; then low on her
+    (["two", "low"], ["librarian", "librarian"], [
+        cam(at(9.5, 57.0, 4.4), at(26, 50.4, 5.0), 50, endPos=at(10.0, 56.8, 4.4), endTarget=at(22, 50.6, 5.0)),
+        cam(mix(LIB_YELL, BEN_SHELF, 0.55)[:1] + [1.3] + mix(LIB_YELL, BEN_SHELF, 0.55)[2:], [LIB_YELL[0], 6.4, LIB_YELL[2]], 60)], None),
+    # 26 She yelled, STOP!
+    (["face"], ["librarian"], [face_cam(LIB_YELL, yaw_to(LIB_YELL, BEN_SHELF), 7.5, LIB_HEAD - 0.6, 40, side=0.25, up=-0.6, shake=4, snap={"amp": 1.0, "dur": 0.9})], None),
+    # 27 Poof. The Librarian was a book: the poof, then the purple book on the floor with Benny behind it
+    (["medium", "low"], ["libBook", "benny"], [
+        cam(mix(LIB_YELL, BEN_SHELF, 1.3)[:1] + [4.6] + mix(LIB_YELL, BEN_SHELF, 1.3)[2:], [LIB_YELL[0], 5.0, LIB_YELL[2]], 56, snap=SNAP),
+        cam(mix(LIB_YELL, BEN_SHELF, -0.35)[:1] + [0.9] + mix(LIB_YELL, BEN_SHELF, -0.35)[2:], mix([LIB_YELL[0], 1.3, LIB_YELL[2]], [BEN_SHELF[0], 2.4, BEN_SHELF[2]], 0.4), 54)], ["libBook"]),
+    # 28 Benny turned the very last page: THE END, then his face
+    (["close", "face"], ["myOpen", "benny"], [
+        cam(at(13.6, 56.9, 3.9), at(12.3, 54.6, 1.9), 38, endPos=at(13.4, 56.5, 3.6)),
+        face_cam(BEN_SHELF, yc(BEN_SHELF), 3.0, BEN_HEAD - 0.3, 44, side=0.3, up=0.0)], ["myOpen"]),
+    # 29 Poof. I was back.
     (["two"], ["me"], [cam([ME_BACK[0] * 0.88 + BEN_SHELF[0] * 0.0, 3.6, ME_BACK[2] * 0.88], mix([ME_BACK[0], 3.2, ME_BACK[2]], [BEN_SHELF[0], 2.6, BEN_SHELF[2]], 0.4), 52,
                            endPos=[ME_BACK[0] * 0.9, 3.5, ME_BACK[2] * 0.9], snap=SNAP)], ["benny"]),
-    # 25 then the whole library started reading: across the well, then a reader up close
-    (["establish", "medium"], [[0, 0, -46], "party2"], [
-        cam(at(8, 47, 7.5), at(180, 46, 3.0), 40, endPos=at(8, 46, 7.0), endTarget=at(180, 46, 3.6)), E], None),
-    # 26 Poof, poof, poof: everyone came home (the loud neighbour first, then across the well)
+    # 30 then we read every book in the library: across the well, then me and Benny reading
+    (["establish", "two"], [[0, 0, -46], "benny"], [
+        cam(at(8, 47, 7.5), at(180, 46, 3.0), 40, endPos=at(8, 46, 7.0), endTarget=at(180, 46, 3.6)),
+        cam(at(14, 50.2, 3.6), mix([BEN_SHELF[0], 2.6, BEN_SHELF[2]], [ME_BACK[0], 3.0, ME_BACK[2]], 0.5), 50, endPos=at(14, 50.8, 3.5))], None),
+    # 31 Poof, poof, poof: everyone came home (the loud neighbour first, then across the well)
     (["medium", "establish"], ["loud", [0, 0, -46]], [
         cam(at(95.5, 45.4, 4.4), [LOUD_BACK[0], 3.4, LOUD_BACK[2]], 52, endPos=at(95.5, 46.4, 4.4), snap=SNAP),
         cam(at(10, 44.5, 9.5), at(186, 46, 3.0), 44, endPos=at(10, 44.0, 10.5), endTarget=at(186, 46, 5.0))], ["loud"]),
-    # 27 even the Librarian read one, out loud
-    (["low", "face"], ["librarian", "librarian"], [
-        cam([LIB_READ[0] * 0.8, 1.3, LIB_READ[2] * 0.8], [LIB_READ[0], 6.4, LIB_READ[2]], 62, endPos=[LIB_READ[0] * 0.82, 1.4, LIB_READ[2] * 0.82]),
-        face_cam(LIB_READ, yc(LIB_READ), 8.0, LIB_HEAD - 0.4, 40, side=-0.35, up=-0.6)], None),
-    # 28 now it's the loudest library: the LOUD! sign, then a crane up the well over everyone
+    # 32 Even the Librarian: Benny and her book, poof, she's back (smiling)
+    (["two"], ["librarian"], [cam(mix(LIB_YELL, BEN_SHELF, 1.35)[:1] + [3.2] + mix(LIB_YELL, BEN_SHELF, 1.35)[2:], [LIB_YELL[0] * 0.6 + BEN_SHELF[0] * 0.4, 4.6, LIB_YELL[2] * 0.6 + BEN_SHELF[2] * 0.4], 60, snap=SNAP)], None),
+    # 33 now it's the loudest library: the LOUD! sign, then a crane up the well over everyone
     (["establish", "establish"], [[0, 18, -58], [0, 0, 0]], [
         cam([3, 14, 6], at(180, 56, 17.9), 42, endPos=[2, 15, -4], endTarget=at(180, 56, 17.9)),
         cam(at(12, 40, 3), [0, -20, -10], 62, endPos=[0, 60, 2], endTarget=[0, 10, -30])], ["quiet"]),
@@ -1066,12 +1139,12 @@ script = {
         "ambient": 0.62, "ambientSky": "#FFD9A8", "ambientGround": "#6A4630",
         "key": 1.2, "keyColor": "#FFD39A", "keyDir": [-0.55, -1, -0.35],
         "fill": 0.55, "fillColor": "#FFE2C0", "rim": 0.9, "rimColor": "#FF9FD0",
-        "shadowDarkness": 0.45, "glow": 0.55, "exposure": 0.92, "contrast": 1.3,
-        "bloom": {"threshold": 0.65, "weight": 0.35},
+        "shadowDarkness": 0.45, "glow": 0.35, "exposure": 0.92, "contrast": 1.3,
+        "bloom": {"threshold": 0.82, "weight": 0.15},
         "particles": {"count": 90, "color": "#FFE2A8", "area": [40, 14, 40], "size": 0.05},
     },
     "environment": {"ground": False, "sky": ["#2E2133", "#5E4560"]},
-    "heightFog": {"below": [-4, -58], "max": 1.0, "above": [36, 120], "aboveMax": 0.85},
+    "heightFog": {"below": [-4, -58], "max": 1.0, "above": [36, 150], "aboveMax": 1.0},
     "openShake": {"style": "snap", "dur": 0.9},
     "pitch": {"ratio": 1.3, "method": "resample"},
     "captionStyle": "gneef",
@@ -1084,6 +1157,7 @@ script = {
     "actions": acts,
     "moves": moves,
     "props": props,
+    "particles": PARTICLES,
     "lights": lights,
 }
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "script.json")

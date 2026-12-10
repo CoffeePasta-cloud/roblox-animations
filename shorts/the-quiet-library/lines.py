@@ -18,15 +18,20 @@ LINES = [
     "She was walking straight toward Benny.",                                # 15
     "So I grabbed the balloon and hugged it hard.",                          # 16
     "Bang!",                                                                 # 17
-    "Poof. I was a little yellow book.",                                     # 18
+    "Poof. The bang was mine, so I became a little yellow book.",                                     # 18
     "Benny didn't make a sound.",                          # 19
-    "He just read. Every rule book in the library.",                         # 20
+    "He read every rule book in the library, looking for a way to save me.",                         # 20
     "On the last page of the oldest one, he found it.",                  # 21
-    "Reading out loud is always allowed.",                                   # 22
-    "So he opened my book and read me out loud.",                            # 23
-    "Poof. I was back.",                                                     # 24
-    "Then the whole library started reading.",                               # 25
-    "Poof. Poof. Poof. Everyone came home.",                                 # 26
-    "Even the Librarian read one, out loud.",                                # 27
-    "Now it's the loudest library in this world.",                           # 28
+    "Read a book from start to finish, and the person comes back.",          # 22
+    "So he opened my book, all one thousand pages of it.",                                     # 23
+    "Page two hundred. Page five hundred.",                                  # 24
+    "Then the Librarian found him.",                                         # 25
+    "She yelled, STOP!",                                                     # 26
+    "Poof. Her own yell turned the Librarian into a book.",                                       # 27
+    "Benny turned the very last page.",                                      # 28
+    "Poof. I was back.",                                                     # 29
+    "Then we read every book in the library, to bring everyone back.",                               # 30
+    "Poof. Poof. Poof. Everyone came home.",                                 # 31
+    "Even the Librarian. And she said sorry, out loud.",                                                   # 32
+    "Now it's the loudest library in this world.",                           # 33
 ]

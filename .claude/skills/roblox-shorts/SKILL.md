@@ -37,6 +37,10 @@ Write the story from the answers. If the user says "just make it" or the request
 
 Iterate: render stills, look at them (Read the JPEGs), fix the camera or poses, then render.
 
+## Explain every twist (user rule)
+
+When something important happens (someone turns into a book, a rule gets broken, a cure is found), the narration must say **why** in the same or the next line. A kid watching once should never ask "wait, why did that happen?". Examples: "Poof. The bang was mine, so I became a little yellow book." / "Poof. Her own yell turned the Librarian into a book." Also say what a character is trying to do ("looking for a way to save me") and why a step takes long ("all one thousand pages of it"). Keep the "Poof." at the start of such a line so word anchors stay on the poof.
+
 ## What makes a short go viral (from a study of ~800 Shorts on 17 channels)
 
 The idea matters more than the animation. On the same channels, with the same animation, explainers got about 200K views while stories got 10–36M. One Roblox channel went from about 150K per joke video to 33M after switching to "a world with one strange rule". A great story with okay animation beats perfect animation with a weak story.
@@ -189,6 +193,9 @@ Writing rules:
 - **Held-prop shots**: `hand: "r"` puts the prop at the end of the right arm, which sits about 1.5 × scale studs to the character's right. Aim hand-placed shots at the hand, not at the body centre, and place shelf slots where that hand lands. To find where a prop really is, run `--debug <t>` on a shot with `show` set (it prints its world box and screen position).
 - **Anchor offsets**: an anchor takes one offset only, so fold extra seconds in with a helper (`shift()` in the library script) instead of writing `"L9+0.2+0.1"`.
 - **Nth word anchors**: `"L26@Poof:2"` is the second "Poof" in line 26.
+- **Text props (real words, not blocks)**: any prop can take `"text": "QUIET"` or `{"str", "font" ("900 {px}px Montserrat" default; `\n` for line breaks), "color", "glow" (lit, ignores lighting), "bg", "align"}`. The words are drawn on the prop's front face (local +z) and size themselves to its width and height. Use them for shop signs, plaques, posters and book pages. Never build letters from blocks.
+- **Particles** (`"particles": [...]` in script.json): deterministic soft sprites that always face the camera, so stills match the render. An emitter has `t` (a time, or `[t0, t1]` for a stream), `count` (burst) or `rate` (per second), `pos` plus `radius` or `box`, `dir`, `speed [min,max]`, `spread` (0 = straight, 1 = any way), `gravity` (negative rises), `drag`, `life [min,max]`, `size [start,end]`, `sizeVar`, `colors`, `alpha`, `blend` ("add" for sparks and magic, "alpha" for smoke and mist), `seed`. Recipes in `the-quiet-library`: `poof()` (white smoke burst plus neon sparks), `sparks()` (glowing motes rising out of a book being read), the Bang (hot sparks with gravity), and mist slowly rising from the bottomless well (huge, faint, alpha 0.1). Prefer particles over many little glowing props.
+- **Bloom**: keep it low (`"bloom": {"threshold": 0.82, "weight": 0.15}`, `"glow": 0.35`). The user found strong bloom too much once a set has lots of neon.
 - `"environment": {"ground": false}`: no ground plane (a bottomless well). Fog colour is the sky's bottom colour.
 - More animations: `shush` (finger to lips), `hug` (squeeze something to the chest), `tiptoe`, `holdUp` (right arm straight up).
 - `"timing": true` prints setup and auto-framing times.

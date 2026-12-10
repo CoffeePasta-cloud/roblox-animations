@@ -679,6 +679,33 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       : sh === 'sphere' ? B.MeshBuilder.CreateSphere('prop' + i, { diameterX: p.size[0], diameterY: p.size[1], diameterZ: p.size[2], segments: 16 }, scene)
       : sh === 'wedge' ? wedgeMesh('prop' + i, gs, scene)
       : B.MeshBuilder.CreateBox('prop' + i, { width: gs[0], height: gs[1], depth: gs[2] }, scene);
+    if (p.text) { // "text": a flat sign with real font text, front facing local +z: {str, font, color, glow, bg, align, lines}
+      const T = typeof p.text === 'string' ? { str: p.text } : p.text, ar = p.size[0] / p.size[1];
+      const th = T.res || 128, tw = Math.min(4096, Math.max(64, Math.round(th * ar / 4) * 4));
+      const tx = new B.DynamicTexture('text' + i, { width: tw, height: th }, scene, true); tx.hasAlpha = true;
+      const g = tx.getContext(), lines = String(T.str).split('\n'), fam = T.font || '900 {px}px Montserrat';
+      g.setTransform(-1, 0, 0, 1, tw, 0);   // the plane is turned to face +z in a right-handed scene, which mirrors its UVs: draw mirrored so words read right
+      g.clearRect(0, 0, tw, th); if (T.bg) { g.fillStyle = T.bg; g.fillRect(0, 0, tw, th); }
+      let px = th * 0.8 / lines.length; g.font = fam.replace('{px}', px);
+      const wmax = Math.max(...lines.map(l => g.measureText(l).width)); if (wmax > tw * 0.94) { px *= tw * 0.94 / wmax; g.font = fam.replace('{px}', px); }
+      g.textAlign = T.align || 'center'; g.textBaseline = 'middle'; g.fillStyle = T.color || T.glow || '#FFFFFF';
+      if (T.glow) { g.shadowColor = T.glow; g.shadowBlur = px * 0.25; }
+      const x0 = g.textAlign === 'left' ? tw * 0.03 : tw / 2;
+      lines.forEach((l, k) => g.fillText(l, x0, th / 2 + (k - (lines.length - 1) / 2) * px * 1.12));
+      tx.update(true);
+      m.dispose();
+      const pl = B.MeshBuilder.CreatePlane('prop' + i, { width: p.size[0], height: p.size[1], sideOrientation: B.Mesh.FRONTSIDE }, scene);
+      pl.rotation.y = 0; pl.bakeTransformIntoVertices(B.Matrix.RotationY(Math.PI)); // face local +z
+      const tm = new B.StandardMaterial('textMat' + i, scene);
+      if (T.glow) { tm.emissiveTexture = tx; tm.diffuseColor = Color3.Black(); tm.disableLighting = true; } else { tm.diffuseTexture = tx; tm.emissiveColor = new Color3(0.25, 0.25, 0.25); }
+      tm.opacityTexture = tx; tm.specularColor = Color3.Black(); tm.backFaceCulling = true; tm.zOffset = -1;
+      pl.material = tm; pl.isPickable = false;
+      if (p.rotZ) pl.rotation.z = p.rotZ; if (p.rotX) pl.rotation.x = p.rotX;
+      const keys = p.keys ? [{ t: -1e9, pos: p.pos, rotY: p.rotY || 0 }, ...p.keys.map(k => ({ ...k, t: parseT(k.t) }))] : null;
+      if (keys) for (let k = 1; k < keys.length; k++) { keys[k].pos ??= keys[k - 1].pos; keys[k].rotY ??= keys[k - 1].rotY; }
+      PROPS.push({ ...p, m: pl, keys, glow: p.glow || T.glow || '#000', noCollide: true, show: p.show ? p.show.map(parseT) : null, fall: p.fall ? { ...p.fall, t: parseT(p.fall.t) } : null });
+      continue;
+    }
     const mk = [p.color, p.glow, p.alpha].join('|');
     let pm = matCache[mk];
     if (!pm) {
@@ -727,7 +754,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   tlog('props created'); if (script.mergeStatic ?? PROPS.length > 400) {
     const groups = new Map(), C = 48;
     for (const p of PROPS) {
-      if (p.id || p.keys || p.fall || p.show || p.parent || p.water || p.hold) continue;
+      if (p.id || p.keys || p.fall || p.show || p.parent || p.water || p.hold || p.text) continue;
       p.m.position.set(...p.pos); p.m.rotation.y = p.rotY || 0;
       const k = [p.m.material.name, (p.shape || 'box') === 'wedge' ? 'w' : 'o', Math.floor(p.pos[0] / C), Math.floor(p.pos[1] / C), Math.floor(p.pos[2] / C)].join('|');
       if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p);
@@ -759,7 +786,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   }
   for (const [id, cfg] of Object.entries(script.characters || {})) chars[id] = new Character(id, cfg, scene, faceTex, shadow);
   LIVE_PROPS = PROPS.filter(p => !p.merged);
-  HELD = PROPS.filter(p => p.hold).map(p => { p.hold = p.hold.map(h => ({ ...h, t0: parseT(h.t[0]), t1: parseT(h.t[1]) })); return p; }); tlog('props+chars'); RIPPLE_INIT();
+  HELD = PROPS.filter(p => p.hold).map(p => { p.hold = p.hold.map(h => ({ ...h, t0: parseT(h.t[0]), t1: parseT(h.t[1]) })); return p; }); tlog('props+chars'); RIPPLE_INIT(); buildParticles(script);
 
   camera = new B.FreeCamera('cam', new Vector3(0, 4.5, 9), scene);
   camera.minZ = 0.3; camera.maxZ = 1000; // near plane 0.3 keeps depth precise enough for the anti z-fighting offsets camera.fovMode = B.Camera.FOVMODE_VERTICAL_FIXED;
@@ -908,6 +935,68 @@ function snapCam(cam, t, o) {
   const hy = Math.tan(fov2 / 2) * dl, hx = hy * W / H;                          // half frame size at the target distance
   return { ...cam, fov: fov2 * 180 / PI, roll: (cam.roll || 0) + roll, target: cam.target.map((v, k) => v - rt[k] * sx * 2 * hx + up[k] * sy * 2 * hy) };
 }
+// ---------- Particles: "particles": [{...emitter}] in script.json ----------
+// Deterministic (every particle's state is a formula of t), drawn as camera-facing soft sprites (thin instances).
+// Emitter: { t: time or [t0, t1] (stream), count (burst) or rate (per second), pos [x,y,z], radius (spawn sphere) or
+//   box [w,h,d], dir [x,y,z] (main direction), speed [min,max], spread 0..1 (0 = straight along dir, 1 = any way),
+//   gravity (studs/s^2, negative rises), drag (0..3), life [min,max] s, size [start,end] studs, colors [...hex],
+//   alpha (0..1), blend "add" (glows: sparks, magic) | "alpha" (smoke, mist, dust), seed }
+let PARTS = null;
+function buildParticles(script) {
+  PARTS = null; const ems = script.particles || []; if (!ems.length) return;
+  const tex = new B.DynamicTexture('partTex', { width: 64, height: 64 }, scene, true), g = tex.getContext();
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,0.6)'); gr.addColorStop(0.65, 'rgba(255,255,255,0.18)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); tex.update(true); tex.hasAlpha = true;
+  const mk = (name, add) => {
+    const m = B.MeshBuilder.CreatePlane(name, { size: 1 }, scene), mt = new B.StandardMaterial(name + 'Mat', scene);
+    mt.disableLighting = true; mt.diffuseColor = Color3.Black(); mt.emissiveColor = Color3.White(); mt.opacityTexture = tex; mt.backFaceCulling = false;
+    if (add) mt.alphaMode = B.Engine.ALPHA_ADD;
+    m.material = mt; m.isPickable = false; m.hasVertexAlpha = true; m.alwaysSelectAsActiveMesh = true; return m;
+  };
+  const sets = { add: { mesh: mk('partsAdd', true), list: [] }, alpha: { mesh: mk('partsAlpha', false), list: [] } };
+  let seedBase = 1;
+  for (const e of ems) {
+    let st = (e.seed ?? seedBase++) * 9973 + 17; const R = () => { st = (st * 16807) % 2147483647; return (st - 1) / 2147483646; };
+    const rng2 = (v, d) => Array.isArray(v) ? v[0] + (v[1] - v[0]) * R() : (v ?? d);
+    const ts = Array.isArray(e.t) ? e.t.map(parseT) : [parseT(e.t), parseT(e.t)];
+    const n = Array.isArray(e.t) ? Math.round((ts[1] - ts[0]) * (e.rate || 20)) : (e.count || 20);
+    const dir = e.dir || [0, 1, 0], dl = Math.hypot(...dir) || 1, cols = (e.colors || ['#FFFFFF']).map(c => Color3.FromHexString(c));
+    const set = sets[e.blend === 'alpha' ? 'alpha' : 'add'];
+    for (let k = 0; k < n; k++) {
+      const t0 = Array.isArray(e.t) ? ts[0] + (ts[1] - ts[0]) * (k + R()) / n : ts[0] + (e.jitter || 0) * R();
+      let u = [R() * 2 - 1, R() * 2 - 1, R() * 2 - 1]; const ul = Math.hypot(...u) || 1; u = u.map(v => v / ul);
+      const sp = rng2(e.speed, 2), spr = e.spread ?? 0.6;
+      const v = dir.map((d, i) => (d / dl * (1 - spr) + u[i] * spr) * sp);
+      const off = e.box ? e.box.map(w => (R() - 0.5) * w) : u.map(x => x * (e.radius || 0) * Math.cbrt(R()));
+      set.list.push({ t0, life: rng2(e.life, 1.2), p: e.pos.map((x, i) => x + off[i]), v, g: e.gravity || 0, drag: e.drag || 0,
+        s0: rng2(e.size?.[0] ?? e.size, 0.3) * (e.sizeVar ? 1 + e.sizeVar * (R() - 0.5) : 1), s1: e.size?.[1] ?? (e.size?.[0] ?? 0.3) * 0.2,
+        c: cols[Math.floor(R() * cols.length)], a: e.alpha ?? 1, fadeIn: e.fadeIn ?? 0.08 });
+    }
+  }
+  for (const k in sets) { const S = sets[k]; S.list.sort((a, b) => a.t0 - b.t0); S.mat = new Float32Array(S.list.length * 16); S.col = new Float32Array(S.list.length * 4); S.mesh.thinInstanceSetBuffer('matrix', S.mat, 16, false); S.mesh.thinInstanceSetBuffer('color', S.col, 4, false); S.mesh.thinInstanceCount = 0; }
+  PARTS = sets;
+}
+function updateParticles(t) {
+  if (!PARTS) return;
+  camera.computeWorldMatrix(true);
+  const q = new Quaternion(); camera.getWorldMatrix().decompose(undefined, q);
+  const M = new B.Matrix(), sc = new Vector3(), tr = new Vector3();
+  for (const k in PARTS) {
+    const S = PARTS[k]; let n = 0;
+    for (const p of S.list) {
+      if (p.t0 > t) break;
+      const a = t - p.t0; if (a >= p.life) continue;
+      const u = a / p.life, dg = p.drag ? (1 - Math.exp(-p.drag * a)) / p.drag : a;          // distance factor with drag
+      tr.set(p.p[0] + p.v[0] * dg, p.p[1] + p.v[1] * dg - 0.5 * p.g * a * a, p.p[2] + p.v[2] * dg);
+      const s = p.s0 + (p.s1 - p.s0) * u; sc.set(s, s, s);
+      B.Matrix.ComposeToRef(sc, q, tr, M); M.copyToArray(S.mat, n * 16);
+      const al = p.a * Math.min(1, a / Math.max(0.001, p.fadeIn * p.life)) * (1 - u) * (1 - u * 0.3);
+      const m = k === 'add' ? al : 1;
+      S.col[n * 4] = p.c.r * m; S.col[n * 4 + 1] = p.c.g * m; S.col[n * 4 + 2] = p.c.b * m; S.col[n * 4 + 3] = al; n++;
+    }
+    S.mesh.thinInstanceCount = n; S.mesh.thinInstanceBufferUpdated('matrix'); S.mesh.thinInstanceBufferUpdated('color');
+  }
+}
 function poseAt(t) {
   for (const id in chars) charState(id, t);
   for (const p of LIVE_PROPS) {
@@ -989,6 +1078,7 @@ function poseAt(t) {
 
 export function renderAt(t) {
   const cam = poseAt(t);
+  updateParticles(t);
   if (SUN) SUN.position = new Vector3(...cam.target).subtract(SUN.direction.scale(80));
   if (FILL && S_.cameraFill !== false) { // fill from the camera: faces toward the lens never sit in deep shadow; stronger and warmer when the shot looks into the sun
     const fwd = new Vector3(...cam.target).subtract(camera.position).normalize();
