@@ -65,7 +65,7 @@ const ACCESSORIES = {
   glasses: { file: '/assets/accessories/glasses.glb', joint: 'neck', top: 4.85, offset: [0, 0, 0.3], rotY: Math.PI , faceWear: true },
   roundGlasses: { file: '/assets/accessories/round_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.35], rotY: Math.PI , faceWear: true },
   pinkHair: { file: '/assets/accessories/pink_hair.glb', joint: 'neck', top: 6.18, offset: [0, 0, -0.15], rotY: -Math.PI / 2 },
-  longBlackHair: { file: '/assets/accessories/long_black_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.25], rotY: Math.PI },
+  longBlackHair: { file: '/assets/accessories/long_black_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.25], rotY: Math.PI / 2 },
   whiteHood: { file: '/assets/accessories/white_hood.glb', joint: 'neck', top: 5.7, offset: [0, 0, -0.15], rotY: 0 },
   scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI + 51 * Math.PI / 180 , faceWear: true },   // R faces forward, turned 51° so the long end sits on the noob's left
 };
@@ -83,6 +83,8 @@ const OUTFITS = {
 // The skin colour painted into each outfit's texture (hands, neck, bare legs). It is recoloured to the character's
 // head colour, so the skin matches the head. null: the outfit shows no skin.
 const OUTFIT_SKIN = { maid: '#FEF3BB', school: '#FDEA8D', pinkHoodie: '#FFE6D0', hoodie: null };
+// Outfit models whose front is already on the rig's front side (the others are turned half round).
+const OUTFIT_NO_TURN = new Set(['hoodie']);
 const SKIN_TEX = new Map();   // `${img}|${head}` -> recoloured image URL
 async function recolorSkin(img, from, to) {
   const key = img + '|' + to;
@@ -341,12 +343,13 @@ class Character {
     const cx = (mn[0] + mx[0]) / 2, cz = (mn[2] + mx[2]) / 2, sx = 4.02 / (mx[0] - mn[0]), sz = 1.02 / (mx[2] - mn[2]);
     let yTop = -1e9; for (let i = 0; i < pr.P.length; i += 3) if (Math.abs(pr.P[i] - cx) * sx > 1.3) yTop = Math.max(yTop, pr.P[i + 1]);
     const sy = 4 / (yTop - y0), I = pr.I || [...Array(pr.P.length / 3).keys()];
-    const V = (i) => [-(pr.P[i * 3] - cx) * sx, (pr.P[i * 3 + 1] - y0) * sy, -(pr.P[i * 3 + 2] - cz) * sz];   // Roblox faces -z: turn half round
+    const tn = OUTFIT_NO_TURN.has(this.cfg.outfit) ? 1 : -1;   // Roblox faces -z: most outfits are turned half round
+    const V = (i) => [tn * (pr.P[i * 3] - cx) * sx, (pr.P[i * 3 + 1] - y0) * sy, tn * (pr.P[i * 3 + 2] - cz) * sz];
     const parts = {};   // part -> flat faces { ax, sgn, v (3 points), uv (3 pairs) } and the part's box
     for (let t = 0; t < I.length; t += 3) {
       const v = [V(I[t]), V(I[t + 1]), V(I[t + 2])];
       if ((v[0][1] + v[1][1] + v[2][1]) / 3 > 4.0) continue;                // the outfit's own head
-      const n = [0, 1, 2].map(a => [0, 1, 2].reduce((s, j) => s + pr.N[I[t + j] * 3 + a], 0) * (a === 1 ? 1 : -1) / 3);
+      const n = [0, 1, 2].map(a => [0, 1, 2].reduce((s, j) => s + pr.N[I[t + j] * 3 + a], 0) * (a === 1 ? 1 : tn) / 3);
       const part = this.outfitPart(v, n[0] * 3), q = (parts[part] ??= { faces: [], min: [1e9, 1e9, 1e9], max: [-1e9, -1e9, -1e9] });
       for (const p of v) for (let a = 0; a < 3; a++) { q.min[a] = Math.min(q.min[a], p[a]); q.max[a] = Math.max(q.max[a], p[a]); }
       const ax = [0, 1, 2].reduce((b, a) => Math.abs(n[a]) > Math.abs(n[b]) ? a : b, 0);
@@ -995,10 +998,28 @@ function charPos(id, t) {
   const path = MOVES[id];
   if (path?.length) {
     const s = samplePath(path, t, ['pos', 'yaw']); x = s.pos[0]; y = s.pos[1]; z = s.pos[2]; yaw = s.yaw;
+    const h = moveHeading(path, t);
+    if (h) { let d = h.yaw - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw += d * h.w; }
   }
   return { x, y: y + floorLift(x, y, z), z, yaw };
 }
-// moves: [{char, t, pos: [x, z] or [x, y, z], yaw, ease: io|linear|in|out|step}]
+// Characters face the way they move: the heading of the path around t, blended in as they speed up and out as
+// they stop (a short window, so turns are smooth). A move key with "face": false (or ease "step") keeps its yaw.
+function moveHeading(path, t) {
+  const P = (u) => samplePath(path, u, ['pos']).pos;
+  let hx = 0, hz = 0, w = 0, wMax = 0;
+  for (let k = -3; k <= 3; k++) {
+    const u = t + k * 0.08, wk = 1 - Math.abs(k) / 4; wMax += wk;
+    const key = path.find(m => m.t >= u);
+    if (!key || key === path[0] || key.face === false || key.ease === 'step') continue;
+    const a = P(u - 0.04), b = P(u + 0.04), dx = b[0] - a[0], dz = b[2] - a[2], len = Math.hypot(dx, dz), sp = len / 0.08;
+    if (sp < 0.4 || sp > 40) continue;                    // standing, or a jump cut
+    const f = Math.min(1, (sp - 0.4) / 0.8) * wk; hx += dx / len * f; hz += dz / len * f; w += f;
+  }
+  if (w < 1e-3) return null;
+  return { yaw: Math.atan2(hx, hz), w: Math.min(1, w / wMax * 1.6) };
+}
+// moves: [{char, t, pos: [x, z] or [x, y, z], yaw, ease: io|linear|in|out|step, face: false keeps yaw while moving}]
 let MOVES = {};
 function buildMoves() {
   MOVES = {};
@@ -1010,7 +1031,7 @@ function buildMoves() {
     MOVES[id] = [{ t: -1e9, pos: last, yaw: lastYaw }, ...ms.map(m => {
       const pos = m.pos ? (m.pos.length === 3 ? m.pos : [m.pos[0], last[1], m.pos[1]]) : last;
       last = pos; lastYaw = m.yaw ?? lastYaw;
-      return { t: m.t, pos, yaw: lastYaw, ease: m.ease };
+      return { t: m.t, pos, yaw: lastYaw, ease: m.ease, face: m.face };
     })];
   }
 }

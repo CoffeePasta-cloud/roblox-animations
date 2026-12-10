@@ -235,7 +235,7 @@ chars = {
     "max": C(T("#2E86C1", "#2C3E50"), pos=(TOWN[0] + 4, 0, TOWN[1] + 4), scale=KID, accessories=["redCap"],
              rating=[{"t": -1e9, "v": 1.4}, {"t": "L20@Ding", "v": 1.3}, {"t": "L21@Ding", "v": 1.2},
                      {"t": "L22@another", "v": 1.15}, {"t": "L29@Max", "v": 1.05}, {"t": "L31@Ding", "v": 1.0},
-                     {"t": "L33@Ding", "v": 0.99}, {"t": "L40@Ding", "v": 5.0}]),
+                     {"t": "L33@Ding", "v": 0.99}, {"t": "L40@Ding", "v": 4.1}]),
     "jace": C(T("#F1C40F", "#FFFFFF"), pos=far("jace"), scale=KID, outfit="hoodie", accessories=["shortHair", "glasses"], rating=5.0),
     "k1": C(T("#E67E22", "#34495E"), pos=(TOWN[0] - 2, 0, TOWN[1] + 9), yaw=PI / 2, scale=KID,
             rating=[{"t": -1e9, "v": 4.2}, {"t": "L48@less", "v": 5.0}]),
@@ -370,13 +370,13 @@ for k, dx in (("me", -0.9), ("r1", 0.4), ("r2", -3.2)):
     M(k, "L46-0.1", (MX + {"me": -0.9, "r1": 2.4, "r2": -3.8}[k], 0.4, MZ - 4.6), 0, "linear")
     M(k, "L46-0.05", far(k))
 M("max", "L46-0.05", (MX - 1, 0.4, MZh + 2.2), 0.15)
-# L47 Max walks straight to the front of the food line; L48 he rates a kid five stars
-M("max", "L47-0.05", (FOOD[0] - 10, 0, FOOD[1] + 5), FX)
-M("max", "L47@free+0.2", (FOOD[0] + 1.5, 0, FOOD[1] + 5), FX, "linear")
-M("max", "L47@never", (FOOD[0] + 3, 0, FOOD[1] + 2.4), FX, "io")
+# L47 Max walks to the back of the food line and waits like everyone; L48 he rates a kid five stars
+M("max", "L47-0.05", (FOOD[0] - 17, 0, FOOD[1] + 5), FX)
+M("max", "L47@free", (FOOD[0] - 12, 0, FOOD[1] + 3.5), FX, "linear")
+M("max", "L47@waits", (FOOD[0] - 9.5, 0, FOOD[1] + 2), FX, "io")
 M("lk1", "L47-0.05", (FOOD[0] - 0.5, 0, FOOD[1] + 2), FX)
-M("k1", "L48-0.05", (FOOD[0] + 0, 0, FOOD[1] + 6.4), PI * 0.8)
-M("max", "L48-0.05", (FOOD[0] + 3, 0, FOOD[1] + 2.4), -0.5)
+M("k1", "L48-0.05", (FOOD[0] - 6.5, 0, FOOD[1] + 6.4), PI * 0.8)
+M("max", "L48-0.05", (FOOD[0] - 9.5, 0, FOOD[1] + 2), 0.6)
 M("fiveKid", "L47-0.05", far("fiveKid"))
 # L49 back on the porch under the moon
 M("max", "L49-0.05", (MX - 1, 0.4, MZh + 2.2), 0.15)
@@ -387,9 +387,7 @@ for p in props:
         p["keys"] = [{"t": -1e8, "pos": [FOOD[0] + 4, 3.9, FOOD[1] - 1]},
                      {"t": "L4@line-0.3", "pos": [FOOD[0] + 4, 3.9, FOOD[1] - 1]},
                      {"t": "L4@line+0.3", "pos": [FOOD[0] + 3.3, 2.9, FOOD[1] + 1.4]},
-                     {"t": "L5-0.1", "pos": [FOOD[0] + 4, 3.9, FOOD[1] - 1], "ease": "step"},
-                     {"t": "L47@line", "pos": [FOOD[0] + 4, 3.9, FOOD[1] - 1]},
-                     {"t": "L47@line+0.5", "pos": [FOOD[0] + 3.3, 2.9, FOOD[1] + 1.4]}]
+                     {"t": "L5-0.1", "pos": [FOOD[0] + 4, 3.9, FOOD[1] - 1], "ease": "step"}]
 
 # ---------------------------------------------------------------- actions and faces: every line acted out
 acts = []
@@ -528,7 +526,7 @@ A("max", "shocked", "L36@hug", "L38")
 A("max", "push", "L38", "L38.end")
 F("max", "shocked", "L38", "L41")
 A("max", "hug", "L38.end", "L40.end")
-# L41-L42 his 5.0, my nothing
+# L41-L42 his 4.1, my nothing
 A("max", "shocked", "L41", "L41.end+0.3")
 F("max", "shocked", "L41", "L43")
 A("me", "cheer", "L42", "L42.end+0.2")
@@ -545,12 +543,8 @@ F("me", "scared", "L45@grab", "L46")
 # L46 the last time I saw him: Max reaches after the van
 A("max", "point", "L46", "L46.end+0.2")
 F("max", "sad", "L46", "L47")
-# L47-L48 Max: free food, never waits; five stars for everyone
-A("max", "walk", "L47", "L47@never")
-A("max", "holdR", "L47@line-0.2", "L48")
-A("vendor", "holdR", "L47@line-0.4", "L47@line+0.4")
-for k in ("lk1", "lk2", "lk3"):
-    A(k, "sad", "L47@never", "L48")
+# L47-L48 Max: a 4.1, no free food, waits in line like everyone; five stars for everyone
+A("max", "walk", "L47", "L47@waits")
 F("max", "happy", "L47@line", "L49")
 A("max", "point", "L48@gives", "L48.end+0.2")
 A("k1", "cheer", "L48@less", "L49")

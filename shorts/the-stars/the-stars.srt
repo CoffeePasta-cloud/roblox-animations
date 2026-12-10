@@ -163,38 +163,38 @@ Eight. Nine. Ten.
 Ding.
 
 42
-00:01:32,888 --> 00:01:34,493
-Above Max's head: 5.0.
+00:01:32,888 --> 00:01:34,454
+Above Max's head: 4.1.
 
 43
-00:01:34,693 --> 00:01:35,897
+00:01:34,654 --> 00:01:35,858
 Above mine: nothing.
 
 44
-00:01:36,097 --> 00:01:37,905
+00:01:36,058 --> 00:01:37,866
 The van stops. The doors slide open.
 
 45
-00:01:38,105 --> 00:01:39,356
+00:01:38,066 --> 00:01:39,317
 They walk right past Max.
 
 46
-00:01:39,556 --> 00:01:40,591
+00:01:39,517 --> 00:01:40,552
 And grab me.
 
 47
-00:01:40,791 --> 00:01:42,331
+00:01:40,752 --> 00:01:42,292
 That was the last time I saw him.
 
 48
-00:01:42,531 --> 00:01:45,462
-Now Max gets free food, free rides, and never waits in line.
+00:01:42,492 --> 00:01:45,938
+Max is a 4.1 now. No free food. He waits in line like everyone.
 
 49
-00:01:45,662 --> 00:01:47,859
+00:01:46,138 --> 00:01:48,335
 But he never gives anyone less than five stars.
 
 50
-00:01:48,059 --> 00:01:50,439
+00:01:48,535 --> 00:01:50,915
 Because he knows what one person's stars can be worth.
 

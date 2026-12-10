@@ -101,7 +101,7 @@
     },
     {
      "t": "L40@Ding",
-     "v": 5.0
+     "v": 4.1
     }
    ],
    "scale": 0.8,
@@ -1143,7 +1143,7 @@
   },
   {
    "char": "me",
-   "text": "Above Max's head: 5.0.",
+   "text": "Above Max's head: 4.1.",
    "focus": "max",
    "shot": [
     "close"
@@ -1229,7 +1229,7 @@
   },
   {
    "char": "me",
-   "text": "Now Max gets free food, free rides, and never waits in line.",
+   "text": "Max is a 4.1 now. No free food. He waits in line like everyone.",
    "focus": "max",
    "shot": [
     "wide",
@@ -2222,42 +2222,7 @@
    "char": "max",
    "anim": "walk",
    "start": "L47",
-   "end": "L47@never",
-   "fade": 0.2
-  },
-  {
-   "char": "max",
-   "anim": "holdR",
-   "start": "L47@line-0.2",
-   "end": "L48",
-   "fade": 0.2
-  },
-  {
-   "char": "vendor",
-   "anim": "holdR",
-   "start": "L47@line-0.4",
-   "end": "L47@line+0.4",
-   "fade": 0.2
-  },
-  {
-   "char": "lk1",
-   "anim": "sad",
-   "start": "L47@never",
-   "end": "L48",
-   "fade": 0.2
-  },
-  {
-   "char": "lk2",
-   "anim": "sad",
-   "start": "L47@never",
-   "end": "L48",
-   "fade": 0.2
-  },
-  {
-   "char": "lk3",
-   "anim": "sad",
-   "start": "L47@never",
-   "end": "L48",
+   "end": "L47@waits",
    "fade": 0.2
   },
   {
@@ -3161,7 +3126,7 @@
    "char": "max",
    "t": "L47-0.05",
    "pos": [
-    100,
+    93,
     0,
     5
    ],
@@ -3170,22 +3135,22 @@
   },
   {
    "char": "max",
-   "t": "L47@free+0.2",
+   "t": "L47@free",
    "pos": [
-    111.5,
+    98,
     0,
-    5
+    3.5
    ],
    "ease": "linear",
    "yaw": 1.5707963267948966
   },
   {
    "char": "max",
-   "t": "L47@never",
+   "t": "L47@waits",
    "pos": [
-    113,
+    100.5,
     0,
-    2.4
+    2
    ],
    "ease": "io",
    "yaw": 1.5707963267948966
@@ -3205,7 +3170,7 @@
    "char": "k1",
    "t": "L48-0.05",
    "pos": [
-    110,
+    103.5,
     0,
     6.4
    ],
@@ -3216,12 +3181,12 @@
    "char": "max",
    "t": "L48-0.05",
    "pos": [
-    113,
+    100.5,
     0,
-    2.4
+    2
    ],
    "ease": "step",
-   "yaw": -0.5
+   "yaw": 0.6
   },
   {
    "char": "fiveKid",
@@ -5061,22 +5026,6 @@
       -1
      ],
      "ease": "step"
-    },
-    {
-     "t": "L47@line",
-     "pos": [
-      114,
-      3.9,
-      -1
-     ]
-    },
-    {
-     "t": "L47@line+0.5",
-     "pos": [
-      113.3,
-      2.9,
-      1.4
-     ]
     }
    ]
   },
