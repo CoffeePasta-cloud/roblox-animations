@@ -31,6 +31,14 @@ const port = server.address().port;
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const rig = script.rig || '/assets/RobloxRig.glb', face = script.face || '/assets/face.png';
+// auto framing is slow on big sets: keep its result per version of script + timeline + engine, and reuse it
+import crypto from 'crypto';
+const afKey = crypto.createHash('sha1').update(fs.readFileSync(path.join(dir, 'script.json'))).update(fs.readFileSync(path.join(dir, 'build/timeline.json')))
+  .update(fs.readFileSync(path.join(ROOT, 'src/engine.js'))).digest('hex').slice(0, 12);
+// --reuse-frames: keep the last auto framing even though the script changed (small staging edits that don't move shots)
+const afLast = path.join(dir, 'build', 'autoframe-last.json');
+const afFile = afLast; // per shot: the engine reuses a cached shot only if its plan is unchanged
+if (fs.existsSync(afFile)) { const c = JSON.parse(fs.readFileSync(afFile, 'utf8')); script._shotsCache = c.shots; script._autoLogCache = c.log; }
 let page;
 const boot = async () => { // (re)load the page and set the scene up
   if (page) await page.close().catch(() => {});
@@ -40,6 +48,7 @@ const boot = async () => { // (re)load the page and set the scene up
   await page.goto(`http://localhost:${port}/src/index.html`);
   await page.waitForFunction(() => window.engineReady);
   await page.evaluate(([s, t, r, f]) => window.setup(s, t, r, f), [script, timeline, rig, face]);
+  { const shots = await page.evaluate(() => window.shotsDump()); if (shots) { const log = await page.evaluate(() => window.autoFrameLog()); fs.writeFileSync(afFile, JSON.stringify({ shots, log })); script._shotsCache = shots; script._autoLogCache = log; } }
 };
 await boot();
 

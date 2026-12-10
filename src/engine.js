@@ -350,6 +350,10 @@ export const ANIMS = {
   brag: (t) => pose({ lArmP: 1.4, lArmR: 0.2, headPitch: -0.2, headRoll: 0.1, rootY: 0.04 * Math.abs(S(t * 4)) }),
   swim: (t) => { const s = S(t * 6); return pose({ lArmP: 2.6 + 0.6 * s, rArmP: 2.6 - 0.6 * s, lean: 1.2, headPitch: -1.05, rootY: -2.2, lLegP: 0.3 * s, rLegP: -0.3 * s }); },
   sitSlump: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.4, rArmP: 0.4, headPitch: 0.4, lean: 0.15 }),
+  holdUp: (t) => pose({ rArmR: 2.95, rArmP: 0.1 + 0.04 * S(t * 3), headPitch: -0.25, lArmR: 0.15 }),                          // right arm straight up (holding a balloon string)
+  shush: (t) => pose({ rArmP: 2.25, rArmR: -0.78, headPitch: 0.05, lean: 0.06, headYaw: 0.04 * S(t * 2) }),                // finger to the lips
+  hug: (t) => pose({ lArmP: 1.25, rArmP: 1.25, lArmR: -0.62, rArmR: -0.62, lean: 0.04, rootY: 0.02 * S(t * 18) }),        // squeezes something to the chest
+  tiptoe: (t) => { const s = S(t * 5); return pose({ rootY: 0.22 + 0.06 * Math.abs(s), lArmP: -0.25 * s, rArmP: 0.25 * s, lArmR: 0.25, rArmR: 0.25, lLegP: 0.35 * s, rLegP: -0.35 * s, lean: 0.08, headPitch: 0.1 }); },
   shocked: (t) => pose({ lArmP: 0.6, rArmP: 0.6, lArmR: 0.5, rArmR: 0.5, lean: -0.12, headPitch: -0.15, rootY: 0.02 * S(t * 30) }),
 };
 
@@ -558,7 +562,7 @@ export const LIGHTING = {
 };
 
 // ---------- Scene ----------
-let SUN, PROPS = [], MOTES = [], SHOTS, PIPE, engine, scene, camera, glCanvas, out2d, outCanvas, chars = {}, S_, TL;
+let LIVE_PROPS = [], SUN, PROPS = [], MOTES = [], SHOTS, PIPE, engine, scene, camera, glCanvas, out2d, outCanvas, chars = {}, S_, TL;
 
 function studTexture(hex) {
   const t = new B.DynamicTexture('studs', { width: 128, height: 128 }, scene, true);
@@ -640,15 +644,17 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     }
   }
 
-  const ground = B.MeshBuilder.CreateGround('ground', { width: 512, height: 512 }, scene);
-  const gm = new B.StandardMaterial('groundMat', scene);
-  gm.diffuseColor = Color3.FromHexString(env.ground); // plain, no stud texture
-  gm.specularColor = new Color3(0.05, 0.05, 0.05);
-  ground.material = gm; ground.receiveShadows = true;
+  if (env.ground !== false) { // "environment": {"ground": false} for sets with no ground (a bottomless library well)
+    const ground = B.MeshBuilder.CreateGround('ground', { width: 512, height: 512 }, scene);
+    const gm = new B.StandardMaterial('groundMat', scene);
+    gm.diffuseColor = Color3.FromHexString(env.ground); // plain, no stud texture
+    gm.specularColor = new Color3(0.05, 0.05, 0.05);
+    ground.material = gm; ground.receiveShadows = true;
+  }
 
   // props: box (default), wedge (Roblox WedgePart: tall at the back -z, slope down to the front +z), cylinder or sphere; optional id, show [t0, t1], keys [{t, pos, rotY, ease}],
   // fall {t, spin}, glow colour, alpha (glass), noShadow
-  PROPS = [];
+  PROPS = []; const T0 = performance.now(), tlog = (m) => S_.timing && console.error(`[timing] ${m} ${((performance.now() - T0) / 1000).toFixed(1)}s`);
   const matCache = {};
   for (const [i, p0] of (script.props || []).entries()) {
     const p = { ...p0, size: p0.size || [1, 1, 1] };
@@ -702,6 +708,25 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     const par = PROPS.find(q => q.id === p.parent); if (!par) throw new Error('no parent prop ' + p.parent);
     p.m.parent = par.m; p.m.position.set(...p.pos); p.m.rotation.y = p.rotY || 0; p._placed = true; p.child = true;
   }
+  // big sets: props that never move, hide or get referenced are merged per material and per 48-stud cell, so thousands
+  // of parts cost a few draw calls. The props keep their own pos/size for the staging checks (p.merged).
+  tlog('props created'); if (script.mergeStatic ?? PROPS.length > 400) {
+    const groups = new Map(), C = 48;
+    for (const p of PROPS) {
+      if (p.id || p.keys || p.fall || p.show || p.parent || p.water) continue;
+      p.m.position.set(...p.pos); p.m.rotation.y = p.rotY || 0;
+      const k = [p.m.material.name, (p.shape || 'box') === 'wedge' ? 'w' : 'o', Math.floor(p.pos[0] / C), Math.floor(p.pos[1] / C), Math.floor(p.pos[2] / C)].join('|');
+      if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p);
+    }
+    for (const list of groups.values()) {
+      if (list.length < 2) continue;
+      const cast = list.some(p => !p.glow && !p.noShadow && p.alpha === undefined), mat = list[0].m.material;
+      const mm = B.Mesh.MergeMeshes(list.map(p => p.m), true, true);
+      mm.material = mat; mm.receiveShadows = !list[0].glow; if (cast) shadow.addShadowCaster(mm);
+      if (list.length > 40) { mm.subdivide(Math.ceil(list.length / 40)); mm.createOrUpdateSubmeshesOctree(32, 2); mm.useOctreeForPicking = true; } // fast ray picks for the view checks
+      for (const p of list) { p.m = mm; p._placed = true; p.merged = true; }
+    }
+  }
 
   const faceTex = new B.Texture(faceUrl, scene, false, true, B.Texture.TRILINEAR_SAMPLINGMODE);
   await new Promise(r => faceTex.isReady() ? r() : faceTex.onLoadObservable.addOnce(r));
@@ -719,7 +744,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     tx.hasAlpha = true; tx.wrapU = tx.wrapV = B.Texture.CLAMP_ADDRESSMODE; tx.anisotropicFilteringLevel = 8; FACES[name] = tx;
   }
   for (const [id, cfg] of Object.entries(script.characters || {})) chars[id] = new Character(id, cfg, scene, faceTex, shadow);
-  RIPPLE_INIT();
+  LIVE_PROPS = PROPS.filter(p => !p.merged); tlog('props+chars'); RIPPLE_INIT();
 
   camera = new B.FreeCamera('cam', new Vector3(0, 4.5, 9), scene);
   camera.minZ = 0.3; camera.maxZ = 1000; // near plane 0.3 keeps depth precise enough for the anti z-fighting offsets camera.fovMode = B.Camera.FOVMODE_VERTICAL_FIXED;
@@ -758,10 +783,13 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   for (const m of scene.materials) m.maxSimultaneousLights = 8;
   SUB = CAPTION_STYLES[script.captionStyle || 'gneef'];
   SHOTS = (script.camera && !script.shots) ? null : planShots(script, timeline);
-  if (SHOTS && script.autoFrame !== false) autoFrame();
+  tlog('shots planned');
+  if (SHOTS) SHOTS.forEach((sh, i) => { sh._sig = JSON.stringify([sh.start, SHOTS[i + 1]?.start ?? null, sh.type, sh.focus, sh.pos ?? null, sh.target ?? null, sh.endPos ?? null, sh.tweak ?? null, sh.shake ?? null]); });
+  if (SHOTS && script.autoFrame !== false) autoFrame(script._shotsCache || []); // shots unchanged since an earlier run reuse its framing
+  tlog('autoFrame');
   outCanvas = document.createElement('canvas'); outCanvas.width = W; outCanvas.height = H;
   out2d = outCanvas.getContext('2d');
-  await scene.whenReadyAsync();
+  await scene.whenReadyAsync(); tlog('ready');
 }
 
 function propState(p, t) {
@@ -853,7 +881,7 @@ function animateWater(w, t) {
 }
 function poseAt(t) {
   for (const id in chars) charState(id, t);
-  for (const p of PROPS) {
+  for (const p of LIVE_PROPS) {
     const vis = !p.show || (t >= p.show[0] && t < p.show[1]);
     p.m.setEnabled(vis);
     if (vis && (p.keys || p.fall)) { const q = propState(p, t); p.m.position.set(...q.pos); p.m.rotation.set(q.rx + (p.rotX || 0), q.rotY, q.rz + (p.rotZ || 0)); }
@@ -882,6 +910,10 @@ function poseAt(t) {
       cam.pos = [cp.x, cp.y, cp.z]; cam.target = [bp.x, bp.y, bp.z]; cam.fov = 26; cam.roll = 0;
     }
   } else cam = samplePath(S_.camera || [{ t: 0, pos: [0, 4.5, 9], target: [0, 3.3, 0], fov: 40 }], t, ['pos', 'target', 'fov', 'shake']);
+  if (S_.openShake && t < S_.openShake.dur) { // a quick decaying rumble at the start of the video
+    const k = S_.openShake.amp * Math.pow(1 - t / S_.openShake.dur, 2), n = (a, b) => S(t * a) * 0.6 + S(t * b + 1.3) * 0.4;
+    cam = { ...cam, pos: [cam.pos[0] + k * n(53, 91), cam.pos[1] + k * n(47, 83), cam.pos[2] + k * 0.6 * n(61, 29)], target: [cam.target[0] + k * 0.5 * n(41, 77), cam.target[1] + k * 0.5 * n(59, 37), cam.target[2]], roll: (cam.roll || 0) + 0.02 * S_.openShake.amp * Math.pow(1 - t / S_.openShake.dur, 2) * n(43, 71) };
+  }
   camera.position.set(...cam.pos);
   { // hide characters standing between the camera and what the shot looks at
     const P = cam.pos, Tg = cam.target, dv = Tg.map((v, k) => v - P[k]), dl = Math.hypot(...dv) || 1, u = dv.map(v => v / dl);
@@ -942,10 +974,10 @@ export function checkScene(step = 0.1) {
       for (const p of solid) {
         if (p.show && (t < p.show[0] || t >= p.show[1])) continue;
         const q = (p.keys || p.fall) ? propState(p, t).pos : p.pos, hs = p.size.map(v => v / 2);
-        const rot = Math.abs(Math.sin(p.rotY || 0)) > 0.7; const hx = rot ? hs[2] : hs[0], hz = rot ? hs[0] : hs[2];
         const top = q[1] + hs[1], bot = q[1] - hs[1];
         if (top <= c.y + 0.06 || bot >= c.y + 5 * sc) continue; // floor under the feet, or above the head
-        const dx = Math.max(0, Math.abs(c.x - q[0]) - hx), dz = Math.max(0, Math.abs(c.z - q[2]) - hz);
+        const ry = (p.keys || p.fall) ? propState(p, t).rotY : (p.rotY || 0), co = Math.cos(ry), si = Math.sin(ry), wx = c.x - q[0], wz = c.z - q[2];
+        const dx = Math.max(0, Math.abs(co * wx - si * wz) - hs[0]), dz = Math.max(0, Math.abs(si * wx + co * wz) - hs[2]); // in the prop's own frame
         if (Math.hypot(dx, dz) < 0.75 * sc) add(`${id} inside prop ${p.id || ''}[${p.size.join('x')} @ ${q.map(v => v.toFixed(1)).join(',')}]${top < c.y + 1 ? ' (feet sunk ' + (top - c.y).toFixed(2) + ')' : ''}`, t);
       }
     }
@@ -1036,7 +1068,9 @@ function frameIssues(t) {
   const sh = SHOTS[i], cp = camera.position.clone(), issues = [];
   MIN_BODY = sh.type === 'establish' || (sh.require || []).some(id => { const p = PROPS.find(q => q.id === id); return p && Math.max(...p.size) > 6; }) ? 0.12 : 0.2;
   const under = (m, j) => { for (let x = m; x; x = x.parent) if (x === j) return true; return false; };
-  for (const p of PROPS) if (!p.glow && p.alpha === undefined && p.m.isEnabled() && p.m.getBoundingInfo().boundingBox.intersectsPoint(cp)) { issues.push(`camera inside ${p.id || p.m.name}`); break; }
+  const insideOwn = (p) => { const c = Math.cos(p.rotY || 0), s = Math.sin(p.rotY || 0), dx = cp.x - p.pos[0], dz = cp.z - p.pos[2];
+    const lx = c * dx - s * dz, lz = s * dx + c * dz; return Math.abs(lx) < p.size[0] / 2 && Math.abs(cp.y - p.pos[1]) < p.size[1] / 2 && Math.abs(lz) < p.size[2] / 2; };
+  for (const p of PROPS) if (!p.glow && p.alpha === undefined && p.m.isEnabled() && (p.merged ? insideOwn(p) : p.m.getBoundingInfo().boundingBox.intersectsPoint(cp))) { issues.push(`camera inside ${p.id || p.m.name}`); break; }
   if (sh.type === 'wrist' && chars[sh.track]?.btnMesh) {
     const bm = chars[sh.track].btnMesh, bp = bm.getAbsolutePosition(), [x, y, z] = project(bp);
     if (!chars[sh.track].root.isEnabled()) issues.push('button owner hidden');
@@ -1077,17 +1111,19 @@ function assignShows() { // each thing a line mentions ("show") is required in o
     }
   });
 }
-function autoFrame() {
-  AUTOFRAME_LOG = [];
+function autoFrame(cache = []) {
+  AUTOFRAME_LOG = []; const TA = performance.now();
   assignShows();
   for (let i = 0; i < SHOTS.length; i++) {
     const orig = SHOTS[i], end = SHOTS[i + 1]?.start ?? TL.duration;
+    const hit = cache.find(c => c._sig === orig._sig && JSON.stringify(c.require || []) === JSON.stringify(orig.require || []));
+    if (hit) { SHOTS[i] = hit; continue; }
     if (orig.pos || orig.fixed || ((orig.type === 'establish' || orig.type === 'top') && !orig.require?.length)) continue;
     const ts = [0.03, 0.15, 0.27, 0.39, 0.5, 0.62, 0.74, 0.86, 0.97].map(u => orig.start + u * (end - orig.start - 0.034));
     const score = (shot) => { SHOTS[i] = shot; let n = 0; for (const t of ts) { const k = frameIssues(t).issues.length; n += k ? 100 + k : 0; } return n; }; // bad frames first, then how many problems
     let best = orig, bestS = score(orig);
     if (!bestS) { SHOTS[i] = orig; continue; }
-    const base = { start: orig.start, type: orig.type, focus: orig.focus, tweak: orig.tweak, push: orig.push, track: orig.track, shake: orig.shake, require: orig.require };
+    const base = { _sig: orig._sig, start: orig.start, type: orig.type, focus: orig.focus, tweak: orig.tweak, push: orig.push, track: orig.track, shake: orig.shake, require: orig.require };
     const make = (o) => { const s = { ...base, ...o }; return { ...s, ...shotCam(s, i) }; };
     const cands = [];
     if (orig.type === 'wrist') {
@@ -1114,7 +1150,7 @@ function autoFrame() {
       }
     }
     for (const c of cands) { const sc = score(c); if (sc < bestS) { best = c; bestS = sc; if (!sc) break; } }
-    SHOTS[i] = best;
+    SHOTS[i] = best; S_.timing && console.error(`[timing] shot ${i} ${orig.type} cands ${cands.length} score ${bestS} ${((performance.now() - TA) / 1000).toFixed(1)}s`);
     AUTOFRAME_LOG.push({ shot: i, t: +orig.start.toFixed(2), was: orig.type, now: best.type + (best.focus !== orig.focus ? ' on ' + best.focus : ''), ok: bestS === 0, left: Math.round(bestS / 100) });
   }
 }
@@ -1122,6 +1158,7 @@ let AUTOFRAME_LOG = [], SHOWN = {};
 // things each line mentions (dialogue "show": [ids]): how many of the line's frames show them clearly
 export const shownLog = () => Object.values(SHOWN);
 export const autoFrameLog = () => AUTOFRAME_LOG;
+export const shotsDump = () => SHOTS;
 export function debugFrame(t) {
   const r = frameIssues(t), c = chars[r.sh.focus];
   if (r.sh.require?.length) return { issues: r.issues, shot: r.i, type: r.sh.type, cam: camera.position.asArray(), tgt: camera.getTarget().asArray(), pos: r.sh.pos, req: r.sh.require.map(id => { const pr = PROPS.find(p => p.id === id); if (!pr) return id; const g = propGroup(pr); return { id, en: pr.m.isEnabled(), n: g.ms.length, mn: g.mn.asArray(), mx: g.mx.asArray(), pj: project(g.mn.add(g.mx).scale(0.5)) }; }) };

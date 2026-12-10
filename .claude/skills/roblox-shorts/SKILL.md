@@ -159,6 +159,18 @@ Writing rules:
 - **Sets at Roblox scale**: a character is 5 studs tall. Use doors of 4x7.5, walls of 12 per floor, windows of about 5x5 with white frames, roads 14 wide with sidewalks, trees 15–18 tall and a school bus of 36x9x9. Build roofs from `"shape": "wedge"` props (a Roblox WedgePart: tall at -z, sloping to +z; use rotY π for the other side). `house()`, `room()`, `street()`, `window()` and `tree()` in `shorts/the-button/build_script.py` are ready-made helpers. Put sets about 110 studs apart.
 - **Showing a button**: don't raise the arm for a plain "everyone has a button" beat. The `wrist` shot finds the button wherever the arm is.
 
+## Big sets (see `shorts/the-quiet-library/build_script.py`: a round library with 24,000 parts)
+
+- **Merging**: with more than 400 props, every prop without an `id`, `keys`, `fall`, `show`, `parent` or `water` is merged per material and per 48-stud cell (`"mergeStatic": false` turns it off). Give an `id` only to props that a shot or check must find.
+- **Auto framing cache**: `build/autoframe-last.json` keeps each shot's framing. A shot is re-solved only if its plan (start, next start, type, focus, pos, target, tweak, shake) changed. Delete the file after moving characters or props that auto-framed shots look at.
+- **Explicit shots**: for exact cut counts, generate `"shots"` with times from `build/timeline.json` (one or more per line) instead of per-line `shot` lists, which can get fewer cuts than listed.
+- **Hand-placed shot on a character**: set `focus` to the character id (not a point), or the engine hides that character when it stands between camera and target. Big (`scale` 1.75) or small (0.72) characters don't fit the stock shot sizes: hand-place their shots.
+- **Turning late**: a move's first key interpolates from t = -infinity, so a character whose first move is a turn at L15 is already turned from the start. Add a `"step"` key with the old yaw just before the turn.
+- `"openShake": {"dur": 1.1, "amp": 0.9}`: a decaying rumble (position, aim and roll) at the start of the video.
+- `"environment": {"ground": false}`: no ground plane (a bottomless well). Fog colour is the sky's bottom colour.
+- More animations: `shush` (finger to lips), `hug` (squeeze something to the chest), `tiptoe`, `holdUp` (right arm straight up).
+- `"timing": true` prints setup and auto-framing times.
+
 ## Before a full render: staging check
 
 Run `node scripts/render.mjs shorts/<name> --check`. It samples the whole timeline and lists characters standing in each other or inside props. It must report 0 issues.
