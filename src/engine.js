@@ -894,9 +894,6 @@ function animateWater(w, t) {
     r.m.position.set(x, w.top + 0.06, z); r.m.scaling.set(R, 1, R); r.m.material.alpha = 0.7 * (1 - age) * Math.min(1, age * 5);
   }
 }
-
-  return cam;
-}
 // impact snap (measured frame by frame from a reference Short): the shot starts zoomed in ~1.5x and rolled ~20 deg,
 // springs back (roll -20, +5, -1.5 deg; period 0.4 s) while the zoom eases out, and settles in ~0.5 s. amp scales it.
 function snapCam(cam, t, o) {
@@ -982,7 +979,9 @@ function poseAt(t) {
     }
   }
   camera.fov = (cam.fov || 40) * PI / 180;
+  camera.upVector.set(0, 1, 0); // Babylon turns upVector with any roll; reset it or rolls pile up frame after frame
   camera.setTarget(new Vector3(...cam.target));
+  camera.rotation.z = 0;
   if (cam.roll) camera.rotation.z += cam.roll;
   if (cam.shake) camera.rotation.z += 0.01 * cam.shake * S(t * 37);
   return cam;
