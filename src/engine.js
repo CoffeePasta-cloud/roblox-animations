@@ -880,6 +880,13 @@ function floorLift(x, y, z) {
 }
 function charState(id, t) {
   const c = chars[id], cfg = c.cfg;
+  if (cfg.grow) { // "grow": [{t, scale}] - the character grows up (scale eases between keys)
+    const g = cfg._grow || (cfg._grow = cfg.grow.map(k => ({ t: parseT(k.t), s: k.scale })));
+    let sc = g[0].s;
+    for (let i = 0; i < g.length; i++) { if (t >= g[i].t) sc = g[i].s; if (i + 1 < g.length && t >= g[i].t && t < g[i + 1].t) { const u = smooth((t - g[i].t) / (g[i + 1].t - g[i].t)); sc = lerp(g[i].s, g[i + 1].s, u); } }
+    if (t < g[0].t) sc = g[0].s;
+    cfg.scale = sc; c.root.scaling.setAll(sc);
+  }
   const { x, y, z, yaw } = charPos(id, t);
   const p = ANIMS.idle(t);
   for (const a of ACTIONS) {
@@ -923,6 +930,8 @@ function animateWater(w, t) {
 }
 // impact snap (measured frame by frame from a reference Short): the shot starts zoomed in ~1.5x and rolled ~20 deg,
 // springs back (roll -20, +5, -1.5 deg; period 0.4 s) while the zoom eases out, and settles in ~0.5 s. amp scales it.
+// "zoomOut": 1.3 widens every shot's view by that factor (same camera spot, so it never pushes a camera into a wall)
+function zoomOut(fov) { const z = S_?.zoomOut || 1; return z === 1 ? fov : Math.min(80, 2 * Math.atan(Math.tan((fov || 40) * PI / 360) * z) * 180 / PI); }
 function snapCam(cam, t, o) {
   const a = o.amp ?? 1, ex = (tau) => Math.exp(-t / tau);
   const roll = a * (o.roll ?? -20) * PI / 180 * ex(0.16) * Math.cos(2 * PI * t / 0.4);
@@ -997,6 +1006,22 @@ function updateParticles(t) {
     S.mesh.thinInstanceCount = n; S.mesh.thinInstanceBufferUpdated('matrix'); S.mesh.thinInstanceBufferUpdated('color');
   }
 }
+function holdXf(h) { // where a held prop sits for hold entry h, from the character's current pose
+  const c = chars[h.char], chain = (j) => { const l = []; for (let n = j; n; n = n.parent) l.unshift(n); l.forEach(n => n.computeWorldMatrix(true)); return j.getWorldMatrix(); };
+  const HAND = [0, -1.8, 0], o = h.offset || [0, 0, 0];
+  let pos, q;
+  if (h.hand === 'both') { // between the hands, oriented with the torso
+    const a = Vector3.TransformCoordinates(new Vector3(...HAND), chain(c.j.lsh)), b = Vector3.TransformCoordinates(new Vector3(...HAND), chain(c.j.rsh));
+    const wm = chain(c.j.root), rq = new Quaternion(); wm.decompose(undefined, rq);
+    pos = a.add(b).scale(0.5).add(Vector3.TransformNormal(new Vector3(...o), wm)); q = rq;
+  } else {
+    const wm = chain(h.hand === 'l' ? c.j.lsh : c.j.rsh), rq = new Quaternion(); wm.decompose(undefined, rq);
+    pos = Vector3.TransformCoordinates(new Vector3(HAND[0] + o[0], HAND[1] + o[1], HAND[2] + o[2]), wm); q = rq;
+  }
+  const r = h.rot || [0, 0, 0];
+  return { pos, q: q.multiply(Quaternion.RotationYawPitchRoll(r[1], r[0], r[2])) };
+}
+
 function poseAt(t) {
   for (const id in chars) charState(id, t);
   for (const p of LIVE_PROPS) {
@@ -1007,20 +1032,17 @@ function poseAt(t) {
   }
   for (const p of HELD) {
     const h = p.hold.find(q => t >= q.t0 && t < q.t1);
-    if (!h || !p.m.isEnabled()) { if (p.m.rotationQuaternion) { p.m.rotationQuaternion = null; p._placed = false; if (!h && !(p.keys || p.fall)) { p.m.position.set(...p.pos); p.m.rotation.set(p.rotX || 0, p.rotY || 0, p.rotZ || 0); } } continue; }
-    const c = chars[h.char], chain = (j) => { const l = []; for (let n = j; n; n = n.parent) l.unshift(n); l.forEach(n => n.computeWorldMatrix(true)); return j.getWorldMatrix(); };
-    const HAND = [0, -1.8, 0], o = h.offset || [0, 0, 0];
-    let pos, q;
-    if (h.hand === 'both') { // between the hands, oriented with the torso
-      const a = Vector3.TransformCoordinates(new Vector3(...HAND), chain(c.j.lsh)), b = Vector3.TransformCoordinates(new Vector3(...HAND), chain(c.j.rsh));
-      const wm = chain(c.j.root), rq = new Quaternion(); wm.decompose(undefined, rq);
-      pos = a.add(b).scale(0.5).add(Vector3.TransformNormal(new Vector3(...o), wm)); q = rq;
-    } else {
-      const wm = chain(h.hand === 'l' ? c.j.lsh : c.j.rsh), rq = new Quaternion(); wm.decompose(undefined, rq);
-      pos = Vector3.TransformCoordinates(new Vector3(HAND[0] + o[0], HAND[1] + o[1], HAND[2] + o[2]), wm); q = rq;
+    // let go with "settle": glide from where the hand let go to the prop's keyed spot (no jump)
+    const rel = !h && p.m.isEnabled() && p.hold.find(q => q.settle && t >= q.t1 && t < q.t1 + q.settle);
+    if (rel) {
+      const r = rel._rel || (rel._rel = (() => { charState(rel.char, rel.t1 - 1e-4); const o = holdXf(rel); charState(rel.char, t); return o; })());
+      const u = (t - rel.t1) / rel.settle, e = u * u * (3 - 2 * u), k = propState(p, t);
+      const kq = Quaternion.RotationYawPitchRoll(k.rotY, k.rx + (p.rotX || 0), k.rz + (p.rotZ || 0));
+      p.m.position.copyFrom(Vector3.Lerp(r.pos, new Vector3(...k.pos), e)); p.m.rotationQuaternion = Quaternion.Slerp(r.q, kq, e);
+      continue;
     }
-    const r = h.rot || [0, 0, 0];
-    p.m.position.copyFrom(pos); p.m.rotationQuaternion = q.multiply(Quaternion.RotationYawPitchRoll(r[1], r[0], r[2]));
+    if (!h || !p.m.isEnabled()) { if (p.m.rotationQuaternion) { p.m.rotationQuaternion = null; p._placed = false; if (!h && !(p.keys || p.fall)) { p.m.position.set(...p.pos); p.m.rotation.set(p.rotX || 0, p.rotY || 0, p.rotZ || 0); } } continue; }
+    const o = holdXf(h); p.m.position.copyFrom(o.pos); p.m.rotationQuaternion = o.q;
   }
   for (const w of WATERS) animateWater(w, t);
   for (const o of MOTES) o.m.position.set(o.x + 0.4 * S(t * 0.5 + o.ph), o.y + 0.3 * S(t * 0.7 + o.ph * 2) + 0.15 * t, o.z + 0.4 * S(t * 0.4 + o.ph * 3));
@@ -1030,7 +1052,7 @@ function poseAt(t) {
     const sh = SHOTS[i], end = SHOTS[i + 1]?.start ?? TL.duration;
     const u = Math.min(1, Math.max(0, (t - sh.start) / Math.max(0.01, end - sh.start)));
     const w = 1 - Math.pow(1 - u, 2); // ease-out drift
-    cam = { pos: sh.from.pos.map((v, k) => lerp(v, sh.to.pos[k], w)), target: sh.from.target.map((v, k) => lerp(v, sh.to.target[k], w)), fov: sh.from.fov, roll: sh.from.roll, shake: sh.shake };
+    cam = { pos: sh.from.pos.map((v, k) => lerp(v, sh.to.pos[k], w)), target: sh.from.target.map((v, k) => lerp(v, sh.to.target[k], w)), fov: zoomOut(sh.from.fov), roll: sh.from.roll, shake: sh.shake };
     if (sh.track && !sh.pos) { // keep a moving focus character in frame
       const now = charPos(sh.track, t), d = [now.x - sh.base.x, now.y - sh.base.y, now.z - sh.base.z];
       cam.pos = cam.pos.map((v, k) => v + d[k]); cam.target = cam.target.map((v, k) => v + d[k]);
