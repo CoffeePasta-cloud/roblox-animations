@@ -55,6 +55,17 @@ await boot();
 const frame = async (t) => Buffer.from((await page.evaluate((t) => window.renderAt(t), t)).split(',')[1], 'base64');
 const build = path.join(dir, 'build');
 
+
+// script "music": {file, gain (dB), length (s), fadeStart, fadeLength}: a background track under the voice, cut and faded out
+function musicArgs() { return script.music ? ['-i', path.resolve(dir, script.music.file)] : []; }
+function musicMap(voiceIdx) {
+  const M = script.music; if (!M) return ['-map', `${voiceIdx}:a`];
+  const len = M.length ?? 59, fst = M.fadeStart ?? len - 9, fl = M.fadeLength ?? 8;
+  const f = `[${voiceIdx + 1}:a]atrim=0:${len},asetpts=PTS-STARTPTS,volume=${M.gain ?? -19}dB,afade=t=out:st=${fst}:d=${fl},aformat=sample_rates=48000:channel_layouts=stereo[m];` +
+            `[${voiceIdx}:a]aformat=sample_rates=48000:channel_layouts=stereo[v];[v][m]amix=inputs=2:duration=first:normalize=0[a]`;
+  return ['-filter_complex', f, '-map', '[a]'];
+}
+
 if (opt('--debug')) {
   for (const t of opt('--debug').split(',').map(Number)) console.log(t, JSON.stringify(await page.evaluate((t) => window.debugFrame(t), t)));
 } else if (args.includes('--check-view')) {
@@ -76,9 +87,9 @@ if (opt('--debug')) {
   // --from F: render frames F.. into <name>.part.mp4 (video only), to redo the end of a broken render
   const from = Number(opt('--from') || 0);
   const outFile = path.join(dir, `${path.basename(dir)}${from ? '.part' : ''}.mp4`);
-  const audio = from ? [] : ['-i', path.join(build, 'voice.wav')];
+  const audio = from ? [] : ['-i', path.join(build, 'voice.wav'), ...musicArgs()];
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
-    ...audio, '-map', '0:v', ...(from ? [] : ['-map', '1:a']), '-t', String(seconds - from / fps),
+    ...audio, '-map', '0:v', ...(from ? [] : musicMap(1)), '-t', String(seconds - from / fps),
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-r', String(fps),
     ...(from ? [] : ['-c:a', 'aac', '-b:a', '192k', '-ar', '48000']), '-movflags', '+faststart', outFile], { stdio: ['pipe', 'inherit', 'inherit'] });
   const n = Math.round(seconds * fps);

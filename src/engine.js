@@ -925,14 +925,14 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       : sh === 'sphere' ? B.MeshBuilder.CreateSphere('prop' + i, { diameterX: p.size[0], diameterY: p.size[1], diameterZ: p.size[2], segments: 16 }, scene)
       : sh === 'wedge' ? wedgeMesh('prop' + i, gs, scene)
       : B.MeshBuilder.CreateBox('prop' + i, { width: gs[0], height: gs[1], depth: gs[2] }, scene);
-    if (p.text) { // "text": a flat sign with real font text, front facing local +z: {str, font, color, glow, bg, align, lines}
+    if (p.text) { // "text": a flat sign with real font text, front facing local +z: {str, font, color, glow, bg, align, scale, res}
       const T = typeof p.text === 'string' ? { str: p.text } : p.text, ar = p.size[0] / p.size[1];
       const th = T.res || 128, tw = Math.min(4096, Math.max(64, Math.round(th * ar / 4) * 4));
       const tx = new B.DynamicTexture('text' + i, { width: tw, height: th }, scene, true); tx.hasAlpha = true;
       const g = tx.getContext(), lines = String(T.str).split('\n'), fam = T.font || '900 {px}px Montserrat';
       g.setTransform(-1, 0, 0, 1, tw, 0);   // the plane is turned to face +z in a right-handed scene, which mirrors its UVs: draw mirrored so words read right
       g.clearRect(0, 0, tw, th); if (T.bg) { g.fillStyle = T.bg; g.fillRect(0, 0, tw, th); }
-      let px = th * 0.8 / lines.length; g.font = fam.replace('{px}', px);
+      let px = th * 0.8 / lines.length * (T.scale || 1); g.font = fam.replace('{px}', px);   // "scale" < 1: smaller words, same plane
       const wmax = Math.max(...lines.map(l => g.measureText(l).width)); if (wmax > tw * 0.94) { px *= tw * 0.94 / wmax; g.font = fam.replace('{px}', px); }
       g.textAlign = T.align || 'center'; g.textBaseline = 'middle'; g.fillStyle = T.color || T.glow || '#FFFFFF';
       if (T.glow) { g.shadowColor = T.glow; g.shadowBlur = px * 0.25; }
@@ -1310,7 +1310,10 @@ function holdXf(h) { // where a held prop sits for hold entry h, from the charac
   const c = chars[h.char], chain = (j) => { const l = []; for (let n = j; n; n = n.parent) l.unshift(n); l.forEach(n => n.computeWorldMatrix(true)); return j.getWorldMatrix(); };
   const HAND = [0, -1.8, 0], o = h.offset || [0, 0, 0];
   let pos, q;
-  if (h.hand === 'both') { // between the hands, oriented with the torso
+  if (h.hand === 'back') { // worn on the torso (a backpack, something tucked in it): offset in torso studs, from the torso's centre
+    const wm = chain(c.j.root), rq = new Quaternion(); wm.decompose(undefined, rq);
+    pos = Vector3.TransformCoordinates(new Vector3(...o), wm); q = rq;
+  } else if (h.hand === 'both') { // between the hands, oriented with the torso
     const a = Vector3.TransformCoordinates(new Vector3(...HAND), chain(c.j.lsh)), b = Vector3.TransformCoordinates(new Vector3(...HAND), chain(c.j.rsh));
     const wm = chain(c.j.root), rq = new Quaternion(); wm.decompose(undefined, rq);
     pos = a.add(b).scale(0.5).add(Vector3.TransformNormal(new Vector3(...o), wm)); q = rq;
