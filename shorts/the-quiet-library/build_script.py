@@ -690,16 +690,29 @@ book("myBook", "#F5CD30", ME_C, yme, size=(0.45, 1.9, 1.3), band="#0D69AC", show
            {"t": "L21-0.05", "pos": MB_SHELF, "rotY": 10 * D + PI, "ease": "step"}],
      hold=[held("librarian", "L21-0.35", "L21-0.05", HOLD_HAND),
            held("benny", "L22+0.35", "L22+0.8", HOLD_HAND),                                          # 22: Benny takes my book down...
-           held("benny", "L22+0.8", "L35", {"hand": "back", "offset": [0.28, 0.72, -0.84], "rot": [0, PI / 2, 0]})])   # ...and keeps it in his backpack
-# Benny's backpack (from line 22 on, everywhere he goes): my book sticks out of the top
-BACK = {"hand": "back", "offset": [0, 0.05, -0.86]}
-P([1.45, 1.55, 0.62], [0, 0, 0], "#2E6B9E", id="pack", show=["L22-0.05", 999], noCollide=True, hold=[held("benny", "L22-0.05", 999, BACK)])
-P([1.5, 0.45, 0.68], [0, 0.6, 0.02], "#245A86", parent="pack", noCollide=True)                     # flap
-P([0.9, 0.6, 0.16], [0, -0.3, -0.36], "#245A86", parent="pack", noCollide=True)                    # front pocket
-P([0.22, 0.12, 0.05], [0, -0.05, -0.45], "#F5CD30", parent="pack", noCollide=True)                 # zip pull
-for sx in (-0.48, 0.48):                                                                           # shoulder straps over the chest
-    P([0.24, 1.7, 0.08], [0, 0, 0], "#245A86", noCollide=True, show=["L22-0.05", 999],
-      hold=[held("benny", "L22-0.05", 999, {"hand": "back", "offset": [sx, 0.1, 0.53]})])
+           held("benny", "L22+0.8", "L35", {"hand": "back", "offset": [0, 0.2, -0.84], "rot": [0, PI / 2, 0], "scaleWith": True})])   # ...and keeps it in his backpack
+# Benny's backpack (from line 22 on, everywhere he goes): my book stands in it, its top showing over the open rim.
+# Built in torso studs (torso 2 wide, 2 tall, 1 deep; -z is behind him) and it grows with him (scaleWith).
+BACK = {"hand": "back", "offset": [0, 0.0, -0.84], "scaleWith": True}
+PK, PK_D, PK_L = "#2E6B9E", "#245A86", "#163A5C"
+P([1.5, 1.5, 0.6], [0, 0, 0], PK, id="pack", show=["L22-0.05", 999], noCollide=True, hold=[held("benny", "L22-0.05", 999, BACK)])
+def pk(size, pos, col, **kw):
+    P(size, pos, col, parent="pack", noCollide=True, noShadow=True, **kw)
+pk([1.56, 0.12, 0.66], [0, 0.74, 0], PK_L)                                  # the open rim
+pk([1.56, 0.14, 0.66], [0, -0.74, 0], PK_L)                                 # the bottom
+pk([1.1, 0.66, 0.22], [0, -0.32, -0.39], PK_D)                              # front pocket
+pk([1.12, 0.05, 0.24], [0, 0.0, -0.39], PK_L)                               # its zip
+pk([0.13, 0.22, 0.05], [0.34, -0.1, -0.52], "#F5CD30")                      # zip pull
+for sx in (-1, 1):
+    pk([0.13, 0.56, 0.42], [sx * 0.8, -0.38, 0], PK_D)                      # side pockets
+    pk([0.15, 0.05, 0.44], [sx * 0.8, -0.1, 0], PK_L)
+    pk([0.07, 0.17, 0.07], [sx * 0.2, 0.86, 0.2], PK_L)                      # grab loop legs
+    pk([0.26, 0.34, 0.08], [sx * 0.5, 0.92, 0.26], PK_D)                    # strap from the rim up to the shoulder
+    pk([0.26, 0.08, 1.2], [sx * 0.5, 1.05, 0.86], PK_D)                     # over the shoulder
+    pk([0.24, 1.5, 0.08], [sx * 0.5, 0.28, 1.37], PK_D)                     # down the chest
+pk([0.47, 0.07, 0.07], [0, 0.95, 0.2], PK_L)                                # grab loop
+pk([1.06, 0.1, 0.06], [0, 0.42, 1.41], PK_L)                                # chest strap
+pk([0.2, 0.15, 0.07], [0, 0.42, 1.44], "#1A1A1A")                           # its clip
 # Benny reading my book out loud, then me popping out of it
 open_book("myOpen", "#F5CD30", show=["L35", "L43@back"], hold=[held("benny", "L35", "L39", HOLD_BOOK),
                                                              held("benny", "L39", "L42-0.05", {"hand": "l", "offset": [0, -0.75, 0.55], "rot": [PI / 2, 0, 0]}),
@@ -902,8 +915,8 @@ RIGHT_PAGE = ("5. Every book holds a whole\n    life, from the day of birth.\n6.
               "7. To bring someone back,\n    read their book\n    OUT LOUD, start to finish.")
 for sx, txt in ((-1, LEFT_PAGE), (1, RIGHT_PAGE)):                                 # black ink, small, lying on the pages (top edge away from the reader)
     fl.P([1.75, 2.3, 0.02], [sx * 0.98, 3.31, 0], "#000", text={"str": txt, **PAGE_INK}, rotX=round(-PI / 2, 4), show=["L30@found-0.2", 999])
-fl.P([2.0, 40, 2.0], [0, 23.3, 0], "#000", glow="#FFF4D6", alpha=0.07, shape="cylinder", noShadow=True, noCollide=True)   # the beam of light
-fl.P([5.2, 0.04, 5.2], [0, 3.36, 0], "#000", glow="#FFF6E0", alpha=0.12, shape="cylinder", noShadow=True, noCollide=True)  # its pool on the table
+fl.P([2.0, 40, 2.0], [0, 23.3, 0], "#000", glow="#FFF4D6", alpha=0.11, shape="cylinder", noShadow=True, noCollide=True)   # the beam of light
+fl.P([5.2, 0.04, 5.2], [0, 3.14, 0], "#000", glow="#FFF6E0", alpha=0.12, shape="cylinder", noShadow=True, noCollide=True)  # its pool on the table
 for q in range(14):                                                                # books lying flat around the table
     a_, r_ = rng.uniform(0, 2 * PI), rng.uniform(2.9, 4.6)
     if r_ * math.cos(a_) > 1.6 and abs(r_ * math.sin(a_)) < 1.6:
@@ -922,16 +935,16 @@ for j in range(34):
     keys_ = []
     for q in range(0, 46):
         tq = 0.45 * q
-        keys_.append({"t": shift("L26-0.05", tq), "pos": [round(p0[0], 3), round(y0 + amp * math.sin(ph + tq * 1.3), 3), round(p0[2], 3)],
+        keys_.append({"t": shift("L26-0.05", tq), "pos": [round(p0[0] + OFF[0], 3), round(y0 + amp * math.sin(ph + tq * 1.3) + OFF[1], 3), round(p0[2] + OFF[2], 3)],
                       "rotY": round(ph + 0.35 * tq, 3), "ease": "linear"})
     P([rng.uniform(1.0, 1.4), 0.34, rng.uniform(0.8, 1.0)], [p0[0], y0, p0[2]], "#000" if glow_ else col, glow=glow_, rotZ=rz,
       id=f"float{j}", keys=keys_, noCollide=True, noShadow=True)
 OFF[0] = 0.0
 flw = lambda lx, ly, lz: W(fl.w(lx, ly, lz))
-lights.append({"pos": flw(0, 9.0, 0), "color": "#FFF2D8", "intensity": 1.6, "range": 12})   # the light on the white table
+lights.append({"pos": flw(0, 9.0, 0), "color": "#FFF2D8", "intensity": 1.0, "range": 9})   # the light on the white table
 for deg in (-20, 0, 18):
     lights.append({"pos": at1(deg, 50, 7), "color": "#C8B8FF", "intensity": 0.5, "range": 16})
-BEN_LECT = at1(30, 51.4)
+BEN_LECT = at1(30, 50.5)
 
 # ---------------------------------------------------------------- characters
 SKIN = "#CC8E69"
@@ -1369,21 +1382,21 @@ L = [
     (["side"], ["benny"], [E], None),
     # 27 Because when people die here, they turn into books too.
     (["close", "establish"], ["grandpaBook", [0, 0, 0]], [
-        cam(at1(6.5, 50.5, 3.8), at1(8, 56.6, 2.3), 46, endPos=at1(7, 51.5, 3.5)),
+        cam(W(ach.w(-1.2, 4.2, 6.4)), W(ach.w(0, 0.5, 2.3)), 46, endPos=W(ach.w(-1.0, 3.9, 5.9))),
         cam(at1(2, 47, 6.5), W([0, 2.0, 0]), 62, endPos=at1(2, 47, 8.0))], ["grandpaBook"]),
     # 28 Old books, rare books, books everywhere.
     (["medium"], ["benny"], [E], None),
     # 29 There, on a white table in a beam of light, he found the book that explains everything.
     (["two", "face"], ["benny", "benny"], [
-        cam(at1(24.5, 45.0, 8.5), flw(0, 4.0, 0), 56, endPos=at1(25.5, 46.0, 8.0)),
+        cam(flw(-8.0, 6.0, 9.0), flw(0, 3.6, 2.0), 52, endPos=flw(-7.3, 5.8, 8.3)),
         face_cam(BEN_LECT, yout(BEN_LECT), 3.0, BEN_HEAD2, 46, side=0.2, up=0.1, _at="found")], None),
     # 30 Anyone who makes a noise becomes a book, the moment someone says Shhh to them.
     (["close", "close"], [flw(-0.98, 3.3, 0), flw(-0.98, 3.3, 0.5)], [
         cam(flw(-0.98, 6.4, 1.7), flw(-0.98, 3.3, -0.05), 42, endPos=flw(-0.98, 6.1, 1.6)),
-        cam(flw(-0.98, 5.3, 1.8), flw(-0.98, 3.3, 0.45), 40, endPos=flw(-0.98, 5.1, 1.7), _at="Shhh")], None),
+        cam(flw(-0.98, 6.0, 1.9), flw(-0.98, 3.3, 0.2), 40, endPos=flw(-0.98, 5.8, 1.8), _at="Shhh")], None),
     # 31 And to bring a book back, you have to read it out loud.
     (["close", "face"], [flw(0.98, 3.3, 0.45), "benny"], [
-        cam(flw(0.98, 5.3, 1.8), flw(0.98, 3.3, 0.45), 40, endPos=flw(0.98, 5.1, 1.7)),
+        cam(flw(0.98, 6.3, 1.7), flw(0.98, 3.3, -0.05), 42, endPos=flw(0.98, 6.0, 1.6)),
         face_cam(BEN_LECT, yout(BEN_LECT), 3.0, BEN_HEAD2, 46, side=-0.25, up=0.1, _at="read")], None),
     # 32 That's why nobody ever tried. Reading out loud brings the Librarian.
     (["two", "low"], ["benny", "librarian"], [

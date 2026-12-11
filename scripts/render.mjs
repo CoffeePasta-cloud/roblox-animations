@@ -81,6 +81,13 @@ if (opt('--debug')) {
   const issues = await page.evaluate(() => window.checkScene());
   for (const r of issues) console.log(`${r.t0.toFixed(1)}-${r.t1.toFixed(1)}s  ${r.what}`);
   console.log(`[check] ${issues.length} issue(s)`);
+} else if (opt('--orbit')) {
+  // --orbit t:char-or-x,y,z[:dist:height:targetY]: 8 stills circling a character at time t (inspect a prop or pose from every side)
+  const [t, id, dist = 6, h = 1.5, ty = 3] = opt('--orbit').split(':');
+  for (let k = 0; k < 8; k++) {
+    await page.evaluate((o) => window.setOrbit(o), { id, yaw: k * 45, dist: +dist, h: +h, ty: +ty });
+    const f = path.join(build, `orbit_${t}_${k * 45}.jpg`); fs.writeFileSync(f, await frame(+t)); console.log(f);
+  }
 } else if (stills) {
   for (const t of stills) { const f = path.join(build, `still_${t}.jpg`); fs.writeFileSync(f, await frame(t)); console.log(f); }
 } else {

@@ -1309,10 +1309,10 @@ function updateParticles(t) {
 function holdXf(h) { // where a held prop sits for hold entry h, from the character's current pose
   const c = chars[h.char], chain = (j) => { const l = []; for (let n = j; n; n = n.parent) l.unshift(n); l.forEach(n => n.computeWorldMatrix(true)); return j.getWorldMatrix(); };
   const HAND = [0, -1.8, 0], o = h.offset || [0, 0, 0];
-  let pos, q;
+  let pos, q, scale = 1;   // "scaleWith": the prop grows with the character (a backpack on a kid who grows up)
   if (h.hand === 'back') { // worn on the torso (a backpack, something tucked in it): offset in torso studs, from the torso's centre
-    const wm = chain(c.j.root), rq = new Quaternion(); wm.decompose(undefined, rq);
-    pos = Vector3.TransformCoordinates(new Vector3(...o), wm); q = rq;
+    const wm = chain(c.j.root), rq = new Quaternion(), sv = new Vector3(); wm.decompose(sv, rq);
+    pos = Vector3.TransformCoordinates(new Vector3(...o), wm); q = rq; if (h.scaleWith) scale = sv.y;
   } else if (h.hand === 'both') { // between the hands, oriented with the torso
     const a = Vector3.TransformCoordinates(new Vector3(...HAND), chain(c.j.lsh)), b = Vector3.TransformCoordinates(new Vector3(...HAND), chain(c.j.rsh));
     const wm = chain(c.j.root), rq = new Quaternion(); wm.decompose(undefined, rq);
@@ -1322,7 +1322,7 @@ function holdXf(h) { // where a held prop sits for hold entry h, from the charac
     pos = Vector3.TransformCoordinates(new Vector3(HAND[0] + o[0], HAND[1] + o[1], HAND[2] + o[2]), wm); q = rq;
   }
   const r = h.rot || [0, 0, 0];
-  return { pos, q: q.multiply(Quaternion.RotationYawPitchRoll(r[1], r[0], r[2])) };
+  return { pos, scale, q: q.multiply(Quaternion.RotationYawPitchRoll(r[1], r[0], r[2])) };
 }
 
 let POSE_T = 0, HIDE_PASS = false;
@@ -1371,8 +1371,9 @@ function poseAt(t) {
       p.m.position.copyFrom(Vector3.Lerp(r.pos, new Vector3(...k.pos), e)); p.m.rotationQuaternion = Quaternion.Slerp(r.q, kq, e);
       continue;
     }
-    if (!h || !p.m.isEnabled()) { if (p.m.rotationQuaternion) { p.m.rotationQuaternion = null; p._placed = false; if (!h && !(p.keys || p.fall)) { p.m.position.set(...p.pos); p.m.rotation.set(p.rotX || 0, p.rotY || 0, p.rotZ || 0); } } continue; }
+    if (!h || !p.m.isEnabled()) { if (p._scaled) { p.m.scaling.setAll(1); p._scaled = false; } if (p.m.rotationQuaternion) { p.m.rotationQuaternion = null; p._placed = false; if (!h && !(p.keys || p.fall)) { p.m.position.set(...p.pos); p.m.rotation.set(p.rotX || 0, p.rotY || 0, p.rotZ || 0); } } continue; }
     const o = holdXf(h); p.m.position.copyFrom(o.pos); p.m.rotationQuaternion = o.q;
+    if (o.scale !== 1 || p._scaled) { p.m.scaling.setAll(o.scale); p._scaled = o.scale !== 1; }
   }
   for (const w of WATERS) animateWater(w, t);
   for (const o of MOTES) o.m.position.set(o.x + 0.4 * S(t * 0.5 + o.ph), o.y + 0.3 * S(t * 0.7 + o.ph * 2) + 0.15 * t, o.z + 0.4 * S(t * 0.4 + o.ph * 3));
@@ -1403,12 +1404,17 @@ function poseAt(t) {
     const k = S_.openShake.amp * Math.pow(1 - t / S_.openShake.dur, 2), n = (a, b) => S(t * a) * 0.6 + S(t * b + 1.3) * 0.4;
     cam = { ...cam, pos: [cam.pos[0] + k * n(53, 91), cam.pos[1] + k * n(47, 83), cam.pos[2] + k * 0.6 * n(61, 29)], target: [cam.target[0] + k * 0.5 * n(41, 77), cam.target[1] + k * 0.5 * n(59, 37), cam.target[2]], roll: (cam.roll || 0) + 0.02 * S_.openShake.amp * Math.pow(1 - t / S_.openShake.dur, 2) * n(43, 71) };
   }
+  if (ORBIT) { // inspection camera (render.mjs --orbit): circle a character, nobody hidden
+    const c = ORBIT.id.includes(',') ? (([x, y, z]) => ({ x, y, z }))(ORBIT.id.split(',').map(Number)) : charPos(ORBIT.id, t), a = ORBIT.yaw * PI / 180, ty = c.y + ORBIT.ty;
+    cam = { pos: [c.x + ORBIT.dist * Math.sin(a), ty + ORBIT.h, c.z + ORBIT.dist * Math.cos(a)], target: [c.x, ty, c.z], fov: ORBIT.fov || 40 };
+  }
   camera.position.set(...cam.pos);
-  if (!HIDE_PASS) { // hide characters that would block the shot: decided once per shot (setup, hideSets), so nobody pops in or out mid-shot
+  if (ORBIT) { for (const id in chars) chars[id].root.setEnabled(true); } else if (!HIDE_PASS) { // hide characters that would block the shot: decided once per shot (setup, hideSets), so nobody pops in or out mid-shot
     const cur = SHOTS ? SHOTS.find((s, i) => s.start <= t && !(SHOTS[i + 1]?.start <= t)) : null;
     let hide = cur?._hide;
     if (!hide) { hide = new Set(); blockers(cam, t, new Set([cur?.track, cur?.focus, ...(cur?.require || [])].filter(x => typeof x === 'string')), hide); } // before hideSets (auto framing): this frame only
     for (const id in chars) chars[id].root.setEnabled(!hide.has(id));
+    if (hide.size) for (const p of HELD) { const h = p.hold.find(q => t >= q.t0 && t < q.t1); if (h && hide.has(h.char)) p.m.setEnabled(false); }   // what a hidden character carries goes with them
   }
   camera.fov = (cam.fov || 40) * PI / 180;
   camera.upVector.set(0, 1, 0); // Babylon turns upVector with any roll; reset it or rolls pile up frame after frame
@@ -1419,6 +1425,8 @@ function poseAt(t) {
   return cam;
 }
 
+let ORBIT = null;
+export function setOrbit(o) { ORBIT = o; }
 export function renderAt(t) {
   const cam = poseAt(t);
   updateParticles(t);
