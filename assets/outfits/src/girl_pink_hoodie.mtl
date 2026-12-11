@@ -1,0 +1,46 @@
+newmtl Fakehead1Mtl
+Material Color
+Ka 1 0.796917 0.638779
+Kd 1 0.796917 0.638779
+Ks 0.396078 0.315641 0.253007 
+
+d 1
+
+Ns 0
+
+map_Ka Fakehead1_diff.png
+map_Kd Fakehead1_diff.png
+map_d Fakehead1_diff.png
+
+map_Bump Fakehead1_nmap.png
+
+newmtl Turtleneck1Mtl
+Material Color
+Ka 0.666117 0.293216 0.339223
+Kd 0.666117 0.293216 0.339223
+Ks 0.263835 0.116137 0.134359 
+
+d 1
+
+Ns 0
+
+map_Ka Fakehead1_diff.png
+map_Kd Fakehead1_diff.png
+map_d Fakehead1_diff.png
+
+map_Bump Fakehead1_nmap.png
+
+newmtl Bocchi1Mtl
+Material Color
+Ka 1 0.796917 0.638779
+Kd 1 0.796917 0.638779
+Ks 0.396078 0.315641 0.253007 
+
+d 1
+
+Ns 0
+
+map_Ka Bocchi1_diff.png
+map_Kd Bocchi1_diff.png
+map_d Bocchi1_diff.png
+

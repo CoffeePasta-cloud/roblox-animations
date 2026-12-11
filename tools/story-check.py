@@ -2,7 +2,7 @@
 """Check a short's script against what makes Shorts go viral, before any voice or render work.
 
 Usage: python3 tools/story-check.py shorts/<name>/script.json
-Checks length (over 60 s is fine; Shorts cap at 3 min), the first line (no intro, the rule or the surprise up front),
+Checks length (at least 30 s, no maximum), no ages, the first line (no intro, the rule or the surprise up front),
 long sentences, a lesson tacked on at the end, and whether the last line loops back into the first.
 """
 import json
@@ -29,11 +29,12 @@ def main():
     warn = []
 
     print(f"{len(lines)} lines, {n_words} words, about {secs:.0f} s at {wps} words/sec")
-    if secs > 175:
-        warn.append(f"About {secs:.0f} s long. Shorts stop at 3 minutes: cut about {int((secs - 170) * wps)} words. "
-                    "Drop every sentence that doesn't move the story forward.")
-    elif secs < 30:
+    if secs < 30:
         warn.append(f"Only about {secs:.0f} s: there may not be room for problem, twist and answer.")
+
+    for i, t in enumerate(lines, 1):
+        if re.search(r"\b(i'?m|i am|he'?s|she'?s|they'?re)\s+(\d{1,2}|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)\b(?!\.\d)|\byears? old\b", t.lower()):
+            warn.append(f"Line {i} states an age. Introduce characters by where they stand in the rule, never by age.")
 
     first = lines[0].lower()
     if re.match(r"\s*(hi|hey|hello|welcome|today|so,? today|in this video)\b", first):

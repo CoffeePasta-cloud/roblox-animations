@@ -64,8 +64,61 @@ const ACCESSORIES = {
   longHair: { file: '/assets/accessories/long_brown_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.25], rotY: Math.PI },
   glasses: { file: '/assets/accessories/glasses.glb', joint: 'neck', top: 4.85, offset: [0, 0, 0.3], rotY: Math.PI , faceWear: true },
   roundGlasses: { file: '/assets/accessories/round_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.35], rotY: Math.PI , faceWear: true },
+  pinkHair: { file: '/assets/accessories/pink_hair.glb', joint: 'neck', top: 6.18, offset: [0, 0, -0.15], rotY: -Math.PI / 2 },
+  longBlackHair: { file: '/assets/accessories/long_black_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.25], rotY: Math.PI / 2 },
+  whiteHood: { file: '/assets/accessories/white_hood.glb', joint: 'neck', top: 5.7, offset: [0, 0, -0.15], rotY: 0 },
   scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI + 51 * Math.PI / 180 , faceWear: true },   // R faces forward, turned 51° so the long end sits on the noob's left
 };
+
+// Body shapes: "body": "female" on a character swaps the torso block for the user's female torso (assets/bodies/src).
+const BODIES = { female: '/assets/bodies/female_torso.glb' };
+
+// Outfits: "outfit": "<name>" dresses a character in one of the user's textured R6 outfit models (assets/outfits).
+// Only the body is used (head, hood and fake-head parts are dropped, so faces and hats still work): it is split
+// into torso, arms and legs like the rig, fitted to the rig's 4x4-stud body and hung on the joints, so it animates.
+const OUTFITS = {
+  maid: '/assets/outfits/girl_maid_outfit.glb', school: '/assets/outfits/girl_school_outfit.glb',
+  pinkHoodie: '/assets/outfits/girl_pink_hoodie.glb', hoodie: '/assets/outfits/hoodie_clothing.glb',
+};
+// The skin colour painted into each outfit's texture (hands, neck, bare legs). It is recoloured to the character's
+// head colour, so the skin matches the head. null: the outfit shows no skin.
+const OUTFIT_SKIN = { maid: '#FEF3BB', school: '#FDEA8D', pinkHoodie: '#FFE6D0', hoodie: null };
+// Outfit models whose front is already on the rig's front side (the others are turned half round).
+const OUTFIT_NO_TURN = new Set(['hoodie']);
+const SKIN_TEX = new Map();   // `${img}|${head}` -> recoloured image URL
+async function recolorSkin(img, from, to) {
+  const key = img + '|' + to;
+  if (SKIN_TEX.has(key)) return;
+  const bmp = await createImageBitmap(await (await fetch(img)).blob());
+  const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
+  const g = cv.getContext('2d'); g.drawImage(bmp, 0, 0);
+  const d = g.getImageData(0, 0, cv.width, cv.height), px = d.data;
+  const hx = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), F = hx(from), T = hx(to);
+  for (let i = 0; i < px.length; i += 4) {
+    if (Math.abs(px[i] - F[0]) > 26 || Math.abs(px[i + 1] - F[1]) > 26 || Math.abs(px[i + 2] - F[2]) > 26) continue;
+    for (let c = 0; c < 3; c++) px[i + c] = Math.min(255, Math.round(T[c] * px[i + c] / F[c]));   // keeps the texture's own shading
+  }
+  g.putImageData(d, 0, 0);
+  SKIN_TEX.set(key, URL.createObjectURL(await new Promise(r => cv.toBlob(r, 'image/png'))));
+}
+
+// "outfitColor": "#RRGGBB" recolours an outfit: every coloured (not grey) pixel takes that hue, keeping its shading.
+const TINT_TEX = new Map();   // `${img}|${color}` -> recoloured image URL
+async function tintTex(img, color) {
+  const key = img + '|' + color; if (TINT_TEX.has(key)) return;
+  const bmp = await createImageBitmap(await (await fetch(img)).blob());
+  const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
+  const g = cv.getContext('2d'); g.drawImage(bmp, 0, 0);
+  const d = g.getImageData(0, 0, cv.width, cv.height), px = d.data, T = Color3.FromHexString(color).toHSV();
+  for (let i = 0; i < px.length; i += 4) {
+    const c = new Color3(px[i] / 255, px[i + 1] / 255, px[i + 2] / 255).toHSV();
+    if (c.g < 0.35 || c.b < 0.15) continue;                     // greys, blacks, white trim keep their colour
+    const o = Color3.FromHSV(T.r, Math.min(1, c.g * T.g * 0.92), Math.min(1, c.b * 1.25 * T.b));   // a little lighter: the flat shading darkens textures
+    px[i] = o.r * 255; px[i + 1] = o.g * 255; px[i + 2] = o.b * 255;
+  }
+  g.putImageData(d, 0, 0);
+  TINT_TEX.set(key, URL.createObjectURL(await new Promise(r => cv.toBlob(r, 'image/png'))));
+}
 
 async function readGLB(url) {
   const buf = await (await fetch(url)).arrayBuffer();
@@ -192,13 +245,15 @@ function wedgeMesh(name, size, scene) {
 
 // ---------- Character ----------
 const PIVOT = { root: [0, 3, 0], neck: [0, 4, 0], lsh: [1.5, 3.65, 0], rsh: [-1.5, 3.65, 0], lhip: [0.5, 2, 0], rhip: [-0.5, 2, 0] };
+// eyes/mouth mix: a missing half comes from the whole face that is on (or the default smile)
+function mixKey(f, e, m) { return (e || f || 'smile') + '|' + (m || f || 'smile'); }
 const FACE_SCALE = 0.9; // face decal size relative to the head front
 const PART_OF = { lsh: 'larm', rsh: 'rarm', lhip: 'lleg', rhip: 'rleg' };
 
 class Character {
   constructor(id, cfg, scene, faceTex, shadow) {
     this.id = id; this.cfg = cfg;
-    const colors = { ...NOOB, ...(cfg.colors || {}) };
+    const colors = { ...NOOB, ...(cfg.colors || {}) }; this.headHex = colors.head;
     const mat = (hex) => {
       const m = new B.StandardMaterial(id + hex, scene);
       const base = Color3.FromHexString(hex), flat = S_.charFlat ?? 0.55; // flatter, Roblox-like shading: less light response, more own colour, so skin reads the same in sun and shade
@@ -220,7 +275,18 @@ class Character {
       m.material = mat(color); m.parent = j; m.receiveShadows = true; shadow.addShadowCaster(m); return m;
     };
     this.j = { root: joint('root', this.root, PIVOT.root, [0, 0, 0]) };
-    box('torso', colors.torso, this.j.root, PIVOT.root);
+    const bodyA = ACC_CACHE[BODIES[cfg.body]];
+    if (bodyA) { // custom torso mesh, turned so its 2-stud width is along x, then fitted to the rig torso's box
+      const T = RIG.torso, src = bodyA.prims.flatMap(pr => [...pr.P]), sw = (bodyA.max[0] - bodyA.min[0]) < (bodyA.max[2] - bodyA.min[2]);
+      const mn = sw ? [bodyA.min[2], bodyA.min[1], bodyA.min[0]] : bodyA.min, mx = sw ? [bodyA.max[2], bodyA.max[1], bodyA.max[0]] : bodyA.max, P = new Float32Array(src.length);
+      for (let i = 0; i < P.length; i += 3) {
+        const v = sw ? [src[i + 2], src[i + 1], src[i]] : [src[i], src[i + 1], src[i + 2]];
+        for (let k = 0; k < 3; k++) P[i + k] = T.min[k] + (v[k] - mn[k]) / (mx[k] - mn[k]) * (T.max[k] - T.min[k]) - PIVOT.root[k];
+      }
+      if (sw) for (let i = 0; i < P.length; i += 9) for (let k = 0; k < 3; k++) { const t = P[i + 3 + k]; P[i + 3 + k] = P[i + 6 + k]; P[i + 6 + k] = t; } // the axis swap mirrors, so rewind
+      const m = meshFromSoup(id + 'torso', P, smoothNormals(P, 40), scene);
+      m.material = mat(colors.torso); m.parent = this.j.root; m.receiveShadows = true; shadow.addShadowCaster(m);
+    } else box('torso', colors.torso, this.j.root, PIVOT.root);
     this.j.neck = joint('neck', this.j.root, PIVOT.neck, PIVOT.root);
     const head = meshFromSoup(id + 'head', RIG.head.pos, RIG.head.normals, scene);
     head.position = new Vector3(...PIVOT.neck.map(v => -v)); head.parent = this.j.neck;
@@ -244,6 +310,8 @@ class Character {
       this.j[k] = joint(k, this.j.root, PIVOT[k], PIVOT.root);
       box(PART_OF[k], k.endsWith('sh') ? colors.arms : colors.legs, this.j[k], PIVOT[k]);
     }
+    const OF = cfg.outfit && ACC_CACHE[OUTFITS[cfg.outfit]];
+    if (OF) this.dress(OF, scene, shadow);
     // wrist button: small glowing disc on the front of the left wrist; colour can change over time
     const btn = cfg.button ?? S_.buttons;
     if (btn) {
@@ -284,13 +352,97 @@ class Character {
     }
     if (cfg.scale) this.root.scaling.setAll(cfg.scale);
   }
+  // The outfit's texture painted on the character's own body blocks. All outfits are the same R6 body, so each block
+  // vertex takes its UV from the matching point on the same face of the outfit's matching part (fitted box to box).
+  dress(OF, scene, shadow) {
+    const id = this.id, pr = OF.prims.find(pr => { if (!pr.img || !pr.UV) return false; let a = 1e9, b = -1e9; for (let i = 1; i < pr.P.length; i += 3) { a = Math.min(a, pr.P[i]); b = Math.max(b, pr.P[i]); } return b - a > 3; });
+    if (!pr) return;
+    let y0 = 1e9; for (let i = 1; i < pr.P.length; i += 3) y0 = Math.min(y0, pr.P[i]);
+    const mn = [1e9, 0, 1e9], mx = [-1e9, 0, -1e9];
+    for (let i = 0; i < pr.P.length; i += 3) if (pr.P[i + 1] - y0 < 4.02) for (const k of [0, 2]) { mn[k] = Math.min(mn[k], pr.P[i + k]); mx[k] = Math.max(mx[k], pr.P[i + k]); }
+    const cx = (mn[0] + mx[0]) / 2, cz = (mn[2] + mx[2]) / 2, sx = 4.02 / (mx[0] - mn[0]), sz = 1.02 / (mx[2] - mn[2]);
+    let yTop = -1e9; for (let i = 0; i < pr.P.length; i += 3) if (Math.abs(pr.P[i] - cx) * sx > 1.3) yTop = Math.max(yTop, pr.P[i + 1]);
+    const sy = 4 / (yTop - y0), I = pr.I || [...Array(pr.P.length / 3).keys()];
+    const tn = OUTFIT_NO_TURN.has(this.cfg.outfit) ? 1 : -1;   // Roblox faces -z: most outfits are turned half round
+    const V = (i) => [tn * (pr.P[i * 3] - cx) * sx, (pr.P[i * 3 + 1] - y0) * sy, tn * (pr.P[i * 3 + 2] - cz) * sz];
+    const parts = {};   // part -> flat faces { ax, sgn, v (3 points), uv (3 pairs) } and the part's box
+    for (let t = 0; t < I.length; t += 3) {
+      const v = [V(I[t]), V(I[t + 1]), V(I[t + 2])];
+      if ((v[0][1] + v[1][1] + v[2][1]) / 3 > 4.0) continue;                // the outfit's own head
+      const n = [0, 1, 2].map(a => [0, 1, 2].reduce((s, j) => s + pr.N[I[t + j] * 3 + a], 0) * (a === 1 ? 1 : tn) / 3);
+      const part = this.outfitPart(v, n[0] * 3), q = (parts[part] ??= { faces: [], min: [1e9, 1e9, 1e9], max: [-1e9, -1e9, -1e9] });
+      for (const p of v) for (let a = 0; a < 3; a++) { q.min[a] = Math.min(q.min[a], p[a]); q.max[a] = Math.max(q.max[a], p[a]); }
+      const ax = [0, 1, 2].reduce((b, a) => Math.abs(n[a]) > Math.abs(n[b]) ? a : b, 0);
+      if (Math.abs(n[ax]) < 0.9) continue;                                   // bevels: no face of the box
+      q.faces.push({ ax, sgn: Math.sign(n[ax]), v, uv: [0, 1, 2].map(j => [pr.UV[I[t + j] * 2], pr.UV[I[t + j] * 2 + 1]]) });
+    }
+    let img = SKIN_TEX.get(pr.img + '|' + this.headHex) || pr.img; const flat = S_.charFlat ?? 0.55;
+    if (this.cfg.outfitColor) img = TINT_TEX.get(img + '|' + this.cfg.outfitColor) || img;
+    const mt = new B.StandardMaterial(id + 'outfitMat', scene);
+    const tx = new B.Texture(img, scene, false, false); tx.level = 1 - flat * 0.6; mt.diffuseTexture = tx;
+    const te = new B.Texture(img, scene, false, false); te.level = flat * 0.6; mt.emissiveTexture = te;   // flat, Roblox-like shading
+    mt.specularColor = new Color3(0.06, 0.06, 0.06); mt.backFaceCulling = false;   // like the plain blocks: inside-out meshes still show their outside
+    for (const [part, q] of Object.entries(parts)) {
+      const m = scene.getMeshByName(id + part); if (!m || !q.faces.length) continue;
+      const P = m.getVerticesData(B.VertexBuffer.PositionKind), N = m.getVerticesData(B.VertexBuffer.NormalKind), uv = [];
+      const bmn = [1e9, 1e9, 1e9], bmx = [-1e9, -1e9, -1e9];
+      for (let i = 0; i < P.length; i++) { bmn[i % 3] = Math.min(bmn[i % 3], P[i]); bmx[i % 3] = Math.max(bmx[i % 3], P[i]); }
+      for (let i = 0; i < P.length; i += 3) {
+        let ax = [0, 1, 2].reduce((b, a) => Math.abs(N[i + a]) > Math.abs(N[i + b]) ? a : b, 0);
+        let sgn = Math.sign(P[i + ax] - (bmn[ax] + bmx[ax]) / 2) || 1;   // the side from the position: some meshes' normals point inward
+        const top = part === 'torso' && ax === 1 && sgn > 0;   // shoulder tops: the outfit leaves them dark, so use the front's top edge
+        if (top) { ax = 2; sgn = 1; }
+        const u = ax === 0 ? 1 : 0, w = ax === 2 ? 1 : 2;   // the two in-face axes
+        // the point in the outfit part's box, pulled slightly inside so it lands on this face's triangles
+        const pt = [0, 1, 2].map(a => { const f = top && a === 1 ? 0.96 : Math.min(0.985, Math.max(0.015, (P[i + a] - bmn[a]) / (bmx[a] - bmn[a]))); return q.min[a] + f * (q.max[a] - q.min[a]); });
+        let best = null, bestD = 1e9;
+        for (const f of q.faces) {
+          if (f.ax !== ax || f.sgn !== sgn) continue;
+          const [a, b, c] = f.v, d = (b[u] - a[u]) * (c[w] - a[w]) - (c[u] - a[u]) * (b[w] - a[w]);
+          if (Math.abs(d) < 1e-9) continue;
+          const l1 = ((pt[u] - a[u]) * (c[w] - a[w]) - (c[u] - a[u]) * (pt[w] - a[w])) / d, l2 = ((b[u] - a[u]) * (pt[w] - a[w]) - (pt[u] - a[u]) * (b[w] - a[w])) / d, l0 = 1 - l1 - l2;
+          const out = Math.max(0, -l0, -l1, -l2) + Math.abs(pt[ax] - a[ax]) * 0.01;   // 0 inside; prefer the outermost layer
+          if (out < bestD) { bestD = out; best = [l0, l1, l2, f]; }
+        }
+        if (!best) { uv.push(0, 0); continue; }
+        const [l0, l1, l2, f] = best, cl = [l0, l1, l2].map(x => Math.max(0, x)), sm = cl[0] + cl[1] + cl[2];
+        uv.push(...[0, 1].map(k => (cl[0] * f.uv[0][k] + cl[1] * f.uv[1][k] + cl[2] * f.uv[2][k]) / sm));
+      }
+      // some blocks (the female torso) are wound inside out: point every normal away from the block's centre
+      const NN = Float32Array.from(N), ctr = [0, 1, 2].map(a => (bmn[a] + bmx[a]) / 2);
+      for (let i = 0; i < NN.length; i += 3) if ((P[i] - ctr[0]) * NN[i] + (P[i + 1] - ctr[1]) * NN[i + 1] + (P[i + 2] - ctr[2]) * NN[i + 2] < 0) for (let a = 0; a < 3; a++) NN[i + a] = -NN[i + a];
+      m.setVerticesData(B.VertexBuffer.NormalKind, NN, false);
+      m.setVerticesData(B.VertexBuffer.UVKind, uv, false); (this.plainMats ??= []).push([m, m.material]); m.material = mt; this.outfitMat = mt;
+    }
+  }
+  // Which rig part an outfit triangle (rig studs, turned to face -z) belongs to. Arms never reach below 1.7 studs, so
+  // anything lower is leg; a side face at |x| ~ 1 that faces inward is an arm's inner side, outward a leg's or the torso's.
+  outfitPart(v, nx) {
+    const c = [0, 1].map(a => (v[0][a] + v[1][a] + v[2][a]) / 3), side = (c[0] > 0 ? 'l' : 'r');
+    const leg = side + 'leg', arm = side + 'arm', minY = Math.min(v[0][1], v[1][1], v[2][1]);
+    const ax = v.map(p => Math.abs(p[0])), xs = v.map(p => p[0]);
+    if (minY < 1.7) return leg;
+    if (Math.abs(nx) > 2.1 && Math.max(...xs) - Math.min(...xs) < 0.05) {   // side face (nx: sum of 3 normals)
+      if (Math.abs(c[0]) > 1.3 || Math.sign(nx) !== Math.sign(c[0])) return arm;
+      return c[1] < 2 ? leg : 'torso';
+    }
+    if (Math.abs(c[0]) > 1.15 || (Math.min(...ax) > 0.99 && c[1] > 2.25)) return arm;
+    return c[1] < 2 ? leg : 'torso';
+  }
   accList() {
     const main = S_.mainCharacter ?? Object.keys(S_.characters || {})[0];
     return this.cfg.accessories ?? (this.id === main ? ['scarf'] : []);
   }
-  setFace(t) { // expression faces: actions with "face": "<name>" swap the face decal while active
+  faceParts(t) { // [face, eyes, mouth] names active at t (null: not set)
+    let f = null, e = null, m = null;
+    for (const a of ACTIONS) if (a.char === this.id && t >= a.start && t < a.end) { if (a.face) f = a.face; if (a.eyes) e = a.eyes; if (a.mouth) m = a.mouth; }
+    return [f, e, m];
+  }
+  setFace(t) { // expression faces: "face": "<name>" swaps the whole face; "eyes" / "mouth" swap one half (mix and match)
+    const [f, e, m] = this.faceParts(t);
     let tex = this.faceDefault;
-    for (const a of ACTIONS) if (a.char === this.id && a.face && t >= a.start && t < a.end && FACES[a.face]) tex = FACES[a.face];
+    if (e || m) tex = FACES[mixKey(f, e, m)] || tex;
+    else if (f && FACES[f]) tex = FACES[f];
     if (this.faceMat.diffuseTexture !== tex) this.faceMat.diffuseTexture = tex;
   }
   setButton(t) {
@@ -336,13 +488,17 @@ export const ANIMS = {
   scared: (t) => pose({ lArmP: 1.2, rArmP: 1.2, lArmR: -0.2, rArmR: -0.2, lean: -0.15, rootY: 0.02 * S(t * 40), headPitch: -0.1 }),
   laugh: (t) => pose({ lean: -0.15 + 0.08 * S(t * 16), headPitch: -0.3 + 0.1 * S(t * 16), lArmP: 0.3, rArmP: 0.3, rootY: 0.04 * S(t * 16) }),
   sit: () => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.6, rArmP: 0.6 }),
+  faceplant: (t) => { const u = Math.min(1, t / 0.4), e = u * u; return pose({ lean: PI / 2 * e, rootY: -2.35 * e, lArmP: 2.9 * u, rArmP: 2.9 * u, lArmR: 0.3 * u, rArmR: 0.3 * u, lLegP: -0.35 * u, headPitch: -0.9 * u }); }, // tripped: flat on the face, arms out ahead
   fall: (t) => { const u = Math.min(1, t / 0.35); return pose({ lean: -PI / 2 * u, rootY: -2.3 * u, lArmR: 1.2 * u, rArmR: 1.2 * u }); },
   // story poses
   press: (t) => pose({ lArmP: 1.0, lArmR: -0.35, rArmP: 1.15, rArmR: -0.75, headPitch: 0.3 + 0.05 * S(t * 20) }),      // right hand presses left wrist
   showWrist: (t) => pose({ lArmP: 1.35, lArmR: -0.2, headPitch: 0.25, headYaw: 0.15 }),                                 // looks at own wrist
   guard: (t) => pose({ lArmP: 0.9, lArmR: -0.55, rArmP: 0.8, rArmR: -0.7, lean: 0.05 }),                                 // covers wrist
   holdL: (t) => pose({ lArmP: 0.55, lArmR: 0.35 }),                                                                     // hand out to own left
-  holdR: (t) => pose({ rArmP: 0.55, rArmR: 0.35 }),                                                                     // hand out to own right
+  holdR: (t) => pose({ rArmP: 0.55, rArmR: 0.35 }),
+  lookUp: (t) => pose({ headPitch: -0.55 + 0.03 * S(t * 1.5), lean: -0.05, lArmR: 0.08, rArmR: 0.08 }),                                  // gazing up at the sky
+  hug: (t) => pose({ lArmP: 1.5, rArmP: 1.5, lArmR: -0.5, rArmR: -0.5, lean: 0.08, headPitch: 0.1 + 0.02 * S(t * 2) }),          // both arms round someone in front
+  push: (t) => pose({ lArmP: 1.55, rArmP: 1.55, lArmR: -0.05, rArmR: -0.05, lean: -0.12, headPitch: -0.1 + 0.05 * S(t * 14) }),  // shoving someone away                                                                     // hand out to own right
   reachDown: (t) => pose({ rArmP: 2.0, rArmR: 0.1, lean: 0.35, headPitch: 0.4 }),
   flail: (t) => pose({ lArmR: 2.4 + 0.5 * S(t * 18), rArmR: 2.4 - 0.5 * S(t * 18 + 1), lLegP: 0.5 * S(t * 14), rLegP: -0.5 * S(t * 14), headPitch: -0.3 }),
   sad: (t) => pose({ headPitch: 0.45, lean: 0.08, lArmR: 0.02, rArmR: 0.02, rootY: -0.05 }),
@@ -357,6 +513,11 @@ export const ANIMS = {
   read: (t) => pose({ lArmP: 1.05, rArmP: 1.05, lArmR: -0.42, rArmR: -0.42, headPitch: 0.42 + 0.03 * S(t * 1.3), lean: 0.05 }),      // holds an open book low in both hands, eyes down
   readAloud: (t) => pose({ lArmP: 1.45, rArmP: 1.45, lArmR: -0.4, rArmR: -0.4, headPitch: 0.12 + 0.05 * S(t * 7), lean: -0.04, rootY: 0.02 * S(t * 7) }), // book up in front, reading out loud
   carry: (t) => pose({ rArmP: 1.05, rArmR: -0.12, lArmR: 0.06, headPitch: 0.2 }),                                       // something held out in the right hand
+  scanShelf: (t) => pose({ headPitch: -0.3 + 0.08 * S(t * 0.9), headYaw: 0.45 * S(t * 1.1), lean: -0.03, rArmP: 0.35, rArmR: 0.1 + 0.05 * S(t * 2), lArmR: 0.06 }), // looking along a tall shelf, head sweeping
+  reachUp: (t) => pose({ rArmP: 2.75 + 0.06 * S(t * 3), rArmR: 0.12, headPitch: -0.5, lean: -0.06, rootY: 0.12, lArmR: 0.1 }),  // pulling a book off a high shelf
+  walkCarry: (t) => { const s = S(t * 9); return pose({ rootY: 0.08 * Math.abs(s), lArmP: 1.25, rArmP: 1.25, lArmR: -0.28, rArmR: -0.28, lLegP: 0.7 * s, rLegP: -0.7 * s, headPitch: 0.1 }); }, // walking with a stack in both arms
+  carryStack: (t) => pose({ lArmP: 1.25, rArmP: 1.25, lArmR: -0.28, rArmR: -0.28, headPitch: 0.15, lean: -0.05 }),          // a stack of books in front, both arms under it
+  tie: (t) => pose({ rootY: -1.15, lean: 0.55, lLegP: 1.3, rLegP: 0.2, lArmP: 1.55 + 0.15 * S(t * 9), rArmP: 1.6 - 0.15 * S(t * 9), lArmR: -0.2, rArmR: -0.2, headPitch: 0.5 }), // crouched, tying a knot low down
   shelve: (t) => pose({ rArmP: 1.75, rArmR: -0.05, lean: 0.06, headPitch: -0.1, lArmR: 0.08 }),                            // reaches forward and up to put a book on a shelf
   hugBook: (t) => pose({ lArmP: 0.95, rArmP: 0.95, lArmR: -0.7, rArmR: -0.7, headPitch: 0.25, rootY: 0.015 * S(t * 3) }),   // holds a book against the chest
   shocked: (t) => pose({ lArmP: 0.6, rArmP: 0.6, lArmR: 0.5, rArmR: 0.5, lean: -0.12, headPitch: -0.15, rootY: 0.02 * S(t * 30) }),
@@ -439,6 +600,89 @@ function drawSubtitle(g, aw, t, color) {
   g.restore();
 }
 
+// ---------- Floating star ratings above heads (3D) ----------
+// Per character: "rating": [{ "t": 0, "v": 4.9 }, { "t": "L22@Ding", "v": 4.7 }, { "t": "L40", "v": null }]
+// (v null hides it), and optionally "ratingName": [{ "t": "L48@MAX", "name": "MAX" }] for a name tag above it.
+// Each is a camera-facing plane in the scene, floating just over the head (hat included), lit by itself,
+// so walls and bodies hide it like any other object. Each change pops (a "ding"). "ratingHeight" moves it (studs).
+let RATINGS = {};
+function keyAt(keys, t) { let k = null; for (const x of keys) if (x.t <= t) k = x; return k; }
+function ratingColor(v) { return v >= 4 ? '#FFD23F' : v >= 2.5 ? '#FF9A3C' : v >= 1 ? '#FF5A4E' : '#D0D0D0'; }
+function ratingPlane(name, w, h, tw, th) {
+  const m = B.MeshBuilder.CreatePlane(name, { width: w, height: h, sideOrientation: B.Mesh.DOUBLESIDE }, scene);
+  const tex = new B.DynamicTexture(name + 'Tex', { width: tw, height: th }, scene, true);
+  tex.hasAlpha = true; tex.update();   // a DynamicTexture is not ready (and whenReadyAsync waits forever) until its first update
+  const mt = new B.StandardMaterial(name + 'Mat', scene);
+  mt.diffuseTexture = tex; mt.emissiveTexture = tex; mt.useAlphaFromDiffuseTexture = true;
+  mt.disableLighting = true; mt.backFaceCulling = false; mt.fogEnabled = false;
+  m.material = mt; m.billboardMode = B.Mesh.BILLBOARDMODE_ALL; m.isPickable = false; m.receiveShadows = false;
+  for (const l of scene.effectLayers || []) l.addExcludedMesh?.(m);
+  m.setEnabled(false);
+  return { m, tex, drawn: null };
+}
+function setupRatings() {
+  RATINGS = {};
+  for (const id in chars) {
+    const c = S_.characters[id] || {};
+    if (!c.rating && !c.ratingName) continue;
+    let top = 5.4;   // head top in character studs, raised to the top of any hat
+    const ch = chars[id], inv = B.Matrix.Invert(ch.root.getWorldMatrix());
+    for (const m of ch.root.getChildMeshes(false)) { m.computeWorldMatrix(true); const bb = m.getBoundingInfo().boundingBox;
+      const y = Vector3.TransformCoordinates(new Vector3(bb.centerWorld.x, bb.maximumWorld.y, bb.centerWorld.z), inv).y; if (y < 8) top = Math.max(top, y); }
+    RATINGS[id] = { r: (c.rating || []).map(k => ({ ...k, t: parseT(k.t) })).sort((a, b) => a.t - b.t),
+                    n: (c.ratingName || []).map(k => ({ ...k, t: parseT(k.t) })).sort((a, b) => a.t - b.t),
+                    h: c.ratingHeight ?? top + 0.75,
+                    pr: ratingPlane(id + '_rating', 2.3, 0.87, 512, 194), pn: ratingPlane(id + '_rname', 2.8, 0.9, 512, 166) };
+  }
+}
+function drawRatingTex(pl, v, flash) {
+  const key = v + '|' + flash; if (pl.drawn === key) return; pl.drawn = key;
+  const g = pl.tex.getContext(), W2 = 512, H2 = 194; g.clearRect(0, 0, W2, H2);
+  const txt = v.toFixed(Math.abs(v * 10 - Math.round(v * 10)) > 1e-6 ? 2 : 1), col = flash ? '#FFFFFF' : ratingColor(v);
+  let size = 120; g.font = `900 ${size}px Montserrat`;
+  const tw = g.measureText(txt).width, sw = size * 0.95, w = Math.min(W2 - 8, tw + sw + size * 0.6), hh = H2 - 30;
+  g.fillStyle = 'rgba(15,15,25,0.78)'; g.beginPath(); g.roundRect((W2 - w) / 2, 15, w, hh, hh / 2); g.fill();
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const x0 = (W2 - w) / 2 + size * 0.3;
+  star(g, x0 + sw / 2, H2 / 2, sw / 2, col);
+  g.lineWidth = size * 0.1; g.strokeStyle = 'rgba(0,0,0,0.9)'; g.strokeText(txt, x0 + sw + tw / 2 + size * 0.05, H2 / 2 + 5);
+  g.fillStyle = col; g.fillText(txt, x0 + sw + tw / 2 + size * 0.05, H2 / 2 + 5);
+  pl.tex.update();
+}
+function drawNameTex(pl, name) {
+  if (pl.drawn === name) return; pl.drawn = name;
+  const g = pl.tex.getContext(); g.clearRect(0, 0, 512, 166);
+  let size = 130; g.font = `900 ${size}px Montserrat`; const w = g.measureText(name).width; if (w > 480) { size *= 480 / w; g.font = `900 ${size}px Montserrat`; }
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.lineWidth = size * 0.16; g.strokeStyle = '#FFFFFF'; g.strokeText(name, 256, 88);
+  g.fillStyle = '#E3171B'; g.fillText(name, 256, 88);
+  pl.tex.update();
+}
+function updateRatings(t) {
+  for (const id in RATINGS) {
+    const R = RATINGS[id], ch = chars[id], on = ch.root.isEnabled();
+    const rk = keyAt(R.r, t), nk = keyAt(R.n, t), wm = ch.root.getWorldMatrix(), sc = ch.root.scaling.y;
+    const showR = on && rk && rk.v != null, showN = on && nk && nk.name;
+    R.pr.m.setEnabled(!!showR); R.pn.m.setEnabled(!!showN);
+    if (showR) {
+      const age = t - rk.t, live = rk.t > -1e8;
+      drawRatingTex(R.pr, rk.v, live && age < 0.25);
+      const pop = live && age < 0.4 ? 1 + 0.45 * Math.sin(Math.PI * age / 0.4) : 1;
+      R.pr.m.position.copyFrom(Vector3.TransformCoordinates(new Vector3(0, R.h, 0), wm)); R.pr.m.scaling.setAll(pop * sc);
+    }
+    if (showN) {
+      const age = t - nk.t, pop = age < 0.5 ? 1 + 0.6 * Math.sin(Math.PI * Math.min(1, age / 0.5)) : 1;
+      drawNameTex(R.pn, nk.name);
+      R.pn.m.position.copyFrom(Vector3.TransformCoordinates(new Vector3(0, R.h + (showR ? 1.0 : 0), 0), wm)); R.pn.m.scaling.setAll(pop * sc);
+    }
+  }
+}
+function star(g, x, y, r, col) {
+  g.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; g.lineTo(x + rr * Math.cos(a), y + rr * Math.sin(a)); }
+  g.closePath(); g.lineWidth = r * 0.22; g.strokeStyle = 'rgba(0,0,0,0.9)'; g.stroke(); g.fillStyle = col; g.fill();
+}
+
 // ---------- Shots: hard cuts like Gneef's shorts ----------
 // Measured on 3 Gneef shorts: a cut every ~1.2-1.3 s (most shots 0.8-1.8 s), about one cut per sentence,
 // ~65% of cuts on a sentence start. autoShots reproduces that from the voice timeline.
@@ -468,6 +712,8 @@ function focusPos(f, t) {
 }
 function shotCam(shot, i) {
   let ty = { ...(SHOT_TYPES[shot.type || 'medium'] || SHOT_TYPES.medium), ...(shot.tweak || {}) };
+  if (!shot.tweak && RATINGS[shot.focus]) // leave room above the head for the star rating
+    ty = { ...ty, ty: ty.ty + (shot.type === 'close' || shot.type === 'face' ? 0.7 : 0.4), h: ty.h + 0.5, dist: ty.dist + (shot.type === 'close' || shot.type === 'face' ? 1.4 : 0.8) };
   const fpr = typeof shot.focus === 'string' && !chars[shot.focus] && PROPS.find(p => p.id === shot.focus);
   if (fpr && !shot.tweak) { // frame a prop by its own size, not a character's
     const big = Math.max(...fpr.size), k = { close: 0.9, face: 0.8, medium: 1.2, side: 1.2, low: 1.1, wide: 1.6, high: 1.5 }[shot.type] ?? 1.2;
@@ -503,7 +749,7 @@ function planShots(script, tl) {
   }
   for (let t = cuts[cuts.length - 1] + maxLen; t < tl.duration - minLen; t += maxLen) { cuts.push(t); lineOf.push(tl.lines.length - 1); }
   const focusAt = (t) => {
-    let li = -1; tl.lines.forEach((l, k) => { if (l.start <= t + 0.1) li = k; }); const ln = tl.lines[li];
+    let li = -1; tl.lines.forEach((l, k) => { if (l.start <= t + 0.1) li = k; }); li = Math.max(0, li); const ln = tl.lines[li]; // a shot before the first line frames the first line's focus
     const f = script.dialogue?.[li]?.focus ?? ln?.char;
     return (chars[f] || Array.isArray(f) || PROPS.some(p => p.id === f)) ? f : (script.focus || Object.keys(chars)[0]);
   };
@@ -776,7 +1022,37 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   const main = script.mainCharacter ?? Object.keys(script.characters || {})[0], files = new Set();
   for (const [id, cfg] of Object.entries(script.characters || {}))
     for (const a of cfg.accessories ?? (id === main ? ['scarf'] : [])) { const f = typeof a === 'string' ? ACCESSORIES[a]?.file : (a.file || ACCESSORIES[a.preset]?.file); if (f) files.add(f); }
+  for (const cfg of Object.values(script.characters || {})) if (BODIES[cfg.body]) files.add(BODIES[cfg.body]);
+  for (const cfg of Object.values(script.characters || {})) if (OUTFITS[cfg.outfit]) files.add(OUTFITS[cfg.outfit]);
   for (const f of files) { try { await loadAccessory(f); } catch (e) { console.error('accessory ' + f + ': ' + e.message); } }
+  for (const cfg of Object.values(script.characters || {})) {   // outfit skin in each wearer's head colour
+    const OF = OUTFITS[cfg.outfit] && ACC_CACHE[OUTFITS[cfg.outfit]], skin = OUTFIT_SKIN[cfg.outfit];
+    if (OF && skin) for (const pr of OF.prims) if (pr.img) await recolorSkin(pr.img, skin, { ...NOOB, ...(cfg.colors || {}) }.head);
+    if (OF && cfg.outfitColor) for (const pr of OF.prims) if (pr.img) {
+      const img = SKIN_TEX.get(pr.img + '|' + { ...NOOB, ...(cfg.colors || {}) }.head) || pr.img; await tintTex(img, cfg.outfitColor);
+    }
+  }
+  { // mixed faces: every eyes+mouth combination a character uses, drawn from assets/faces/eyes|mouths (tools/split-faces.py)
+    const combos = new Set();
+    for (const id of Object.keys(script.characters || {})) {
+      const mine = ACTIONS.filter(a => a.char === id && (a.eyes || a.mouth)); if (!mine.length) continue;
+      const fake = { id }, ts = [...new Set(mine.flatMap(a => [a.start, a.end]))].sort((a, b) => a - b);
+      for (let i = 0; i < ts.length - 1; i++) { const [f, e, m] = Character.prototype.faceParts.call(fake, (ts[i] + ts[i + 1]) / 2); if (e || m) combos.add(mixKey(f, e, m)); }
+    }
+    const part = (dir, n) => { const base = (script.faces || {})[n]?.match(/([^/]+)\.png$/)?.[1] || n; return `/assets/faces/${dir}/${base}.png`; };
+    for (const key of combos) {
+      const [e, m] = key.split('|');
+      const cv = document.createElement('canvas'); cv.width = cv.height = 512; const g = cv.getContext('2d');
+      for (const u of [part('eyes', e), part('mouths', m)]) {
+        const r = await fetch(u); if (!r.ok) { console.error('face part missing: ' + u); continue; }
+        g.drawImage(await createImageBitmap(await r.blob()), 0, 0, 512, 512);
+      }
+      const url = URL.createObjectURL(await new Promise(r => cv.toBlob(r, 'image/png')));
+      const tx = new B.Texture(url, scene, false, true, B.Texture.TRILINEAR_SAMPLINGMODE, null, null, null, false, B.Engine.TEXTUREFORMAT_RGBA, '.png');
+      await new Promise(r => tx.isReady() ? r() : tx.onLoadObservable.addOnce(r));
+      tx.hasAlpha = true; tx.wrapU = tx.wrapV = B.Texture.CLAMP_ADDRESSMODE; tx.anisotropicFilteringLevel = 8; FACES[key] = tx;
+    }
+  }
   for (const name of new Set(ACTIONS.filter(a => a.face).map(a => a.face))) { // assets/faces/<name>.png, else the default face
     const url = (script.faces || {})[name] || `/assets/faces/${name}.png`;
     if (!(await fetch(url, { method: 'HEAD' })).ok) continue;
@@ -822,6 +1098,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
 
   ACTIONS = (script.actions || []).map(a => ({ ...a, start: parseT(a.start), end: parseT(a.end) }));
   buildMoves();
+  setupRatings();
   for (const m of scene.materials) m.maxSimultaneousLights = 8;
   SUB = CAPTION_STYLES[script.captionStyle || 'gneef'];
   SHOTS = (script.camera && !script.shots) ? null : planShots(script, timeline);
@@ -829,6 +1106,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   if (SHOTS) SHOTS.forEach((sh, i) => { sh._sig = JSON.stringify([sh.start, SHOTS[i + 1]?.start ?? null, sh.type, sh.focus, sh.pos ?? null, sh.target ?? null, sh.endPos ?? null, sh.tweak ?? null, sh.shake ?? null, sh.snap ?? null]); });
   if (SHOTS && script.autoFrame !== false) autoFrame(script._shotsCache || []); // shots unchanged since an earlier run reuse its framing
   tlog('autoFrame');
+  hideSets(); tlog('hideSets');
   outCanvas = document.createElement('canvas'); outCanvas.width = W; outCanvas.height = H;
   out2d = outCanvas.getContext('2d');
   await scene.whenReadyAsync(); tlog('ready');
@@ -849,10 +1127,28 @@ function charPos(id, t) {
   const path = MOVES[id];
   if (path?.length) {
     const s = samplePath(path, t, ['pos', 'yaw']); x = s.pos[0]; y = s.pos[1]; z = s.pos[2]; yaw = s.yaw;
+    const h = moveHeading(path, t);
+    if (h) { let d = h.yaw - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw += d * h.w; }
   }
   return { x, y: y + floorLift(x, y, z), z, yaw };
 }
-// moves: [{char, t, pos: [x, z] or [x, y, z], yaw, ease: io|linear|in|out|step}]
+// Characters face the way they move: the heading of the path around t, blended in as they speed up and out as
+// they stop (a short window, so turns are smooth). A move key with "face": false (or ease "step") keeps its yaw.
+function moveHeading(path, t) {
+  const P = (u) => samplePath(path, u, ['pos']).pos;
+  let hx = 0, hz = 0, w = 0, wMax = 0;
+  for (let k = -3; k <= 3; k++) {
+    const u = t + k * 0.08, wk = 1 - Math.abs(k) / 4; wMax += wk;
+    const key = path.find(m => m.t >= u);
+    if (!key || key === path[0] || key.face === false || key.ease === 'step') continue;
+    const a = P(u - 0.04), b = P(u + 0.04), dx = b[0] - a[0], dz = b[2] - a[2], len = Math.hypot(dx, dz), sp = len / 0.08;
+    if (sp < 0.4 || sp > 40) continue;                    // standing, or a jump cut
+    const f = Math.min(1, (sp - 0.4) / 0.8) * wk; hx += dx / len * f; hz += dz / len * f; w += f;
+  }
+  if (w < 1e-3) return null;
+  return { yaw: Math.atan2(hx, hz), w: Math.min(1, w / wMax * 1.6) };
+}
+// moves: [{char, t, pos: [x, z] or [x, y, z], yaw, ease: io|linear|in|out|step, face: false keeps yaw while moving}]
 let MOVES = {};
 function buildMoves() {
   MOVES = {};
@@ -864,7 +1160,7 @@ function buildMoves() {
     MOVES[id] = [{ t: -1e9, pos: last, yaw: lastYaw }, ...ms.map(m => {
       const pos = m.pos ? (m.pos.length === 3 ? m.pos : [m.pos[0], last[1], m.pos[1]]) : last;
       last = pos; lastYaw = m.yaw ?? lastYaw;
-      return { t: m.t, pos, yaw: lastYaw, ease: m.ease };
+      return { t: m.t, pos, yaw: lastYaw, ease: m.ease, face: m.face };
     })];
   }
 }
@@ -886,6 +1182,10 @@ function charState(id, t) {
     for (let i = 0; i < g.length; i++) { if (t >= g[i].t) sc = g[i].s; if (i + 1 < g.length && t >= g[i].t && t < g[i + 1].t) { const u = smooth((t - g[i].t) / (g[i + 1].t - g[i].t)); sc = lerp(g[i].s, g[i + 1].s, u); } }
     if (t < g[0].t) sc = g[0].s;
     cfg.scale = sc; c.root.scaling.setAll(sc);
+  }
+  if (cfg.outfitFrom != null && c.plainMats) { // "outfitFrom": time - the outfit goes on at that time (plain blocks before)
+    const on = t >= (cfg._of ??= parseT(cfg.outfitFrom));
+    for (const [m, plain] of c.plainMats) { const want = on ? c.outfitMat : plain; if (m.material !== want) m.material = want; }
   }
   const { x, y, z, yaw } = charPos(id, t);
   const p = ANIMS.idle(t);
@@ -1022,7 +1322,34 @@ function holdXf(h) { // where a held prop sits for hold entry h, from the charac
   return { pos, q: q.multiply(Quaternion.RotationYawPitchRoll(r[1], r[0], r[2])) };
 }
 
+let POSE_T = 0, HIDE_PASS = false;
+// Which characters block each shot: someone between the camera and what it looks at (not standing near the target
+// itself), at any of 9 moments of the shot. They stay hidden for the whole shot; the shot's own focus never is.
+function blockers(cam, t, keep, out) {
+  const P = cam.pos, Tg = cam.target, dv = Tg.map((v, k) => v - P[k]), dl = Math.hypot(...dv) || 1, u = dv.map(v => v / dl);
+  for (const id in chars) {
+    if (keep.has(id)) continue;
+    const q = charPos(id, t), sc = chars[id].cfg.scale || 1;
+    for (const hy of [1.2, 2.8, 4.6]) { // legs, torso, head
+      const w = [q.x - P[0], q.y + hy * sc - P[1], q.z - P[2]], s = w[0] * u[0] + w[1] * u[1] + w[2] * u[2];
+      const perp = Math.hypot(...w.map((v, k) => v - s * u[k]));
+      if (s > -0.8 && s < dl - 3 * sc && perp < 1.7 * sc) { out.add(id); break; }
+    }
+  }
+}
+function hideSets() {
+  if (!SHOTS) return;
+  HIDE_PASS = true;
+  for (let i = 0; i < SHOTS.length; i++) {
+    const sh = SHOTS[i], end = SHOTS[i + 1]?.start ?? TL.duration, out = new Set();
+    const keep = new Set([sh.track, sh.focus, ...(sh.require || [])].filter(x => typeof x === 'string'));
+    for (let k = 0; k < 9; k++) { const t = sh.start + (end - sh.start) * (k + 0.5) / 9; blockers(poseAt(t), t, keep, out); }
+    sh._hide = out;
+  }
+  HIDE_PASS = false;
+}
 function poseAt(t) {
+  POSE_T = t;
   for (const id in chars) charState(id, t);
   for (const p of LIVE_PROPS) {
     const vis = !p.show || (t >= p.show[0] && t < p.show[1]);
@@ -1074,20 +1401,11 @@ function poseAt(t) {
     cam = { ...cam, pos: [cam.pos[0] + k * n(53, 91), cam.pos[1] + k * n(47, 83), cam.pos[2] + k * 0.6 * n(61, 29)], target: [cam.target[0] + k * 0.5 * n(41, 77), cam.target[1] + k * 0.5 * n(59, 37), cam.target[2]], roll: (cam.roll || 0) + 0.02 * S_.openShake.amp * Math.pow(1 - t / S_.openShake.dur, 2) * n(43, 71) };
   }
   camera.position.set(...cam.pos);
-  { // hide characters standing between the camera and what the shot looks at
-    const P = cam.pos, Tg = cam.target, dv = Tg.map((v, k) => v - P[k]), dl = Math.hypot(...dv) || 1, u = dv.map(v => v / dl);
+  if (!HIDE_PASS) { // hide characters that would block the shot: decided once per shot (setup, hideSets), so nobody pops in or out mid-shot
     const cur = SHOTS ? SHOTS.find((s, i) => s.start <= t && !(SHOTS[i + 1]?.start <= t)) : null;
-    const keepSet = new Set([cur?.track, cur?.focus, ...(cur?.require || [])].filter(x => typeof x === 'string'));
-    for (const id in chars) {
-      const c = chars[id], q = charPos(id, t), sc = c.cfg.scale || 1;
-      let block = false;
-      for (const hy of [1.2, 2.8, 4.6]) { // legs, torso, head
-        const w = [q.x - P[0], q.y + hy * sc - P[1], q.z - P[2]], s = w[0] * u[0] + w[1] * u[1] + w[2] * u[2];
-        const perp = Math.hypot(...w.map((v, k) => v - s * u[k]));
-        if (s > -0.8 && s < dl - 1.0 && perp < 1.7 * sc) block = true;
-      }
-      c.root.setEnabled(keepSet.has(id) || !block);
-    }
+    let hide = cur?._hide;
+    if (!hide) { hide = new Set(); blockers(cam, t, new Set([cur?.track, cur?.focus, ...(cur?.require || [])].filter(x => typeof x === 'string')), hide); } // before hideSets (auto framing): this frame only
+    for (const id in chars) chars[id].root.setEnabled(!hide.has(id));
   }
   camera.fov = (cam.fov || 40) * PI / 180;
   camera.upVector.set(0, 1, 0); // Babylon turns upVector with any roll; reset it or rolls pile up frame after frame
@@ -1109,6 +1427,7 @@ export function renderAt(t) {
     FILL.intensity = FILL_BASE.i * (0.85 + 2.2 * back);
     FILL.diffuse = Color3.Lerp(FILL_BASE.c, Color3.FromHexString('#FFE6CC'), 0.6 * back);
   }
+  updateRatings(t);
   if (PIPE?.depthOfFieldEnabled) PIPE.depthOfField.focusDistance = Vector3.Distance(camera.position, new Vector3(...cam.target)) * 1000;
   scene.render();
   out2d.clearRect(0, 0, W, H); out2d.drawImage(glCanvas, 0, 0, W, H);
@@ -1189,6 +1508,13 @@ function viewProblems(id, whole = true) {
       ['head side', hc.add(sideV.scale(0.6 * sc))], ['head side', hc.add(sideV.scale(-0.6 * sc))]];
     if (whole) for (const n of ['torso', 'larm', 'rarm', 'lleg', 'rleg']) { const m = part(n); if (m) pts.push([n, m.getBoundingInfo().boundingBox.centerWorld]); }
     if (whole) { const lb = part('lleg')?.getBoundingInfo().boundingBox; if (lb) pts.push(['feet', new Vector3(lb.centerWorld.x, lb.minimumWorld.y, lb.centerWorld.z)]); }
+    const R = RATINGS[id], rk = R && keyAt(R.r, POSE_T);
+    if (rk && rk.v != null) { // the star rating badge over the head must be in frame (clear of the top bar) and not hidden
+      const wm = c.root.getWorldMatrix(), bc = Vector3.TransformCoordinates(new Vector3(0, R.h, 0), wm), right = camera.getDirection(new Vector3(1, 0, 0)).scale(1.0 * sc);
+      const bpts = [bc.add(right), bc.subtract(right), bc.add(new Vector3(0, 0.45 * sc, 0))];
+      if (!bpts.every(v => inFrame(v, 0.03)) || project(bc)[1] < 0.07) out.push(`${id} rating cut off`);
+      else { const m = hitBy(bc), o = m && ownerOf(m); if (m && o !== id && !(!o && PROPS.some(p => p.glow && p.m === m))) out.push(`${id} rating blocked by ${o || PROPS.find(p => p.m === m)?.id || m.name}`); }
+    }
     if (fogged(hc)) out.push(`${id} lost in fog`);
     const off = [...new Set(pts.filter(([, v]) => !inFrame(v)).map(([n]) => n))];
     if (off.length) out.push(`${id} cut off (${off.join(', ')})`);

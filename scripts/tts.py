@@ -210,8 +210,6 @@ def main():
         for k, ln in enumerate(out_lines, 1):
             f.write(f"{k}\n{ts(ln['start'])} --> {ts(ln['end'])}\n{ln['text']}\n\n")
     print(f"[tts] captions: {srt}", flush=True)
-    if duration > 180:
-        print(f"[tts] WARNING: {duration:.0f}s is longer than the 3 minutes a Short can run. Cut lines that don't move the story.", flush=True)
 
 
 if __name__ == "__main__":
