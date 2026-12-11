@@ -10,6 +10,7 @@ Angles: a point at angle phi (radians) and radius R is (R sin phi, y, R cos phi)
 Character yaw that faces the well is phi + pi too.
 """
 import json
+import re
 import math
 import os
 import random
@@ -725,16 +726,15 @@ open_book("benEnd", "#2E8B57", show=["L43-0.05", "L46@loudest"], hold=[held("ben
 open_book("meRead", "#2E6B3A", show=["L43-0.05", "L46@loudest"], hold=[held("me", "L43-0.05", "L46@loudest", HOLD_BOOK)])
 
 # ---------------------------------------------------------------- Benny reads book after book (BOOKS shop), for years
-open_book("benRead", "#2B4F8E", show=["L22@after-0.05", "L25-0.05"], hold=[held("benny", "L22@after-0.05", "L23-0.05", HOLD_BOOK),
-                                                                         held("benny", "L24-0.05", "L25-0.05", HOLD_BOOK)])
+open_book("benRead", "#2B4F8E", show=["L24-0.05", "L25-0.05"], hold=[held("benny", "L24-0.05", "L25-0.05", HOLD_BOOK)])
 fr_b = Fr(280 * D, 52.4, 0)
 piles = [(-2.6, 0.2), (2.6, 0.0), (-2.2, 2.4), (2.0, 2.6), (0.2, 3.2), (-3.6, 1.4), (3.6, 1.4)]
 for j, (px_, pz_) in enumerate(piles):
     for q in range(4 + j % 3 + 5):                       # the piles keep growing while the years go by (line 22)
-        tshow = f"L22{0.15 + 0.12 * (j * 5 + q) % 2.4:+.2f}" if q < 4 + j % 3 else f"L24{0.1 + 0.11 * (j * 3 + q) % 2.2:+.2f}"
+        tshow = "L24-0.05" if q < 4 + j % 3 else f"L24{0.1 + 0.11 * (j * 3 + q) % 2.2:+.2f}"
         fr_b.P([1.3, 0.38, 0.95], [px_ + rng.uniform(-0.12, 0.12), 0.19 + q * 0.4, -pz_], rng.choice(BOOKS),
                rot=rng.uniform(-0.25, 0.25), show=[tshow, "L25"], noShadow=False, noCollide=True)
-fr_b.P([0.4, 1.2, 0.4], [-3.6, 1.4 + 0.19 + 6 * 0.4 + 0.6, -1.4], "#000", glow=WARM_GLOW, show=["L22@after-0.05", "L25-0.05"], noCollide=True)   # a candle on a pile
+fr_b.P([0.4, 1.2, 0.4], [-3.6, 1.4 + 0.19 + 6 * 0.4 + 0.6, -1.4], "#000", glow=WARM_GLOW, show=["L24-0.05", "L25-0.05"], noCollide=True)   # a candle on a pile
 # lines 21-23: Benny everywhere there are shelves (each spot is a bookcase bay: see BAYKIND)
 BEN_TIP0, BEN_TIP1 = at(-41, 51.4), at(-34, 51.4)      # tiptoeing past the neighbours, quiet as a mouse
 SH1 = at(258.6, 55.4)                                  # floor 0, bay 26: gazing up the shelves
@@ -745,14 +745,14 @@ SH4 = at(241.4, 55.4, -FH)                             # floor -1, bay 24: one m
 LIB_WARN = at(47, 50.2)
 for k, deg in ((0, 260), (0, 300), (-1, 310), (1, 330), (-1, 240)):
     assert BAYKIND[(k, deg // 10)] == "case", (k, deg)
-P([1.25, 0.38, 0.9], [0, 0, 0], "#8E2B2B", id="stack", show=["L23-0.05", "L23@after:2-0.05"], noCollide=True,
-  hold=[held("benny", "L23-0.05", "L23@after:2-0.05", {"hand": "both", "offset": [0, 0.35, 0.75]})])   # out in front of his chest
+P([1.25, 0.38, 0.9], [0, 0, 0], "#8E2B2B", id="stack", show=["L23-0.05", "L23@book:3-0.05"], noCollide=True,
+  hold=[held("benny", "L23-0.05", "L23@book:3-0.05", {"hand": "both", "offset": [0, 0.35, 0.75]})])   # out in front of his chest
 for q, col in enumerate(("#2B4F8E", "#C9A04A", "#2E6B3A")):
     P([1.15 - q * 0.08, 0.36, 0.85], [0.05 * (q % 2), 0.37 + q * 0.36, 0], col, parent="stack", rotY=0.12 * (q - 1))
-P([0.45, 1.6, 1.1], SH2, "#6B3A7A", id="pulled", show=["L22@read+0.25", "L22@after-0.05"], noCollide=True,
-  hold=[held("benny", "L22@read+0.25", "L22@after-0.05", HOLD_HAND)])                                # the book he pulls down
-P([0.45, 1.6, 1.1], SH4, "#1F5B5B", id="pulled2", show=["L23@almost+0.5", "L24-0.05"], noCollide=True,
-  hold=[held("benny", "L23@almost+0.5", "L24-0.05", HOLD_HAND)])
+P([0.45, 1.6, 1.1], SH2, "#6B3A7A", id="pulled", show=["L22@so+0.25", "L23-0.05"], noCollide=True,
+  hold=[held("benny", "L22@so+0.25", "L23-0.05", HOLD_HAND)])                                # the book he pulls down
+P([0.45, 1.6, 1.1], SH4, "#1F5B5B", id="pulled2", show=["L23@every+0.5", "L24-0.05"], noCollide=True,
+  hold=[held("benny", "L23@every+0.5", "L24-0.05", HOLD_HAND)])
 
 # ---------------------------------------------------------------- floor 1: the very bottom. Nobody lives here: only books
 F1X = 430.0                                   # floor 1 is built 430 studs away (the fog hides each place from the other)
@@ -1019,12 +1019,11 @@ M("benny", "L21@quietest-0.05", BEN_TIP0, yaw_to(BEN_TIP0, BEN_TIP1), "step")
 M("benny", "L21.end+0.1", BEN_TIP1, yaw_to(BEN_TIP0, BEN_TIP1), "linear")
 # 22-23: shelf after shelf, floor after floor (each cut is somewhere else)
 M("benny", "L22-0.05", SH1, yout(SH1), "step")
-M("benny", "L22@read-0.05", SH2, yout(SH2), "step")
-M("benny", "L22@after-0.05", BEN_READ, yc(BEN_READ), "step")
+M("benny", "L22@so-0.05", SH2, yout(SH2), "step")
 M("benny", "L23-0.05", BEN_F1, yaw_to(BEN_F1, BEN_F1b), "step")
-M("benny", "L23@after:2-0.3", BEN_F1b, yaw_to(BEN_F1, BEN_F1b), "linear")
-M("benny", "L23@after:2-0.05", SH3, yout(SH3), "step")
-M("benny", "L23@almost-0.05", SH4, yout(SH4), "step")
+M("benny", "L23@book:3-0.3", BEN_F1b, yaw_to(BEN_F1, BEN_F1b), "linear")
+M("benny", "L23@book:3-0.05", SH3, yout(SH3), "step")
+M("benny", "L23@every-0.05", SH4, yout(SH4), "step")
 M("benny", "L24-0.05", BEN_READ, yc(BEN_READ), "step")
 # floor 1: walk in, past the empty houses, to the armchair, through the books, to the oldest rule book
 F1P = [at1(d, r) for d, r in STORY_PATH]
@@ -1106,20 +1105,18 @@ F("benny", "crying", "L19", "L21@quietest")
 A("benny", "sad", "L20-0.05", "L21@quietest", 0.2)
 A("benny", "tiptoe", "L21@quietest-0.05", "L22-0.05", 0.1)        # 21: the quietest person in the library
 FM("benny", "nervous", "sad", "L21@quietest", "L22")
-A("benny", "scanShelf", "L22-0.05", "L22@read-0.05", 0.1)         # 22: looking up the shelves for the answer
-FM("benny", "happy", "sad", "L22", "L22@read")
-A("benny", "reachUp", "L22@read-0.05", "L22@read+0.45", 0.1)       # pulls a book down...
-A("benny", "carry", "L22@read+0.45", "L22@after-0.05", 0.15)
-F("benny", "shocked", "L22@read", "L22@after")
-A("benny", "read", "L22@after-0.05", "L23-0.05", 0.15)            # ...and reads it, piles growing round him
-F("benny", "nervous", "L22@after", "L23")
-A("benny", "walkCarry", "L23-0.05", "L23@after:2-0.05", 0.1)       # 23: floor -1, a stack in his arms
-FM("benny", "angry", "sad", "L23", "L23@after:2")
-A("benny", "scanShelf", "L23@after:2-0.05", "L23@almost-0.05", 0.1)   # floor +1, scanning a shelf
-FM("benny", "shocked", "smile", "L23@after:2", "L23@almost")
-A("benny", "reachUp", "L23@almost-0.05", "L23@almost+0.5", 0.1)    # floor -1, one more book from the top
-A("benny", "carry", "L23@almost+0.5", "L24-0.05", 0.15)
-F("benny", "sad", "L23@almost", "L24")
+A("benny", "scanShelf", "L22-0.05", "L22@so-0.05", 0.1)         # 22: looking up the shelves for the answer
+FM("benny", "happy", "sad", "L22", "L22@so")
+A("benny", "reachUp", "L22@so-0.05", "L22@so+0.45", 0.1)           # pulls a book down and looks at it
+A("benny", "carry", "L22@so+0.45", "L23-0.05", 0.15)
+F("benny", "shocked", "L22@so", "L23")
+A("benny", "walkCarry", "L23-0.05", "L23@book:3-0.05", 0.1)       # 23: floor -1, a stack in his arms
+FM("benny", "angry", "sad", "L23", "L23@book:3")
+A("benny", "scanShelf", "L23@book:3-0.05", "L23@every-0.05", 0.1)   # floor +1, scanning a shelf
+FM("benny", "shocked", "smile", "L23@book:3", "L23@every")
+A("benny", "reachUp", "L23@every-0.05", "L23@every+0.5", 0.1)    # floor -1, one more book from the top
+A("benny", "carry", "L23@every+0.5", "L24-0.05", 0.15)
+F("benny", "sad", "L23@every", "L24")
 A("benny", "read", "L24-0.05", "L25-0.05", 0.15)                  # 24: years of reading; he grows up
 F("benny", "sad", "L24", "L24@Benny")
 FM("benny", "angry", "smile", "L24@Benny", "L25")                 # grown up and determined
@@ -1285,18 +1282,17 @@ L = [
         cam(at(10.6, 50.0, 2.8), mix([BEN_SHELF[0], 2.6, BEN_SHELF[2]], [MB_SHELF[0], 4.0, MB_SHELF[2]], 0.5), 50, endPos=at(10.9, 50.6, 2.8)),
         cam(at(-28.0, 49.4, 3.2), [BEN_TIP0[0], 2.2, BEN_TIP0[2]], 46, endTarget=[BEN_TIP1[0], 2.2, BEN_TIP1[2]], _at="quietest")], None),
     # 22 He wanted me back, so he read book after book.
-    (["low", "side", "establish"], ["benny", "benny", "benny"], [
+    (["low", "side"], ["benny", "benny"], [
         cam(at(255.4, 49.6, 1.0), [SH1[0], 5.2, SH1[2]], 58, endPos=at(255.8, 50.2, 1.0), endTarget=[SH1[0], 6.0, SH1[2]]),
-        cam(at(305.4, 51.0, 3.0), [SH2[0], 4.0, SH2[2]], 50, endPos=at(305.0, 51.4, 3.2), _at="read"),
-        cam(at(280, 44.5, 7.5), [BEN_READ[0], 1.6, BEN_READ[2]], 50, endPos=at(280, 45.5, 8.5), _at="after")], None),
+        cam(at(305.4, 51.0, 3.0), [SH2[0], 4.0, SH2[2]], 50, endPos=at(305.0, 51.4, 3.2), _at="so")], None),
     # 23 Book after book, after book, on almost every floor.
     (["wide", "side", "low"], ["benny", "benny", "benny"], [
         cam(at(321.5, 50.0, -FH + 3.2), [BEN_F1[0], -FH + 2.6, BEN_F1[2]], 50, endTarget=[BEN_F1b[0], -FH + 2.6, BEN_F1b[2]]),
-        cam(at(327.4, 50.2, FH + 3.0), [SH3[0], FH + 4.2, SH3[2]], 52, endPos=at(327.8, 50.6, FH + 3.0), _at="after:2"),
-        cam(at(238.6, 49.6, -FH + 0.9), [SH4[0], -FH + 6.0, SH4[2]], 60, endPos=at(238.9, 50.0, -FH + 0.9), _at="almost")], None),
+        cam(at(327.4, 50.2, FH + 3.0), [SH3[0], FH + 4.2, SH3[2]], 52, endPos=at(327.8, 50.6, FH + 3.0), _at="book:3"),
+        cam(at(238.6, 49.6, -FH + 0.9), [SH4[0], -FH + 6.0, SH4[2]], 60, endPos=at(238.9, 50.0, -FH + 0.9), _at="every")], None),
     # 24 Years went by, and Benny grew up.
     (["medium", "medium"], ["benny", "benny"], [
-        cam(at(280, 44.5, 4.8), [BEN_READ[0], 3.0, BEN_READ[2]], 52, endPos=at(280, 45.3, 5.0), endTarget=[BEN_READ[0], 3.3, BEN_READ[2]]),
+        cam(at(280, 44.5, 6.0), [BEN_READ[0], 2.0, BEN_READ[2]], 52, endPos=at(280, 45.3, 6.2), endTarget=[BEN_READ[0], 2.4, BEN_READ[2]]),
         face_cam(BEN_READ, yc(BEN_READ), 8.0, 3.6, 46, side=0.45, up=1.0, _at="Benny")], None),
     # 25 Then he reached floor one, the very bottom.
     (["establish", "establish"], ["benny", "floor1"], [
