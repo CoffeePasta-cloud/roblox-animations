@@ -1323,8 +1323,8 @@ function holdXf(h) { // where a held prop sits for hold entry h, from the charac
 }
 
 let POSE_T = 0, HIDE_PASS = false;
-// Which characters block each shot: someone between the camera and what it looks at (not standing near the target
-// itself), at any of 9 moments of the shot. They stay hidden for the whole shot; the shot's own focus never is.
+// Which characters block each shot: someone between the camera and what it looks at
+// at any of 9 moments of the shot. They stay hidden for the whole shot; the shot's own focus never is.
 function blockers(cam, t, keep, out) {
   const P = cam.pos, Tg = cam.target, dv = Tg.map((v, k) => v - P[k]), dl = Math.hypot(...dv) || 1, u = dv.map(v => v / dl);
   for (const id in chars) {
@@ -1333,7 +1333,7 @@ function blockers(cam, t, keep, out) {
     for (const hy of [1.2, 2.8, 4.6]) { // legs, torso, head
       const w = [q.x - P[0], q.y + hy * sc - P[1], q.z - P[2]], s = w[0] * u[0] + w[1] * u[1] + w[2] * u[2];
       const perp = Math.hypot(...w.map((v, k) => v - s * u[k]));
-      if (s > -0.8 && s < dl - 3 * sc && perp < 1.7 * sc) { out.add(id); break; }
+      if (s > -0.8 && s < dl - 1.0 && perp < 1.7 * sc) { out.add(id); break; }
     }
   }
 }

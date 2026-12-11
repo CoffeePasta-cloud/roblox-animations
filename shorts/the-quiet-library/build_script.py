@@ -690,10 +690,10 @@ LIFE = (("Day one:\nI was born!", "Mom cried.\nDad cried.\nI cried.", "L34", "L3
         ("...and I\nhugged the\nballoon.", "THE END", "L41", 999))
 for k, (left, right, t0, t1) in enumerate(LIFE):
     P([0.78, 1.1, 0.02], [0.41, 0.0, -0.1], "#000", parent="myOpen", rotY=round(PI + 0.28, 3), show=[t0, t1],
-      text={"str": right, "color": "#3A2A1A", "glow": "#2A1A10", "bg": "#F3E6C8", "font": "italic 800 {px}px Georgia, 'DejaVu Serif', serif"})
+      text={"str": left, "color": "#3A2A1A", "glow": "#2A1A10", "bg": "#F3E6C8", "font": "italic 800 {px}px Georgia, 'DejaVu Serif', serif"})
     P([0.78, 1.1, 0.02], [-0.41, 0.0, -0.1], "#000", parent="myOpen", rotY=round(PI - 0.28, 3), show=[t0, t1],
-      text={"str": left, "color": "#3A2A1A", "glow": "#2A1A10", "bg": "#F3E6C8", "font": "italic 700 {px}px Georgia, 'DejaVu Serif', serif"})
-P([0.9, 0.9, 0.05], [0.41, 0.05, -0.14], "#000", parent="myOpen", glow="#FFE36B", alpha=0.25, show=["L41@last", 999])   # the last page glows
+      text={"str": right, "color": "#3A2A1A", "glow": "#2A1A10", "bg": "#F3E6C8", "font": "italic 700 {px}px Georgia, 'DejaVu Serif', serif"})
+P([0.9, 0.9, 0.05], [-0.41, 0.05, -0.14], "#000", parent="myOpen", glow="#FFE36B", alpha=0.25, show=["L41@last", 999])   # the last page glows
 poof([ME_BACK[0], 3.0, ME_BACK[2]], "L42", col="#FFE36B")
 sparks([BEN_SHELF[0] * 0.975, 3.0, BEN_SHELF[2] * 0.975], "L34", "L41", 2, "benMine", 0.3)   # my book glowing as he reads
 
@@ -713,7 +713,7 @@ for rr in (44.9, 57.6):                                                         
 s_fwd = [LIB_TRIP[0] - LIB_YELL[0], LIB_TRIP[2] - LIB_YELL[2]]
 _n = math.hypot(*s_fwd); s_fwd = [s_fwd[0] / _n, s_fwd[1] / _n]
 LIB_BODY = [LIB_TRIP[0] + s_fwd[0] * 4.4, 1.2, LIB_TRIP[2] + s_fwd[1] * 4.4]     # flat on her face, body ahead of her feet
-BEN_SHH = at(19.2, 51.6)                                                            # Benny standing over her head
+BEN_SHH = at(15.6, 50.6)                                                            # Benny standing over her head
 poof(LIB_BODY, "L40", size=1.6, col=NEON[2])
 LIB_FLOOR = [LIB_BODY[0], 0.35, LIB_BODY[2]]
 libyaw = math.atan2(s_fwd[0], s_fwd[1])
@@ -1266,7 +1266,7 @@ L = [
     # 17 Bang!
     (["close"], ["me"], [{"shake": 4, "snap": {"amp": 1.0, "dur": 0.9}}], ["bang"]),
     # 18 Shhh.
-    (["face"], ["librarian"], [face_cam(LIB_END, yaw_to(LIB_END, ME1), 9.0, LIB_HEAD - 0.6, 38, side=-0.3, up=-0.4, shake=3)], None),
+    (["face"], ["librarian"], [face_cam(LIB_END, yaw_to(LIB_END, ME1), 12.5, LIB_HEAD - 0.4, 40, side=-0.3, up=-0.8, shake=3)], None),
     # 19 Poof. The bang was mine, so I became a little yellow book.
     (["close", "low"], ["me", "librarian"], [
         cam(mix(ME1, [0, 0, 0], 0.13)[:1] + [3.6] + mix(ME1, [0, 0, 0], 0.13)[2:], [ME1[0], 3.4, ME1[2]], 50, snap=SNAP),
@@ -1284,12 +1284,12 @@ L = [
     # 22 He wanted me back, so he read book after book.
     (["low", "side"], ["benny", "benny"], [
         cam(at(255.4, 49.6, 1.0), [SH1[0], 5.2, SH1[2]], 58, endPos=at(255.8, 50.2, 1.0), endTarget=[SH1[0], 6.0, SH1[2]]),
-        cam(at(305.4, 51.0, 3.0), [SH2[0], 4.0, SH2[2]], 50, endPos=at(305.0, 51.4, 3.2), _at="so")], None),
+        cam(at(307.6, 49.8, 3.4), [SH2[0], 3.6, SH2[2]], 52, endPos=at(307.2, 50.2, 3.5), _at="so")], None),
     # 23 Book after book, after book, on almost every floor.
     (["wide", "side", "low"], ["benny", "benny", "benny"], [
         cam(at(321.5, 50.0, -FH + 3.2), [BEN_F1[0], -FH + 2.6, BEN_F1[2]], 50, endTarget=[BEN_F1b[0], -FH + 2.6, BEN_F1b[2]]),
-        cam(at(327.4, 50.2, FH + 3.0), [SH3[0], FH + 4.2, SH3[2]], 52, endPos=at(327.8, 50.6, FH + 3.0), _at="book:3"),
-        cam(at(238.6, 49.6, -FH + 0.9), [SH4[0], -FH + 6.0, SH4[2]], 60, endPos=at(238.9, 50.0, -FH + 0.9), _at="every")], None),
+        cam(at(325.8, 49.4, FH + 3.2), [SH3[0], FH + 4.0, SH3[2]], 52, endPos=at(326.2, 49.8, FH + 3.2), _at="book:3"),
+        cam(at(237.2, 48.8, -FH + 0.9), [SH4[0], -FH + 6.0, SH4[2]], 60, endPos=at(237.5, 49.2, -FH + 0.9), _at="every")], None),
     # 24 Years went by, and Benny grew up.
     (["medium", "medium"], ["benny", "benny"], [
         cam(at(280, 44.5, 6.0), [BEN_READ[0], 2.0, BEN_READ[2]], 52, endPos=at(280, 45.3, 6.2), endTarget=[BEN_READ[0], 2.4, BEN_READ[2]]),
@@ -1320,20 +1320,20 @@ L = [
         face_cam(BEN_LECT, yout(BEN_LECT), 3.0, BEN_HEAD2, 46, side=-0.25, up=0.1, _at="read")], None),
     # 32 That's why nobody ever tried. Reading out loud brings the Librarian.
     (["two", "low"], ["benny", "librarian"], [
-        cam(at1(26.6, 47.8, 4.4), [BEN_LECT[0], 4.0, BEN_LECT[2]], 50, endPos=at1(27.0, 48.2, 4.4)),
+        face_cam(BEN_LECT, yout(BEN_LECT), 4.4, BEN_HEAD2 - 0.4, 50, side=1.0, up=0.2),
         cam(at(49.6, 53.6, 1.3), [LIB_WARN[0], 6.6, LIB_WARN[2]], 60, endPos=at(49.3, 53.3, 1.3), _at="Reading")], None),
     # 33 So Benny went home, and tied a string across the walkway.
     (["close", "wide"], ["benny", "benny"], [
-        cam(at(STRING_DEG + 4.2, 47.6, 2.4), [TIE_A[0], 1.2, TIE_A[2]], 50, endPos=at(STRING_DEG + 3.8, 47.4, 2.2)),
-        cam(at(STRING_DEG + 9.5, 50.2, 1.7), at(STRING_DEG + 0.5, 52.0, 1.0), 62, endPos=at(STRING_DEG + 8.8, 50.0, 1.6), _at="tied")], ["trip"]),
+        cam(at(STRING_DEG + 7.6, 47.8, 3.0), [TIE_A[0], 1.3, TIE_A[2]], 50, endPos=at(STRING_DEG + 7.0, 47.6, 2.8)),
+        cam(at(STRING_DEG - 1.5, 39.5, 17.0), at(STRING_DEG + 0.4, 52.0, 0.8), 50, endPos=at(STRING_DEG - 1.4, 40.5, 16.0), _at="tied")], ["trip"]),
     # 34 Then he opened my book and read it out loud, my whole life since the day I was born.
     (["medium", "close"], ["benny", "myOpen"], [
         cam([BEN_SHELF[0] * 0.9, 2.4, BEN_SHELF[2] * 0.9], [BEN_SHELF[0], 3.0, BEN_SHELF[2]], 46, endPos=[BEN_SHELF[0] * 0.92, 2.5, BEN_SHELF[2] * 0.92]),
-        cam(at(13.6, 56.9, 3.9), at(12.3, 54.6, 1.9), 40, endPos=at(13.4, 56.6, 3.7))], ["myOpen"]),
+        cam(at(13.5, 57.6, 5.7), at(12.5, 54.4, 3.9), 40, endPos=at(13.4, 57.3, 5.5))], ["myOpen"]),
     # 35 My first steps. The day Benny was born.
     (["close", "close"], ["benny", "myOpen"], [
         face_cam(BEN_SHELF, yc(BEN_SHELF), 5.0, BEN_HEAD2 - 0.4, 44, side=-0.3, up=0.3),
-        cam(at(11.6, 56.9, 3.9), at(12.6, 54.6, 1.9), 40, endPos=at(11.8, 56.6, 3.7))], None),
+        cam(at(11.5, 57.6, 5.7), at(12.5, 54.4, 3.9), 40, endPos=at(11.6, 57.3, 5.5))], None),
     # 36 Then the Librarian came.
     (["two", "low"], ["librarian", "librarian"], [
         cam(at(9.5, 57.0, 4.4), at(36, 50.2, 5.0), 50, endPos=at(10.0, 56.8, 4.4), endTarget=at(32, 50.4, 5.0)),
@@ -1341,19 +1341,18 @@ L = [
     # 37 She stomped over, and tripped right over the string.
     (["low", "side"], ["librarian", "librarian"], [
         cam(mix(LIB_YELL, LIB_TRIP, 2.1)[:1] + [1.0] + mix(LIB_YELL, LIB_TRIP, 2.1)[2:], [LIB_YELL[0], 5.8, LIB_YELL[2]], 62, shake=2),
-        cam(at(STRING_DEG - 0.6, 45.3, 2.2), [LIB_TRIP[0], 2.2, LIB_TRIP[2]], 64, _at="tripped")], ["trip"]),
+        cam(at(23.0, 39.5, 17.0), at(21.8, 49.8, 1.2), 50, _at="tripped")], ["trip"]),
     # 38 Crash!
-    (["side"], ["librarian"], [cam(at(21.6, 45.3, 4.2), [LIB_BODY[0], 1.2, LIB_BODY[2]], 58, shake=4, snap={"amp": 1.0, "dur": 0.9})], None),
+    (["side"], ["librarian"], [cam(at(20.0, 39.5, 17.0), [LIB_BODY[0], 1.0, LIB_BODY[2]], 50, shake=4, snap={"amp": 1.0, "dur": 0.9})], None),
     # 39 Benny looked down at her, and said, Shhh.
     (["two", "face"], ["benny", "benny"], [
-        cam(at(17.2, 47.6, 1.2), mix([LIB_BODY[0], 1.0, LIB_BODY[2]], [BEN_SHH[0], 3.6, BEN_SHH[2]], 0.6), 56, endPos=at(17.4, 47.9, 1.2)),
-        face_cam(BEN_SHH, yaw_to(BEN_SHH, LIB_BODY), 3.6, BEN_HEAD2, 50, side=0.2, up=-1.7, push=0.15, shake=2, _at="Shhh")], None),
+        cam(at(15.0, 40.0, 15.0), mix([LIB_BODY[0], 1.0, LIB_BODY[2]], [BEN_SHH[0], 3.0, BEN_SHH[2]], 0.6), 50, endPos=at(15.0, 41.0, 14.0)),
+        face_cam(BEN_SHH, yaw_to(BEN_SHH, LIB_BODY), 6.0, BEN_HEAD2 - 0.2, 50, side=0.25, up=-1.6, push=0.15, shake=2, _at="Shhh")], None),
     # 40 Poof. She was a book.
-    (["low"], ["libBook"], [cam(mix(LIB_FLOOR, BEN_SHH, -0.55)[:1] + [1.1] + mix(LIB_FLOOR, BEN_SHH, -0.55)[2:],
-                               mix([LIB_FLOOR[0], 0.8, LIB_FLOOR[2]], [BEN_SHH[0], 3.2, BEN_SHH[2]], 0.4), 54, snap=SNAP)], ["libBook"]),
+    (["low"], ["libBook"], [cam(at(24.4, 47.6, 2.6), [LIB_FLOOR[0], 1.0, LIB_FLOOR[2]], 52, endPos=at(24.0, 47.8, 2.4), snap=SNAP)], ["libBook"]),
     # 41 Benny read my very last page out loud.
     (["close", "face"], ["myOpen", "benny"], [
-        cam(at(13.6, 56.9, 3.9), at(12.3, 54.6, 1.9), 38, endPos=at(13.4, 56.5, 3.6)),
+        cam(at(13.5, 57.6, 5.7), at(12.5, 54.4, 3.9), 38, endPos=at(13.4, 57.2, 5.4)),
         face_cam(BEN_SHELF, yc(BEN_SHELF), 4.2, BEN_HEAD2 - 0.3, 44, side=0.3, up=0.0)], ["myOpen"]),
     # 42 Poof. I was back.
     (["two"], ["me"], [cam([ME_BACK[0] * 0.88 + BEN_SHELF[0] * 0.0, 3.6, ME_BACK[2] * 0.88], mix([ME_BACK[0], 3.2, ME_BACK[2]], [BEN_SHELF[0], 2.6, BEN_SHELF[2]], 0.4), 52,
