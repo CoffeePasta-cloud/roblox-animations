@@ -258,6 +258,25 @@ class Character {
       const rm = new B.StandardMaterial(id + 'btnRingMat', scene); rm.diffuseColor = Color3.FromHexString('#2B2B30'); ring.material = rm;
       this.btnKeys = [{ t: -1e9, color: b.color || '#E3171B' }, ...(b.changes || []).map(c => ({ t: parseT(c.t), color: c.color }))].sort((a, b) => a.t - b.t);
     }
+    // "notebook": true or { color, pen }: a small open notebook in the left hand (read/write poses hold it up); "pen": true puts a pen in the right hand
+    const nb = cfg.notebook;
+    if (nb) {
+      const o = typeof nb === 'object' ? nb : {}, hy = 1.85 - PIVOT.lsh[1], inx = -Math.sign(PIVOT.lsh[0]) * 0.45;
+      const cover = B.MeshBuilder.CreateBox(id + 'nbCover', { width: 1.5, height: 0.1, depth: 1.15 }, scene);
+      const cm = new B.StandardMaterial(id + 'nbMat', scene); cm.diffuseColor = Color3.FromHexString(o.color || '#2E6FD8'); cm.emissiveColor = cm.diffuseColor.scale(0.25); cm.specularColor = new Color3(0.1, 0.1, 0.1);
+      cover.material = cm; cover.parent = this.j.lsh; cover.position = new Vector3(inx, hy, 0.1); shadow.addShadowCaster(cover);
+      const pages = B.MeshBuilder.CreateBox(id + 'nbPages', { width: 1.38, height: 0.06, depth: 1.05 }, scene);
+      const pm2 = new B.StandardMaterial(id + 'nbPageMat', scene); pm2.diffuseColor = Color3.FromHexString('#FFFDF2'); pm2.emissiveColor = new Color3(0.3, 0.3, 0.28); pages.material = pm2;
+      pages.parent = cover; pages.position = new Vector3(0, 0.07, 0);
+      this.nbMesh = cover; this.nbMat = cm;
+      this.nbShow = o.show ? o.show.map(r => r.map(parseT)) : null;       // [[t0, t1], ...]: visible only inside these spans
+      this.nbKeys = (o.changes || []).map(c => ({ t: parseT(c.t), color: c.color })).sort((a, b) => a.t - b.t);
+    }
+    if (cfg.pen || nb?.pen) {
+      const pen = B.MeshBuilder.CreateCylinder(id + 'pen', { diameter: 0.14, height: 1.0, tessellation: 10 }, scene);
+      const pm3 = new B.StandardMaterial(id + 'penMat', scene); pm3.diffuseColor = Color3.FromHexString(cfg.penColor || '#1E1E24'); pen.material = pm3;
+      pen.parent = this.j.rsh; pen.position = new Vector3(0, 1.85 - PIVOT.rsh[1], 0.35); pen.rotation.x = PI / 2.4;
+    }
     // accessories: names from ACCESSORIES or { file, joint, top, offset, scale, rotY }
     for (const a0 of this.accList()) {
       const a = typeof a0 === 'string' ? ACCESSORIES[a0] : { ...(ACCESSORIES[a0.preset] || {}), ...a0 }, A = ACC_CACHE[a?.file];
@@ -292,6 +311,13 @@ class Character {
     let tex = this.faceDefault;
     for (const a of ACTIONS) if (a.char === this.id && a.face && t >= a.start && t < a.end && FACES[a.face]) tex = FACES[a.face];
     if (this.faceMat.diffuseTexture !== tex) this.faceMat.diffuseTexture = tex;
+  }
+  setNotebook(t) {
+    if (!this.nbMesh) return;
+    const on = !this.nbShow || this.nbShow.some(([a, b]) => t >= a && t < b);
+    if (this.nbMesh.isEnabled() !== on) this.nbMesh.setEnabled(on);
+    let c = null; for (const k of this.nbKeys) if (k.t <= t) c = k.color;
+    if (c && c !== this._nbC) { this._nbC = c; this.nbMat.diffuseColor = Color3.FromHexString(c); this.nbMat.emissiveColor = this.nbMat.diffuseColor.scale(0.25); }
   }
   setButton(t) {
     if (!this.btnMat) return;
@@ -350,6 +376,10 @@ export const ANIMS = {
   brag: (t) => pose({ lArmP: 1.4, lArmR: 0.2, headPitch: -0.2, headRoll: 0.1, rootY: 0.04 * Math.abs(S(t * 4)) }),
   swim: (t) => { const s = S(t * 6); return pose({ lArmP: 2.6 + 0.6 * s, rArmP: 2.6 - 0.6 * s, lean: 1.2, headPitch: -1.05, rootY: -2.2, lLegP: 0.3 * s, rLegP: -0.3 * s }); },
   sitSlump: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.4, rArmP: 0.4, headPitch: 0.4, lean: 0.15 }),
+  read: (t) => pose({ lArmP: 1.2, lArmR: -0.3, rArmP: 1.15, rArmR: -0.35, headPitch: 0.38 + 0.03 * S(t * 1.5) }),                    // holds the notebook up and reads it
+  write: (t) => pose({ lArmP: 1.15, lArmR: -0.28, rArmP: 1.3 + 0.08 * S(t * 22), rArmR: -0.5 + 0.07 * S(t * 13), headPitch: 0.42 }), // scribbles in the notebook
+  showBook: (t) => pose({ lArmP: 1.5, lArmR: -0.1, headPitch: -0.05, rArmP: 0.25 }),                                                 // holds the notebook out to someone
+  confused: (t) => pose({ rArmP: 2.0, rArmR: -0.45, headRoll: 0.2 * S(t * 2.5), headYaw: 0.25 * S(t * 1.7), lArmR: 0.15 }),           // scratches head, looks around
   shocked: (t) => pose({ lArmP: 0.6, rArmP: 0.6, lArmR: 0.5, rArmR: 0.5, lean: -0.12, headPitch: -0.15, rootY: 0.02 * S(t * 30) }),
 };
 
@@ -436,13 +466,13 @@ function drawSubtitle(g, aw, t, color) {
 const SHOT_TYPES = {
   wide:   { dist: 13,  h: 4.4, ty: 3.0, fov: 40, ang: 22 },
   medium: { dist: 8.5, h: 4.4, ty: 3.4, fov: 40, ang: 14 },
-  close:  { dist: 6.2, h: 4.6, ty: 4.1, fov: 34, ang: 12 },
+  close:  { dist: 7.8, h: 4.5, ty: 3.8, fov: 36, ang: 12 },
   low:    { dist: 6.5, h: 1.3, ty: 3.9, fov: 46, ang: 18 },
   high:   { dist: 9,   h: 10,  ty: 2.8, fov: 42, ang: 25 },
   side:   { dist: 7,   h: 4.0, ty: 3.6, fov: 40, ang: 62 },
   dutch:  { dist: 7.5, h: 4.2, ty: 3.5, fov: 40, ang: 18, roll: 0.13 },
   wrist:  { dist: 3.8, h: 3.3, ty: 2.45, lx: 1.5, lz: 0.5, fov: 24, ang: 38, sideFix: 1 },   // close-up of the left-wrist button
-  face:   { dist: 3.6, h: 4.7, ty: 4.5, fov: 30, ang: 10 },
+  face:   { dist: 5.4, h: 4.6, ty: 4.2, fov: 32, ang: 10 },
   two:    { dist: 11, h: 4.6, ty: 3.2, fov: 40, ang: 8, lx: -1.8 },                // frames focus + someone on its right
   establish: { dist: 34, h: 16, ty: 3, fov: 42, ang: 30 },
   top:    { dist: 0.01, h: 22, ty: 0, fov: 45, ang: 0 },
@@ -646,6 +676,24 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   gm.specularColor = new Color3(0.05, 0.05, 0.05);
   ground.material = gm; ground.receiveShadows = true;
 
+  // "text" props: a flat sign or notebook page facing +z, size [w, h]; text: { lines, bg, ink, font, fish, lined, cross }
+  function textPlane(name, p, scene) {
+    const T = typeof p.text === 'string' ? { lines: [p.text] } : p.text, [w, h] = p.size, W = 1024, H = Math.max(64, Math.round(W * h / w));
+    const m = B.MeshBuilder.CreatePlane(name, { width: w, height: h, sideOrientation: B.Mesh.DOUBLESIDE }, scene);
+    const dt = new B.DynamicTexture(name + 'tx', { width: W, height: H }, scene, true), g = dt.getContext();
+    g.fillStyle = T.bg || '#FFFDF2'; g.fillRect(0, 0, W, H);
+    if (T.lined) { g.strokeStyle = '#9EC3E6'; g.lineWidth = 3; for (let y = H * 0.18; y < H; y += H * 0.11) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+      g.strokeStyle = '#E58C8C'; g.beginPath(); g.moveTo(W * 0.1, 0); g.lineTo(W * 0.1, H); g.stroke(); }
+    const lines = T.lines || [], fs = T.size ? T.size * H : Math.min(H / (lines.length + 0.8) * 0.72, W * 1.6 / Math.max(...lines.map(l => l.length), 1));
+    g.fillStyle = T.ink || '#1B1B1F'; g.font = `${T.weight || 800} ${fs}px ${T.font || 'Montserrat, Arial, sans-serif'}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    lines.forEach((l, k) => g.fillText(l, W / 2, H / 2 + (k - (lines.length - 1) / 2) * fs * 1.25));
+    if (T.cross) { g.strokeStyle = '#D21F1F'; g.lineWidth = H * 0.05; g.beginPath(); g.moveTo(W * 0.15, H * 0.2); g.lineTo(W * 0.85, H * 0.8); g.moveTo(W * 0.85, H * 0.2); g.lineTo(W * 0.15, H * 0.8); g.stroke(); }
+    if (T.fish) { const fx = W * 0.85, fy = H * 0.86, r = H * 0.06; g.fillStyle = '#F28C1A'; g.beginPath(); g.ellipse(fx, fy, r * 1.5, r, 0, 0, 2 * PI); g.fill();
+      g.beginPath(); g.moveTo(fx + r * 1.2, fy); g.lineTo(fx + r * 2.4, fy - r); g.lineTo(fx + r * 2.4, fy + r); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.arc(fx - r * 0.8, fy - r * 0.2, r * 0.18, 0, 2 * PI); g.fill(); }
+    dt.update(true); dt.anisotropicFilteringLevel = 8;
+    const mt = new B.StandardMaterial(name + 'mat', scene); mt.diffuseTexture = dt; mt.emissiveColor = new Color3(0.35, 0.35, 0.35); mt.specularColor = new Color3(0.05, 0.05, 0.05);
+    m.material = mt; return m;
+  }
   // props: box (default), wedge (Roblox WedgePart: tall at the back -z, slope down to the front +z), cylinder or sphere; optional id, show [t0, t1], keys [{t, pos, rotY, ease}],
   // fall {t, spin}, glow colour, alpha (glass), noShadow
   PROPS = [];
@@ -655,12 +703,12 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     // anti z-fighting: every box grows by a tiny, different amount, so faces two props share are never exactly coplanar
     const eps = 0.003 * (1 + (i * 7) % 5), gs = p.size.map(v => v + eps);
     const sh = p.shape || 'box';
-    const m = sh === 'cylinder' ? B.MeshBuilder.CreateCylinder('prop' + i, { diameter: p.size[0], height: p.size[1], tessellation: 28 }, scene)
+    const m = p.text ? textPlane('prop' + i, p, scene) : sh === 'cylinder' ? B.MeshBuilder.CreateCylinder('prop' + i, { diameter: p.size[0], height: p.size[1], tessellation: 28 }, scene)
       : sh === 'sphere' ? B.MeshBuilder.CreateSphere('prop' + i, { diameterX: p.size[0], diameterY: p.size[1], diameterZ: p.size[2], segments: 16 }, scene)
       : sh === 'wedge' ? wedgeMesh('prop' + i, gs, scene)
       : B.MeshBuilder.CreateBox('prop' + i, { width: gs[0], height: gs[1], depth: gs[2] }, scene);
     const mk = [p.color, p.glow, p.alpha].join('|');
-    let pm = matCache[mk];
+    let pm = p.text ? m.material : matCache[mk];
     if (!pm) {
       pm = matCache[mk] = new B.StandardMaterial('propMat' + i, scene); pm.diffuseColor = Color3.FromHexString(p.color || '#A3A2A5');
       pm.specularColor = new Color3(0.1, 0.1, 0.1);
@@ -824,7 +872,7 @@ function charState(id, t) {
     if (u >= 0 && u <= 1) { p.headPitch += 0.07 * S(u * PI); p.headRoll += 0.03 * S(u * PI) * (wd.w.length % 2 ? 1 : -1); }
   }
   c.apply(p, x, y, z, yaw);
-  c.setButton(t); c.setFace(t);
+  c.setButton(t); c.setFace(t); c.setNotebook(t);
 }
 let ACTIONS = [], FILL = null, FILL_BASE = null, WATERS = [], RIPPLE_INIT = () => {};
 const FACES = {};
