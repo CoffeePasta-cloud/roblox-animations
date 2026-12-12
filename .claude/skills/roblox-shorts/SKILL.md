@@ -129,6 +129,7 @@ Writing rules:
 - **Pitch**: off by default (the user found shifted voices robotic). With `"pitch"` set, each character's lines are shifted together (rubberband, formants preserved) to `targetHz` (or `voice.pitchHz`). The default voice (exaggeration 0.5, cfg 0.5) already reads ~4.6 words/sec, so it needs no speed-up.
 - Raise `exaggeration` (0.7–1.0) and lower `cfg_weight` (0.3) for more dramatic, faster speech. Change `seed` for another take.
 - **Animations** (`actions[].anim`): `wave`, `point`, `walk`, `run`, `jump`, `shrug`, `cheer`, `dance`, `think`, `facepalm`, `scared`, `laugh`, `sit`, `fall`. `idle` is always running underneath. Speaking characters get a head bob on each word automatically. Pair `walk` or `run` actions with `moves` over the same time span.
+- **Close-ups**: `close` and `face` sit far enough back to show head to waist (the user found tighter close-ups too close). Don't tighten them.
 - **Shots** (the default): with no `shots` and no `camera`, cuts are planned automatically from the voice timing.
   - A new shot starts on each sentence. A long sentence is split at a word boundary after 1.8 s. No shot is shorter than 0.8 s (`shotMin` / `shotMax`).
   - Each shot aims at the line's `focus` character, or at the speaker if `focus` is not set.

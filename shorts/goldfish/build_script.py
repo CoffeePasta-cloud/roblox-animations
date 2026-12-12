@@ -97,7 +97,7 @@ def street(cx, cz, length):
     P([length, 0.1, 14], [cx, 0.05, cz], "#3A3A40", noShadow=True, floor=True)
     for o in (-9.5, 9.5):
         P([length, 0.4, 5], [cx, 0.2, cz + o], "#BDBDBD", floor=True)
-        P([length, 0.42, 0.3], [cx, 0.21, cz + o + (2.35 if o < 0 else -2.35)], "#8F8F8F", noShadow=True)   # curb
+        P([length, 0.42, 0.3], [cx, 0.21, cz + o + (2.35 if o < 0 else -2.35)], "#8F8F8F", noShadow=True, noCollide=True)   # curb
     for k in range(int(length // 8)):
         P([4, 0.12, 0.4], [cx - length / 2 + 4 + k * 8, 0.1, cz], "#F2C94C", noShadow=True)
     for k in range(6):                                                                  # crosswalk
@@ -147,8 +147,8 @@ P([3.6, 1.0, 3.6], [TX - 49.5, 3.0, TZ - 11.2], "#5A3B22", shape="cylinder")
 
 # the crash: armoured truck rolls in from the left, hits the lamp post by the bank, money flies
 TRK = "truck"
-P([13, 6, 6], [TX - 70, 4.0, TZ + 6.5], "#5F6F64", id=TRK,
-  keys=[{"t": "L12-0.1", "pos": [TX - 70, 4.0, TZ + 6.5], "rotY": 0},
+P([13, 6, 6], [TX - 14, 4.0, TZ + 6.5], "#5F6F64", id=TRK,
+  keys=[{"t": "L12-0.1", "pos": [TX - 14, 4.0, TZ + 6.5], "rotY": 0},
         {"t": "L13", "pos": [TX + 38, 4.0, TZ + 6.5], "rotY": 0, "ease": "linear"},
         {"t": "L13+0.3", "pos": [TX + 41, 4.0, TZ + 5.0], "rotY": 0.35, "ease": "out"}])
 P([4, 4.4, 5.8], [8.4, -0.8, 0], "#4E5A52", parent=TRK)                           # cab
@@ -169,7 +169,7 @@ for k in range(26):
       fall={"t": "L13+0.15", "g": 3.5 + random.uniform(0, 2), "spin": random.uniform(0.5, 2)}, noShadow=True)
 for k in range(14):                                                                  # bills already on the ground
     x, z = TX + 14 + random.uniform(-10, 22), TZ + random.uniform(-2, 12)
-    P([1.4, 0.05, 0.7], [x, 0.5, z], "#3E9B4F", rotY=random.uniform(0, 3), show=["L14", "L30"], noShadow=True)
+    P([1.4, 0.05, 0.7], [x, 0.45, z], "#3E9B4F", rotY=random.uniform(0, 3), show=["L14", "L30"], noShadow=True, noCollide=True)
 # police car
 POL = (TX + 20, TZ + 9.5)
 P([11, 2.4, 5.4], [POL[0], 2.0, POL[1]], WHITE, id="police", show=["L15", "L30"])
@@ -183,9 +183,9 @@ for dx in (-3.6, 3.6):
         P([2.4, 1.0, 2.4], [dx, -0.8, dz], "#151515", shape="cylinder", parent="police", rotX=PI / 2)
 # my backpack (stands by my feet; opens at L17)
 ME_CRASH = (TX + 10, TZ + 1.5)
-P([1.8, 2.2, 1.0], [ME_CRASH[0] + 2.0, 1.5, ME_CRASH[1] + 0.6], "#E67E22", id="backpack")
+P([1.8, 2.2, 1.0], [ME_CRASH[0] - 0.6, 1.5, ME_CRASH[1] + 1.9], "#E67E22", id="backpack")
 for k in range(3):
-    P([1.2, 0.5, 0.6], [ME_CRASH[0] + 2.0, 2.7 + k * 0.4, ME_CRASH[1] + 0.6], "#3E9B4F", show=["L17@opened", "L30"], id="cash" if k == 2 else None)
+    P([1.2, 0.5, 0.6], [ME_CRASH[0] - 0.6, 2.7 + k * 0.4, ME_CRASH[1] + 1.9], "#3E9B4F", show=["L17@opened", "L30"], id="cash" if k == 2 else None)
 props[:] = [{k: v for k, v in p.items() if v is not None} for p in props]
 
 # ---- diner (pay first)
@@ -227,7 +227,7 @@ GX, GZ = GRAN
 room(GX, GZ, "#E9D8F2", "#8A5A3C")
 P([12, 2.6, 4], [GX - 9, 1.3, GZ - 8], "#6A4C93")                                 # sofa
 P([12, 3, 1.2], [GX - 9, 3.2, GZ - 9.6], "#6A4C93")
-P([7, 0.2, 9], [GX + 2, 0.22, GZ - 1], "#C0392B", noShadow=True)                    # rug
+P([7, 0.2, 9], [GX + 2, 0.22, GZ - 1], "#C0392B", noShadow=True, floor=True)                    # rug
 sign(["PROPOSAL", "#9,001"], GX + 4, 9, GZ - 11.4, 8, 4, bg="#FFF4D6", ink="#6A1B9A", id="tally")
 for k in range(6):
     P([0.3, 1.6, 0.2], [GX - 14 + k * 0.6, 9, GZ - 11.4], "#3A3A40")                # tally marks
@@ -242,8 +242,8 @@ NX, NZ = NURSERY
 room(NX, NZ, "#CFE8F5", "#E8D9B5")
 P([7, 3.2, 4], [NX, 1.6, NZ - 2], WHITE)                                           # crib
 for k in range(8):
-    P([0.25, 3, 0.25], [NX - 3.3 + k * 0.94, 4.6, NZ], WHITE)
-P([7, 0.3, 0.3], [NX, 6.1, NZ], WHITE)
+    P([0.25, 3, 0.25], [NX - 3.3 + k * 0.94, 4.6, NZ - 4], WHITE)
+P([7, 0.3, 0.3], [NX, 6.1, NZ - 4], WHITE)
 sign(["RULE #1:", "ALWAYS TRUST", "YOUR NOTEBOOK"], NX, 9, NZ - 11.4, 12, 5.6, bg="#FFFDF2", ink="#283593", id="rule")
 P([1.2, 1.2, 1.2], [NX + 9, 0.8, NZ - 4], "#F1C40F")
 P([1.2, 1.2, 1.2], [NX + 10.4, 0.8, NZ - 4], "#E74C3C")
@@ -284,7 +284,6 @@ def page(pid, lines, k, fish=False, cover="#2E6FD8", hand="#F5CD30", cross=False
     P([PAGE_W, PAGE_H, 0.1], [x - PAGE_W, 4, z - 0.05], "#FFFDF2", text={"lines": [], "lined": True})   # left page (blank, lined)
     P([PAGE_W, PAGE_H, 0.1], [x, 4, z], "#FFFDF2", id=pid,
       text={"lines": lines, "lined": True, "fish": fish, "ink": "#1B1B6B", "cross": cross, "font": "'Comic Sans MS', Montserrat, sans-serif"})
-    P([1.2, 3, 1.0], [x + 0.6, 0.9, z + 0.4], hand)                                              # thumb/hand at the bottom
     PAGE_LIST[pid] = (x, z)
 
 page("pgLife", ["Your name: Max", "You live at", "#3 Elm St", "Pink lady", "= MOM"], 0)
@@ -297,7 +296,7 @@ P([60, 0.2, 30], [PAGES[0] + 34, 0.1, PAGES[1]], "#3A3F55", noShadow=True)      
 
 def page_shot(pid):
     x, z = PAGE_LIST[pid]
-    return {"pos": [x - 0.2, 4.3, z + 8.6], "endPos": [x - 0.1, 4.2, z + 7.6], "target": [x - 0.25, 4.0, z], "fov": 40}
+    return {"pos": [x - 0.2, 4.3, z + 10.4], "endPos": [x - 0.1, 4.2, z + 9.6], "target": [x - 0.25, 4.0, z], "fov": 40}
 
 # ---------------------------------------------------------------- characters
 SKIN = "#CC8E69"
@@ -305,17 +304,17 @@ def T(torso, legs, head=SKIN):
     return {"torso": torso, "head": head, "arms": SKIN, "legs": legs}
 MYBOOK, KAIBOOK = "#2E6FD8", "#C62828"
 chars = {
-    "me": {"position": [ME_CRASH[0], 0, ME_CRASH[1]], "rotationY": 0, "bob": False,
+    "me": {"position": [BED[0] - 3, 0, BED[1] + 1], "rotationY": 0.3, "bob": False,
            "notebook": {"color": MYBOOK, "show": [[-1, "L15@grabbed"], ["L23@grabbed", 999]],
                         "changes": [{"t": "L23@grabbed", "color": KAIBOOK}]},
            "voice": {"exaggeration": 0.5, "cfg_weight": 0.5}},
-    "kai": {"position": [BED[0] + 4, 0, BED[1] + 1], "rotationY": -0.4, "colors": T("#F28C1A", "#27313B"),
+    "kai": {"position": [BED[0] + 4, 0, BED[1] + 1], "rotationY": -0.4, "colors": T("#2B2D42", "#8D99AE"),
             "notebook": {"color": KAIBOOK, "show": [[-1, "L23@grabbed"], ["L29", 999]]}, "pen": True,
-            "accessories": ["redCap"]},
+            "accessories": ["shortHair", "roundGlasses"]},
     "p1": {"position": [TX - 26, 0, TZ + 1], "rotationY": 0.2, "colors": T("#2E8B57", "#333333"), "notebook": {"color": "#F9A825"}, "accessories": ["shortHair"]},
     "p2": {"position": [TX - 40, 0, TZ + 0.5], "rotationY": 0.5, "colors": T("#8E44AD", "#2C3E50"), "notebook": {"color": "#2E7D32"}, "accessories": ["longHair"]},
     "p3": {"position": [TX - 14, 0, TZ + 1.5], "rotationY": -0.4, "colors": T("#3A7BD5", "#2B2B2B"), "notebook": {"color": "#6A1B9A"}},
-    "mom": {"position": [TX - 20, 0, TZ + 3], "rotationY": -0.6, "colors": T("#E84393", "#3B3B6D"), "accessories": ["longHair"], "notebook": {"color": "#F28CB1"}},
+    "mom": {"position": [TX - 20, 0, TZ + 1.2], "rotationY": -0.6, "colors": T("#E84393", "#3B3B6D"), "accessories": ["longHair"], "notebook": {"color": "#F28CB1"}},
     "cashier": {"position": [DX + 2, 0, DZ - 8.6], "rotationY": 0, "colors": T("#F2F2F2", "#C62828"), "accessories": ["redCap"], "notebook": {"color": "#C62828"}},
     "customer": {"position": [DX + 2, 0, DZ - 1.2], "rotationY": PI, "colors": T("#1ABC9C", "#2C3E50"), "notebook": {"color": "#1ABC9C"}},
     "teacher": {"position": [SX + 6, 0, SZ - 5], "rotationY": -0.3, "colors": T("#6B8E23", "#3B2F2F"), "accessories": ["shortHair", "glasses"], "notebook": {"color": "#5A3A22"}},
@@ -345,33 +344,33 @@ M("kai", 0, (BED[0] + 4, 0, BED[1] + 1), -0.4)
 M("me", "L12-0.05", (ME_CRASH[0], 0, ME_CRASH[1]), 0.0)
 M("kai", "L12-0.05", (TX - 60, 0, TZ - 20), 0.0)                                   # out of sight until L19
 M("kai", "L19-0.05", (ME_CRASH[0] + 4.5, 0, ME_CRASH[1] - 2.0), -0.5)
-M("cop1", 0, (TX - 80, 0, TZ - 30))
-M("cop2", 0, (TX - 84, 0, TZ - 30))
-M("cop1", "L15-0.05", (ME_CRASH[0] + 1.5, 0, ME_CRASH[1] + 4.2), PI - 0.3)
-M("cop2", "L15-0.05", (ME_CRASH[0] - 2.2, 0, ME_CRASH[1] + 4.2), PI + 0.4)
+M("cop1", 0, (TX - 80, 0, TZ - 60))
+M("cop2", 0, (TX - 90, 0, TZ - 60))
+M("cop1", "L15-0.05", (ME_CRASH[0] - 3.2, 0, ME_CRASH[1] - 2.6), 0.6)
+M("cop2", "L15-0.05", (ME_CRASH[0] - 6.2, 0, ME_CRASH[1] - 1.4), 0.5)
 # me grabs Kai's notebook: step toward him
 M("me", "L23", (ME_CRASH[0], 0, ME_CRASH[1]), 0.0)
 M("me", "L23@grabbed", (ME_CRASH[0] + 2.2, 0, ME_CRASH[1] - 0.6), -2.4, "io")
 # cops go to Kai
-M("cop1", "L26", (ME_CRASH[0] + 1.5, 0, ME_CRASH[1] + 4.2), PI - 0.3)
-M("cop1", "L26@checked", (ME_CRASH[0] + 6.2, 0, ME_CRASH[1] + 0.4), -1.6, "io")
-M("cop2", "L26", (ME_CRASH[0] - 2.2, 0, ME_CRASH[1] + 4.2), PI + 0.4)
-M("cop2", "L26@checked", (ME_CRASH[0] + 3.6, 0, ME_CRASH[1] + 2.4), PI, "io")
+M("cop1", "L26", (ME_CRASH[0] - 3.2, 0, ME_CRASH[1] - 2.6), 0.6)
+M("cop1", "L26+0.01", (ME_CRASH[0] + 6.6, 0, ME_CRASH[1] + 0.2), -1.6)
+M("cop2", "L26", (ME_CRASH[0] - 6.2, 0, ME_CRASH[1] - 1.4), 0.5)
+M("cop2", "L26+0.01", (ME_CRASH[0] + 4.6, 0, ME_CRASH[1] + 2.4), PI)
 # jail
 M("kai", "L29-0.05", (JX - 6, 0, JZ - 5.5), 0.0)
 M("me", "L29-0.05", (JX + 6, 0, JZ + 9), PI + 0.4)
-M("cop1", "L29-0.05", (TX - 80, 0, TZ - 30))
-M("cop2", "L29-0.05", (TX - 84, 0, TZ - 30))
+M("cop1", "L29-0.05", (TX - 80, 0, TZ - 60))
+M("cop2", "L29-0.05", (TX - 90, 0, TZ - 60))
 
 # pockets stuffed with cash (Kai stands still from L19 to L28)
 KX, KZ = ME_CRASH[0] + 4.5, ME_CRASH[1] - 2.0
 for i, (dx, dz) in enumerate(((0.75, 0.55), (-0.75, 0.55))):   # rotated by Kai's yaw at placement time below
     pass
 ky = -0.5
-for i, lx in enumerate((0.55, -0.55)):
+for i, lx in enumerate((1.05, -1.05)):
     wx, wz = KX + lx * math.cos(ky) + 0.62 * math.sin(ky), KZ - lx * math.sin(ky) + 0.62 * math.cos(ky)
-    P([0.9, 0.9, 0.35], [wx, 1.3, wz], "#3E9B4F", rotY=ky, show=["L19", "L29-0.05"], id=f"pocket{i}")
-    P([0.7, 0.35, 0.5], [wx, 2.0, wz], "#4FB360", rotY=ky + 0.3, show=["L26@stuffed", "L29-0.05"])
+    P([0.75, 0.3, 0.5], [wx, 2.25, wz], "#3E9B4F", rotY=ky + 0.25, show=["L19", "L29-0.05"], id=f"pocket{i}", noCollide=True, rotZ=0.5 * (1 if i else -1))
+    P([0.75, 0.3, 0.5], [wx, 2.5, wz + 0.05], "#4FB360", rotY=ky - 0.3, show=["L26@stuffed", "L29-0.05"], noCollide=True, rotZ=-0.6 * (1 if i else -1))
 
 # ---------------------------------------------------------------- actions and faces
 acts = []
@@ -429,7 +428,7 @@ M("p3", "L12-0.05", (TX + 18, 0, TZ - 2.0), -0.5)
 M("mom", "L12-0.05", (TX - 4, 0, TZ - 2), 0.4)
 M("p2", "L12-0.05", (TX - 80, 0, TZ - 30))
 for k in ("p1", "p3", "mom"):
-    M(k, "L15-0.05", (TX - 80 - len(k), 0, TZ - 34))
+    M(k, "L15-0.05", (TX - 60 - 8 * ("p1", "p3", "mom").index(k), 0, TZ - 80))
 # L15-18 police read my notebook
 A("me", "showBook", "L15@grabbed-0.4", "L15@grabbed")
 A("cop1", "read", "L15@grabbed", "L17")
@@ -480,7 +479,7 @@ S = {
     0: ("p1", ["medium", "wide"], ["p1"]),
     1: ("bowl", ["establish"], ["bowl"]),
     2: ("p2", ["wide", "close"], ["p2"]),
-    3: ("pgLife", ["page", "medium"], ["pgLife", "mom"]),
+    3: ("pgLife", ["page", "medium"], ["pgLife"]),
     4: ("customer", ["wide", "two", "close"], ["paysign", "customer"]),
     5: ("teacher", ["wide", "close"], ["board", "teacher"]),
     6: ("grandpa", ["wide", "two", "close"], ["grandpa", "grandma"]),
@@ -498,12 +497,12 @@ S = {
     18: ("cop1", ["two", "close", "close"], ["cop1", "cop2"]),
     19: ("kai", ["wide", "medium"], ["kai"]),
     20: ("kai", ["close", "close"], ["kai"]),
-    21: ("pgFake", ["close", "page"], ["me", "pgFake"]),
+    21: ("pgFake", ["close", "page"], ["pgFake"]),
     22: ("kai", ["two", "close"], ["kai"]),
     23: ("me", ["medium", "two"], ["me", "kai"]),
     24: ("me", ["close"], ["me"]),
-    25: ("pgTruth", ["page", "page"], ["pgTruth"]),
-    26: ("kai", ["wide", "medium"], ["kai", "cop1"]),
+    25: ("pgTruth", ["page"], ["pgTruth"]),
+    26: ("kai", ["wide", "medium"], ["kai"]),
     27: ("kai", ["close", "medium"], ["kai"]),
     28: ("kai", ["medium", "close"], ["kai"]),
     29: ("kai", ["wide", "page"], ["kai", "pgJail"]),
@@ -525,18 +524,24 @@ for i, text in enumerate(TEXT):
     for s, f in zip(shots, fl):
         opts.append(page_shot(f) if s == "page" else {})
     if has_page:
-        d["shotOpts"] = opts
+        d["shotOpts"] = opts + [opts[-1]] * 3      # long lines get split into extra cuts: keep them on the page
     dialogue.append(d)
 
 # hand-placed: the truck rolling down the street with the bank behind; the boom
-dialogue[12]["shotOpts"] = [{"pos": [TX + 22, 5, TZ + 34], "endPos": [TX + 26, 5, TZ + 32], "target": [TX + 30, 6, TZ], "fov": 58}, {}]
+dialogue[12]["shotOpts"] = [{"pos": [TX + 14, 6, TZ + 44], "endPos": [TX + 18, 6, TZ + 42], "target": [TX + 18, 5, TZ + 4], "fov": 62}, {}]
 dialogue[13]["shotOpts"] = [{"pos": [TX + 30, 4, TZ + 30], "endPos": [TX + 30, 4.5, TZ + 28], "target": [TX + 44, 6, TZ + 3], "fov": 56}]
 dialogue[1]["shotOpts"] = [{"pos": [TX - 49.5, 4.8, TZ - 2], "endPos": [TX - 49.5, 4.7, TZ - 4], "target": [TX - 49.5, 4.6, TZ - 11.2], "fov": 40}]
+CREW = [{"pos": [ME_CRASH[0] - 1.5, 4.6, ME_CRASH[1] + 17], "endPos": [ME_CRASH[0] - 1.5, 4.5, ME_CRASH[1] + 15.5], "target": [ME_CRASH[0] - 1.8, 3.0, ME_CRASH[1] + 1.5], "fov": 44},
+        {"pos": [ME_CRASH[0] - 1.5, 4.4, ME_CRASH[1] + 10], "endPos": [ME_CRASH[0] - 1.7, 4.3, ME_CRASH[1] + 9], "target": [ME_CRASH[0] - 3.4, 3.2, ME_CRASH[1] - 2.4], "fov": 40},
+        {"pos": [ME_CRASH[0] - 5.5, 4.3, ME_CRASH[1] + 9], "endPos": [ME_CRASH[0] - 5.6, 4.2, ME_CRASH[1] + 8.2], "target": [ME_CRASH[0] - 5.4, 3.1, ME_CRASH[1] - 1.6], "fov": 40}]
+dialogue[18]["shotOpts"] = CREW
+dialogue[15]["shotOpts"] = [{}, CREW[0], CREW[1]]
 dialogue[1]["focus"] = [TX - 49.5, 4.6, TZ - 11.2]
 
 script = {
     "title": "The Notebook 🐟",
     "mainCharacter": MAIN,
+    "focus": "p1",
     "faces": {"sad": "/assets/faces/nervous.png"},
     "fps": 30,
     "lighting": "cinematic",
