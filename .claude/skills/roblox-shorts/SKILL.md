@@ -98,7 +98,7 @@ Writing rules:
   "startDelay": 0.3,              // when the first line starts if it has no "start"
   "pace": { "wps": 4.1, "maxTempo": 1.15 },  // narration speed; speed-up capped at 1.15x (more sounds robotic)
   "pause": 0.2,                   // gap between lines (Gneef: ~0.2 s)
-  "captionStyle": "gneef",        // or "bold", or "phrase" (2-4 word chunks with a coloured key word)
+  "captionStyle": "gneef",        // or "bold"
   "pitch": { "targetHz": 183 },  // OFF unless set: pitch-shifting sounds robotic. Gneef narrator ~183 Hz
   "lighting": "cinematic",        // default; or "gneef" (night) / "day"; fine-tune with "lightingOverrides"
   "environment": { "ground": "#232846", "sky": ["#07081C", "#24275A"], "fog": true },   // optional, overrides the preset
@@ -129,44 +129,13 @@ Writing rules:
 - **Pitch**: off by default (the user found shifted voices robotic). With `"pitch"` set, each character's lines are shifted together (rubberband, formants preserved) to `targetHz` (or `voice.pitchHz`). The default voice (exaggeration 0.5, cfg 0.5) already reads ~4.6 words/sec, so it needs no speed-up.
 - Raise `exaggeration` (0.7–1.0) and lower `cfg_weight` (0.3) for more dramatic, faster speech. Change `seed` for another take.
 - **Animations** (`actions[].anim`): `wave`, `point`, `walk`, `run`, `jump`, `shrug`, `cheer`, `dance`, `think`, `facepalm`, `scared`, `laugh`, `sit`, `fall`. `idle` is always running underneath. Speaking characters get a head bob on each word automatically. Pair `walk` or `run` actions with `moves` over the same time span.
-- **Shots** (the default): with no `shots` and no `camera`, cuts are planned automatically from the voice timing. See **Camera language** below for where the numbers come from.
-  - A new shot starts on each sentence. A long sentence is split at a word boundary after 2.2 s. No shot is shorter than 0.9 s (`shotMin` / `shotMax`).
+- **Shots** (the default): with no `shots` and no `camera`, cuts are planned automatically from the voice timing.
+  - A new shot starts on each sentence. A long sentence is split at a word boundary after 1.8 s. No shot is shorter than 0.8 s (`shotMin` / `shotMax`).
   - Each shot aims at the line's `focus` character, or at the speaker if `focus` is not set.
-  - Shot types cycle through `close, low, medium, up, close, side, high, low, face, dutch, medium, wide`. Camera moves cycle through `push, pull, push, truck, push, pull, arc, push, rise, push, pull, truck`.
-  - Explicit `shots[]` entries take `type`, `focus`, `side` (±1), `move`, `moveAmt`, `moveDir` (±1), `in` (transition), `handheld`, or a custom `pos`/`target`/`endPos`/`endTarget`/`fov`/`endFov`. `push: n` alone still means a push-in of that size.
+  - Shot types cycle through `medium, close, wide, low, close, side, medium, high, close, dutch`. Each shot gets a slow push-in.
+  - Explicit `shots[]` entries take `type` (wide/medium/close/low/high/side/dutch), `focus`, `side` (±1), `push`, or a custom `pos`/`target`/`endPos`/`endTarget`/`fov`.
 - **Camera** keyframes: used only if `camera` is given without `shots`. They are eased (cubic in-out). For one character in 9:16, full body is about z = 12–13 from the character and upper body about z = 8–9, with target y ≈ 3–3.5.
 - **Units** are Roblox studs. Character height is about 5.1 and the ground is y = 0.
-
-## Camera language (measured from "Every Kid He Takes Home", a 25 s Roblox story short)
-
-Measured frame by frame (60 fps optical flow: zoom, pan and roll between frames, cut detection). The engine does all of this by default; set it per shot or per line only to override.
-
-- **Shot length**: 0.9–2.4 s, median about 1.5 s, one shot per spoken phrase (2–6 words). Calm or sad beats get the longer shots (2.1–2.4 s); the hook and reveals get the short ones.
-- **No shot is static.** About 60% push in (image zoom 1.05–1.7x over the shot), 30% pull out (0.55–0.9x), the rest slide sideways about a quarter of the frame width per second. The move is steady, not eased to a stop, with a slight hand-held float (about 0.15° of roll). Engine: `move` = `push` | `pull` | `truck` (sideways, with parallax) | `arc` (orbit, `moveAmt` in degrees, default 14) | `rise` (crane up) | `static`; `moveAmt` defaults 0.25 / 0.22 / 0.2 / 14 / 0.25 / 0.04 (share of the shot distance). `"handheld": 0` (script or shot) turns the float off.
-- **Angles**: mostly close. Faces fill a third to half the frame width, low cameras look up at faces (`up`, `low`), plus top-down on someone lying in bed (`top`), a dutch tilt on scary beats, and shots peeking past a door frame or wall edge in the foreground. Establishing wides are rare and short. For a peek, hand-place the shot's `pos` just behind a doorway prop's edge.
-- **Transitions** (`in` on a shot, or `"transition"` on a dialogue line for its first shot; `"transitions": false` = hard cuts only):
-  - `snap`: the opener. It starts in an extreme close-up of the face and snaps back to the shot in 0.22 s (ease-out). Added to shot 0 automatically (`"opener": false` to skip).
-  - `dissolve`: a 0.12 s crossfade, used into a flashback or a tinted "what really happened" scene.
-  - `black`: dip to black (0.15 s out, 0.15 s in) when the story changes place or time. Added automatically when the focus jumps more than 60 studs (sets are 110 apart), alternating with `dissolve`.
-  - `whip`: a 0.28 s whip pan with motion smear from the last shot's subject to the new one in the same room. Added automatically at most every 5th shot when the focus moves to another character 2.5–30 studs away.
-  - `flash`: a white flash; use it for the big reveal or the jump to the ending photos.
-  - Mid-transition frames (snap, whip) are skipped by the view check.
-
-## Making a short like the reference ("misdirect" true story, ~25 s)
-
-The reference is a true story told as a dark mystery that flips to wholesome: "This man adopted 10 kids, and not a single one came out alive." It sounds like a horror story until the reveal ("Turns out every kid he brought home was already dying, so he would take them and make them feel loved one last time"), then ends on real photos of the real man.
-
-- **Length**: 25 s, about 105 words at 4.2 words/s, about 17 shots. Third-person narration in short phrases.
-- **Beats**: hook that sounds sinister (0–3 s) → creepy details that are literally true (3–16 s: funerals, "last breath in his arms", "kept her in that bed for years, already knowing she'd be next") → an outsider walks in (a reporter, 16 s) → "what she saw left her speechless" → the reveal reframes every earlier line → "one last time" → real photos with a heart.
-- Every line must be true **and** read darker than it is. The reveal must explain all of them. `story-check` still applies; the loop can be the first line read again with new meaning.
-- **Captions**: `"captionStyle": "phrase"`: 2–4 words at a time, white lowercase, with the key word UPPERCASE in green, cyan, yellow, red or magenta on its own line ("this man / ADOPTED", "came out / ALIVE", "left her / SPEECHLESS"). Mark key words per line with `"emph": ["adopted"]` (optional `"emphColor"`). Without `emph`, each line's last phrase gets its longest non-filler word.
-- **Look**: bright, warm sunlit interiors (`"lighting": "cinematic"`), with the mood carried by tints and weather:
-  - `"grades": [{ "start": "L2", "end": "L3", "color": "#FF4A0A", "amount": 0.65, "mode": "multiply", "lift": 0.15 }]` for the deep-orange "not a single one came out alive" flashback (enter it with `dissolve`). A dark blue-grey multiply works for the funeral. `mode` can be `multiply`, `color` or `overlay`; `fade` is the edge fade.
-  - `"rain": [{ "start": "L4", "end": "L5", "amount": 1 }]` for the rainy funeral (with `"lighting": "gneef"` or a dark `environment` for that set).
-- **Faces carry it**: X eyes on the kid in bed, spiral eyes, a worried face for the man, shocked for the reporter, soft closed-eye smiles at the end. Ask the user for these face PNGs (`assets/faces/`) and map them with `actions[].face`.
-- **Sets**: the man's house (front door, hallway, living room, bedroom with a bookshelf), a playground, a graveyard at night, the street with a news van. Build them with the `house()`, `room()`, `street()` helpers, 110 studs apart.
-- **Ending photos**: `"images": [{ "file": "/shorts/<name>/photo1.jpg", "start": "L17.end", "end": 25.5, "fit": "cover", "zoom": 1.08 }]` shows full-frame pictures with a white flash on their first frame. Use only photos the user supplies and has the right to use; for a real person, keep the story respectful and true.
-- **Audio**: one narrator, calm and a little ominous, ~4.2 words/s, with a soft sad piano bed under it (mix the music yourself after `make.mjs`, about -20 dB under the voice).
 
 ## Staging features (see `shorts/the-button/build_script.py` for a full example)
 
