@@ -398,6 +398,102 @@ const CAPTION_STYLES = {
 };
 let SUB = CAPTION_STYLES.gneef;
 
+// ---------- "phrase" captions (measured from the reference story short) ----------
+// 2-4 words at a time, shown whole for the phrase (~0.6-1.2 s), two lines centred at ~70% height: plain words white and
+// lowercase, the key word(s) UPPERCASE in a strong colour on their own line under them. White Montserrat ExtraBold ~62 px
+// (1080 wide), thin dark outline + soft shadow. Key words: dialogue "emph": ["adopted", "10 kids"] (and optional
+// "emphColor"); without it, each line's last phrase gets its longest non-filler word. Colours cycle through EMPH_COLORS.
+const EMPH_COLORS = ['#41F25A', '#3FDDF5', '#FFC21F', '#FF2B2B', '#E35BFF'];
+const STOP = new Set('a an the and or but so to of in on at for with from by is was were are be been it its he she they them his her their him i me my you your we our this that these those who what when then there here not no just only very had has have do did would could will can'.split(' '));
+let CHUNKS = [];
+function buildChunks(script, tl) {
+  CHUNKS = []; let ci = 0;
+  tl.lines.forEach((ln, li) => {
+    const d = script.dialogue?.[li] || {}, ws = ln.words;
+    const clean = (w) => w.replace(/[.,;:!?"“”…]+$|^["“”]+/g, '');
+    const emph = [].concat(d.emph || []).map(e => e.toLowerCase().split(/\s+/));
+    const isE = new Array(ws.length).fill(false);
+    for (const e of emph) for (let i = 0; i + e.length <= ws.length; i++) if (e.every((x, k) => clean(ws[i + k].w).toLowerCase() === x.replace(/[.,!?]/g, ''))) for (let k = 0; k < e.length; k++) isE[i + k] = true;
+    // split into phrases: break after punctuation, at 3 words (4 if they're short), keep an emphasis run whole
+    const groups = []; let cur = [];
+    ws.forEach((w, i) => {
+      cur.push(i);
+      const chars = cur.reduce((a, k) => a + clean(ws[k].w).length, 0), punct = /[.,;:!?…]$/.test(w.w);
+      const keepRun = isE[i] && isE[i + 1];
+      if (i === ws.length - 1 || (!keepRun && (punct || cur.length >= 4 || (cur.length >= 3 && chars > 11)))) { groups.push(cur); cur = []; }
+    });
+    if (groups.length > 1 && groups[groups.length - 1].length === 1 && !isE[groups[groups.length - 1][0]]) { const g = groups.pop(); groups[groups.length - 1].push(...g); }
+    if (!d.emph && script.autoEmph !== false && groups.length) { // auto: the line's last phrase gets its strongest word
+      const g = groups[groups.length - 1], c = g.filter(k => !STOP.has(clean(ws[k].w).toLowerCase()));
+      if (c.length) { const k = c.reduce((a, b) => clean(ws[b].w).length >= clean(ws[a].w).length ? b : a); isE[k] = true; }
+    }
+    for (const g of groups) {
+      const plain = g.filter(k => !isE[k]).map(k => clean(ws[k].w)), hot = g.filter(k => isE[k]).map(k => clean(ws[k].w).toUpperCase());
+      const color = d.emphColor || EMPH_COLORS[ci % EMPH_COLORS.length]; if (hot.length) ci++;
+      const first = g[0], last = g[g.length - 1];
+      // plain words before the key word go on top, the key word below (as in the reference: "this man / ADOPTED")
+      let rows;
+      if (hot.length && isE[first] && !isE[last]) rows = [{ text: hot.join(' '), color }, { text: plain.join(' '), color: null }];
+      else if (hot.length) rows = [{ text: plain.join(' '), color: null }, { text: hot.join(' '), color }];
+      else { const words = plain, mid = words.length > 2 ? Math.ceil(words.length / 2) : words.length; rows = [{ text: words.slice(0, mid).join(' '), color: null }, { text: words.slice(mid).join(' '), color: null }]; }
+      CHUNKS.push({ start: ws[first].start, end: ws[last].end, char: ln.char, rows: rows.filter(r => r.text) });
+    }
+  });
+  CHUNKS.forEach((c, i) => { const nx = CHUNKS[i + 1]; c.hold = nx ? Math.min(nx.start, c.end + 0.5) : c.end + 0.35; });
+}
+function drawPhrase(g, t) {
+  const c = CHUNKS.find(c => t >= c.start && t < c.hold); if (!c) return;
+  const base = S_.characters?.[c.char]?.subtitleColor || '#FFFFFF', size = 62, lh = size * 1.08;
+  g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const y0 = H * 0.70 - (c.rows.length - 1) * lh / 2;
+  c.rows.forEach((r, k) => {
+    let sz = r.color ? size * 1.06 : size; g.font = `${r.color ? 900 : 800} ${sz}px Montserrat`;
+    const w = g.measureText(r.text).width; if (w > 900) { sz *= 900 / w; g.font = `${r.color ? 900 : 800} ${sz}px Montserrat`; }
+    const y = y0 + k * lh;
+    g.shadowColor = 'rgba(0,0,0,0.7)'; g.shadowBlur = 8; g.shadowOffsetY = 3;
+    g.lineWidth = r.color ? 7 : 5; g.strokeStyle = r.color ? 'rgba(10,10,10,0.95)' : 'rgba(0,0,0,0.8)'; g.strokeText(r.text, W / 2, y);
+    g.shadowColor = 'transparent'; g.fillStyle = r.color || base; g.fillText(r.text, W / 2, y);
+  });
+  g.restore();
+}
+// scene tints ("grades": [{ start, end, color, amount, mode }]): the reference turns a flashback deep orange-red and a
+// funeral dark; times take anchors. mode "multiply" (default, darkens toward the colour), "color" or "overlay".
+function drawGrades(g, t) {
+  for (const gr of GRADES) {
+    if (t < gr.start || t >= gr.end) continue;
+    const f = gr.fade ?? 0.1, k = Math.min(1, (t - gr.start) / f, (gr.end - t) / f);
+    g.save(); g.globalCompositeOperation = gr.mode || 'multiply'; g.globalAlpha = (gr.amount ?? 0.6) * Math.max(0, k);
+    g.fillStyle = gr.color || '#FF5A10'; g.fillRect(0, 0, W, H); g.restore();
+    if (gr.lift) { g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = gr.lift * Math.max(0, k); g.fillStyle = gr.color || '#FF5A10'; g.fillRect(0, 0, W, H); g.restore(); }
+  }
+}
+// full-frame pictures ("images": [{ file, start, end, fit: "cover"|"contain", zoom: 1.08 }]): the reference ends on real
+// photos of the person the story is about, after a white flash. Use only pictures the user supplies.
+function drawImages(g, t) {
+  for (const im of IMAGES) {
+    if (t < im.start || t >= im.end || !im.img?.complete) continue;
+    const u = (t - im.start) / Math.max(0.01, im.end - im.start), z = 1 + ((im.zoom ?? 1.08) - 1) * u;
+    const r = im.fit === 'contain' ? Math.min(W / im.img.width, H / im.img.height) : Math.max(W / im.img.width, H / im.img.height);
+    const w = im.img.width * r * z, h = im.img.height * r * z;
+    g.save(); g.globalAlpha = Math.min(1, (t - im.start) / (im.fade ?? 0.08)); if (im.fit === 'contain') { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); }
+    g.drawImage(im.img, (W - w) / 2, (H - h) / 2, w, h); g.restore();
+  }
+}
+let GRADES = [], IMAGES = [], RAIN = [];
+// rain over the picture ("rain": [{ start, end, amount: 1 }]): thin slanted streaks, different every frame (deterministic)
+function drawRain(g, t) {
+  for (const r of RAIN) {
+    if (t < r.start || t >= r.end) continue;
+    const n = Math.round(140 * (r.amount ?? 1)), f = Math.floor(t * 30);
+    g.save(); g.strokeStyle = 'rgba(200,215,235,0.35)'; g.lineCap = 'round';
+    for (let i = 0; i < n; i++) {
+      const x = rand(f * 977 + i) * W * 1.2 - W * 0.1, y = rand(f * 613 + i * 7) * H, L = 40 + 70 * rand(i * 3 + 1), z = 0.5 + rand(i + f);
+      g.lineWidth = 1.2 + 1.8 * z; g.beginPath(); g.moveTo(x, y); g.lineTo(x - L * 0.18, y + L); g.stroke();
+    }
+    g.restore();
+  }
+}
+
 function activeWord(lines, t) {
   for (const ln of lines) {
     const ws = ln.words;
@@ -430,9 +526,13 @@ function drawSubtitle(g, aw, t, color) {
   g.restore();
 }
 
-// ---------- Shots: hard cuts like Gneef's shorts ----------
-// Measured on 3 Gneef shorts: a cut every ~1.2-1.3 s (most shots 0.8-1.8 s), about one cut per sentence,
-// ~65% of cuts on a sentence start. autoShots reproduces that from the voice timeline.
+// ---------- Shots: cuts, camera moves and transitions ----------
+// Timing measured on 3 Gneef shorts (a cut every ~1.2-1.3 s, about one per sentence) and on a 25 s Roblox story short
+// ("Every Kid He Takes Home", 60 fps, frame-by-frame optical flow): shots 0.9-2.4 s, median ~1.5 s, one cut per phrase.
+// In that short no shot is static: about 60% push in (image zoom 1.05-1.7x over the shot), 30% pull out (0.55-0.9x),
+// the rest drift sideways (~0.25 frame widths/s) with a little hand-held float. Moves are steady (near-linear),
+// not eased to a stop. Transitions: a snap zoom-out opener (0.2 s from an extreme close-up), 0.1 s dissolves into
+// flashbacks, dip-to-black on a change of place, whip pans between two people in one room, a white flash at the end.
 const SHOT_TYPES = {
   wide:   { dist: 13,  h: 4.4, ty: 3.0, fov: 40, ang: 22 },
   medium: { dist: 8.5, h: 4.4, ty: 3.4, fov: 40, ang: 14 },
@@ -446,8 +546,14 @@ const SHOT_TYPES = {
   two:    { dist: 11, h: 4.6, ty: 3.2, fov: 40, ang: 8, lx: -1.8 },                // frames focus + someone on its right
   establish: { dist: 34, h: 16, ty: 3, fov: 42, ang: 30 },
   top:    { dist: 0.01, h: 22, ty: 0, fov: 45, ang: 0 },
+  up:     { dist: 4.2, h: 2.6, ty: 4.4, fov: 52, ang: 14 },                     // from chest height looking up at the face, wide lens
 };
-const AUTO_CYCLE = ['medium', 'close', 'wide', 'low', 'close', 'side', 'medium', 'high', 'close', 'dutch'];
+// the reference short is mostly close and low: faces fill the frame, the camera sits low and looks up
+const AUTO_CYCLE = ['close', 'low', 'medium', 'up', 'close', 'side', 'high', 'low', 'face', 'dutch', 'medium', 'wide'];
+// camera move per auto shot, in the reference's mix: ~60% push, ~25% pull, the rest truck / arc / rise
+const AUTO_MOVES = ['push', 'pull', 'push', 'truck', 'push', 'pull', 'arc', 'push', 'rise', 'push', 'pull', 'truck'];
+const MOVE_AMT = { push: 0.25, pull: 0.22, truck: 0.2, arc: 14, rise: 0.25, static: 0.04 };
+const TRANS_LEN = { snap: 0.22, whip: 0.28, dissolve: 0.12, black: 0.15, flash: 0.18, cut: 0 };
 const rand = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
 // where a focus is at time t: a character id (live position), a prop id, or an [x, y, z] point
@@ -471,19 +577,29 @@ function shotCam(shot, i) {
   const lx = ty.lx || 0, lz = ty.lz || 0;
   const tx = fp.x + Math.cos(yaw) * lx + Math.sin(yaw) * lz, tz = fp.z - Math.sin(yaw) * lx + Math.cos(yaw) * lz;
   const dy = shot.dy || 0, dm = shot.distMul || 1;
-  const at = (d) => [tx + Math.sin(ang) * d * dm, fp.y + ty.h + dy, tz + Math.cos(ang) * d * dm];
-  const push = shot.push ?? 0.08; // slow push-in during the shot
+  const at = (d, a = ang, h = 0) => [tx + Math.sin(a) * d * dm, fp.y + ty.h + dy + h, tz + Math.cos(a) * d * dm];
   const tgt = [tx, fp.y + ty.ty + dy, tz];
+  // camera move over the shot: push (in), pull (out), truck (slide sideways, target follows a third: parallax), arc (orbit),
+  // rise (crane up past the subject), static (tiny drift). "push": n alone keeps the old behaviour (a push of that size).
+  const move = shot.move ?? (shot.push !== undefined ? 'push' : 'push'), amt = shot.moveAmt ?? shot.push ?? MOVE_AMT[move] ?? 0.2;
+  const D = ty.dist, dir = shot.moveDir ?? (rand(i + 13) < 0.5 ? -1 : 1);
+  const perp = [Math.cos(ang), 0, -Math.sin(ang)], L = D * dm * amt * dir;
+  let p0 = at(D), p1 = at(D * (1 - amt)), t0 = tgt, t1 = [tgt[0], tgt[1] + 0.05, tgt[2]];
+  if (move === 'pull') { p0 = at(D * (1 - amt)); p1 = at(D); }
+  else if (move === 'truck') { p0 = at(D).map((v, k) => v - perp[k] * L / 2); p1 = at(D * 0.96).map((v, k) => v + perp[k] * L / 2); t0 = tgt.map((v, k) => v - perp[k] * L / 6); t1 = tgt.map((v, k) => v + perp[k] * L / 6); }
+  else if (move === 'arc') { const da = dir * amt * PI / 180 / 2; p0 = at(D, ang - da); p1 = at(D * 0.92, ang + da); }
+  else if (move === 'rise') { p0 = at(D * 1.04, ang, -D * amt * 0.5); p1 = at(D * 0.94, ang, D * amt * 0.3); }
+  else if (move === 'static') { p0 = at(D); p1 = at(D * (1 - amt)); }
   return {
-    from: { pos: shot.pos || at(ty.dist), target: shot.target || tgt, fov: shot.fov || ty.fov, roll: (ty.roll || 0) * side },
-    to: { pos: shot.endPos || shot.pos || at(ty.dist * (1 - push)), target: shot.endTarget || shot.target || [tgt[0], tgt[1] + 0.05, tgt[2]], fov: shot.fov || ty.fov, roll: (ty.roll || 0) * side },
+    from: { pos: shot.pos || p0, target: shot.target || t0, fov: shot.fov || ty.fov, roll: (ty.roll || 0) * side },
+    to: { pos: shot.endPos || shot.pos || p1, target: shot.endTarget || shot.target || t1, fov: shot.endFov || shot.fov || ty.fov, roll: (ty.roll || 0) * side },
     track: shot.track ?? (chars[shot.focus] ? shot.focus : null), base: fp,
   };
 }
 
 function planShots(script, tl) {
   if (script.shots) return script.shots.map((s, i) => { const q = { ...s, start: parseT(s.start) }; return { ...q, ...shotCam(q, i) }; });
-  const minLen = script.shotMin ?? 0.8, maxLen = script.shotMax ?? 1.8;
+  const minLen = script.shotMin ?? 0.9, maxLen = script.shotMax ?? 2.2;
   const cuts = [0], lineOf = [0];
   for (const [li, ln] of tl.lines.entries()) {
     for (let i = 0; i < ln.words.length; i++) {
@@ -500,14 +616,30 @@ function planShots(script, tl) {
   };
   // per-line "shot": a type or a list of types used for that line's cuts in order; extra fields via "shotOpts"
   const used = {};
-  return cuts.map((t, i) => {
+  const shots = cuts.map((t, i) => {
     const li = lineOf[i], d = script.dialogue?.[li] || {}, k = used[li] = (used[li] ?? -1) + 1;
     const list = d.shot ? [].concat(d.shot) : null;
     const type = list ? list[Math.min(k, list.length - 1)] : AUTO_CYCLE[i % AUTO_CYCLE.length];
     const fl = d.focusList ? d.focusList[Math.min(k, d.focusList.length - 1)] : null;
     const so = Array.isArray(d.shotOpts) ? d.shotOpts[k] || {} : d.shotOpts || {}; // one set for all the line's shots, or one per shot
-    const s = { start: t, type, focus: fl ?? focusAt(t + 0.05), ...so };
+    const s = { start: t, type, focus: fl ?? focusAt(t + 0.05), move: AUTO_MOVES[i % AUTO_MOVES.length], ...so };
+    if (k === 0 && d.transition) s.in = d.transition; // per-line transition into its first shot
     return { ...s, ...shotCam(s, i) };
+  });
+  autoTransitions(shots, script);
+  return shots;
+}
+// transitions like the reference short: snap zoom-out on the opener, dip to black (or a quick dissolve) when the story
+// changes place, an occasional whip pan when the shot jumps between two people in the same place. "transitions": false = hard cuts.
+function autoTransitions(shots, script) {
+  if (script.transitions === false) return;
+  let lastWhip = -9, lastPlace = 0;
+  shots.forEach((s, i) => {
+    if (s.in) return;
+    if (i === 0) { if (script.opener !== false && s.type !== 'wrist') s.in = 'snap'; return; }
+    const a = focusPos(shots[i - 1].focus, s.start - 0.05), b = focusPos(s.focus, s.start + 0.05), d = Math.hypot(a.x - b.x, a.z - b.z);
+    if (d > 60) { s.in = (lastPlace++ % 2) ? 'dissolve' : 'black'; return; }
+    if (d > 2.5 && d < 30 && i - lastWhip >= 5 && s.type !== 'wrist' && shots[i - 1].type !== 'wrist') { s.in = 'whip'; lastWhip = i; }
   });
 }
 
@@ -757,6 +889,10 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   buildMoves();
   for (const m of scene.materials) m.maxSimultaneousLights = 8;
   SUB = CAPTION_STYLES[script.captionStyle || 'gneef'];
+  if (script.captionStyle === 'phrase') buildChunks(script, timeline);
+  RAIN = (script.rain || []).map(r => ({ ...r, start: parseT(r.start), end: parseT(r.end) }));
+  GRADES = (script.grades || []).map(g => ({ ...g, start: parseT(g.start), end: parseT(g.end) }));
+  IMAGES = await Promise.all((script.images || []).map(im => new Promise(res => { const img = new Image(); img.onload = () => res({ ...im, start: parseT(im.start), end: parseT(im.end), img }); img.onerror = () => { console.error('image not found: ' + im.file); res({ ...im, start: 0, end: -1 }); }; img.src = im.file; })));
   SHOTS = (script.camera && !script.shots) ? null : planShots(script, timeline);
   if (SHOTS && script.autoFrame !== false) autoFrame();
   outCanvas = document.createElement('canvas'); outCanvas.width = W; outCanvas.height = H;
@@ -862,12 +998,41 @@ function poseAt(t) {
   for (const w of WATERS) animateWater(w, t);
   for (const o of MOTES) o.m.position.set(o.x + 0.4 * S(t * 0.5 + o.ph), o.y + 0.3 * S(t * 0.7 + o.ph * 2) + 0.15 * t, o.z + 0.4 * S(t * 0.4 + o.ph * 3));
   let cam;
-  if (SHOTS) {
-    let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++;
+  if (SHOTS) cam = camAt(shotIndex(t), t, camOverride);
+  else cam = samplePath(S_.camera || [{ t: 0, pos: [0, 4.5, 9], target: [0, 3.3, 0], fov: 40 }], t, ['pos', 'target', 'fov', 'shake']);
+  return placeCamera(cam, t);
+}
+const shotIndex = (t) => { let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++; return i; };
+let camOverride = null; // render a frame through another shot's camera (dissolves)
+// camera of shot i at time t: its move, tracking, wrist follow, then the shot's way in (snap zoom, whip pan) and hand-held float
+function camAt(i, t, ov) {
+  if (ov) i = ov.i;
+  const raw = shotCamRaw(i, t), sh = SHOTS[i], dt = t - sh.start;
+  let cam = raw;
+  if (sh.in === 'snap' && dt < TRANS_LEN.snap) { // starts in an extreme close-up and snaps back to the shot
+    const k = 1 - Math.pow(1 - dt / TRANS_LEN.snap, 3);
+    cam = { ...raw, pos: raw.pos.map((v, q) => lerp(lerp(v, raw.target[q], 0.62), v, k)) };
+  } else if (sh.in === 'whip' && i > 0 && dt < TRANS_LEN.whip) { // fast pan from where the last shot ended to where this one starts
+    const a = shotCamRaw(i - 1, sh.start - 1e-3), b = shotCamRaw(i, sh.start + TRANS_LEN.whip), k = easeIO(dt / TRANS_LEN.whip);
+    const da = a.target.map((v, q) => v - a.pos[q]), db = b.target.map((v, q) => v - b.pos[q]), la = Math.hypot(...da), lb = Math.hypot(...db);
+    const dir = da.map((v, q) => lerp(v / la, db[q] / lb, k)), dl = Math.hypot(...dir), pos = a.pos.map((v, q) => lerp(v, b.pos[q], k));
+    cam = { ...b, pos, target: pos.map((v, q) => v + dir[q] / dl * lerp(la, lb, k)), fov: lerp(a.fov, b.fov, k), roll: lerp(a.roll || 0, b.roll || 0, k) };
+  }
+  const hh = (sh.handheld ?? S_.handheld ?? 1) * (sh.type === 'wrist' ? 0.4 : 1);
+  if (hh) { // slow hand-held float: ~0.15 deg of roll and a few hundredths of a stud of aim, never the same twice
+    const ph = i * 1.7;
+    cam = { ...cam, roll: (cam.roll || 0) + hh * 0.0028 * (S(t * 1.1 + ph) + 0.5 * S(t * 2.7 + ph * 2)),
+      target: cam.target.map((v, q) => v + hh * 0.035 * (q === 1 ? 0.6 : 1) * (S(t * (0.9 + 0.3 * q) + ph + q) + 0.4 * S(t * 2.3 + q * 2 + ph))) };
+  }
+  return cam;
+}
+function shotCamRaw(i, t) {
+  let cam;
+  {
     const sh = SHOTS[i], end = SHOTS[i + 1]?.start ?? TL.duration;
     const u = Math.min(1, Math.max(0, (t - sh.start) / Math.max(0.01, end - sh.start)));
-    const w = 1 - Math.pow(1 - u, 2); // ease-out drift
-    cam = { pos: sh.from.pos.map((v, k) => lerp(v, sh.to.pos[k], w)), target: sh.from.target.map((v, k) => lerp(v, sh.to.target[k], w)), fov: sh.from.fov, roll: sh.from.roll, shake: sh.shake };
+    const w = 0.6 * u + 0.4 * smooth(u); // steady move, softened at the ends (the reference never eases to a stop)
+    cam = { pos: sh.from.pos.map((v, k) => lerp(v, sh.to.pos[k], w)), target: sh.from.target.map((v, k) => lerp(v, sh.to.target[k], w)), fov: lerp(sh.from.fov, sh.to.fov ?? sh.from.fov, w), roll: sh.from.roll, shake: sh.shake };
     if (sh.track && !sh.pos) { // keep a moving focus character in frame
       const now = charPos(sh.track, t), d = [now.x - sh.base.x, now.y - sh.base.y, now.z - sh.base.z];
       cam.pos = cam.pos.map((v, k) => v + d[k]); cam.target = cam.target.map((v, k) => v + d[k]);
@@ -881,7 +1046,10 @@ function poseAt(t) {
       const cp = bp.add(nrm.scale(dist)).add(sideV.scale(sh.wSide ?? 0.9)).add(new Vector3(0, sh.wUp ?? 0.9, 0));
       cam.pos = [cp.x, cp.y, cp.z]; cam.target = [bp.x, bp.y, bp.z]; cam.fov = 26; cam.roll = 0;
     }
-  } else cam = samplePath(S_.camera || [{ t: 0, pos: [0, 4.5, 9], target: [0, 3.3, 0], fov: 40 }], t, ['pos', 'target', 'fov', 'shake']);
+  }
+  return cam;
+}
+function placeCamera(cam, t) {
   camera.position.set(...cam.pos);
   { // hide characters standing between the camera and what the shot looks at
     const P = cam.pos, Tg = cam.target, dv = Tg.map((v, k) => v - P[k]), dl = Math.hypot(...dv) || 1, u = dv.map(v => v / dl);
@@ -916,10 +1084,38 @@ export function renderAt(t) {
     FILL.diffuse = Color3.Lerp(FILL_BASE.c, Color3.FromHexString('#FFE6CC'), 0.6 * back);
   }
   if (PIPE?.depthOfFieldEnabled) PIPE.depthOfField.focusDistance = Vector3.Distance(camera.position, new Vector3(...cam.target)) * 1000;
-  scene.render();
-  out2d.clearRect(0, 0, W, H); out2d.drawImage(glCanvas, 0, 0, W, H);
+  const i = SHOTS ? shotIndex(t) : -1, sh = SHOTS?.[i], dt = sh ? t - sh.start : 9, nx = SHOTS?.[i + 1];
+  out2d.clearRect(0, 0, W, H);
+  if (sh?.in === 'dissolve' && i > 0 && dt < TRANS_LEN.dissolve) { // the last shot's picture first, the new one fading in over it
+    camOverride = { i: i - 1 }; poseAt(t); camOverride = null; scene.render(); out2d.drawImage(glCanvas, 0, 0, W, H);
+    poseAt(t); scene.render(); out2d.globalAlpha = smooth(dt / TRANS_LEN.dissolve); out2d.drawImage(glCanvas, 0, 0, W, H); out2d.globalAlpha = 1;
+  } else {
+    scene.render();
+    if (sh?.in === 'whip' && i > 0 && dt < TRANS_LEN.whip) { // motion smear along the pan
+      const prev = camAt(i, t - 1 / 60), d0 = prev.target.map((v, q) => v - prev.pos[q]), d1 = cam.target.map((v, q) => v - cam.pos[q]);
+      const yaw = Math.atan2(d1[0], d1[2]) - Math.atan2(d0[0], d0[2]), pit = Math.atan2(d1[1], Math.hypot(d1[0], d1[2])) - Math.atan2(d0[1], Math.hypot(d0[0], d0[2]));
+      const hf = 2 * Math.atan(Math.tan(camera.fov / 2) * W / H), sx = -(((yaw + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI) / hf * W * 1.5, sy = pit / camera.fov * H * 1.5;
+      const N = Math.min(12, Math.ceil(Math.hypot(sx, sy) / 6) + 1);
+      for (let k = 0; k < N; k++) { out2d.globalAlpha = 1 / (k + 1); const f = N > 1 ? k / (N - 1) - 0.5 : 0; out2d.drawImage(glCanvas, sx * f, sy * f, W, H); }
+      out2d.globalAlpha = 1;
+    } else out2d.drawImage(glCanvas, 0, 0, W, H);
+  }
+  drawRain(out2d, t); drawGrades(out2d, t); drawImages(out2d, t);
+  { // dip to black / white flash (also on the first frame of a full-frame picture, as in the reference's ending)
+    let blk = 0, wht = 0;
+    for (const im of IMAGES) if (im.flash !== false && t >= im.start && t - im.start < 0.25) wht = Math.max(wht, 0.95 * Math.pow(1 - (t - im.start) / 0.25, 2));
+    if (sh) {
+    if (sh.in === 'black' && dt < TRANS_LEN.black) blk = 1 - smooth(dt / TRANS_LEN.black);
+    if (nx?.in === 'black' && nx.start - t < TRANS_LEN.black) blk = Math.max(blk, 1 - smooth((nx.start - t) / TRANS_LEN.black));
+    if (sh.in === 'flash' && dt < TRANS_LEN.flash) wht = 0.9 * Math.pow(1 - dt / TRANS_LEN.flash, 2);
+    if (nx?.in === 'flash' && nx.start - t < 0.06) wht = Math.max(wht, 0.9 * (1 - (nx.start - t) / 0.06));
+    }
+    if (blk) { out2d.fillStyle = `rgba(0,0,0,${blk})`; out2d.fillRect(0, 0, W, H); }
+    if (wht) { out2d.fillStyle = `rgba(255,250,240,${wht})`; out2d.fillRect(0, 0, W, H); }
+  }
   const aw = activeWord(TL.lines, t);
-  drawSubtitle(out2d, aw, t, aw ? (S_.characters?.[aw.char]?.subtitleColor || '#FFFFFF') : '#fff');
+  if (S_.captionStyle === 'phrase') drawPhrase(out2d, t);
+  else drawSubtitle(out2d, aw, t, aw ? (S_.characters?.[aw.char]?.subtitleColor || '#FFFFFF') : '#fff');
   return outCanvas.toDataURL('image/jpeg', 0.93);
 }
 
@@ -1034,6 +1230,7 @@ function frameIssues(t) {
   poseAt(t); scene.updateTransformMatrix(true); updateWorld();
   let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++;
   const sh = SHOTS[i], cp = camera.position.clone(), issues = [];
+  if ((sh.in === 'snap' || sh.in === 'whip') && t - sh.start < TRANS_LEN[sh.in]) return { i, sh, cp, issues }; // mid-transition frames
   MIN_BODY = sh.type === 'establish' || (sh.require || []).some(id => { const p = PROPS.find(q => q.id === id); return p && Math.max(...p.size) > 6; }) ? 0.12 : 0.2;
   const under = (m, j) => { for (let x = m; x; x = x.parent) if (x === j) return true; return false; };
   for (const p of PROPS) if (!p.glow && p.alpha === undefined && p.m.isEnabled() && p.m.getBoundingInfo().boundingBox.intersectsPoint(cp)) { issues.push(`camera inside ${p.id || p.m.name}`); break; }
@@ -1087,7 +1284,7 @@ function autoFrame() {
     const score = (shot) => { SHOTS[i] = shot; let n = 0; for (const t of ts) { const k = frameIssues(t).issues.length; n += k ? 100 + k : 0; } return n; }; // bad frames first, then how many problems
     let best = orig, bestS = score(orig);
     if (!bestS) { SHOTS[i] = orig; continue; }
-    const base = { start: orig.start, type: orig.type, focus: orig.focus, tweak: orig.tweak, push: orig.push, track: orig.track, shake: orig.shake, require: orig.require };
+    const base = { start: orig.start, type: orig.type, focus: orig.focus, tweak: orig.tweak, push: orig.push, move: orig.move, moveAmt: orig.moveAmt, moveDir: orig.moveDir, in: orig.in, handheld: orig.handheld, track: orig.track, shake: orig.shake, require: orig.require };
     const make = (o) => { const s = { ...base, ...o }; return { ...s, ...shotCam(s, i) }; };
     const cands = [];
     if (orig.type === 'wrist') {
