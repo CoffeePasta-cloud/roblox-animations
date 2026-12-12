@@ -414,26 +414,26 @@ function buildChunks(script, tl) {
     const emph = [].concat(d.emph || []).map(e => e.toLowerCase().split(/\s+/));
     const isE = new Array(ws.length).fill(false);
     for (const e of emph) for (let i = 0; i + e.length <= ws.length; i++) if (e.every((x, k) => clean(ws[i + k].w).toLowerCase() === x.replace(/[.,!?]/g, ''))) for (let k = 0; k < e.length; k++) isE[i + k] = true;
-    if (!d.emph && script.autoEmph !== false) { // auto: the line's last non-filler word (lines tend to end on the key word)
-      for (let k = ws.length - 1; k >= 0; k--) if (!STOP.has(clean(ws[k].w).toLowerCase()) && clean(ws[k].w).length > 2) { isE[k] = true; break; }
-    }
-    // split into phrases: break after punctuation, at 3 words (4 if they're short), and right after a key word, so the
-    // key word always ends its phrase and reads last, as in the reference ("came out / ALIVE")
+    // split into phrases: break after punctuation, at 3 words (4 if they're short), keep an emphasis run whole
     const groups = []; let cur = [];
     ws.forEach((w, i) => {
       cur.push(i);
       const chars = cur.reduce((a, k) => a + clean(ws[k].w).length, 0), punct = /[.,;:!?…]$/.test(w.w);
       const keepRun = isE[i] && isE[i + 1];
-      if (i === ws.length - 1 || (!keepRun && (punct || isE[i] || cur.length >= 4 || (cur.length >= 3 && chars > 11)))) { groups.push(cur); cur = []; }
+      if (i === ws.length - 1 || (!keepRun && (punct || cur.length >= 4 || (cur.length >= 3 && chars > 11)))) { groups.push(cur); cur = []; }
     });
-    if (groups.length > 1 && groups[groups.length - 1].length === 1 && !isE[groups[groups.length - 1][0]] && !isE[groups[groups.length - 2].at(-1)]) { const g = groups.pop(); groups[groups.length - 1].push(...g); }
+    if (groups.length > 1 && groups[groups.length - 1].length === 1 && !isE[groups[groups.length - 1][0]]) { const g = groups.pop(); groups[groups.length - 1].push(...g); }
+    if (!d.emph && script.autoEmph !== false && groups.length) { // auto: the line's last phrase gets its strongest word
+      const g = groups[groups.length - 1], c = g.filter(k => !STOP.has(clean(ws[k].w).toLowerCase()));
+      if (c.length) { const k = c.reduce((a, b) => clean(ws[b].w).length >= clean(ws[a].w).length ? b : a); isE[k] = true; }
+    }
     for (const g of groups) {
       const plain = g.filter(k => !isE[k]).map(k => clean(ws[k].w)), hot = g.filter(k => isE[k]).map(k => clean(ws[k].w).toUpperCase());
       const color = d.emphColor || EMPH_COLORS[ci % EMPH_COLORS.length]; if (hot.length) ci++;
       const first = g[0], last = g[g.length - 1];
       // plain words before the key word go on top, the key word below (as in the reference: "this man / ADOPTED")
       let rows;
-      if (hot.length && !isE[last]) rows = [{ text: g.map(k => isE[k] ? clean(ws[k].w).toUpperCase() : clean(ws[k].w)).join(' '), color: null, mixed: g.map(k => isE[k]) }];
+      if (hot.length && isE[first] && !isE[last]) rows = [{ text: hot.join(' '), color }, { text: plain.join(' '), color: null }];
       else if (hot.length) rows = [{ text: plain.join(' '), color: null }, { text: hot.join(' '), color }];
       else { const words = plain, mid = words.length > 2 ? Math.ceil(words.length / 2) : words.length; rows = [{ text: words.slice(0, mid).join(' '), color: null }, { text: words.slice(mid).join(' '), color: null }]; }
       CHUNKS.push({ start: ws[first].start, end: ws[last].end, char: ln.char, rows: rows.filter(r => r.text) });
