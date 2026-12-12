@@ -1,0 +1,207 @@
+{
+ "fps": 30,
+ "music": "song.wav",
+ "bpm": 104,
+ "duration": 5,
+ "title": "When you meet your bro after 10 years",
+ "watermark": "@YourChannel",
+ "characters": {
+  "boy": {
+   "position": [
+    -9,
+    0,
+    0
+   ],
+   "rotationY": 1.57,
+   "colors": {
+    "head": "#F2D3B3",
+    "arms": "#F2D3B3",
+    "torso": "#FFFFFF",
+    "legs": "#2D4F9E"
+   }
+  },
+  "mom": {
+   "position": [
+    3,
+    0,
+    1
+   ],
+   "rotationY": -0.4,
+   "colors": {
+    "head": "#F2D3B3",
+    "arms": "#F2D3B3",
+    "torso": "#2F6E9C",
+    "legs": "#7A3B45"
+   }
+  }
+ },
+ "props": [
+  {
+   "size": [
+    30,
+    0.4,
+    30
+   ],
+   "pos": [
+    0,
+    0.2,
+    0
+   ],
+   "color": "#B8A58C",
+   "floor": true
+  },
+  {
+   "size": [
+    30,
+    12,
+    0.6
+   ],
+   "pos": [
+    0,
+    6,
+    -8
+   ],
+   "color": "#E9DCC6"
+  },
+  {
+   "size": [
+    0.6,
+    12,
+    30
+   ],
+   "pos": [
+    -12,
+    6,
+    0
+   ],
+   "color": "#E1D3BC"
+  },
+  {
+   "size": [
+    0.6,
+    12,
+    30
+   ],
+   "pos": [
+    12,
+    6,
+    0
+   ],
+   "color": "#E1D3BC"
+  },
+  {
+   "size": [
+    30,
+    0.5,
+    30
+   ],
+   "pos": [
+    0,
+    12,
+    0
+   ],
+   "color": "#D8D0C4"
+  },
+  {
+   "size": [
+    1.6,
+    0.2,
+    1.6
+   ],
+   "pos": [
+    0,
+    11.7,
+    2
+   ],
+   "color": "#FFF6E0",
+   "glow": "#FFF1D0"
+  },
+  {
+   "size": [
+    4,
+    7.5,
+    0.3
+   ],
+   "pos": [
+    -5,
+    3.95,
+    -7.6
+   ],
+   "color": "#7A4E2D"
+  },
+  {
+   "size": [
+    7,
+    2,
+    3
+   ],
+   "pos": [
+    6,
+    1.4,
+    -5.5
+   ],
+   "color": "#C79A9A"
+  }
+ ],
+ "moves": [
+  {
+   "char": "boy",
+   "t": 0.2,
+   "pos": [
+    -9,
+    0
+   ]
+  },
+  {
+   "char": "boy",
+   "t": 2.0,
+   "pos": [
+    -1.5,
+    1.5
+   ],
+   "yaw": 0
+  }
+ ],
+ "actions": [
+  {
+   "char": "mom",
+   "anim": "waveBig",
+   "start": 3.5,
+   "end": 6
+  }
+ ],
+ "labels": [
+  {
+   "start": 3.4,
+   "end": 6.2,
+   "text": "Mom:"
+  },
+  {
+   "start": 6.2,
+   "end": 8.5,
+   "text": "Me:"
+  }
+ ],
+ "focusAt": [
+  {
+   "t": 0,
+   "focus": "boy"
+  },
+  {
+   "t": 3.4,
+   "focus": "mom"
+  },
+  {
+   "t": 6.2,
+   "focus": "boy"
+  },
+  {
+   "t": 8.5,
+   "focus": "mom"
+  },
+  {
+   "t": 11,
+   "focus": "boy"
+  }
+ ]
+}
