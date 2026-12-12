@@ -5,25 +5,27 @@ description: Make 3D Roblox-style animated YouTube Shorts (1080x1920) with R6 no
 
 # Roblox Shorts
 
-Pipeline: `script.json` → Chatterbox voice per line + Whisper word timings → Babylon.js render in headless Chromium (SwiftShader WebGL2) → `ffmpeg` MP4 (H.264 + AAC, 1080x1920, 30 fps).
+Pipeline: `script.json` → Chatterbox voice per line + Whisper word timings (only if there are voiced lines) → music beats + mix (`scripts/music.py`, if `"music"` is set) → Babylon.js render in headless Chromium (SwiftShader WebGL2) → `ffmpeg` MP4 (H.264 + AAC, 1080x1920, 30 fps).
+
+**Default look and editing = the skit style** in **Skit style** below (measured frame by frame from three Roblox skit shorts). Camera, shot length, transitions, lighting, framing and character motion all default to it. Where an older rule further down disagrees, the skit style wins.
 
 ## Setup (once per machine)
 
 ```bash
 bash scripts/setup.sh        # npm deps + .venv (Python 3.11, chatterbox-tts, faster-whisper)
 ```
-Needs `ffmpeg`, Node 18+, Playwright Chromium. Chatterbox runs on CPU (~45 s per line) or CUDA if present. Model weights come from huggingface.co.
+Needs `ffmpeg`, Node 18+, Playwright Chromium. Chatterbox runs on CPU (~45 s per line) or CUDA if present. Model weights come from huggingface.co. `librosa` (installed by setup) finds the music's beats.
 
 ## Make a short
 
 1. Pick the idea and write the story first, following **What makes a short go viral** and **Story style** below. Then create `shorts/<name>/script.json` (format below), starting from `shorts/gneef-test/script.json`. Run `python3 tools/story-check.py shorts/<name>/script.json` and fix what it flags before any voice work.
-2. Run `node scripts/make.mjs shorts/<name>`. Output: `shorts/<name>/<name>.mp4`.
+2. Run `node scripts/make.mjs shorts/<name>`. Output: `shorts/<name>/<name>.mp4`. A music-only skit (no voiced `dialogue`, just `"music"`) skips the TTS step.
    - Add `--seconds 5` to render only the first 5 s.
    - Add `--still 0.5,2,4` to write JPEG stills to `build/` without rendering video. Check them before a full render.
    - Add `--draft` to turn off SSAO and MSAA. Draft is about 3x faster and good for previews. A full-quality render on CPU takes about 1.3 s per frame.
 3. Unchanged voice lines are cached in `build/`. Editing only camera or actions re-renders without TTS.
 
-Iterate: render stills, look at them (Read the JPEGs), fix the camera or poses, then render.
+Iterate: render stills, look at them (Read the JPEGs), fix the camera or poses, then render. For a skit, run `.venv/bin/python scripts/music.py shorts/<name>/script.json` once first, so stills and checks know the beats.
 
 ## What makes a short go viral (from a study of ~800 Shorts on 17 channels)
 
@@ -72,7 +74,7 @@ Further rules:
 
 ## Story style (measured from 3 Gneef shorts: The Lock, Stone Heads, The Deep)
 
-Gneef's own shorts run **2:40–3:00 (650–760 words)**, but default to **35–60 s (about 130–230 words)** as above. Go longer only when every line moves the story. Narrate in the first person. Read at **~4.1 words/sec (~250 WPM)** with only about 0.2 s between sentences and almost no dramatic pauses. Cut to a new shot every **~1.2 s** (most shots are 0.8–1.8 s). That is about one cut per sentence, and two-thirds of cuts land on a sentence start.
+Gneef's own shorts run **2:40–3:00 (650–760 words)**, but default to **35–60 s (about 130–230 words)** as above. Go longer only when every line moves the story. Narrate in the first person. Read at **~4.1 words/sec (~250 WPM)** with only about 0.2 s between sentences and almost no dramatic pauses. Shot length and camera follow **Skit style** (cuts about every 1.0 s, one per sentence at least).
 
 Structure:
 1. **The world rule (first 1–2 sentences, the hook).** Open with "In this world, …" or "In this town, …" and state one strange rule or system, then "You see, …" to explain it. The first shot shows the rule happening. Example: "In this world, every prisoner lives in a massive tower called The Lock."
@@ -100,7 +102,13 @@ Writing rules:
   "pause": 0.2,                   // gap between lines (Gneef: ~0.2 s)
   "captionStyle": "gneef",        // or "bold"
   "pitch": { "targetHz": 183 },  // OFF unless set: pitch-shifting sounds robotic. Gneef narrator ~183 Hz
-  "lighting": "cinematic",        // default; or "gneef" (night) / "day"; fine-tune with "lightingOverrides"
+  "lighting": "skit",             // default (bright skit look); or "cinematic" / "gneef" (night) / "day"; fine-tune with "lightingOverrides"
+  "music": "song.mp3",            // skit soundtrack (relative to the short); "musicStart", "bpm" hint, "musicVolume"
+  "title": "When you meet your bro after 10 years",   // fixed text at the top for the whole video
+  "labels": [ { "start": "B8", "end": "B14", "text": "Mom:" } ],   // speaker label under the title
+  "watermark": "@YourChannel",    // small, bottom-right
+  "captions": false,              // skits have no spoken-word captions
+  "focusAt": [ { "t": 0, "focus": "boy" }, { "t": "B8", "focus": "mom" } ],   // who the auto shots show (music skits)
   "environment": { "ground": "#232846", "sky": ["#07081C", "#24275A"], "fog": true },   // optional, overrides the preset
   "lights": [ { "pos": [-5, 3.2, -4], "color": "#FFB36B", "intensity": 1, "range": 10 } ],  // extra point lights (lamps, neon)
   "characters": {
@@ -118,8 +126,8 @@ Writing rules:
   "actions": [ { "char": "noob", "anim": "wave", "start": 0.3, "end": 2.2, "fade": 0.2 } ],
   "moves":   [ { "char": "noob", "t": 3, "pos": [0, 0] }, { "char": "noob", "t": 5, "pos": [0, 6], "yaw": 0 } ], // [x, z] waypoints
   // camera: leave out for automatic Gneef-style cuts. Or give "shots" (hard cuts) or "camera" (one continuous eased move):
-  "shots":   [ { "start": 0, "type": "close", "focus": "noob", "side": 1, "push": 0.08 } ],
-  "camera":  [ { "t": 0, "pos": [3, 4.4, 13], "target": [0, 3, 0], "fov": 40, "shake": 0 } ],
+  "shots":   [ { "start": 0, "type": "close", "focus": "noob", "side": 1 }, { "start": "B4", "type": "face", "focus": "noob", "in": "zoom" } ],
+  "camera":  [ { "t": 0, "pos": [2, 3.2, 6], "target": [0, 3.9, 0], "fov": 58, "shake": 0 } ],
   "props":   [ { "size": [4, 8, 4], "pos": [10, 4, -20], "color": "#C4281C", "rotY": 0 },
               { "size": [10, 0.3, 0.3], "pos": [2, 6, -12], "glow": "#3FD8FF" } ]   // "glow" = emissive neon/lamp part
 }
@@ -128,14 +136,49 @@ Writing rules:
 - **Voice**: `ref` is an optional 5–10 s reference WAV for voice cloning (path relative to the short's folder). Without it Chatterbox uses its default voice.
 - **Pitch**: off by default (the user found shifted voices robotic). With `"pitch"` set, each character's lines are shifted together (rubberband, formants preserved) to `targetHz` (or `voice.pitchHz`). The default voice (exaggeration 0.5, cfg 0.5) already reads ~4.6 words/sec, so it needs no speed-up.
 - Raise `exaggeration` (0.7–1.0) and lower `cfg_weight` (0.3) for more dramatic, faster speech. Change `seed` for another take.
-- **Animations** (`actions[].anim`): `wave`, `point`, `walk`, `run`, `jump`, `shrug`, `cheer`, `dance`, `think`, `facepalm`, `scared`, `laugh`, `sit`, `fall`. `idle` is always running underneath. Speaking characters get a head bob on each word automatically. Pair `walk` or `run` actions with `moves` over the same time span.
-- **Shots** (the default): with no `shots` and no `camera`, cuts are planned automatically from the voice timing.
-  - A new shot starts on each sentence. A long sentence is split at a word boundary after 1.8 s. No shot is shorter than 0.8 s (`shotMin` / `shotMax`).
-  - Each shot aims at the line's `focus` character, or at the speaker if `focus` is not set.
-  - Shot types cycle through `medium, close, wide, low, close, side, medium, high, close, dutch`. Each shot gets a slow push-in.
-  - Explicit `shots[]` entries take `type` (wide/medium/close/low/high/side/dutch), `focus`, `side` (±1), `push`, or a custom `pos`/`target`/`endPos`/`endTarget`/`fov`.
-- **Camera** keyframes: used only if `camera` is given without `shots`. They are eased (cubic in-out). For one character in 9:16, full body is about z = 12–13 from the character and upper body about z = 8–9, with target y ≈ 3–3.5.
+- **Animations** (`actions[].anim`): `wave`, `point`, `walk`, `run`, `jump`, `shrug`, `cheer`, `dance`, `think`, `facepalm`, `scared`, `laugh`, `sit`, `fall`, and the skit gestures `talk`, `hips`, `crossArms`, `hug`, `cry`, `holdOut`, `nod`, `headShake`, `thumbsUp`, `waveBig`, `game`, `stomp`. `idle` is always running underneath. Speaking characters get a head bob on each word automatically. Actions blend in and out over 0.3 s (`fade`).
+- **Walking and turning** (automatic): a character that moves gets a walk cycle matched to its speed (run above 9 studs/s; `"autoWalk": false` on the character to skip). Before walking it turns to face where it goes in a quick eased turn (~0.35 s, the short way round), and at the end turns to the move's `yaw` (~0.4 s). The head leads every turn by ~0.1 s. Per move: `"turn"` (seconds) or `"faceDir": false` for the old slow blend.
+- **Shots** (the default): with no `shots` and no `camera`, cuts are planned automatically (see **Skit style** for the numbers).
+  - With `"music"`: cuts land on beats, cycling `beatPattern` (default `[2, 2, 1, 3, 2, 2, 4, 1, 2, 3]` beats per shot), plus a cut on each line start. `"beatCuts": false` turns this off.
+  - Without music: a new shot starts on each sentence; a long sentence is split at a word boundary after 1.6 s; no shot is shorter than 0.6 s (`shotMin` / `shotMax`).
+  - Each shot aims at `focusAt`'s current focus, else the line's `focus`, else the speaker.
+  - Shot types cycle through `medium, close, medium, wide, close, face, medium, low, close, two`. The camera is locked off inside a shot.
+  - Transitions are added automatically: `zoom` into every `face` shot and about every 4th cut, `white` when the focus jumps more than 60 studs (a new set). `"transitions": false` = plain cuts. A dialogue line can force one with `"transition"`.
+  - Explicit `shots[]` entries take `type`, `focus`, `side` (±1), `move` (`static` default, `push`, `pull`, `crash`), `push` (size), `in` (`zoom` / `white`), or a custom `pos`/`target`/`endPos`/`endTarget`/`fov`/`endFov`.
+- **Camera** keyframes: used only if `camera` is given without `shots`. They are eased (cubic in-out). Frame like the skit style: camera at chest height (y ≈ 3.2), target y ≈ 3.9–4.4, fov 55–60; waist-up is about 5 studs from the character, full body about 10.
 - **Units** are Roblox studs. Character height is about 5.1 and the ground is y = 0.
+
+## Skit style (default; measured from 3 Roblox skit shorts)
+
+Measured frame by frame on "Parent reaction when you gets rejected", "Dad and Mom backstory" and "When you meet your bro after 10 years" (optical flow at 60 fps for zoom, pan and roll; scene detection; beat tracking; per-frame stills of the acting).
+
+**Format**
+- 14–23 s. A meme skit, no narration: a trending song carries it (`"music"`), and the joke is in the title, the acting and the faces.
+- Fixed title at the top the whole time (`"title"`), white, ~3.5% of frame height, soft shadow, no outline, 1–2 lines centred at ~9%. It states the situation: "Parent reaction when you gets rejected", "When you meet your bro after 10 years", "Mom and dad backstory".
+- Speaker labels (`"labels"`): "Mom:", "Grandpa:", "Mom & Dad:", left-aligned under the title for that person's part. Structure is often a list: each relative gets a 1–2 s beat of reaction, then the payoff.
+- Small watermark bottom-right (`"watermark"`). No spoken captions (`"captions": false`).
+- Object inserts tell the story without words: a phone showing "BALANCE -999$" then "+999$", a framed photo, an "OLD CLOSET" sign, a "WEDDING DRESS" display. Build them as props (text on a box via a texture, or big readable shapes) and give them their own 0.7–1.2 s shot.
+
+**Timing**
+- Shots 0.35–2.3 s, median ~1.0 s (per video 0.75 / 1.0 / 1.25 s). With music every cut is on the beat (measured within 0.07–0.2 of a beat at ~104 BPM): a shot lasts 1–4 beats, most often 2.
+- One action per shot: a reaction, a gesture, an entrance. The punchline shot is the longest (2–2.5 s).
+
+**Camera**
+- **Locked off inside a shot.** On most shots image zoom stays within ±5% and pan under 0.05 frame widths per second, with no shake. The motion comes from the characters. Use `move: "push"` (10%) or `"pull"` only for a slow drift, and `"crash"` for a hold-then-punch-in on a face.
+- **Low and wide**: camera at chest height looking a little up, so the ceiling and its lights are in frame, lens 55–62° vertical, close to the subject. Waist-up (`medium`) and head-and-shoulders (`close`) dominate; extreme close-up reactions (`face`) punch in for the jokes; full-body `low`/`wide` shots for entrances and group shots. Angles stay near frontal (within ~25°), with some over-the-shoulder.
+- **Transitions**:
+  - `zoom`: the outgoing shot crash-zooms in 1.2–1.6x over its last ~0.2 s, accelerating; the next shot lands ~1.2x in and eases back out over ~0.25 s. Used into face close-ups and on about one cut in four.
+  - `white`: a fade to white over ~0.17 s while zooming in, then from white ~0.17 s, for a new place or a time jump ("backstory").
+  - Plain cuts for everything else.
+
+**Characters and motion**
+- Always moving, never frozen: idle sway, continuous gestures (a wave swings about 1.2 times a second, talking hands, crying shakes), head tilts and nods. Gestures blend in over ~0.3 s.
+- Entrances: walk in from the side, turn to the camera in ~0.35 s (eased, head first), stop, react. The engine does the walk cycle and the turns from `moves`.
+- Faces carry every joke: swap expression decals per beat (`actions[].face`): crying, shocked, smug, sleepy, evil grin, sweating. Ask the user for the face PNGs.
+- Props in hands sell the situation: roses, a gift, a game controller, a phone. Parent them to the character (see accessories) or place them in front of the hands.
+- Classic cast: the main noob boy (red cap / spiky hair), mom (orange hair, denim jacket), dad (sunglasses), grandparents, a crush; each with their own colours and accessories, the same in every video.
+
+**Sets**: bright homes (living room with sofa and Christmas tree, hallway with doors, kitchen, bedroom), a street with houses, a school front. Rooms need four walls and a ceiling with a glowing light because the camera looks up.
 
 ## Staging features (see `shorts/the-button/build_script.py` for a full example)
 
@@ -145,7 +188,8 @@ Writing rules:
 - **Props**: `shape` box/cylinder/sphere, `id`, `show: [t0, t1]`, `keys: [{ t, pos, rotY, ease }]`, `fall: { t, g, spin }` (drops with gravity), `parent: "<id>"` (positioned relative to it), `alpha` (glass), `glow`, `noShadow`, `rotX/rotY/rotZ`.
 - **Characters**: `scale` (0.72 for a kid), `bob: false` to skip the talking head bob (use for a narrator who isn't on screen).
 - **Per-line shots**: a dialogue line can take `"shot": ["wrist", "establish"]` (types for that line's cuts in order), `"focusList"`, `"shotOpts"` and `"cut": true` (always cut on its first word). `focus` can be a character, a prop id or a point `[x, y, z]`. Shots track a moving focus.
-- **Shot types**: wide, medium, close, low, high, side, dutch, plus `wrist` (button insert), `face`, `two` (two-shot), `establish` and `top` (straight down).
+- **Shot types**: wide (full body + ceiling), medium (waist up), close (head and shoulders), face (extreme close-up reaction), low (full body from the floor), high, side, dutch, `two` (two-shot, waist up), `ots` (over the shoulder), `wrist` (button insert), `establish` and `top` (straight down). An object insert (phone screen, photo frame, sign) is a shot whose `focus` is that prop's id.
+- **Time anchors for music**: `"B12"` is beat 12 of the song (`"B12.5"` half way to the next, `"B12+0.1"` offset). Use them for actions, moves, labels and shots so the acting hits the beat.
 - **More animations**: press, showWrist, guard, holdL, holdR, reachDown, flail, sad, angry, brag, swim, sitSlump, shocked.
 
 ## Main character, accessories, faces, sets
@@ -170,7 +214,7 @@ Run `node scripts/render.mjs shorts/<name> --check`. It samples the whole timeli
 ## Before a full render: view check (every frame)
 
 Run `node scripts/render.mjs shorts/<name> --check-view`. It poses every frame (no rendering, about 30 s) and writes `build/view-check.json`, with each frame's issues and each visible character's screen position. Per frame it checks the shot's subject:
-- **Character focus**: the whole body is in frame: head, hat top, chin, head sides, torso, arms, legs and feet (`close`/`face` shots need only the head). Nothing may block it except its own body. Exceptions: a prop may hide the legs, water may cover anything, and glow effects (fire, splash) never block. The character's own arm in front of its head does count. The body must be at least 20% of the frame height, measured as on-screen length so top-down views count. Establish shots, and shots that must also hold something big, need 12%. The face doesn't have to show.
+- **Character focus**: what must be in frame depends on the shot: `wide`, `low`, `high`, `establish`, `top` need the whole body (head, hat top, chin, head sides, torso, arms, legs and feet); `medium`, `two`, `side`, `dutch` need the head and torso (the skit style crops at the waist); `close`/`face` need only the head. Nothing may block it except its own body. Exceptions: a prop may hide the legs, water may cover anything, and glow effects (fire, splash) never block. The character's own arm in front of its head does count. A whole body must be at least 20% of the frame height, measured as on-screen length so top-down views count. Establish shots, and shots that must also hold something big, need 12%. The face doesn't have to show.
 - **Fog**: anything past a third of the way into the fog counts as "lost in fog".
 - **Mentioned things**: a line's `"show": ["shark", "swimmer"]` lists what it talks about. Each item is required in one of the line's shots, spread over the shots and preferring a shot with a hand-placed `pos`. A required character must pass the same whole-body rules. A required prop needs 7 of 9 sample points in frame (5 of 9 if it is bigger than 10 studs), at least 9% of the frame height or 16% of its width, and at most 3 points blocked. Parts touching it (bus windows, the roof a flame sits on) don't count as blocking. The log prints `[shown] L# id: clear Xs of Ys`, and an item is OK at 0.8 s or 40% of the line.
 - **Wrist shots**: the button is in frame, facing the camera, and only its own arm sits in front of it.
@@ -200,7 +244,8 @@ Colour check on a finished video: `python3 tools/color-check.py shorts/<name>/<n
   - The R6 joints are Neck (0,4,0), Shoulders (±1.5,3.65,0) and Hips (±0.5,2,0).
   - Default colors are the noob BrickColors: Bright yellow, Bright blue, Br. yellowish green.
 - **Face**: `assets/face.png` (transparent PNG, the user's smile face) is mapped onto the front of the head. Set `"face": "/shorts/<name>/face.png"` in script.json to use another face.
-- **Lighting**: set `"lighting"` to `"cinematic"` (the default, preferred by the user), `"gneef"` or `"day"` in script.json. Tweak any value with `"lightingOverrides": { ... }` (keys are listed in `LIGHTING` in `src/engine.js`).
+- **Lighting**: set `"lighting"` to `"skit"` (the default: the bright soft look of the reference skits), `"cinematic"`, `"gneef"` or `"day"` in script.json.
+  - `skit`: soft near-neutral key, strong ambient, light short shadows, a little desaturated, bloom on glowing ceiling lights, a mild background blur. Give every room a ceiling and a `glow` ceiling-light prop: the low camera sees the ceiling in most shots. Tweak any value with `"lightingOverrides": { ... }` (keys are listed in `LIGHTING` in `src/engine.js`).
   - `gneef` was tuned against 254 frames of Gneef's shorts. It matches their mean brightness (about 0.17) and contrast (about 0.19), with about half the frame near black. It is a low-key night look: deep blue-violet ambient light and fog, cool moonlight, a warm practical light pooling on the first character plus a cyan one behind, and a purple rim light. It also adds glowing props (`"glow"`), floating glowing particles, strong bloom, a vignette, grain and a shallow depth of field. Put lamps or neon (`glow` props, `lights`) in the set: Gneef's scenes are lit by these.
   - `cinematic` is modeled on popular Roblox animation channels: a warm golden key light from the side, a cool soft fill from the camera side, a warm rim light from behind, and a warm/teal color grade.
   - It also adds a vignette, light bloom, film grain, and a shallow depth of field that auto-focuses on the camera target.

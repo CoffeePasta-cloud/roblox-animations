@@ -6,9 +6,9 @@ npm install
 PY=$(command -v python3.11 || command -v python3.12 || command -v python3)
 if command -v uv >/dev/null; then
   [ -d .venv ] || uv venv -q -p "$PY" .venv
-  VIRTUAL_ENV=$PWD/.venv uv pip install -q chatterbox-tts faster-whisper "setuptools<81"
+  VIRTUAL_ENV=$PWD/.venv uv pip install -q chatterbox-tts faster-whisper librosa "setuptools<81"
 else
   [ -d .venv ] || "$PY" -m venv .venv
-  .venv/bin/pip install -q chatterbox-tts faster-whisper "setuptools<81"
+  .venv/bin/pip install -q chatterbox-tts faster-whisper librosa "setuptools<81"
 fi
-.venv/bin/python -c "import chatterbox, faster_whisper; print('TTS ready')"
+.venv/bin/python -c "import chatterbox, faster_whisper, librosa; print('TTS ready')"

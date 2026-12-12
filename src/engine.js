@@ -201,9 +201,9 @@ class Character {
     const colors = { ...NOOB, ...(cfg.colors || {}) };
     const mat = (hex) => {
       const m = new B.StandardMaterial(id + hex, scene);
-      const base = Color3.FromHexString(hex), flat = S_.charFlat ?? 0.55; // flatter, Roblox-like shading: less light response, more own colour, so skin reads the same in sun and shade
+      const base = Color3.FromHexString(hex), flat = S_.charFlat ?? (LIGHTING[S_.lighting || 'skit'] || {}).charFlat ?? 0.55; // flatter, Roblox-like shading: less light response, more own colour, so skin reads the same in sun and shade
       m.diffuseColor = base.scale(1 - flat); m.emissiveColor = base.scale(flat * 0.75);
-      const sp = (LIGHTING[S_.lighting || 'cinematic'] || {}).specular ?? 0.15; m.specularColor = new Color3(sp, sp, sp); m.specularPower = 24;
+      const sp = (LIGHTING[S_.lighting || 'skit'] || {}).specular ?? 0.15; m.specularColor = new Color3(sp, sp, sp); m.specularPower = 24;
       m.backFaceCulling = false;
       return m;
     };
@@ -350,6 +350,19 @@ export const ANIMS = {
   brag: (t) => pose({ lArmP: 1.4, lArmR: 0.2, headPitch: -0.2, headRoll: 0.1, rootY: 0.04 * Math.abs(S(t * 4)) }),
   swim: (t) => { const s = S(t * 6); return pose({ lArmP: 2.6 + 0.6 * s, rArmP: 2.6 - 0.6 * s, lean: 1.2, headPitch: -1.05, rootY: -2.2, lLegP: 0.3 * s, rLegP: -0.3 * s }); },
   sitSlump: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.4, rArmP: 0.4, headPitch: 0.4, lean: 0.15 }),
+  // skit gestures seen in the reference videos (continuous, so a held gesture still lives)
+  talk: (t) => { const s = S(t * 5.5), c = S(t * 3.1); return pose({ rArmP: 0.75 + 0.3 * s, rArmR: 0.25 + 0.12 * c, lArmP: 0.35 + 0.15 * c, lArmR: 0.12, headRoll: 0.06 * s, headYaw: 0.08 * c, rootY: 0.02 * Math.abs(s) }); },
+  hips: (t) => pose({ lArmP: 0.25, rArmP: 0.25, lArmR: 0.75, rArmR: 0.75, headRoll: 0.1 + 0.03 * S(t * 2), lean: -0.04 }),            // hands on hips
+  crossArms: (t) => pose({ lArmP: 1.25, rArmP: 1.3, lArmR: -0.75, rArmR: -0.8, headPitch: -0.08, headRoll: 0.05 * S(t * 1.5) }),
+  hug: (t) => pose({ lArmP: 1.35, rArmP: 1.35, lArmR: -0.45, rArmR: -0.45, lean: 0.12, headRoll: 0.12 }),
+  cry: (t) => pose({ lArmP: 2.1, rArmP: 2.1, lArmR: -0.55, rArmR: -0.55, headPitch: 0.3, lean: 0.12, rootY: 0.03 * S(t * 18) }),     // hands to face, shaking
+  holdOut: (t) => pose({ lArmP: 1.25, rArmP: 1.25, lArmR: -0.12, rArmR: -0.12, lean: 0.05, rootY: 0.015 * S(t * 3) }),                // offering roses, a gift
+  nod: (t) => pose({ headPitch: 0.18 * Math.max(0, S(t * 9)) }),
+  headShake: (t) => pose({ headYaw: 0.35 * S(t * 11), headPitch: 0.05 }),
+  thumbsUp: (t) => pose({ rArmP: 1.4, rArmR: 0.1, headRoll: 0.1, headPitch: -0.05, rootY: 0.02 * S(t * 4) }),
+  waveBig: (t) => pose({ rArmP: 0.1, rArmR: 2.6 + 0.45 * S(t * 7.5), headRoll: 0.12 * S(t * 7.5), lArmR: 0.1, rootY: 0.03 * Math.abs(S(t * 7.5)) }), // arm swings ~1.2 per s
+  game: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 1.15 + 0.04 * S(t * 13), rArmP: 1.15 + 0.04 * S(t * 11 + 1), lArmR: -0.3, rArmR: -0.3, headPitch: 0.15, lean: 0.08 }), // sitting with a controller
+  stomp: (t) => { const s = S(t * 8); return pose({ lLegP: 0.4 * Math.max(0, s), rLegP: 0.4 * Math.max(0, -s), lArmP: 0.3, rArmP: 0.3, lArmR: -0.3, rArmR: -0.3, lean: 0.1, rootY: 0.04 * Math.abs(s) }); },
   shocked: (t) => pose({ lArmP: 0.6, rArmP: 0.6, lArmR: 0.5, rArmR: 0.5, lean: -0.12, headPitch: -0.15, rootY: 0.02 * S(t * 30) }),
 };
 
@@ -357,6 +370,8 @@ export const ANIMS = {
 // "L<i>@word" (start of the first word in line i that begins with "word"), each with an optional +/- offset.
 function parseT(v) {
   if (typeof v !== 'string') return v;
+  const bm = v.match(/^B(\d+(?:\.\d+)?)([+-][\d.]+)?$/i); // "B12" = beat 12 of the music (fractions allowed: "B12.5")
+  if (bm) { const bt = TL.beats || [], f = +bm[1], k = Math.floor(f); if (!bt.length) throw new Error('no beats: add "music"'); const per = bt.length > 1 ? (bt[bt.length - 1] - bt[0]) / (bt.length - 1) : 0.5; const a = bt[k] ?? bt[bt.length - 1] + (k - bt.length + 1) * per; return a + (f - k) * per + (bm[2] ? parseFloat(bm[2]) : 0); }
   const m = v.match(/^L(\d+)(?:\.(end)|@([\w']+))?([+-][\d.]+)?$/i);
   if (!m) throw new Error('bad time anchor ' + v);
   const ln = TL.lines[+m[1]]; if (!ln) throw new Error('no dialogue line ' + m[1]);
@@ -430,24 +445,57 @@ function drawSubtitle(g, aw, t, color) {
   g.restore();
 }
 
-// ---------- Shots: hard cuts like Gneef's shorts ----------
-// Measured on 3 Gneef shorts: a cut every ~1.2-1.3 s (most shots 0.8-1.8 s), about one cut per sentence,
-// ~65% of cuts on a sentence start. autoShots reproduces that from the voice timeline.
+// ---------- Skit text: title at the top for the whole video, speaker label, watermark ----------
+// Measured: the title ("Parent reaction when you gets rejected") sits centred at ~8-12% height in 1-2 lines of plain white
+// text about 3.5% of the frame height, with a soft dark shadow and no outline; it never changes. A speaker label
+// ("Mom:", "Grandpa:", "Mom & Dad:") sits left-aligned at ~8% x, ~19% y, a little bigger, for that character's part.
+// A small channel watermark sits bottom-right at ~94% height. There are no spoken captions.
+function drawSkitText(g, t) {
+  const sh = (fn) => { g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 8; g.shadowOffsetY = 2; fn(); g.shadowColor = 'transparent'; };
+  g.save(); g.textBaseline = 'middle'; g.fillStyle = '#FFFFFF';
+  if (S_.title) {
+    g.textAlign = 'center'; g.font = '800 46px Montserrat';
+    const words = S_.title.split(' '), rows = []; let cur = '';
+    for (const w of words) { const n = cur ? cur + ' ' + w : w; if (g.measureText(n).width > 640 && cur) { rows.push(cur); cur = w; } else cur = n; }
+    rows.push(cur);
+    rows.forEach((r, k) => sh(() => g.fillText(r, W / 2, H * 0.085 + k * 56)));
+  }
+  for (const l of LABELS) if (t >= l.start && t < l.end) { g.textAlign = 'left'; g.font = '800 54px Montserrat'; sh(() => g.fillText(l.text, W * 0.075, H * 0.19)); }
+  if (S_.watermark) { g.textAlign = 'right'; g.font = '800 26px Montserrat'; g.globalAlpha = 0.85; sh(() => g.fillText(S_.watermark, W * 0.95, H * 0.94)); }
+  g.restore();
+}
+let LABELS = [];
+
+// ---------- Shots: the YourNoobDude-style skit look ----------
+// Measured frame by frame (optical flow at 60 fps, scene detection, beat tracking) on three Roblox skit shorts
+// ("Parent reaction when you gets rejected", "Dad and Mom backstory", "When you meet your bro after 10 years"):
+// - shots 0.35-2.3 s, median ~1.0 s (0.75 / 1.0 / 1.25 s per video); with music the cuts land on the beat (~104 BPM),
+//   a shot lasting 1-4 beats, most often 2;
+// - the camera is LOCKED OFF inside a shot: image zoom within +-5% and pan under 0.05 frame/s on most shots, no shake;
+//   life comes from the characters, not the camera;
+// - camera low (chest height), looking slightly up so the ceiling and its lights show, wide lens (~55-62 deg vertical),
+//   close to the subject: waist-up and head-and-shoulders shots dominate, near frontal (within ~25 deg);
+// - transitions: "zoom" (the outgoing shot crash-zooms in 1.2-1.6x over its last ~0.2 s, accelerating; the next shot
+//   starts ~1.2x in and eases back out over ~0.25 s), "white" (fade to white ~0.17 s while zooming in, then from white
+//   ~0.17 s, used on a change of place or time), plain cuts for the rest. Extreme close-up "reaction" punch-ins on faces.
 const SHOT_TYPES = {
-  wide:   { dist: 13,  h: 4.4, ty: 3.0, fov: 40, ang: 22 },
-  medium: { dist: 8.5, h: 4.4, ty: 3.4, fov: 40, ang: 14 },
-  close:  { dist: 6.2, h: 4.6, ty: 4.1, fov: 34, ang: 12 },
-  low:    { dist: 6.5, h: 1.3, ty: 3.9, fov: 46, ang: 18 },
-  high:   { dist: 9,   h: 10,  ty: 2.8, fov: 42, ang: 25 },
-  side:   { dist: 7,   h: 4.0, ty: 3.6, fov: 40, ang: 62 },
-  dutch:  { dist: 7.5, h: 4.2, ty: 3.5, fov: 40, ang: 18, roll: 0.13 },
+  wide:   { dist: 10,  h: 2.4, ty: 3.4, fov: 60, ang: 14 },                      // full body, room and ceiling
+  medium: { dist: 5.0, h: 3.2, ty: 3.9, fov: 58, ang: 12 },                      // waist up, looking a little up
+  close:  { dist: 3.5, h: 3.9, ty: 4.35, fov: 55, ang: 10 },                     // head and shoulders
+  face:   { dist: 2.2, h: 4.35, ty: 4.5, fov: 50, ang: 4 },                      // extreme close-up reaction
+  low:    { dist: 7.5, h: 1.3, ty: 3.6, fov: 62, ang: 16 },                      // full body from the floor, ceiling lights in frame
+  high:   { dist: 8,   h: 8.5, ty: 2.8, fov: 55, ang: 20 },
+  side:   { dist: 5.5, h: 3.4, ty: 3.9, fov: 56, ang: 55 },
+  dutch:  { dist: 5.0, h: 3.4, ty: 3.9, fov: 56, ang: 16, roll: 0.12 },
   wrist:  { dist: 3.8, h: 3.3, ty: 2.45, lx: 1.5, lz: 0.5, fov: 24, ang: 38, sideFix: 1 },   // close-up of the left-wrist button
-  face:   { dist: 3.6, h: 4.7, ty: 4.5, fov: 30, ang: 10 },
-  two:    { dist: 11, h: 4.6, ty: 3.2, fov: 40, ang: 8, lx: -1.8 },                // frames focus + someone on its right
-  establish: { dist: 34, h: 16, ty: 3, fov: 42, ang: 30 },
-  top:    { dist: 0.01, h: 22, ty: 0, fov: 45, ang: 0 },
+  two:    { dist: 7, h: 3.2, ty: 3.6, fov: 58, ang: 6, lx: -1.8 },               // focus + someone on its right, waist up
+  ots:    { dist: 4.2, h: 4.4, ty: 4.2, fov: 55, ang: 160, lx: 0 },               // over the shoulder: from behind the focus toward whoever it faces
+  establish: { dist: 34, h: 16, ty: 3, fov: 50, ang: 30 },
+  top:    { dist: 0.01, h: 22, ty: 0, fov: 50, ang: 0 },
 };
-const AUTO_CYCLE = ['medium', 'close', 'wide', 'low', 'close', 'side', 'medium', 'high', 'close', 'dutch'];
+const WHOLE_BODY = new Set(['wide', 'low', 'high', 'establish', 'top']), UPPER_BODY = new Set(['medium', 'two', 'side', 'dutch']);
+const AUTO_CYCLE = ['medium', 'close', 'medium', 'wide', 'close', 'face', 'medium', 'low', 'close', 'two'];
+const TRANS_LEN = { zoom: [0.2, 0.25], white: [0.17, 0.17] }; // [end of the outgoing shot, start of the incoming one]
 const rand = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
 // where a focus is at time t: a character id (live position), a prop id, or an [x, y, z] point
@@ -472,42 +520,73 @@ function shotCam(shot, i) {
   const tx = fp.x + Math.cos(yaw) * lx + Math.sin(yaw) * lz, tz = fp.z - Math.sin(yaw) * lx + Math.cos(yaw) * lz;
   const dy = shot.dy || 0, dm = shot.distMul || 1;
   const at = (d) => [tx + Math.sin(ang) * d * dm, fp.y + ty.h + dy, tz + Math.cos(ang) * d * dm];
-  const push = shot.push ?? 0.08; // slow push-in during the shot
+  // locked off by default (the reference never moves the camera inside a shot); "move": "push" / "pull" for a slow
+  // drift, "crash" for a hold then a punch-in on the face over the last 0.35 s; "push": n is a push of that size
+  const move = shot.move ?? (shot.push ? 'push' : 'static'), amt = shot.push ?? { push: 0.1, pull: 0.1, crash: 0.35, static: 0 }[move] ?? 0;
   const tgt = [tx, fp.y + ty.ty + dy, tz];
+  const d0 = move === 'pull' ? ty.dist * (1 - amt) : ty.dist, d1 = move === 'pull' ? ty.dist : ty.dist * (1 - (move === 'crash' ? 0 : amt));
   return {
-    from: { pos: shot.pos || at(ty.dist), target: shot.target || tgt, fov: shot.fov || ty.fov, roll: (ty.roll || 0) * side },
-    to: { pos: shot.endPos || shot.pos || at(ty.dist * (1 - push)), target: shot.endTarget || shot.target || [tgt[0], tgt[1] + 0.05, tgt[2]], fov: shot.fov || ty.fov, roll: (ty.roll || 0) * side },
+    from: { pos: shot.pos || at(d0), target: shot.target || tgt, fov: shot.fov || ty.fov, roll: (ty.roll || 0) * side },
+    to: { pos: shot.endPos || shot.pos || at(d1), target: shot.endTarget || shot.target || tgt, fov: shot.endFov || shot.fov || ty.fov, roll: (ty.roll || 0) * side },
+    crash: move === 'crash' ? amt : 0,
     track: shot.track ?? (chars[shot.focus] ? shot.focus : null), base: fp,
   };
 }
 
 function planShots(script, tl) {
   if (script.shots) return script.shots.map((s, i) => { const q = { ...s, start: parseT(s.start) }; return { ...q, ...shotCam(q, i) }; });
-  const minLen = script.shotMin ?? 0.8, maxLen = script.shotMax ?? 1.8;
+  const minLen = script.shotMin ?? 0.6, maxLen = script.shotMax ?? 1.6;
   const cuts = [0], lineOf = [0];
-  for (const [li, ln] of tl.lines.entries()) {
+  if (tl.beats?.length && script.beatCuts !== false) { // music: cut on the beat, 1-4 beats a shot (mostly 2), and on every line start
+    const pat = script.beatPattern || [2, 2, 1, 3, 2, 2, 4, 1, 2, 3];
+    const starts = tl.lines.map(l => l.start);
+    let k = 0, b = 0;
+    while (true) {
+      b += pat[k++ % pat.length]; const t = tl.beats[b]; if (t === undefined || t > tl.duration - 0.4) break;
+      const ls = starts.find(x => x > cuts[cuts.length - 1] + 0.35 && x < t - 0.35); // a line starting before this beat gets its own cut
+      if (ls !== undefined) { cuts.push(tl.beats.reduce((a, x) => Math.abs(x - ls) < Math.abs(a - ls) ? x : a)); lineOf.push(Math.max(0, starts.filter(x => x <= ls + 0.01).length - 1)); }
+      if (t - cuts[cuts.length - 1] >= 0.3) { cuts.push(t); let li = 0; starts.forEach((x, i) => { if (x <= t + 0.05) li = i; }); lineOf.push(li); }
+    }
+  } else for (const [li, ln] of tl.lines.entries()) {
     for (let i = 0; i < ln.words.length; i++) {
       const ws = ln.words[i].start, last = cuts[cuts.length - 1];
       const sentenceStart = i === 0 || /[.!?]$/.test(ln.words[i - 1].w);
       if ((sentenceStart && ws - last >= minLen) || ws - last >= maxLen || (i === 0 && script.dialogue?.[li]?.cut && ws - last >= 0.35)) { cuts.push(ws); lineOf.push(li); }
     }
   }
-  for (let t = cuts[cuts.length - 1] + maxLen; t < tl.duration - minLen; t += maxLen) { cuts.push(t); lineOf.push(tl.lines.length - 1); }
+  if (!tl.beats?.length) for (let t = cuts[cuts.length - 1] + maxLen; t < tl.duration - minLen; t += maxLen) { cuts.push(t); lineOf.push(Math.max(0, tl.lines.length - 1)); }
   const focusAt = (t) => {
     let li = -1; tl.lines.forEach((l, k) => { if (l.start <= t + 0.1) li = k; }); const ln = tl.lines[li];
-    const f = script.dialogue?.[li]?.focus ?? ln?.char;
+    const fs = (script.focusAt || []).filter(x => parseT(x.t) <= t + 0.05).pop(); // music skits: "focusAt": [{t, focus}]
+    const f = fs?.focus ?? script.dialogue?.[li]?.focus ?? ln?.char;
     return (chars[f] || Array.isArray(f) || PROPS.some(p => p.id === f)) ? f : (script.focus || Object.keys(chars)[0]);
   };
   // per-line "shot": a type or a list of types used for that line's cuts in order; extra fields via "shotOpts"
   const used = {};
-  return cuts.map((t, i) => {
+  const shots = cuts.map((t, i) => {
     const li = lineOf[i], d = script.dialogue?.[li] || {}, k = used[li] = (used[li] ?? -1) + 1;
     const list = d.shot ? [].concat(d.shot) : null;
     const type = list ? list[Math.min(k, list.length - 1)] : AUTO_CYCLE[i % AUTO_CYCLE.length];
     const fl = d.focusList ? d.focusList[Math.min(k, d.focusList.length - 1)] : null;
     const so = Array.isArray(d.shotOpts) ? d.shotOpts[k] || {} : d.shotOpts || {}; // one set for all the line's shots, or one per shot
     const s = { start: t, type, focus: fl ?? focusAt(t + 0.05), ...so };
+    if (k === 0 && d.transition) s.in = d.transition;
     return { ...s, ...shotCam(s, i) };
+  });
+  autoTransitions(shots, script);
+  return shots;
+}
+// as in the reference: a zoom transition into every extreme close-up and on about one cut in four, a white flash when
+// the story changes place (focus jumps > 60 studs; sets sit 110 apart). "transitions": false = plain cuts only.
+function autoTransitions(shots, script) {
+  if (script.transitions === false) return;
+  let since = 0;
+  shots.forEach((s, i) => {
+    if (s.in || i === 0) return;
+    const a = focusPos(shots[i - 1].focus, s.start - 0.05), b = focusPos(s.focus, s.start + 0.05);
+    if (Math.hypot(a.x - b.x, a.z - b.z) > 60) { s.in = 'white'; since = 0; return; }
+    if (s.type === 'wrist' || shots[i - 1].type === 'wrist') return;
+    if (s.type === 'face' || ++since >= 4) { s.in = 'zoom'; since = 0; }
   });
 }
 
@@ -515,6 +594,22 @@ function planShots(script, tl) {
 // cinematic: warm golden key, cool dim fill, rim light, warm grade, vignette, bloom, shallow depth of field.
 // day: the earlier neutral bright look.
 export const LIGHTING = {
+  // skit (default): measured from the reference skits. Bright, soft, near-neutral interiors (mean brightness ~0.6),
+  // soft short shadows, glowing ceiling lights that bloom, slightly lifted blacks, a little desaturated, a mild
+  // background blur. Put a "glow" ceiling-light prop in each room: the low camera sees the ceiling in most shots.
+  skit: {
+    sky: ['#9CC3EA', '#E8F1FA'], ground: '#8C9A7A', fog: [60, 220],
+    ambient: 0.55, ambientSky: '#F2EFE8', ambientGround: '#C9BCAA',
+    key: 0.95, keyColor: '#FFF4E4', keyDir: [-0.5, -1, -0.3],
+    fill: 0.35, fillColor: '#E6ECFA', fillDir: [0.6, -0.25, -1],
+    rim: 0.3, rimColor: '#FFFFFF', rimDir: [0.4, -0.4, 1],
+    shadowDarkness: 0.4, ao: 0.45,
+    exposure: 1.05, contrast: 1.2,
+    grade: { globalSaturation: -20, shadowsHue: 220, shadowsDensity: 8, highlightsHue: 45, highlightsDensity: 5 },
+    vignette: 1.2, bloom: { threshold: 0.9, weight: 0.2 }, grain: 3, glow: 0.35,
+    dof: { fStop: 8, focalLength: 50 },
+    specular: 0.1, charFlat: 0.35,
+  },
   // gneef: measured from 3 Gneef shorts. Low-key night look: mean brightness ~0.17, about half the frame near black,
   // high saturation. Deep blue-violet ambient + fog, cool moonlight, a warm practical light pooling on the
   // characters, a coloured rim, glowing props with strong bloom, floating glowing motes.
@@ -585,7 +680,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   scene = new B.Scene(engine);
   scene.useRightHandedSystem = true;
 
-  const L = { ...LIGHTING[script.lighting || 'cinematic'], ...(script.lightingOverrides || {}) };
+  const L = { ...LIGHTING[script.lighting || 'skit'], ...(script.lightingOverrides || {}) };
   const env = { ground: L.ground, sky: L.sky, fog: true, ...(script.environment || {}) };
   const skyTop = Color3.FromHexString(env.sky[0]), skyBot = Color3.FromHexString(env.sky[1]);
   scene.clearColor = Color4.FromColor3(skyBot);
@@ -757,6 +852,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   buildMoves();
   for (const m of scene.materials) m.maxSimultaneousLights = 8;
   SUB = CAPTION_STYLES[script.captionStyle || 'gneef'];
+  LABELS = (script.labels || []).map(l => ({ ...l, start: parseT(l.start), end: parseT(l.end) }));
   SHOTS = (script.camera && !script.shots) ? null : planShots(script, timeline);
   if (SHOTS && script.autoFrame !== false) autoFrame();
   outCanvas = document.createElement('canvas'); outCanvas.width = W; outCanvas.height = H;
@@ -778,14 +874,15 @@ function charPos(id, t) {
   let x = cfg.position?.[0] || 0, y = cfg.position?.[1] || 0, z = cfg.position?.[2] || 0, yaw = cfg.rotationY || 0;
   const path = MOVES[id];
   if (path?.length) {
-    const s = samplePath(path, t, ['pos', 'yaw']); x = s.pos[0]; y = s.pos[1]; z = s.pos[2]; yaw = s.yaw;
+    const s = samplePath(path, t, ['pos']); x = s.pos[0]; y = s.pos[1]; z = s.pos[2];
   }
+  if (YAWS[id]) yaw = samplePath(YAWS[id], t, ['yaw']).yaw;
   return { x, y: y + floorLift(x, y, z), z, yaw };
 }
 // moves: [{char, t, pos: [x, z] or [x, y, z], yaw, ease: io|linear|in|out|step}]
 let MOVES = {};
 function buildMoves() {
-  MOVES = {};
+  MOVES = {}; YAWS = {};
   for (const id in chars) {
     const cfg = chars[id].cfg;
     let last = [cfg.position?.[0] || 0, cfg.position?.[1] || 0, cfg.position?.[2] || 0], lastYaw = cfg.rotationY || 0;
@@ -796,8 +893,28 @@ function buildMoves() {
       last = pos; lastYaw = m.yaw ?? lastYaw;
       return { t: m.t, pos, yaw: lastYaw, ease: m.ease };
     })];
+    // turning, as in the reference: a character walking somewhere first turns to face the way it goes (a quick eased
+    // turn, ~0.35 s, the shorter way round), walks, then turns to its "yaw" at the end; a standing turn takes ~0.4 s and
+    // ends at the move's time. "turn": seconds per move to change it; "faceDir": false keeps the old slow blend.
+    const keys = [{ t: -1e9, yaw: cfg.rotationY || 0 }], P = MOVES[id], wrap = (a, ref) => ref + Math.atan2(Math.sin(a - ref), Math.cos(a - ref));
+    let cur = cfg.rotationY || 0;
+    for (let k = 1; k < P.length; k++) {
+      const a = P[k - 1], b = P[k], m = ms[k - 1], T = m.turn ?? 0.35, t0 = Math.max(a.t, b.t - 30);
+      const dx = b.pos[0] - a.pos[0], dz = b.pos[2] - a.pos[2], far = a.t > -1e8 && Math.hypot(dx, dz) > 0.6 && b.ease !== 'step';
+      if (b.ease === 'step') { cur = m.yaw ?? cur; keys.push({ t: b.t - 1e-3, yaw: keys[keys.length - 1].yaw }, { t: b.t, yaw: cur, ease: 'step' }); continue; }
+      if (m.faceDir === false) { cur = m.yaw ?? cur; keys.push({ t: b.t, yaw: cur }); continue; }
+      if (far) {
+        const dir = wrap(Math.atan2(dx, dz), cur), d = Math.min(T, (b.t - t0) * 0.4);
+        keys.push({ t: t0, yaw: cur }, { t: t0 + d, yaw: dir }); cur = dir;
+        if (m.yaw !== undefined) { const end = wrap(m.yaw, cur); keys.push({ t: b.t, yaw: cur }, { t: b.t + (m.turn ?? 0.4), yaw: end }); cur = end; }
+      } else if (m.yaw !== undefined) { const end = wrap(m.yaw, cur), d = Math.min(m.turn ?? 0.4, b.t - t0); keys.push({ t: b.t - d, yaw: cur }, { t: b.t, yaw: end }); cur = end; }
+    }
+    keys.sort((p, q) => p.t - q.t); YAWS[id] = keys;
   }
 }
+let YAWS = {};
+// walking speed of a character at t (studs/s), for the automatic walk cycle
+function speedAt(id, t) { if (!MOVES[id]) return 0; const a = charPos(id, t - 0.04), b = charPos(id, t + 0.04); return Math.hypot(b.x - a.x, b.z - a.z) / 0.08; }
 // "floor": true props (roads, porches, room floors): characters standing on one are lifted onto its top
 let FLOORS = [];
 function floorLift(x, y, z) {
@@ -812,9 +929,16 @@ function charState(id, t) {
   const c = chars[id], cfg = c.cfg;
   const { x, y, z, yaw } = charPos(id, t);
   const p = ANIMS.idle(t);
+  { // walk cycle whenever the character moves (no "walk" action needed), stride matched to speed; blends in and out
+    const v = speedAt(id, t), hasLeg = ACTIONS.some(a => a.char === id && (a.anim === 'walk' || a.anim === 'run' || a.anim === 'sit' || a.anim === 'swim') && t >= a.start && t < a.end);
+    if (v > 0.3 && !hasLeg && cfg.autoWalk !== false) { const w = Math.min(1, (v - 0.3) / 1.2), q = ANIMS[v > 9 ? 'run' : 'walk'](t * Math.min(1.4, Math.max(0.7, v / 6))); for (const k of KEYS) p[k] = lerp(p[k], q[k], w); }
+    if (YAWS[id]) { // the head leads a turn by ~0.1 s
+      const y0 = charPos(id, t).yaw, y1 = samplePath(YAWS[id], t + 0.1, ['yaw']).yaw; p.headYaw += Math.max(-0.6, Math.min(0.6, y1 - y0));
+    }
+  }
   for (const a of ACTIONS) {
     if (a.char !== id || !ANIMS[a.anim]) continue;
-    const fade = a.fade ?? 0.2, w = Math.min(smooth((t - a.start) / fade), smooth((a.end - t) / fade));
+    const fade = a.fade ?? 0.3, w = Math.min(smooth((t - a.start) / fade), smooth((a.end - t) / fade));
     if (w <= 0) continue;
     const q = ANIMS[a.anim](t - a.start, a.end - a.start);
     for (const k of KEYS) p[k] = lerp(p[k], q[k], w);
@@ -866,8 +990,16 @@ function poseAt(t) {
     let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++;
     const sh = SHOTS[i], end = SHOTS[i + 1]?.start ?? TL.duration;
     const u = Math.min(1, Math.max(0, (t - sh.start) / Math.max(0.01, end - sh.start)));
-    const w = 1 - Math.pow(1 - u, 2); // ease-out drift
-    cam = { pos: sh.from.pos.map((v, k) => lerp(v, sh.to.pos[k], w)), target: sh.from.target.map((v, k) => lerp(v, sh.to.target[k], w)), fov: sh.from.fov, roll: sh.from.roll, shake: sh.shake };
+    const w = smooth(u);
+    cam = { pos: sh.from.pos.map((v, k) => lerp(v, sh.to.pos[k], w)), target: sh.from.target.map((v, k) => lerp(v, sh.to.target[k], w)), fov: lerp(sh.from.fov, sh.to.fov ?? sh.from.fov, w), roll: sh.from.roll, shake: sh.shake };
+    // image zoom (as a narrower lens): crash moves, and zoom / white transitions on both sides of a cut
+    let z = 1; const nx = SHOTS[i + 1], left = end - t, dt = t - sh.start;
+    if (sh.crash && left < 0.35) z *= 1 + sh.crash * Math.pow(1 - left / 0.35, 2);
+    if (nx?.in === 'zoom' && left < TRANS_LEN.zoom[0]) z *= 1 + 0.4 * Math.pow(1 - left / TRANS_LEN.zoom[0], 2.2);   // accelerating punch-in
+    if (nx?.in === 'white' && left < TRANS_LEN.white[0]) z *= 1 + 0.25 * Math.pow(1 - left / TRANS_LEN.white[0], 2);
+    if (sh.in === 'zoom' && dt < TRANS_LEN.zoom[1]) z *= 1 + 0.2 * Math.pow(1 - dt / TRANS_LEN.zoom[1], 2);          // lands zoomed in, eases out
+    if (sh.in === 'white' && dt < TRANS_LEN.white[1]) z *= 1 + 0.08 * (1 - dt / TRANS_LEN.white[1]);
+    if (z !== 1) cam.fov = 2 * Math.atan(Math.tan(cam.fov * PI / 360) / z) * 180 / PI;
     if (sh.track && !sh.pos) { // keep a moving focus character in frame
       const now = charPos(sh.track, t), d = [now.x - sh.base.x, now.y - sh.base.y, now.z - sh.base.z];
       cam.pos = cam.pos.map((v, k) => v + d[k]); cam.target = cam.target.map((v, k) => v + d[k]);
@@ -918,8 +1050,16 @@ export function renderAt(t) {
   if (PIPE?.depthOfFieldEnabled) PIPE.depthOfField.focusDistance = Vector3.Distance(camera.position, new Vector3(...cam.target)) * 1000;
   scene.render();
   out2d.clearRect(0, 0, W, H); out2d.drawImage(glCanvas, 0, 0, W, H);
+  if (SHOTS) { // white flash transition
+    let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++;
+    const sh = SHOTS[i], nx = SHOTS[i + 1], [a, b] = TRANS_LEN.white; let wh = 0;
+    if (nx?.in === 'white' && nx.start - t < a) wh = smooth(1 - (nx.start - t) / a);
+    if (sh.in === 'white' && t - sh.start < b) wh = Math.max(wh, 1 - smooth((t - sh.start) / b));
+    if (wh > 0) { out2d.fillStyle = `rgba(250,250,250,${wh * 0.95})`; out2d.fillRect(0, 0, W, H); }
+  }
+  drawSkitText(out2d, t);
   const aw = activeWord(TL.lines, t);
-  drawSubtitle(out2d, aw, t, aw ? (S_.characters?.[aw.char]?.subtitleColor || '#FFFFFF') : '#fff');
+  if (S_.captions !== false) drawSubtitle(out2d, aw, t, aw ? (S_.characters?.[aw.char]?.subtitleColor || '#FFFFFF') : '#fff');
   return outCanvas.toDataURL('image/jpeg', 0.93);
 }
 
@@ -993,15 +1133,16 @@ function viewProblems(id, whole = true) {
     const hc = hb.centerWorld;
     const pts = [['head', hc], ['head top', new Vector3(hc.x, topY, hc.z)], ['chin', new Vector3(hc.x, hb.minimumWorld.y, hc.z)],
       ['head side', hc.add(sideV.scale(0.6 * sc))], ['head side', hc.add(sideV.scale(-0.6 * sc))]];
-    if (whole) for (const n of ['torso', 'larm', 'rarm', 'lleg', 'rleg']) { const m = part(n); if (m) pts.push([n, m.getBoundingInfo().boundingBox.centerWorld]); }
-    if (whole) { const lb = part('lleg')?.getBoundingInfo().boundingBox; if (lb) pts.push(['feet', new Vector3(lb.centerWorld.x, lb.minimumWorld.y, lb.centerWorld.z)]); }
+    if (whole === 'upper') { const m = part('torso'); if (m) pts.push(['torso', m.getBoundingInfo().boundingBox.centerWorld]); }
+    else if (whole) for (const n of ['torso', 'larm', 'rarm', 'lleg', 'rleg']) { const m = part(n); if (m) pts.push([n, m.getBoundingInfo().boundingBox.centerWorld]); }
+    if (whole === true) { const lb = part('lleg')?.getBoundingInfo().boundingBox; if (lb) pts.push(['feet', new Vector3(lb.centerWorld.x, lb.minimumWorld.y, lb.centerWorld.z)]); }
     if (fogged(hc)) out.push(`${id} lost in fog`);
     const off = [...new Set(pts.filter(([, v]) => !inFrame(v)).map(([n]) => n))];
     if (off.length) out.push(`${id} cut off (${off.join(', ')})`);
     { // big enough to read: the whole body at least a fifth of the frame height, a head at least a tenth
-      const ps = pts.filter(([n]) => whole ? (n === 'head top' || n === 'feet') : (n === 'head top' || n === 'chin')).map(([, v]) => project(v));
+      const ps = pts.filter(([n]) => whole === true ? (n === 'head top' || n === 'feet') : (n === 'head top' || n === 'chin')).map(([, v]) => project(v));
       const hgt = ps.length === 2 ? Math.hypot((ps[0][0] - ps[1][0]) * 9 / 16, ps[0][1] - ps[1][1]) : 1; // screen length, so a body seen from above counts too
-      if (hgt < (whole ? MIN_BODY : 0.1)) out.push(`${id} too small (${(hgt * 100).toFixed(0)}% of frame height)`);
+      if (hgt < (whole === true ? MIN_BODY : 0.1)) out.push(`${id} too small (${(hgt * 100).toFixed(0)}% of frame height)`);
     }
     for (const [n, v] of pts) {
       if (n === 'head top' || n === 'feet' || n === 'chin' || !inFrame(v)) continue;
@@ -1034,6 +1175,7 @@ function frameIssues(t) {
   poseAt(t); scene.updateTransformMatrix(true); updateWorld();
   let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++;
   const sh = SHOTS[i], cp = camera.position.clone(), issues = [];
+  const nx = SHOTS[i + 1]; if ((sh.in && t - sh.start < 0.25) || (nx?.in && nx.start - t < 0.2)) return { i, sh, cp, issues }; // mid-transition
   MIN_BODY = sh.type === 'establish' || (sh.require || []).some(id => { const p = PROPS.find(q => q.id === id); return p && Math.max(...p.size) > 6; }) ? 0.12 : 0.2;
   const under = (m, j) => { for (let x = m; x; x = x.parent) if (x === j) return true; return false; };
   for (const p of PROPS) if (!p.glow && p.alpha === undefined && p.m.isEnabled() && p.m.getBoundingInfo().boundingBox.intersectsPoint(cp)) { issues.push(`camera inside ${p.id || p.m.name}`); break; }
@@ -1046,7 +1188,7 @@ function frameIssues(t) {
     const nrm = Vector3.TransformNormal(new Vector3(0, 1, 0), bm.getWorldMatrix()).normalize();
     if (Vector3.Dot(nrm, cp.subtract(bp).normalize()) < 0.2) issues.push('button faces away');
   } else if (typeof sh.focus === 'string' && (chars[sh.focus] || PROPS.some(p => p.id === sh.focus))) {
-    const whole = !['close', 'face'].includes(sh.type), big = sh.type === 'top' || sh.type === 'establish';
+    const whole = WHOLE_BODY.has(sh.type) ? true : UPPER_BODY.has(sh.type) ? 'upper' : false, big = sh.type === 'top' || sh.type === 'establish';
     issues.push(...(big ? viewProblems(sh.focus, true).filter(s => !/cut off|(arm|leg) blocked/.test(s)) : viewProblems(sh.focus, whole)));
   } else if (sh.focus !== undefined) {
     const fp = focusPos(sh.focus, t), [x, y, z] = project(new Vector3(fp.x, fp.y + 1, fp.z));
@@ -1058,7 +1200,7 @@ function frameIssues(t) {
 
 // Auto framing: score every shot on a few sample frames; when the subject is not clearly seen, try other sides, angles,
 // distances, heights (and for wrist shots, other offsets), then other shot types, and keep the best. Off with "autoFrame": false.
-const ALT_TYPES = ['medium', 'close', 'side', 'low', 'face', 'wide'];
+const ALT_TYPES = ['medium', 'close', 'wide', 'low', 'side', 'face'];
 function assignShows() { // each thing a line mentions ("show") is required in one of the line's shots: the one it's the focus of, else the longest one it is present in
   const lineOf = (t) => { let li = -1; TL.lines.forEach((l, k) => { if (l.start <= t + 0.05) li = k; }); return li; };
   const present = (id, t) => { const pr = PROPS.find(p => p.id === id); return !pr?.show || (t >= pr.show[0] && t < pr.show[1]); };
@@ -1087,7 +1229,7 @@ function autoFrame() {
     const score = (shot) => { SHOTS[i] = shot; let n = 0; for (const t of ts) { const k = frameIssues(t).issues.length; n += k ? 100 + k : 0; } return n; }; // bad frames first, then how many problems
     let best = orig, bestS = score(orig);
     if (!bestS) { SHOTS[i] = orig; continue; }
-    const base = { start: orig.start, type: orig.type, focus: orig.focus, tweak: orig.tweak, push: orig.push, track: orig.track, shake: orig.shake, require: orig.require };
+    const base = { start: orig.start, type: orig.type, focus: orig.focus, tweak: orig.tweak, push: orig.push, move: orig.move, in: orig.in, track: orig.track, shake: orig.shake, require: orig.require };
     const make = (o) => { const s = { ...base, ...o }; return { ...s, ...shotCam(s, i) }; };
     const cands = [];
     if (orig.type === 'wrist') {
