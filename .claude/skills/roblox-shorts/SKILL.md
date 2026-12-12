@@ -77,7 +77,7 @@ Gneef's own shorts run **2:40–3:00 (650–760 words)**, but default to **35–
 Structure:
 1. **The world rule (first 1–2 sentences, the hook).** Open with "In this world, …" or "In this town, …" and state one strange rule or system, then "You see, …" to explain it. The first shot shows the rule happening. Example: "In this world, every prisoner lives in a massive tower called The Lock."
 2. **Show the rule.** Give 3–5 quick, concrete, funny or creepy details of how people live with it (roosters banned, "quiet drills" at school, grandmas yelling answers at the TV).
-3. **The narrator.** "Me? I'm 17." Give the narrator one skill and a **best friend** with a shared secret or trait. **Plant a detail** that pays off later (the robot dog's hidden off-switch, the two of them being able to copy each other's voices).
+3. **The narrator.** "Me? …" Don't state the narrator's age. Give the narrator one skill and a **best friend** with a shared secret or trait. **Plant a detail** that pays off later (the robot dog's hidden off-switch, the two of them being able to copy each other's voices).
 4. **The inciting event.** "Until one night…" / "Then, out of nowhere…" The narrator is forced into the rule's danger.
 5. **Escalation.** Rapid trials or action beats: very short sentences, sound effects as their own sentences ("Click!", "Boom!", "Crunch, crunch, crunch!"), characters' lines quoted inside the narration.
 6. **The twist.** The best friend is the betrayer: "Who do you think showed them through the teeth?"
