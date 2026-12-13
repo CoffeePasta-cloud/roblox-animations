@@ -1,0 +1,289 @@
+{
+ "fps": 30,
+ "duration": 10,
+ "title": "",
+ "captions": false,
+ "transitions": false,
+ "autoFrame": false,
+ "lighting": "skit",
+ "characters": {
+  "mc": {
+   "position": [
+    -8,
+    0,
+    -11.6
+   ],
+   "rotationY": 0
+  },
+  "boy": {
+   "position": [
+    -4,
+    0,
+    -11.6
+   ],
+   "rotationY": 0,
+   "outfit": "maleStudent",
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "torso": "#EAB892",
+    "legs": "#EAB892"
+   },
+   "accessories": [
+    "shortHair"
+   ]
+  },
+  "girl1": {
+   "position": [
+    0,
+    0,
+    -11.6
+   ],
+   "rotationY": 0,
+   "outfit": "femaleStudent",
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "torso": "#EAB892",
+    "legs": "#EAB892"
+   },
+   "accessories": [
+    "blondeHair"
+   ]
+  },
+  "girl2": {
+   "position": [
+    4,
+    0,
+    -11.6
+   ],
+   "rotationY": 0,
+   "outfit": "femaleStudent",
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "torso": "#EAB892",
+    "legs": "#EAB892"
+   },
+   "accessories": [
+    "blondeHair2"
+   ]
+  },
+  "teacher": {
+   "position": [
+    8,
+    0,
+    -11.6
+   ],
+   "rotationY": 0,
+   "outfit": "teacher",
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "torso": "#EAB892",
+    "legs": "#EAB892"
+   }
+  }
+ },
+ "shots": [
+  {
+   "start": 0,
+   "type": "medium",
+   "focus": "mc",
+   "pos": [
+    -8,
+    3.3,
+    -3.2
+   ],
+   "target": [
+    -8,
+    2.8,
+    -11.6
+   ],
+   "fov": 42,
+   "move": "static"
+  },
+  {
+   "start": 1,
+   "type": "medium",
+   "focus": "mc",
+   "pos": [
+    -4,
+    3.3,
+    -3.2
+   ],
+   "target": [
+    -4,
+    2.8,
+    -11.6
+   ],
+   "fov": 42,
+   "move": "static"
+  },
+  {
+   "start": 2,
+   "type": "medium",
+   "focus": "mc",
+   "pos": [
+    0,
+    3.3,
+    -3.2
+   ],
+   "target": [
+    0,
+    2.8,
+    -11.6
+   ],
+   "fov": 42,
+   "move": "static"
+  },
+  {
+   "start": 3,
+   "type": "medium",
+   "focus": "mc",
+   "pos": [
+    4,
+    3.3,
+    -3.2
+   ],
+   "target": [
+    4,
+    2.8,
+    -11.6
+   ],
+   "fov": 42,
+   "move": "static"
+  },
+  {
+   "start": 4,
+   "type": "medium",
+   "focus": "mc",
+   "pos": [
+    8,
+    3.3,
+    -3.2
+   ],
+   "target": [
+    8,
+    2.8,
+    -11.6
+   ],
+   "fov": 42,
+   "move": "static"
+  },
+  {
+   "start": 5,
+   "type": "medium",
+   "focus": "mc",
+   "pos": [
+    -8,
+    3.3,
+    -20
+   ],
+   "target": [
+    -8,
+    2.8,
+    -11.6
+   ],
+   "fov": 42,
+   "move": "static"
+  },
+  {
+   "start": 6,
+   "type": "medium",
+   "focus": "mc",
+   "pos": [
+    -4,
+    3.3,
+    -20
+   ],
+   "target": [
+    -4,
+    2.8,
+    -11.6
+   ],
+   "fov": 42,
+   "move": "static"
+  },
+  {
+   "start": 7,
+   "type": "medium",
+   "focus": "mc",
+   "pos": [
+    0,
+    3.3,
+    -20
+   ],
+   "target": [
+    0,
+    2.8,
+    -11.6
+   ],
+   "fov": 42,
+   "move": "static"
+  },
+  {
+   "start": 8,
+   "type": "medium",
+   "focus": "mc",
+   "pos": [
+    4,
+    3.3,
+    -20
+   ],
+   "target": [
+    4,
+    2.8,
+    -11.6
+   ],
+   "fov": 42,
+   "move": "static"
+  },
+  {
+   "start": 9,
+   "type": "medium",
+   "focus": "mc",
+   "pos": [
+    8,
+    3.3,
+    -20
+   ],
+   "target": [
+    8,
+    2.8,
+    -11.6
+   ],
+   "fov": 42,
+   "move": "static"
+  }
+ ],
+ "props": [
+  {
+   "size": [
+    40,
+    0.4,
+    40
+   ],
+   "pos": [
+    0,
+    -0.2,
+    -10
+   ],
+   "color": "#C99A5E",
+   "floor": true
+  },
+  {
+   "size": [
+    40,
+    14,
+    0.6
+   ],
+   "pos": [
+    0,
+    7,
+    -30.3
+   ],
+   "color": "#E7DDCC"
+  }
+ ]
+}

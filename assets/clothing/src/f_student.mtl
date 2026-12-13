@@ -1,0 +1,30 @@
+newmtl Head1Mtl
+Material Color
+Ka 1 0.612066 0.325037
+Kd 1 0.612066 0.325037
+Ks 0.0627451 0.0384041 0.0203945 
+
+d 1
+
+Ns 0
+
+map_Ka Head1_diff.png
+map_Kd Head1_diff.png
+map_d Head1_diff.png
+
+map_Bump Head1_nmap.png
+
+newmtl Dodge1Mtl
+Material Color
+Ka 0.789314 0.499505 0.320382
+Kd 0.789314 0.499505 0.320382
+Ks 0.0495256 0.0313415 0.0201024 
+
+d 1
+
+Ns 0
+
+map_Ka Dodge1_diff.png
+map_Kd Dodge1_diff.png
+map_d Dodge1_diff.png
+

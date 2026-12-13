@@ -35,7 +35,7 @@ let page;
 const boot = async () => { // (re)load the page and set the scene up
   if (page) await page.close().catch(() => {});
   page = await browser.newPage({ viewport: { width: 400, height: 600 } });
-  page.on('console', m => m.type() === 'error' && !m.text().includes('404') && console.error('[page]', m.text()));
+  page.on('console', m => (process.env.PAGE_LOG || m.type() === 'error') && !m.text().includes('404') && console.error('[page]', m.text()));
   page.on('pageerror', e => console.error('[page]', e.message));
   await page.goto(`http://localhost:${port}/src/index.html`);
   await page.waitForFunction(() => window.engineReady);

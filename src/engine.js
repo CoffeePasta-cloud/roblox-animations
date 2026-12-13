@@ -62,6 +62,8 @@ const ACCESSORIES = {
   topHat: { file: '/assets/accessories/top_hat.glb', joint: 'neck', top: 6.05, offset: [0, 0, -0.05], rotY: 0 },
   bunHair: { file: '/assets/accessories/bun_hair.glb', joint: 'neck', top: 5.9, offset: [0, 0, -0.15], rotY: 0 },
   longHair: { file: '/assets/accessories/long_brown_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.25], rotY: Math.PI },
+  blondeHair: { file: '/assets/accessories/blonde_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.2], rotY: Math.PI },     // long blonde (female characters)
+  blondeHair2: { file: '/assets/accessories/blonde_hair2.glb', joint: 'neck', top: 5.6, offset: [0, 0, -0.2], rotY: 0 },
   glasses: { file: '/assets/accessories/glasses.glb', joint: 'neck', top: 4.85, offset: [0, 0, 0.3], rotY: Math.PI , faceWear: true },
   roundGlasses: { file: '/assets/accessories/round_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.35], rotY: Math.PI , faceWear: true },
   scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI + 51 * Math.PI / 180 , faceWear: true },   // R faces forward, turned 51° so the long end sits on the noob's left
@@ -119,16 +121,17 @@ function smoothNormals(pos, creaseDeg = 50) {
 
 // Rounded box (true round edges + smooth normals) centred at c with half-extents h.
 function roundedBox(c, h, r = 0.12, seg = 5) {
-  const P = [], N = [], I = [];
+  const P = [], N = [], I = [], F = []; // F: per vertex [face slot (-x,+x,-y,+y,-z,+z), u 0..1, v 0..1] for clothing atlases
   const coords = (a) => { const l = []; for (let k = 0; k <= seg; k++) l.push(-a + r * k / seg); for (let k = 0; k <= seg; k++) l.push(a - r + r * k / seg); return l; };
   const core = h.map(v => v - r);
   for (const [ax, u, v] of [[0, 1, 2], [1, 2, 0], [2, 0, 1]]) for (const sgn of [-1, 1]) {
+    const slot = ax * 2 + (sgn > 0 ? 1 : 0);
     const U = coords(h[u]), V = coords(h[v]), base = P.length / 3;
     for (const vv of V) for (const uu of U) {
       const p = []; p[ax] = sgn * h[ax]; p[u] = uu; p[v] = vv;
       const cl = p.map((x, i) => Math.max(-core[i], Math.min(core[i], x)));
       let d = p.map((x, i) => x - cl[i]); const len = Math.hypot(...d); d = d.map(x => x / len);
-      P.push(...cl.map((x, i) => c[i] + x + d[i] * r)); N.push(...d);
+      P.push(...cl.map((x, i) => c[i] + x + d[i] * r)); N.push(...d); F.push(slot, (uu + h[u]) / (2 * h[u]), (vv + h[v]) / (2 * h[v]));
     }
     const nu = U.length;
     for (let j = 0; j < V.length - 1; j++) for (let i = 0; i < nu - 1; i++) {
@@ -136,7 +139,7 @@ function roundedBox(c, h, r = 0.12, seg = 5) {
       if (sgn > 0) I.push(a, b, dd, a, dd, cc); else I.push(a, dd, b, a, cc, dd);
     }
   }
-  return { positions: P, normals: N, indices: I };
+  return { positions: P, normals: N, indices: I, F };
 }
 
 // ---------- Split the rig into R6 parts ----------
@@ -194,6 +197,17 @@ function wedgeMesh(name, size, scene) {
 const PIVOT = { root: [0, 3, 0], neck: [0, 4, 0], lsh: [1.5, 3.65, 0], rsh: [-1.5, 3.65, 0], lhip: [0.5, 2, 0], rhip: [-0.5, 2, 0] };
 const FACE_SCALE = 0.9; // face decal size relative to the head front
 const PART_OF = { lsh: 'larm', rsh: 'rarm', lhip: 'lleg', rhip: 'rleg' };
+// Clothing: atlases baked from Roblox character OBJ exports by tools/clothing-bake.py (768x640, a 128 px row per part,
+// a 128 px slot per face, 64 px per stud; transparent where the OBJ texture was skin, so the character keeps its own skin colours).
+// Per character: "outfit": "maleStudent" | "femaleStudent" | "teacher" | "/path/atlas.png".
+export const OUTFITS = { maleStudent: '/assets/clothing/male_student.png', femaleStudent: '/assets/clothing/f_student.png', teacher: '/assets/clothing/teacher.png' };
+const OUTFIT_IMG = {}, OUTFIT_ROW = { torso: 0, larm: 1, rarm: 2, lleg: 3, rleg: 4 };
+// the main character wears the male student uniform unless its "outfit" says otherwise (false = none)
+function outfitOf(id, cfg) { const main = S_.mainCharacter ?? Object.keys(S_.characters || {})[0]; return cfg.outfit !== undefined ? cfg.outfit : id === main ? 'maleStudent' : null; }
+async function loadOutfit(url) {
+  if (OUTFIT_IMG[url]) return;
+  const im = new Image(); im.src = url; await im.decode(); OUTFIT_IMG[url] = im;
+}
 
 class Character {
   constructor(id, cfg, scene, faceTex, shadow) {
@@ -213,11 +227,34 @@ class Character {
       j.position = new Vector3(pv[0] - ppv[0], pv[1] - ppv[1], pv[2] - ppv[2]);
       j.rotationQuaternion = Quaternion.Identity(); return j;
     };
+    const of = outfitOf(id, cfg), outfitUrl = of ? (OUTFITS[of] || of) : null, outfitImg = outfitUrl && OUTFIT_IMG[outfitUrl];
+    let outfitMat = null;
+    if (outfitImg) { // one texture per character: the character's skin colour (colors.skin, else the head colour) with the clothing drawn over it
+      const skin = colors.skin || colors.head; // bare skin wherever the clothes don't cover
+      const draw = (name) => {
+        const dt = new B.DynamicTexture(id + name, { width: 768, height: 640 }, scene, true), cx = dt.getContext();
+        cx.fillStyle = skin; cx.fillRect(0, 0, 768, 640); cx.drawImage(outfitImg, 0, 0); dt.update(false);
+        dt.wrapU = dt.wrapV = B.Texture.CLAMP_ADDRESSMODE; dt.anisotropicFilteringLevel = 8; return dt;
+      };
+      const flat = S_.charFlat ?? (LIGHTING[S_.lighting || 'skit'] || {}).charFlat ?? 0.55; // same flat Roblox shading as plain parts
+      outfitMat = mat('#FFFFFF'); outfitMat.diffuseTexture = draw('outfitD'); outfitMat.diffuseColor = new Color3(1 - flat, 1 - flat, 1 - flat);
+      const et = draw('outfitE'); et.level = flat * 0.75; outfitMat.emissiveTexture = et; outfitMat.emissiveColor = Color3.Black();
+    }
     const box = (part, color, j, pv) => {
       const p = RIG[part], h = [0, 1, 2].map(i => (p.max[i] - p.min[i]) / 2), c = [0, 1, 2].map(i => (p.max[i] + p.min[i]) / 2 - pv[i]);
       const g = roundedBox(c, h, 0.13), m = new B.Mesh(id + part, scene), vd = new B.VertexData();
-      Object.assign(vd, g); vd.applyToMesh(m);
-      m.material = mat(color); m.parent = j; m.receiveShadows = true; shadow.addShadowCaster(m); return m;
+      vd.positions = g.positions; vd.normals = g.normals; vd.indices = g.indices;
+      if (outfitMat) { // face slot + (u, v) on the face -> atlas pixel; edge texels clamped so no neighbour bleeds in
+        const uvs = [], AX = [[1, 2], [1, 2], [2, 0], [2, 0], [0, 1], [0, 1]], row = OUTFIT_ROW[part];
+        for (let i = 0; i < g.F.length; i += 3) {
+          const slot = g.F[i], [u, v] = AX[slot], wu = 2 * h[u] * 64, hv = 2 * h[v] * 64;
+          const pu = Math.min(Math.max(g.F[i + 1], 0.5 / wu), 1 - 0.5 / wu) * wu, pv2 = Math.min(Math.max(g.F[i + 2], 0.5 / hv), 1 - 0.5 / hv) * hv;
+          uvs.push((slot * 128 + pu) / 768, (row * 128 + pv2) / 640); // canvas uploaded without flipping: v grows downward like the atlas
+        }
+        vd.uvs = uvs;
+      }
+      vd.applyToMesh(m);
+      m.material = outfitMat || mat(color); m.parent = j; m.receiveShadows = true; shadow.addShadowCaster(m); return m;
     };
     this.j = { root: joint('root', this.root, PIVOT.root, [0, 0, 0]) };
     box('torso', colors.torso, this.j.root, PIVOT.root);
@@ -814,6 +851,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     await new Promise(r => tx.isReady() ? r() : tx.onLoadObservable.addOnce(r));
     tx.hasAlpha = true; tx.wrapU = tx.wrapV = B.Texture.CLAMP_ADDRESSMODE; tx.anisotropicFilteringLevel = 8; FACES[name] = tx;
   }
+  for (const [id, cfg] of Object.entries(script.characters || {})) if (outfitOf(id, cfg)) { const u = OUTFITS[outfitOf(id, cfg)] || outfitOf(id, cfg); try { await loadOutfit(u); } catch (e) { console.error('outfit ' + u + ': ' + e.message); } }
   for (const [id, cfg] of Object.entries(script.characters || {})) chars[id] = new Character(id, cfg, scene, faceTex, shadow);
   RIPPLE_INIT();
 

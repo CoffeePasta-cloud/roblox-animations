@@ -1,0 +1,14 @@
+newmtl Stiukka1Mtl
+Material Color
+Ka 0.827726 0.487765 0.297653
+Kd 0.827726 0.487765 0.297653
+Ks 0.0519357 0.0306049 0.0186762 
+
+d 1
+
+Ns 0
+
+map_Ka Stiukka1_diff.png
+map_Kd Stiukka1_diff.png
+map_d Stiukka1_diff.png
+
