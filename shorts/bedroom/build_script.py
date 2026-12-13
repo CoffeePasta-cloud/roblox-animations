@@ -503,30 +503,48 @@ SIT = [-2.4, SURF - 0.5 * SC, BZ1 - 0.55]      # sit pose: leg undersides 0.5 * 
 LIE = [-2.4, SURF + 0.06 - 0.5 * SC, -5.6]     # lie pose (0.06 higher: the back clears the blanket fold); yaw pi/2: head toward -x
 # calm timing; every move, blend and camera move eases in-out quad (script "ease")
 KNOCKS = [0.6, 0.85, 1.1]                 # the door jolts on each knock
-T_OPEN0, T_OPEN1, OPEN = 1.6, 2.6, 1.45   # door opens into the room (rad); dad stands behind it
+T_OPEN0, T_OPEN1, OPEN = 1.6, 2.6, 1.0   # door opens only a little (rad, into the room); dad stands just behind it
 T_IN0, T_IN1 = 2.5, 4.0                   # dad side-steps in through the doorway, to just behind the door
-T_PEEK0, T_PEEK1 = 4.4, 5.2               # holding the door edge, he leans out to peek
-T_BACK0, T_BACK1 = 8.6, 9.3               # leans back
+T_PEEK0, T_PEEK1 = 4.4, 5.4               # holding the door edge, he swings the door a bit wider and turns with it to peek
+T_BACK0, T_BACK1 = 8.4, 9.3               # swings back with the door
+OPEN_P = OPEN + 0.25                      # door angle while he peeks
 T_OUT0, T_OUT1 = 9.6, 11.0                # side-steps out
 T_SHUT0, T_SHUT1 = 11.1, 12.0
 T_TURN0, T_LIE = 12.2, 12.7               # the noob swings its legs onto the bed, then lies back (0.9 s)
 T_SLIDE0, T_DOWN = 12.9, 13.7
 DUR = 17.0
-DAD_OUT = [2.9, 0, 11.0]                  # in the hall
-DAD_IN = [2.9, 0, 6.0]                    # in the room, between the open door and the wall: right hand on the door's free edge
+DAD_OUT = [2.95, 0, 11.0]                  # in the hall
+DAD_IN = [2.95, 0, 8.3]                  # just inside, behind the door: right hand curled round its free edge
 DAD_YAW = -PI / 2                         # faces -x (toward the door leaf); his right side is toward the door's free edge
 door_keys = []
 for k in KNOCKS:
     door_keys += [{"t": k - 0.01, "rotY": 0}, {"t": k + 0.05, "rotY": 0.012}, {"t": k + 0.16, "rotY": 0}]
 door_keys += [{"t": T_OPEN0, "rotY": 0}, {"t": T_OPEN1, "rotY": OPEN},
+              {"t": T_PEEK0, "rotY": OPEN}, {"t": T_PEEK1, "rotY": OPEN_P},
+              {"t": T_BACK0, "rotY": OPEN_P}, {"t": T_BACK1, "rotY": OPEN},
               {"t": T_SHUT0, "rotY": OPEN}, {"t": T_SHUT1, "rotY": 0}]
+
+def dad_on_door(a):
+    """Dad's place and yaw when the door is at angle a: he is held rigidly to the leaf (as at OPEN), so he turns with it."""
+    d = a - OPEN; ox, oz = DAD_IN[0] - HGX, DAD_IN[2] - HGZ
+    return [round(HGX + ox * math.cos(d) + oz * math.sin(d), 4), 0, round(HGZ - ox * math.sin(d) + oz * math.cos(d), 4)], DAD_YAW + d
+
+def quad(u):
+    return 2 * u * u if u < 0.5 else 1 - (-2 * u + 2) ** 2 / 2
+
+def dad_swing(t0, t1, a0, a1, n=12):   # dense keys along the door's own quad curve (linear between them)
+    out = []
+    for i in range(1, n + 1):
+        pos, yaw = dad_on_door(a0 + (a1 - a0) * quad(i / n))
+        out.append({"char": "dad", "t": round(t0 + (t1 - t0) * i / n, 4), "pos": pos, "yaw": yaw, "faceDir": False, "ease": "linear"})
+    return out
 if not VIEWS_MODE:
     DOOR["keys"] = door_keys
 
 HH = 0.05   # handheld sway (studs)
 SHOTS = [
     {"start": 0, "pos": [2.2, 4.5, -1.6], "target": [2.4, 3.5, 8.0], "endPos": [2.25, 4.45, -0.6], "endTarget": [2.4, 3.5, 8.0], "fov": 54},  # the door: knocks, it opens, dad steps in
-    {"start": 3.3, "pos": [-4.35, 4.2, 6.2], "target": [1.8, 3.1, 5.7], "endPos": [-4.0, 4.15, 6.1], "endTarget": [1.8, 3.1, 5.6], "fov": 70},  # across the open door: he peeks out  # the door, slow creep in
+    {"start": 3.3, "pos": [4.6, 4.6, 1.0], "target": [2.8, 3.3, 7.6], "endPos": [4.5, 4.55, 1.7], "endTarget": [2.8, 3.3, 7.6], "fov": 58},  # at the gap: he peeks out  # the door, slow creep in
     {"start": 6.6, "pos": [2.8, 4.3, 1.8], "target": [-2.4, 3.1, -4.2], "fov": 52},          # the noob looks up and waves back
     {"start": 8.4, "pos": [-5.2, 7.0, -6.6], "target": [2.0, 3.2, 7.0], "fov": 50},           # over the noob's shoulder: dad leans back, goes, door shuts
     {"start": 12.0, "pos": [4.6, 5.0, 3.6], "target": [-2.2, 2.8, -5.6], "fov": 64},          # wide: it lies back
@@ -559,8 +577,7 @@ script = {
         {"char": "noob", "anim": "lieBack", "start": T_LIE, "end": 99, "fade": 0.05},
         {"char": "dad", "anim": "sidestep", "start": T_IN0, "end": T_IN1, "fade": 0.3},
         {"char": "dad", "anim": "holdEdge", "start": T_IN1 - 0.3, "end": T_OUT0 + 0.2, "fade": 0.5},
-        {"char": "dad", "anim": "peekHold", "start": T_PEEK0, "end": T_BACK1, "fadeIn": T_PEEK1 - T_PEEK0, "fadeOut": T_BACK1 - T_BACK0},
-        {"char": "dad", "anim": "peekHoldHi", "start": 5.5, "end": 6.6, "fade": 0.3},
+        {"char": "dad", "anim": "holdHi", "start": 5.6, "end": 6.6, "fade": 0.3},
         {"char": "dad", "anim": "sidestep", "start": T_OUT0, "end": T_OUT1, "fade": 0.3},
     ],
     "moves": [
@@ -570,6 +587,10 @@ script = {
         {"char": "noob", "t": T_DOWN, "pos": LIE, "yaw": PI / 2, "faceDir": False},
         {"char": "dad", "t": T_IN0, "pos": DAD_OUT, "yaw": DAD_YAW, "faceDir": False},
         {"char": "dad", "t": T_IN1, "pos": DAD_IN, "yaw": DAD_YAW, "faceDir": False},
+        {"char": "dad", "t": T_PEEK0, "pos": DAD_IN, "yaw": DAD_YAW, "faceDir": False},
+        *dad_swing(T_PEEK0, T_PEEK1, OPEN, OPEN_P),
+        {"char": "dad", "t": T_BACK0, "pos": dad_on_door(OPEN_P)[0], "yaw": dad_on_door(OPEN_P)[1], "faceDir": False},
+        *dad_swing(T_BACK0, T_BACK1, OPEN_P, OPEN),
         {"char": "dad", "t": T_OUT0, "pos": DAD_IN, "yaw": DAD_YAW, "faceDir": False},
         {"char": "dad", "t": T_OUT1, "pos": DAD_OUT, "yaw": DAD_YAW, "faceDir": False},
     ],

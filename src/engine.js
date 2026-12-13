@@ -428,10 +428,11 @@ export const ANIMS = {
   // side step (moving toward its right or left while facing ahead): legs part and close, slight bob
   sidestep: (t) => { const c = S(t * 7); return pose({ lLegR: 0.22 * Math.max(0, c), rLegR: 0.22 * Math.max(0, -c), rootY: 0.03 * Math.abs(c), lArmR: 0.08, rArmR: 0.08, tilt: 0.03 * c }); },
   // standing behind a door that opens to its right-front, right hand reaching forward to the door's free edge
-  holdEdge: (t) => pose({ rArmP: 1.1, rArmR: -0.4, lArmR: 0.05, headPitch: 0.03 }),
+  holdEdge: (t) => pose({ rArmP: -0.18, rArmR: 1.45, lArmR: 0.05, headPitch: 0.03 }),
   // ... and leaning to its right to peek out past that edge (hips tilt, legs kept upright, left foot lifting)
-  peekHold: (t) => pose({ tilt: 0.62, lLegR: -0.8, rLegR: 0.62, rootY: 0.22, rArmP: 1.1, rArmR: -0.95, lArmR: 0.1, headRoll: -0.22, headPitch: 0.04 + 0.015 * S(t * 1.7) }),
-  peekHoldHi: (t) => pose({ tilt: 0.62, lLegR: -0.8, rLegR: 0.62, rootY: 0.22, rArmP: 1.1, rArmR: -0.95, lArmR: 0.1, headRoll: -0.22 + 0.1 * Math.max(0, S(t * 7)), headPitch: 0.04 - 0.1 * Math.max(0, S(t * 7)) }), // and a head-bob hello
+  peekHold: (t) => pose({ tilt: 0.45, lLegR: -0.62, rLegR: 0.45, rootY: 0.16, rArmP: -0.3, rArmR: 1.55, lArmR: 0.1, headRoll: -0.22, headPitch: 0.04 + 0.015 * S(t * 1.7) }),
+  holdHi: (t) => pose({ rArmP: -0.18, rArmR: 1.45, lArmR: 0.05, headPitch: 0.03 + 0.12 * Math.max(0, S(t * 7)) }), // holding the door: a nodding hello
+  peekHoldHi: (t) => pose({ tilt: 0.45, lLegR: -0.62, rLegR: 0.45, rootY: 0.16, rArmP: -0.3, rArmR: 1.55, lArmR: 0.1, headRoll: -0.22 + 0.1 * Math.max(0, S(t * 7)), headPitch: 0.04 - 0.1 * Math.max(0, S(t * 7)) }), // and a head-bob hello
   // sitting -> lying on the back over 0.9 s: the torso tips back about the hips' resting line (rootY keeps the lowest point of the
   // legs/seat on the same surface the whole way), the legs stay level, the arms come down to the sides. y = surface top - 0.5.
   lieBack: (t) => {
