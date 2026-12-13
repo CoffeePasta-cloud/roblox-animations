@@ -68,6 +68,7 @@ const ACCESSORIES = {
   roundGlasses: { file: '/assets/accessories/round_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.35], rotY: Math.PI , faceWear: true },
   dadHair: { file: '/assets/accessories/dad_hair.glb', joint: 'neck', top: 5.54, offset: [0, 0, 0.03], rotY: Math.PI },        // from assets/clothing/src/dad.obj (Handle2)
   dadGlasses: { file: '/assets/accessories/dad_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.15], rotY: Math.PI, faceWear: true }, // (Handle1)
+  thumbsUpHand: { file: '/assets/accessories/thumbs_up_hand.glb', joint: 'rsh', top: 3.4, offset: [-1.5, 0, 0.53] }, // user's thumbs-up fist over the right hand (thumb forward at rest, up when the arm points ahead); give it "show": [t0, t1] and "color"
   scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI + 51 * Math.PI / 180 , faceWear: true },   // R faces forward, turned 51° so the long end sits on the noob's left
 };
 
@@ -331,7 +332,7 @@ class Character {
       this.btnKeys = [{ t: -1e9, color: b.color || '#E3171B' }, ...(b.changes || []).map(c => ({ t: parseT(c.t), color: c.color }))].sort((a, b) => a.t - b.t);
     }
     // accessories: names from ACCESSORIES or { file, joint, top, offset, scale, rotY }
-    for (const a0 of this.accList()) {
+    for (const [ai, a0] of this.accList().entries()) {
       const a = typeof a0 === 'string' ? ACCESSORIES[a0] : { ...(ACCESSORIES[a0.preset] || {}), ...a0 }, A = ACC_CACHE[a?.file];
       if (!A) continue;
       const sc = a.scale ?? 1, cx = (A.min[0] + A.max[0]) / 2, cz = (A.min[2] + A.max[2]) / 2, pv = PIVOT[a.joint || 'root'], o = a.offset || [0, 0, 0];
@@ -343,15 +344,16 @@ class Character {
           P[i] = cs * x + sn * z + o[0] - pv[0]; P[i + 1] = y + (a.top ?? pv[1]) + o[1] - pv[1]; P[i + 2] = -sn * x + cs * z + o[2] - pv[2];
         }
         let Nn = pr.N; if (Nn && (ry || a.mirrorX)) { Nn = new Float32Array(pr.N); for (let i = 0; i < Nn.length; i += 3) { const x = pr.N[i] * (a.mirrorX ? -1 : 1), z = pr.N[i + 2]; Nn[i] = cs * x + sn * z; Nn[i + 2] = -sn * x + cs * z; } }
-        const m = new B.Mesh(id + 'acc' + k, scene), vd = new B.VertexData();
+        const m = new B.Mesh(id + 'acc' + ai + (k ? '.' + k : ''), scene), vd = new B.VertexData();
         vd.positions = P; if (Nn) vd.normals = Nn; if (pr.UV) vd.uvs = pr.UV; vd.indices = pr.I || [...Array(P.length / 3).keys()];
         if (!Nn) { const nn = []; B.VertexData.ComputeNormals(P, vd.indices, nn); vd.normals = nn; }
         vd.applyToMesh(m);
         const mt = new B.StandardMaterial(id + 'accMat' + k, scene);
         if (pr.img || a.texture) { const tx = new B.Texture(a.texture || pr.img, scene, false, a.flipV ?? false); tx.hasAlpha = !!a.alpha; mt.diffuseTexture = tx; mt.useAlphaFromDiffuseTexture = !!a.alpha; } // opaque unless the accessory sets alpha: true
         else if (pr.color) mt.diffuseColor = new Color3(...pr.color.slice(0, 3));
+        if (a.color) mt.diffuseColor = Color3.FromHexString(a.color);
         mt.specularColor = new Color3(0.08, 0.08, 0.08); mt.backFaceCulling = !pr.doubleSided; // OBJ accessories are rewound outward by tools/obj-to-glb.py, so culling hides only inner faces
-        m.material = mt; m.parent = this.j[a.joint || 'root']; m.receiveShadows = true; m.metadata = { faceWear: !!a.faceWear }; shadow.addShadowCaster(m);
+        m.material = mt; m.parent = this.j[a.joint || 'root']; m.receiveShadows = true; m.metadata = { faceWear: !!a.faceWear, show: a.show ? a.show.map(parseT) : null }; shadow.addShadowCaster(m);
       });
     }
     if (cfg.scale) this.root.scaling.setAll(cfg.scale);
@@ -381,18 +383,19 @@ class Character {
     J.root.rotationQuaternion = qx(p.lean).multiply(qy(p.twist)).multiply(qz(p.tilt));
     J.neck.rotationQuaternion = qy(p.headYaw).multiply(qx(p.headPitch)).multiply(qz(p.headRoll));
     // limbs: pitch (forward > 0) then roll outward (> 0)
-    J.lsh.rotationQuaternion = qz(p.lArmR).multiply(qx(-p.lArmP));
-    J.rsh.rotationQuaternion = qz(-p.rArmR).multiply(qx(-p.rArmP));
+    J.lsh.rotationQuaternion = qz(p.lArmR).multiply(qx(-p.lArmP)).multiply(qy(-(p.lArmT || 0)));   // T: twist about the arm's own length
+    J.rsh.rotationQuaternion = qz(-p.rArmR).multiply(qx(-p.rArmP)).multiply(qy(p.rArmT || 0));
     J.lhip.rotationQuaternion = qz(p.lLegR).multiply(qx(-p.lLegP));
     J.rhip.rotationQuaternion = qz(-p.rLegR).multiply(qx(-p.rLegP));
   }
 }
 
 // ---------- Animation presets ----------
-const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRoll', 'lArmP', 'lArmR', 'rArmP', 'rArmR', 'lLegP', 'lLegR', 'rLegP', 'rLegR'];
+const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRoll', 'lArmP', 'lArmR', 'rArmP', 'rArmR', 'lLegP', 'lLegR', 'rLegP', 'rLegR', 'lArmT', 'rArmT'];
 const pose = (o = {}) => Object.fromEntries(KEYS.map(k => [k, o[k] || 0]));
 const S = Math.sin, PI = Math.PI;
 
+const PEEK_FACE = (t) => ({ tilt: 0.45, lLegR: -0.62, rLegR: 0.45, rootY: 0.16, rArmP: -0.3, rArmR: 1.55, lArmR: 0.1, headYaw: -1.2, headRoll: -0.15, headPitch: 0.03 + 0.015 * S(t * 1.7) });
 export const ANIMS = {
   idle: (t) => pose({ rootY: 0.03 * S(t * 2.2), lArmR: 0.05 + 0.03 * S(t * 2.2), rArmR: 0.05 + 0.03 * S(t * 2.2), headPitch: 0.03 * S(t * 1.1) }),
   wave: (t) => pose({ rArmP: 0.2, rArmR: 2.45 + 0.3 * S(t * 11), headRoll: 0.12, headYaw: -0.1, lArmR: 0.08 }),
@@ -431,6 +434,13 @@ export const ANIMS = {
   holdEdge: (t) => pose({ rArmP: -0.18, rArmR: 1.45, lArmR: 0.05, headPitch: 0.03 }),
   // ... and leaning to its right to peek out past that edge (hips tilt, legs kept upright, left foot lifting)
   peekHold: (t) => pose({ tilt: 0.45, lLegR: -0.62, rLegR: 0.45, rootY: 0.16, rArmP: -0.3, rArmR: 1.55, lArmR: 0.1, headRoll: -0.22, headPitch: 0.04 + 0.015 * S(t * 1.7) }),
+  // the peek, face out: as peekHold, head turned to its right (toward what it peeks at); Nod adds nods, Thumb lets go of the
+  // edge and holds the right arm out past it, thumb up (pair with the "thumbsUpHand" accessory)
+  peekFace: (t) => pose(PEEK_FACE(t)),
+  peekNod: (t) => pose({ ...PEEK_FACE(t), headPitch: 0.04 + 0.11 * Math.max(0, S(t * 7)) }),
+  peekThumb: (t) => pose({ ...PEEK_FACE(t), rArmP: -0.95, rArmR: 1.35, rArmT: -PI / 2, headRoll: -0.12 }),
+  // sitting, a hand at the mouth, coughing (a jolt forward every ~0.6 s; the legs stay level on the seat), head down
+  sitCough: (t) => { const c = Math.pow(Math.max(0, S(t * 10.5)), 3) * (S(t * 3.5) > -0.3 ? 1 : 0); const ln = 0.06 + 0.16 * c; return pose({ rootY: -1.0, lLegP: PI / 2 + ln, rLegP: PI / 2 + ln, lArmP: 0.6, rArmP: 2.2 + 0.1 * c, rArmR: -0.62, lean: ln, headPitch: 0.22 + 0.18 * c, headRoll: 0.05 }); },
   holdHi: (t) => pose({ rArmP: -0.18, rArmR: 1.45, lArmR: 0.05, headPitch: 0.03 + 0.12 * Math.max(0, S(t * 7)) }), // holding the door: a nodding hello
   peekHoldHi: (t) => pose({ tilt: 0.45, lLegR: -0.62, rLegR: 0.45, rootY: 0.16, rArmP: -0.3, rArmR: 1.55, lArmR: 0.1, headRoll: -0.22 + 0.1 * Math.max(0, S(t * 7)), headPitch: 0.04 - 0.1 * Math.max(0, S(t * 7)) }), // and a head-bob hello
   // sitting -> lying on the back over 0.9 s: the torso tips back about the hips' resting line (rootY keeps the lowest point of the
@@ -592,7 +602,7 @@ const SHOT_TYPES = {
 };
 const WHOLE_BODY = new Set(['wide', 'low', 'high', 'establish', 'top']), UPPER_BODY = new Set(['medium', 'two', 'side', 'dutch']);
 const AUTO_CYCLE = ['medium', 'close', 'medium', 'wide', 'close', 'face', 'medium', 'low', 'close', 'two'];
-const TRANS_LEN = { zoom: [0.2, 0.25], white: [0.17, 0.17] }; // [end of the outgoing shot, start of the incoming one]
+const TRANS_LEN = { zoom: [0.2, 0.25], white: [0.17, 0.17], whip: [0.32, 0.32] }; // [end of the outgoing shot, start of the incoming one]
 const rand = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
 // where a focus is at time t: a character id (live position), a prop id, or an [x, y, z] point
@@ -750,6 +760,7 @@ export const LIGHTING = {
 };
 
 // ---------- Scene ----------
+let BLUR_CANVAS = null;
 let SUN, GLOW = null, PROPS = [], MOTES = [], SHOTS, PIPE, engine, scene, camera, glCanvas, out2d, outCanvas, chars = {}, S_, TL;
 
 function studTexture(hex) {
@@ -1076,6 +1087,7 @@ function animateWater(w, t) {
 }
 function poseAt(t) {
   for (const id in chars) charState(id, t);
+  for (const id in chars) for (const m of chars[id].root.getChildMeshes(false)) { const sw = m.metadata?.show; if (sw) m.setEnabled(t >= sw[0] && t < sw[1]); } // accessories with "show": [t0, t1]
   for (const p of PROPS) {
     const vis = !p.show || (t >= p.show[0] && t < p.show[1]);
     p.m.setEnabled(vis);
@@ -1098,6 +1110,13 @@ function poseAt(t) {
     if (nx?.in === 'white' && left < TRANS_LEN.white[0]) z *= 1 + 0.25 * Math.pow(1 - left / TRANS_LEN.white[0], 2);
     if (sh.in === 'zoom' && dt < TRANS_LEN.zoom[1]) z *= 1 + 0.2 * Math.pow(1 - dt / TRANS_LEN.zoom[1], 2);          // lands zoomed in, eases out
     if (sh.in === 'white' && dt < TRANS_LEN.white[1]) z *= 1 + 0.08 * (1 - dt / TRANS_LEN.white[1]);
+    // whip: the camera turns away at the end of the outgoing shot and turns in from the far side at the start of the next one,
+    // one ease-in-out quad over both ("in": "whip", "whipDir": "right" | "left" | "up" | "down" = which way the camera turns)
+    const whipAt = (s, u) => { const A = s.whipAngle ?? 1.5, e = easeQuad(Math.min(1, Math.max(0, u))); return A * (e - 0.5); }; // -A/2 .. A/2, 0 at the cut
+    let wa = 0, wdir = null, wv = 0; const wspeed = (s, u, L) => (s.whipAngle ?? 1.5) * (u < 0.5 ? 4 * u : 4 * (1 - u)) / (2 * L); // rad/s
+    if (nx?.in === 'whip' && left < (nx.whipLen ?? TRANS_LEN.whip[0])) { const L = nx.whipLen ?? TRANS_LEN.whip[0], u = 0.5 - left / (2 * L); wa = whipAt(nx, u) + (nx.whipAngle ?? 1.5) / 2; wdir = nx.whipDir; wv = wspeed(nx, u, L); }
+    if (sh.in === 'whip' && dt < (sh.whipLen ?? TRANS_LEN.whip[1])) { const L = sh.whipLen ?? TRANS_LEN.whip[1], u = 0.5 + dt / (2 * L); wa = whipAt(sh, u) - (sh.whipAngle ?? 1.5) / 2; wdir = sh.whipDir; wv = wspeed(sh, u, L); }
+    if (wdir) cam.whip = { a: wa, dir: wdir, v: wv };
     if (z !== 1) cam.fov = 2 * Math.atan(Math.tan(cam.fov * PI / 360) / z) * 180 / PI;
     if (sh.track && !sh.pos) { // keep a moving focus character in frame
       const now = charPos(sh.track, t), d = [now.x - sh.base.x, now.y - sh.base.y, now.z - sh.base.z];
@@ -1119,6 +1138,12 @@ function poseAt(t) {
       const n = (k) => 0.55 * S(t * 1.13 + k * 1.7) + 0.3 * S(t * 2.31 + k * 2.9) + 0.15 * S(t * 4.57 + k * 4.1);
       cam = { ...cam, pos: cam.pos.map((v, k) => v + a * (k === 1 ? 0.7 : 1) * n(k)), target: cam.target.map((v, k) => v + a * 1.8 * n(k + 3)), roll: (cam.roll || 0) + a * 0.09 * n(6) };
     }
+  }
+  if (cam.whip?.a) { // turn the aim about the camera: yaw for left/right, pitch for up/down
+    const d = cam.target.map((v, k) => v - cam.pos[k]), a = cam.whip.a, dir = cam.whip.dir || 'right';
+    if (dir === 'right' || dir === 'left') { const r = dir === 'right' ? a : -a, c = Math.cos(r), s = Math.sin(r); cam.target = [cam.pos[0] + c * d[0] + s * d[2], cam.target[1], cam.pos[2] - s * d[0] + c * d[2]]; }
+    else { const hl = Math.hypot(d[0], d[2]), l = Math.hypot(hl, d[1]), p0 = Math.atan2(d[1], hl), p = Math.max(-1.45, Math.min(1.45, p0 + (dir === 'up' ? a : -a)));
+      cam.target = [cam.pos[0] + d[0] / hl * Math.cos(p) * l, cam.pos[1] + Math.sin(p) * l, cam.pos[2] + d[2] / hl * Math.cos(p) * l]; }
   }
   camera.position.set(...cam.pos);
   { // hide characters standing between the camera and what the shot looks at
@@ -1156,6 +1181,16 @@ export function renderAt(t) {
   if (PIPE?.depthOfFieldEnabled) PIPE.depthOfField.focusDistance = Vector3.Distance(camera.position, new Vector3(...cam.target)) * 1000;
   scene.render();
   out2d.clearRect(0, 0, W, H); out2d.drawImage(glCanvas, 0, 0, W, H);
+  if (cam.whip && S_.motionBlur !== false) { // camera motion blur: a turning camera smears the image along the turn
+    const fps = S_.fps || 30, fpx = (H / 2) / Math.tan(cam.fov * PI / 360), len = cam.whip.v / fps * fpx * (S_.motionBlur ?? 1), hz = cam.whip.dir === 'right' || cam.whip.dir === 'left';
+    if (len > 2) {
+      if (!BLUR_CANVAS) { BLUR_CANVAS = document.createElement('canvas'); BLUR_CANVAS.width = W; BLUR_CANVAS.height = H; }
+      const bc = BLUR_CANVAS.getContext('2d'); bc.clearRect(0, 0, W, H); bc.drawImage(outCanvas, 0, 0);
+      const n = Math.min(40, Math.max(4, Math.ceil(len / 6)));
+      for (let k = 1; k < n; k++) { const o = (k / (n - 1) - 0.5) * len; out2d.globalAlpha = 1 / (k + 1); out2d.drawImage(BLUR_CANVAS, hz ? o : 0, hz ? 0 : o); }
+      out2d.globalAlpha = 1;
+    }
+  }
   if (SHOTS) { // white flash transition
     let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++;
     const sh = SHOTS[i], nx = SHOTS[i + 1], [a, b] = TRANS_LEN.white; let wh = 0;
@@ -1195,7 +1230,7 @@ export function checkContacts(step = 1 / 15, tol = 0.05) {
     for (const id in chars) {
       const c = chars[id]; if (!c.root.isEnabled()) continue;
       for (const m of c.root.getChildMeshes(false)) {
-        if (!m.getTotalVertices() || m === c.faceMesh || m.name.includes('btn')) continue;
+        if (!m.getTotalVertices() || !m.isEnabled() || m === c.faceMesh || m.name.includes('btn')) continue;
         const A = obb(m), part = m.name.slice(id.length);
         for (const p of props) {
           for (const pm of [p.m]) {
