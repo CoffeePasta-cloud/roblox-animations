@@ -501,28 +501,40 @@ SURF = MT + 0.26                          # resting height on the blanket
 SC = 0.8                                  # characters at 0.8 scale (smaller against the room)
 SIT = [-2.4, SURF - 0.5 * SC, BZ1 - 0.55]      # sit pose: leg undersides 0.5 * scale above y; facing +z (into the room)
 LIE = [-2.4, SURF + 0.06 - 0.5 * SC, -5.6]     # lie pose (0.06 higher: the back clears the blanket fold); yaw pi/2: head toward -x
-# fast cut: knock, the door flies open with dad already peeking round it, the noob coughs and looks, thumbs up, door shut
+# fast cut: knock, the door flies open with dad already peeking round it, the noob coughs and looks (sick face), dad nods and
+# gives a thumbs up, goes and shuts the door; the noob smirks. Knock again: mom peeks in (^_^ then :o), the noob plays sick, then panics.
 KNOCKS = [0.06, 0.22, 0.38]               # 0.5 s of knocking (the door jolts on each)
 T_OPEN0, T_OPEN1 = 0.5, 1.1               # door opens and dad peeks round it together (ease-out back); the camera zooms in
-OPEN = 1.0                                # door angle dad's hold is set up at (right hand curled round the free edge)
-OPEN_P = OPEN + 0.25                      # door angle while he peeks
+OPEN = 1.0                                # door angle the hold is set up at (right hand curled round the free edge)
+OPEN_P = OPEN + 0.25                      # door angle while peeking
 T_C = 1.9                                 # cut (whip): the noob covers its mouth with its right arm, coughs twice in 0.5 s ...
 T_COUGH0, T_COUGH1 = 2.15, 2.65
 T_LOOK0, T_LOOK1 = 2.65, 2.9              # ... then turns its head to dad, sick face on
 T_D = 3.6                                 # cut (whip): dad close, from the noob's side
-T_TH0 = 3.85                              # thumbs up: raises the arm (0.4 s, in-out quad), swings down with the thumb up (0.2 s, out back)
+T_NOD0, T_NOD1 = 3.85, 4.4                # nods
+T_TH0 = 4.45                              # thumbs up: raises the arm (0.4 s, in-out quad), swings down with the thumb up (0.2 s, out back)
 T_TH1 = T_TH0 + 1.0
-T_SHUT0, T_SHUT1 = 4.9, 5.3               # goes out and shuts the door at the same time (0.4 s)
-DUR = 5.9
-NOOB_YAW = PI / 2                         # sitting on the bed facing its foot (legs along the mattress); only its head turns to dad
+T_SHUT0, T_SHUT1 = 5.5, 5.9               # goes out and shuts the door at the same time (0.4 s, ease-in back)
+T_E = 6.15                                # cut (whip): the noob, sick face ...
+T_SMIRK = 6.55                            # ... turns into a smirk
+T_F = 7.4                                 # cut (whip): the door again
+KNOCKS2 = [T_F + 0.3 + k for k in (0.06, 0.22, 0.38)]
+T_OPEN20, T_OPEN21 = T_F + 0.8, T_F + 1.4  # mom peeks in the same way, happy (^_^) ...
+T_OOH = T_OPEN21 + 0.4                    # ... then :o
+T_G = T_OOH + 0.75                        # cut (whip): the noob plays sick again ...
+T_PANIC = T_G + 0.25 + 0.6                # ... 0.6 s on screen (after the camera lands), then panics
+DUR = T_PANIC + 1.0
+NOOB_YAW = PI / 2                         # sitting on the bed facing its foot (legs along the mattress); only its head turns to the door
 NOOB_SIT = [-2.0, SIT[1], -5.6]
-DAD_IN = [2.88, 0, 8.3]                   # dad's place behind the door at angle OPEN (hand on its free edge)
+DAD_IN = [2.88, 0, 8.3]                   # place behind the door at angle OPEN (hand on its free edge)
 DAD_YAW = -PI / 2
 door_keys = []
-for k in KNOCKS:
+for k in KNOCKS + KNOCKS2:
     door_keys += [{"t": k - 0.01, "rotY": 0}, {"t": k + 0.04, "rotY": 0.012}, {"t": k + 0.12, "rotY": 0}]
 door_keys += [{"t": T_OPEN0, "rotY": 0}, {"t": T_OPEN1, "rotY": OPEN_P, "ease": "outBack"},
-              {"t": T_SHUT0, "rotY": OPEN_P}, {"t": T_SHUT1, "rotY": 0, "ease": "inBack"}]
+              {"t": T_SHUT0, "rotY": OPEN_P}, {"t": T_SHUT1, "rotY": 0, "ease": "inBack"},
+              {"t": T_OPEN20, "rotY": 0}, {"t": T_OPEN21, "rotY": OPEN_P, "ease": "outBack"}]
+door_keys.sort(key=lambda q: q["t"])
 
 def dad_on_door(a, k=0.0):
     """Dad's place and yaw when the door is at angle a: he is held rigidly to the leaf (as at OPEN), so he turns with it.
@@ -541,26 +553,32 @@ def in_back(u):
     c1 = 1.70158
     return (c1 + 1) * u ** 3 - c1 * u ** 2
 
-def dad_swing(t0, t1, a0, a1, ease=quad, n=16, k=0.0):   # dense keys along the door's own curve (linear between them): he swings with it
+def dad_swing(t0, t1, a0, a1, ease=quad, n=16, k=0.0, who="dad"):   # dense keys along the door's own curve (linear between them): he swings with it
     out = []
     for i in range(1, n + 1):
         pos, yaw = dad_on_door(a0 + (a1 - a0) * ease(i / n), k)
-        out.append({"char": "dad", "t": round(t0 + (t1 - t0) * i / n, 4), "pos": pos, "yaw": yaw, "faceDir": False, "ease": "linear"})
+        out.append({"char": who, "t": round(t0 + (t1 - t0) * i / n, 4), "pos": pos, "yaw": yaw, "faceDir": False, "ease": "linear"})
     return out
 DAD_HALL, DAD_HALL_YAW = dad_on_door(0)   # door shut: he is behind it in the hall
+DAD_AWAY, MOM_AWAY = [20.0, 0, 20.0], [26.0, 0, 20.0]   # off stage (outside the hall walls)
 if not VIEWS_MODE:
     DOOR["keys"] = door_keys
 
 HH = 0.05   # handheld sway (studs)
 WHIP = {"in": "whip", "whipLen": 0.25, "whipEase": "inOutBack"}   # 0.5 s camera turn over each cut, ease in-out back, motion blur
+DOOR_CAM = {"pos": [2.2, 4.5, -1.6], "target": [2.4, 3.5, 8.0], "fov": 54}
+DOOR_ZOOM = {"endPos": [2.3, 4.3, 2.6], "endTarget": [2.4, 3.6, 8.0], "endFov": 46, "moveEase": "outBack"}
+NOOB_CAM = {"pos": [2.4, 6.2, -2.4], "target": [-2.0, 4.1, -5.6], "endPos": [2.0, 6.15, -2.7], "endTarget": [-2.0, 4.1, -5.6], "fov": 46}
 SHOTS = [
-    {"start": 0, "pos": [2.2, 4.5, -1.6], "target": [2.4, 3.5, 8.0], "fov": 54},                     # the door: knocks
-    {"start": T_OPEN0, "pos": [2.2, 4.5, -1.6], "target": [2.4, 3.5, 8.0], "endPos": [2.3, 4.3, 2.6], "endTarget": [2.4, 3.6, 8.0],
-     "fov": 54, "endFov": 46, "moveT": [T_OPEN0, T_OPEN1], "moveEase": "outBack"},                     # zoom in as it flies open, dad peeking
-    {"start": T_C, "pos": [2.4, 6.2, -2.4], "target": [-2.0, 4.1, -5.6], "endPos": [2.0, 6.15, -2.7], "endTarget": [-2.0, 4.1, -5.6], "fov": 46,
-     **WHIP, "whipDir": "left"},                                                                       # the noob coughs, then looks at dad
+    {"start": 0, **DOOR_CAM},                                                                           # the door: knocks
+    {"start": T_OPEN0, **DOOR_CAM, **DOOR_ZOOM, "moveT": [T_OPEN0, T_OPEN1]},                          # zoom in as it flies open, dad peeking
+    {"start": T_C, **NOOB_CAM, **WHIP, "whipDir": "left"},                                              # the noob coughs, then looks at dad
     {"start": T_D, "pos": [0.6, 5.4, -4.5], "target": [2.45, 3.4, 6.9], "endPos": [0.7, 5.35, -3.9], "endTarget": [2.45, 3.4, 6.9], "fov": 26,
-     **WHIP, "whipDir": "right"},                                                                      # dad from the noob's side: thumbs up, goes, door shuts
+     **WHIP, "whipDir": "right"},                                                                       # dad from the noob's side: nod, thumbs up, goes, door shuts
+    {"start": T_E, **NOOB_CAM, **WHIP, "whipDir": "left"},                                              # the noob: sick face, then a smirk
+    {"start": T_F, **DOOR_CAM, **WHIP, "whipDir": "right"},                                             # the door: knocks again
+    {"start": T_OPEN20, **DOOR_CAM, **DOOR_ZOOM, "moveT": [T_OPEN20, T_OPEN21]},                       # zoom in as mom peeks in: ^_^, then :o
+    {"start": T_G, **NOOB_CAM, **WHIP, "whipDir": "left"},                                              # the noob plays sick, then panics
 ]
 
 for p in PROPS:
@@ -574,29 +592,46 @@ script = {
     "autoFrame": False,
     "lighting": "skit",
     "ease": "quad",
-    "motionBlur": False,   # whip cuts without camera motion blur
+    "motionBlur": 1, "motionBlurOn": "in",   # camera motion blur only as each whip lands in the new shot
     "propSpecular": 0,   # matte props: wood, paint and fabric do not shine
     "characters": {   # noob: no outfit, its scarf on
         "noob": {"position": NOOB_SIT, "rotationY": NOOB_YAW, "scale": SC, "outfit": False, "accessories": ["scarf"], "autoWalk": False, "bob": False},
         "dad": {"position": DAD_HALL if not VIEWS_MODE else [2.5, 0, 12.5], "rotationY": DAD_HALL_YAW, "scale": SC, "outfit": "dad", "face": "dad",
-                "accessories": ["dadHair", "dadGlasses", {"preset": "thumbsUpHand", "color": "#EAB892", "show": [T_TH0 + 0.4, T_TH1 - 0.1]}],
+                "accessories": ["dadHair", "dadGlasses", {"preset": "thumbsUpHand", "color": "#EAB892", "show": [T_TH0 + 0.4, T_TH1 - 0.2]}],
                 "colors": {"head": "#EAB892", "arms": "#EAB892", "legs": "#EAB892"}, "bob": False, "autoWalk": False},
+        "mom": {"position": MOM_AWAY if not VIEWS_MODE else [4.5, 0, 12.5], "rotationY": DAD_HALL_YAW, "scale": SC, "outfit": "mom", "body": "female",
+                "face": "joy", "accessories": [{"preset": "bunHair", "color": "#7A4E2D"}], "colors": {"head": "#EAB892", "arms": "#EAB892", "legs": "#EAB892", "skin": "#EAB892"},
+                "bob": False, "autoWalk": False},
     },
     "actions": [
         {"char": "noob", "anim": "sit", "start": -1, "end": 99, "fade": 0.01},
         {"char": "noob", "anim": "sitCough2", "start": T_COUGH0 - 0.2, "end": T_LOOK0 + 0.05, "fadeIn": 0.2, "fadeOut": 0.25},
         {"char": "noob", "anim": "sitLookR", "start": T_LOOK0, "end": 99, "fadeIn": T_LOOK1 - T_LOOK0},
-        {"char": "noob", "face": "sick", "start": T_LOOK0 + 0.1, "end": 99},
-        {"char": "dad", "anim": "armFwdR", "start": -1, "end": 99, "fade": 0.01},   # arm kept ahead, clear of the door frame, while the door is nearly shut
-        {"char": "dad", "anim": "holdEdge", "start": T_OPEN0 + 0.1, "end": T_SHUT0 + 0.12, "fadeIn": 0.1, "fadeOut": 0.12},   # grips the edge only once it is clear of the frame (door past ~0.6 rad)
+        {"char": "noob", "face": "sick", "start": T_LOOK0 + 0.1, "end": T_SMIRK},
+        {"char": "noob", "face": "smirk", "start": T_SMIRK, "end": T_G},
+        {"char": "noob", "face": "sick", "start": T_G, "end": T_PANIC},
+        {"char": "noob", "face": "panic", "start": T_PANIC, "end": 99},
+        {"char": "dad", "anim": "armFwdR", "start": -1, "end": 99, "fade": 0.01},   # right arm held in, clear of the door frame, while the door is nearly shut
+        {"char": "dad", "anim": "holdEdge", "start": T_OPEN0 + 0.1, "end": T_SHUT0 + 0.12, "fadeIn": 0.1, "fadeOut": 0.12},   # grips the edge only once it is clear of the frame
         {"char": "dad", "anim": "peekFace", "start": T_OPEN0, "end": T_SHUT1, "fadeIn": T_OPEN1 - T_OPEN0, "fadeOut": T_SHUT1 - T_SHUT0},
+        {"char": "dad", "anim": "peekNod", "start": T_NOD0, "end": T_NOD1, "fade": 0.12},
         {"char": "dad", "anim": "peekThumb", "start": T_TH0, "end": T_TH1, "fadeIn": 0.4, "fadeOut": 0.25},
+        {"char": "mom", "anim": "armFwdR", "start": -1, "end": 99, "fade": 0.01},
+        {"char": "mom", "anim": "holdEdge", "start": T_OPEN20 + 0.18, "end": 99, "fadeIn": 0.1},
+        {"char": "mom", "anim": "peekFace", "start": T_OPEN20, "end": 99, "fadeIn": T_OPEN21 - T_OPEN20},
+        {"char": "mom", "face": "ooh", "start": T_OOH, "end": 99},
     ],
     "moves": [
         {"char": "dad", "t": T_OPEN0, "pos": DAD_HALL, "yaw": DAD_HALL_YAW, "faceDir": False},
         *dad_swing(T_OPEN0, T_OPEN1, 0, OPEN_P, out_back),
         {"char": "dad", "t": T_SHUT0, "pos": dad_on_door(OPEN_P)[0], "yaw": dad_on_door(OPEN_P)[1], "faceDir": False},
         *dad_swing(T_SHUT0, T_SHUT1, OPEN_P, 0, in_back, k=0.12),
+        {"char": "dad", "t": T_SHUT1 + 0.3, "pos": DAD_HALL, "yaw": DAD_HALL_YAW, "faceDir": False},
+        {"char": "dad", "t": T_SHUT1 + 0.31, "pos": DAD_AWAY, "yaw": DAD_HALL_YAW, "faceDir": False, "ease": "step"},   # gone down the hall (off screen)
+        {"char": "mom", "t": T_OPEN20 - 0.5, "pos": MOM_AWAY, "yaw": DAD_HALL_YAW, "faceDir": False},
+        {"char": "mom", "t": T_OPEN20 - 0.49, "pos": DAD_HALL, "yaw": DAD_HALL_YAW, "faceDir": False, "ease": "step"},   # waiting behind the door
+        {"char": "mom", "t": T_OPEN20, "pos": DAD_HALL, "yaw": DAD_HALL_YAW, "faceDir": False},
+        *dad_swing(T_OPEN20, T_OPEN21, 0, OPEN_P, out_back, k=0.08, who="mom"),
     ],
     # bright room: the ceiling light is on (warm pendant), plus warm daylight through the window
     "lightingOverrides": {

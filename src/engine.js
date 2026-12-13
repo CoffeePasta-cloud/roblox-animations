@@ -68,7 +68,7 @@ const ACCESSORIES = {
   roundGlasses: { file: '/assets/accessories/round_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.35], rotY: Math.PI , faceWear: true },
   dadHair: { file: '/assets/accessories/dad_hair.glb', joint: 'neck', top: 5.54, offset: [0, 0, 0.03], rotY: Math.PI },        // from assets/clothing/src/dad.obj (Handle2)
   dadGlasses: { file: '/assets/accessories/dad_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.15], rotY: Math.PI, faceWear: true }, // (Handle1)
-  thumbsUpHand: { file: '/assets/accessories/thumbs_up_hand.glb', joint: 'rsh', top: 2.1, offset: [-1.5, 0, 0.53] }, // user's thumbs-up fist at the end of the right arm (thumb forward at rest, up when the arm points ahead); give it "show": [t0, t1] and "color"
+  thumbsUpHand: { file: '/assets/accessories/thumbs_up_hand.glb', joint: 'rsh', top: 2.6, offset: [-1.5, 0, 0.53] }, // user's thumbs-up fist over the end of the right arm (thumb forward at rest, up when the arm points ahead); give it "show": [t0, t1] and "color"
   scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI + 51 * Math.PI / 180 , faceWear: true },   // R faces forward, turned 51° so the long end sits on the noob's left
 };
 
@@ -438,7 +438,7 @@ export const ANIMS = {
   // the peek, face out: as peekHold, head turned to its right (toward what it peeks at); Nod adds nods, Thumb lets go of the
   // edge and holds the right arm out past it, thumb up (pair with the "thumbsUpHand" accessory)
   peekFace: (t) => pose(PEEK_FACE(t)),
-  peekNod: (t) => pose({ ...PEEK_FACE(t), headPitch: 0.04 + 0.11 * Math.max(0, S(t * 7)) }),
+  peekNod: (t) => pose({ ...PEEK_FACE(t), headPitch: 0.02 + 0.07 * Math.max(0, S(t * 7)), headRoll: -0.04 }),
   peekThumb: (t) => { const u = easeOutBack(Math.min(1, Math.max(0, (t - 0.4) / 0.2))); // raised high (fade in over 0.4 s), then swings down into the thumbs up in 0.2 s (ease-out back)
     return pose({ ...PEEK_FACE(t), rArmP: -0.6 + 0.35 * u, rArmR: 2.9 - 1.0 * u, rArmT: -PI / 2, headRoll: -0.12 }); }, // ends pointing at what it peeks at (to its right), fist toward it
   // sitting, a hand at the mouth, coughing (a jolt forward every ~0.6 s; the legs stay level on the seat), head down
@@ -1128,7 +1128,7 @@ function poseAt(t) {
     let wa = 0, wdir = null, wv = 0; const wspeed = (s, u, L) => (s.whipAngle ?? 1.0) * Math.abs(wE(s, Math.min(1, u + 0.01)) - wE(s, Math.max(0, u - 0.01))) / (Math.min(1, u + 0.01) - Math.max(0, u - 0.01)) / (2 * L); // rad/s
     if (nx?.in === 'whip' && left < (nx.whipLen ?? TRANS_LEN.whip[0])) { const L = nx.whipLen ?? TRANS_LEN.whip[0], u = 0.5 - left / (2 * L); wa = whipAt(nx, u) + (nx.whipAngle ?? 1.0) / 2; wdir = nx.whipDir; wv = wspeed(nx, u, L); }
     if (sh.in === 'whip' && dt < (sh.whipLen ?? TRANS_LEN.whip[1])) { const L = sh.whipLen ?? TRANS_LEN.whip[1], u = 0.5 + dt / (2 * L); wa = whipAt(sh, u) - (sh.whipAngle ?? 1.0) / 2; wdir = sh.whipDir; wv = wspeed(sh, u, L); }
-    if (wdir) cam.whip = { a: wa, dir: wdir, v: wv };
+    if (wdir) cam.whip = { a: wa, dir: wdir, v: wv, side: sh.in === 'whip' && dt < (sh.whipLen ?? TRANS_LEN.whip[1]) ? 'in' : 'out' };
     if (z !== 1) cam.fov = 2 * Math.atan(Math.tan(cam.fov * PI / 360) / z) * 180 / PI;
     if (sh.track && !sh.pos) { // keep a moving focus character in frame
       const now = charPos(sh.track, t), d = [now.x - sh.base.x, now.y - sh.base.y, now.z - sh.base.z];
@@ -1193,7 +1193,7 @@ export function renderAt(t) {
   if (PIPE?.depthOfFieldEnabled) PIPE.depthOfField.focusDistance = Vector3.Distance(camera.position, new Vector3(...cam.target)) * 1000;
   scene.render();
   out2d.clearRect(0, 0, W, H); out2d.drawImage(glCanvas, 0, 0, W, H);
-  if (cam.whip && S_.motionBlur !== false) { // camera motion blur: a turning camera smears the image along the turn
+  if (cam.whip && S_.motionBlur !== false && (!S_.motionBlurOn || S_.motionBlurOn === cam.whip.side)) { // motionBlurOn: 'in' = only as the camera lands in the new shot // camera motion blur: a turning camera smears the image along the turn
     const fps = S_.fps || 30, fpx = (H / 2) / Math.tan(cam.fov * PI / 360), len = Math.min(260, cam.whip.v / fps * fpx * (S_.motionBlur ?? 1)), hz = cam.whip.dir === 'right' || cam.whip.dir === 'left';
     if (len > 2) {
       if (!BLUR_CANVAS) { BLUR_CANVAS = document.createElement('canvas'); BLUR_CANVAS.width = W; BLUR_CANVAS.height = H; }
