@@ -23,7 +23,7 @@
   }
  },
  "lightingOverrides": {
-  "ambient": 0.34,
+  "ambient": 0.45,
   "ambientSky": "#B9A58C",
   "ambientGround": "#6E5A46",
   "key": 2.2,
@@ -985,7 +985,7 @@
     13.25,
     -1.0
    ],
-   "color": "#8C8478",
+   "color": "#6F685E",
    "flat": true
   },
   {
@@ -999,7 +999,7 @@
     12.975,
     -1.0
    ],
-   "color": "#666057",
+   "color": "#55504A",
    "flat": true,
    "noShadow": true
   },
@@ -1014,7 +1014,7 @@
     12.975,
     -1.0
    ],
-   "color": "#666057",
+   "color": "#55504A",
    "flat": true,
    "noShadow": true
   },
@@ -1029,7 +1029,7 @@
     12.975,
     -1.0
    ],
-   "color": "#666057",
+   "color": "#55504A",
    "flat": true,
    "noShadow": true
   },
@@ -1044,7 +1044,7 @@
     12.975,
     -1.0
    ],
-   "color": "#666057",
+   "color": "#55504A",
    "flat": true,
    "noShadow": true
   },
@@ -1059,7 +1059,7 @@
     12.975,
     -1.0
    ],
-   "color": "#666057",
+   "color": "#55504A",
    "flat": true,
    "noShadow": true
   },
@@ -1074,7 +1074,7 @@
     12.975,
     -1.0
    ],
-   "color": "#666057",
+   "color": "#55504A",
    "flat": true,
    "noShadow": true
   },
@@ -1089,7 +1089,7 @@
     12.975,
     -1.0
    ],
-   "color": "#666057",
+   "color": "#55504A",
    "flat": true,
    "noShadow": true
   },
@@ -1104,7 +1104,7 @@
     12.93,
     -16
    ],
-   "color": "#666057",
+   "color": "#55504A",
    "flat": true,
    "noShadow": true
   },
@@ -1119,7 +1119,7 @@
     12.93,
     -11
    ],
-   "color": "#666057",
+   "color": "#55504A",
    "flat": true,
    "noShadow": true
   },
@@ -1134,7 +1134,7 @@
     12.93,
     -6
    ],
-   "color": "#666057",
+   "color": "#55504A",
    "flat": true,
    "noShadow": true
   },
@@ -1149,7 +1149,7 @@
     12.93,
     -1
    ],
-   "color": "#666057",
+   "color": "#55504A",
    "flat": true,
    "noShadow": true
   },
@@ -1164,7 +1164,7 @@
     12.93,
     4
    ],
-   "color": "#666057",
+   "color": "#55504A",
    "flat": true,
    "noShadow": true
   },
@@ -1179,7 +1179,7 @@
     12.93,
     9
    ],
-   "color": "#666057",
+   "color": "#55504A",
    "flat": true,
    "noShadow": true
   },
@@ -1194,7 +1194,7 @@
     12.93,
     14
    ],
-   "color": "#666057",
+   "color": "#55504A",
    "flat": true,
    "noShadow": true
   },
