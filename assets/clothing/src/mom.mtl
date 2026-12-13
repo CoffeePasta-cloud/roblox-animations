@@ -1,0 +1,58 @@
+newmtl Handle1Mtl
+Material Color
+Ka 0.20471 0.106156 0.0581872
+Kd 0.20471 0.106156 0.0581872
+Ks 0.0128446 0.00666077 0.00365096 
+
+d 1
+
+Ns 0
+
+map_Ka Handle1_diff.png
+map_Kd Handle1_diff.png
+map_d Handle1_diff.png
+
+map_Bump Handle1_nmap.png
+
+newmtl GraceMom1Mtl
+Material Color
+Ka 0.827726 0.487765 0.293216
+Kd 0.827726 0.487765 0.293216
+Ks 0.0519357 0.0306049 0.0183979 
+
+d 1
+
+Ns 0
+
+map_Ka GraceMom1_diff.png
+map_Kd GraceMom1_diff.png
+map_d GraceMom1_diff.png
+
+newmtl GraceMom2Mtl
+Material Color
+Ka 0.215764 0.215764 0.215764
+Kd 0.215764 0.215764 0.215764
+Ks 0.0135382 0.0135382 0.0135382 
+
+d 1
+
+Ns 0
+
+map_Ka GraceMom1_diff.png
+map_Kd GraceMom1_diff.png
+map_d GraceMom1_diff.png
+
+newmtl GraceMom3Mtl
+Material Color
+Ka 1 0.612066 0.325037
+Kd 1 0.612066 0.325037
+Ks 0.0627451 0.0384041 0.0203945 
+
+d 1
+
+Ns 0
+
+map_Ka GraceMom1_diff.png
+map_Kd GraceMom1_diff.png
+map_d GraceMom1_diff.png
+
