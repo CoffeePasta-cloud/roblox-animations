@@ -522,7 +522,7 @@ KNOCKS2 = [T_F + 0.3 + k for k in (0.06, 0.22, 0.38)]
 T_OPEN20, T_OPEN21 = T_F + 0.8, T_F + 1.4  # mom peeks in the same way, happy (^_^) ...
 T_OOH = T_OPEN21 + 0.4                    # ... then :o
 T_G = T_OOH + 0.75                        # cut (whip): the noob plays sick again, coughing ...
-T_PANIC = T_G + 0.25 + 0.6                # ... 0.6 s on screen (after the camera lands), then panics: hands on its head, turned to mom
+T_PANIC = T_G + 0.25 + 1.1                # ... 1.1 s on screen (after the camera lands), then panics: hands on its head, turned to mom
 T_THROW = T_PANIC + 0.7                   # mom (off screen) throws a slipper at its head; it flings itself back just in time ...
 T_HIT = T_THROW + 0.18                    # ... and the slipper smashes into the wall behind it and sticks there
 T_TOP = T_HIT + 0.55                      # cut (whip): the slipper from above, stuck in the cracked wall
@@ -617,7 +617,7 @@ SHOTS = [
      **WHIP, "whipDir": "left"},                                                                       # the noob from the front: sick face, then smirks at the camera
     {"start": T_F, **DOOR_CAM, **WHIP, "whipDir": "right"},                                             # the door: knocks again
     {"start": T_OPEN20, **DOOR_CAM, "endPos": [2.45, 4.5, 0.4], "endTarget": [3.2, 3.3, 8.0], "endFov": 50, "moveEase": "outBack", "moveT": [T_OPEN20, T_OPEN21], "focus": "mom"},       # zoom in as mom comes in side-on: ^_^, then :o
-    {"start": T_G, **NOOB_CAM, **WHIP, "whipDir": "left"},                                              # the noob plays sick, panics, dodges the slipper
+    {"start": T_G, **NOOB_CAM, "target": [-2.0, 4.35, -5.6], "endTarget": [-2.0, 4.6, -5.6], "moveT": [T_G, T_G + 2.24], **WHIP, "whipDir": "left"},                                              # the noob plays sick, panics, dodges the slipper
     {"start": T_TOP, "pos": [WALL_HIT[0] + 0.6, WALL_HIT[1] + 3.4, WALL_HIT[2] + 1.05], "target": [WALL_HIT[0] + 0.55, WALL_HIT[1], WALL_HIT[2] + 0.42],
      "endPos": [WALL_HIT[0] + 0.6, WALL_HIT[1] + 3.1, WALL_HIT[2] + 1.0], "endTarget": [WALL_HIT[0] + 0.55, WALL_HIT[1], WALL_HIT[2] + 0.42], "fov": 44,
      "focus": "slipper", **WHIP, "whipDir": "up"},                                                                          # the slipper from above, stuck in the cracked wall
@@ -688,7 +688,7 @@ script = {
         {"char": "noob", "t": T_PANIC, "pos": NOOB_SIT, "yaw": NOOB_YAW, "faceDir": False},
         {"char": "noob", "t": T_PANIC + 0.2, "pos": NOOB_SIT, "yaw": NOOB_PANIC_YAW, "faceDir": False, "ease": "outBack"},   # turns to mom
         {"char": "noob", "t": T_THROW, "pos": NOOB_SIT, "yaw": NOOB_PANIC_YAW, "faceDir": False},
-        {"char": "noob", "t": T_THROW + 0.07, "pos": [NOOB_SIT[0], NOOB_SIT[1] + 0.24, NOOB_SIT[2]], "yaw": NOOB_PANIC_YAW, "faceDir": False},
+        {"char": "noob", "t": T_THROW + 0.04, "pos": [NOOB_SIT[0], NOOB_SIT[1] + 0.3, NOOB_SIT[2]], "yaw": NOOB_PANIC_YAW, "faceDir": False},
     ],
     # bright room: the ceiling light is on (warm pendant), plus warm daylight through the window
     "lightingOverrides": {
