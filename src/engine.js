@@ -653,7 +653,7 @@ export const LIGHTING = {
 };
 
 // ---------- Scene ----------
-let SUN, PROPS = [], MOTES = [], SHOTS, PIPE, engine, scene, camera, glCanvas, out2d, outCanvas, chars = {}, S_, TL;
+let SUN, GLOW = null, PROPS = [], MOTES = [], SHOTS, PIPE, engine, scene, camera, glCanvas, out2d, outCanvas, chars = {}, S_, TL;
 
 function studTexture(hex) {
   const t = new B.DynamicTexture('studs', { width: 128, height: 128 }, scene, true);
@@ -723,7 +723,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   };
   (L.practical || []).forEach((l, i) => mkPoint(l.offset.map((v, k) => v + (c0[k] || 0)), l, i));
   (script.lights || []).forEach((l, i) => mkPoint(l.pos, l, 'x' + i));
-  if (L.glow) { const gl = new B.GlowLayer('glow', scene, { mainTextureSamples: 2 }); gl.intensity = L.glow; gl.addExcludedMesh(sky); }
+  GLOW = null; if (L.glow) { const gl = GLOW = new B.GlowLayer('glow', scene, { mainTextureSamples: 2 }); gl.intensity = L.glow; gl.addExcludedMesh(sky); }
   MOTES = [];
   if (L.particles?.count) {
     const pc = L.particles, mm = new B.StandardMaterial('mote', scene);
@@ -754,15 +754,16 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       : sh === 'sphere' ? B.MeshBuilder.CreateSphere('prop' + i, { diameterX: p.size[0], diameterY: p.size[1], diameterZ: p.size[2], segments: 16 }, scene)
       : sh === 'wedge' ? wedgeMesh('prop' + i, gs, scene)
       : B.MeshBuilder.CreateBox('prop' + i, { width: gs[0], height: gs[1], depth: gs[2] }, scene);
-    const mk = [p.color, p.glow, p.alpha].join('|');
+    const mk = [p.color, p.glow, p.alpha, p.flat].join('|');
     let pm = matCache[mk];
     if (!pm) {
       pm = matCache[mk] = new B.StandardMaterial('propMat' + i, scene); pm.diffuseColor = Color3.FromHexString(p.color || '#A3A2A5');
       pm.specularColor = new Color3(0.1, 0.1, 0.1);
       if (p.glow) { pm.emissiveColor = Color3.FromHexString(p.glow); pm.disableLighting = true; pm.diffuseColor = Color3.Black(); }
+      if (p.flat) { pm.emissiveColor = Color3.FromHexString(p.color || '#A3A2A5'); pm.disableLighting = true; pm.diffuseColor = Color3.Black(); } // evenly lit, no bloom (ceilings)
       if (p.alpha !== undefined) { pm.alpha = p.alpha; pm.specularColor = new Color3(0.9, 0.9, 0.9); pm.specularPower = 64; }
     }
-    m.material = pm; m.receiveShadows = !p.glow;
+    m.material = pm; m.receiveShadows = !p.glow && !p.flat; if (p.flat && GLOW) GLOW.addExcludedMesh(m);
     if (!p.glow && !p.noShadow && p.alpha === undefined) shadow.addShadowCaster(m);
     if (p.rotZ) m.rotation.z = p.rotZ; if (p.rotX) m.rotation.x = p.rotX;
     const keys = p.keys ? [{ t: -1e9, pos: p.pos, rotY: p.rotY || 0 }, ...p.keys.map(k => ({ ...k, t: parseT(k.t) }))] : null;
