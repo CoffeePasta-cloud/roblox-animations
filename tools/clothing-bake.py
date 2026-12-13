@@ -51,6 +51,9 @@ def main():
     ap.add_argument("--front", default=None, help="the character's front in OBJ axes, e.g. -z")
     ap.add_argument("--skin", default="#EAB892")
     ap.add_argument("--tol", type=float, default=34)
+    ap.add_argument("--skin-exact", default="", help='comma-separated flat skin fills ("#EAB892,#FFCC99"): only pixels within '
+                    '--exact-tol (RGB distance) of one of them become transparent (for textures whose cloth shares the skin hue)')
+    ap.add_argument("--exact-tol", type=float, default=12)
     a = ap.parse_args()
 
     V, VT, G = load_obj(a.obj)
@@ -93,6 +96,7 @@ def main():
         raise SystemExit(f"could not find parts {missing} (groups: {list(parts)})")
 
     skin = np.array([int(a.skin[i:i + 2], 16) for i in (1, 3, 5)], np.float32)
+    exact = [np.array([int(h.strip()[i:i + 2], 16) for i in (1, 3, 5)], np.float32) for h in a.skin_exact.split(",") if h.strip()]
     atlas = np.zeros((SLOT * 5, SLOT * 6, 4), np.uint8)
     for row, pname in enumerate(PARTS):
         tris, mn, mx = parts[names[pname]]
@@ -139,9 +143,12 @@ def main():
                 # keeps the hue, while cream fabric, grey lines, buttons and brown cloth have a different one
                 c3 = rgba[:, :3]
                 chroma = np.stack([c3[:, 0] - c3[:, 2], c3[:, 1] - c3[:, 2]], 1)
-                isskin = good & (np.linalg.norm(chroma - [skin[0] - skin[2], skin[1] - skin[2]], axis=1) < a.tol) & (c3.mean(1) > 110)
+                if exact:
+                    isskin = good & np.any([np.linalg.norm(c3 - e, axis=1) < a.exact_tol for e in exact], axis=0)
+                else:
+                    isskin = good & (np.linalg.norm(chroma - [skin[0] - skin[2], skin[1] - skin[2]], axis=1) < a.tol) & (c3.mean(1) > 110)
                 rgba, good, isskin = rgba.reshape(hv, wu, 4), good.reshape(hv, wu), isskin.reshape(hv, wu)
-                if pname == "torso" and ax == 1:   # top/bottom of the torso: cloth all the way, no bare edge around the neck
+                if pname == "torso" and ax == 1 and not exact:   # top/bottom of the torso: cloth all the way, no bare edge around the neck
                     good, isskin = good & ~isskin, np.zeros_like(isskin)
                 # rays that miss (a tapered torso, gaps between OBJ pieces): copy the nearest hit, so no bare patch appears
                 for _ in range(max(wu, hv)):
