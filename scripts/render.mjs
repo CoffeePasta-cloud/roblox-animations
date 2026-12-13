@@ -71,14 +71,16 @@ if (opt('--parts')) {
   for (const t of stills) { const f = path.join(build, `still_${t}.jpg`); fs.writeFileSync(f, await frame(t)); console.log(f); }
 } else {
   // --from F: render frames F.. into <name>.part.mp4 (video only), to redo the end of a broken render
-  const from = Number(opt('--from') || 0);
-  const outFile = path.join(dir, `${path.basename(dir)}${from ? '.part' : ''}.mp4`);
-  const audio = from ? [] : ['-i', path.join(build, 'voice.wav')];
+  // --to F (with --from): stop before frame F and write <name>.part<from>.mp4, so chunks can render in parallel and be joined (scripts/render-parallel.sh)
+  const from = Number(opt('--from') || 0), to = opt('--to') ? Number(opt('--to')) : null;
+  const outFile = path.join(dir, `${path.basename(dir)}${from || to ? '.part' + (to ? from : '') : ''}.mp4`);
+  const part = from || to != null;
+  const audio = part ? [] : ['-i', path.join(build, 'voice.wav')];
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
-    ...audio, '-map', '0:v', ...(from ? [] : ['-map', '1:a']), '-t', String(seconds - from / fps),
+    ...audio, '-map', '0:v', ...(part ? [] : ['-map', '1:a']), '-t', String(((to ?? Math.round(seconds * fps)) - from) / fps),
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-r', String(fps),
-    ...(from ? [] : ['-c:a', 'aac', '-b:a', '192k', '-ar', '48000']), '-movflags', '+faststart', outFile], { stdio: ['pipe', 'inherit', 'inherit'] });
-  const n = Math.round(seconds * fps);
+    ...(part ? [] : ['-c:a', 'aac', '-b:a', '192k', '-ar', '48000']), '-movflags', '+faststart', outFile], { stdio: ['pipe', 'inherit', 'inherit'] });
+  const n = Math.min(to ?? Infinity, Math.round(seconds * fps));
   const t0 = Date.now(), sizes = [];
   for (let i = from; i < n; i++) {
     let buf = await frame(i / fps);
