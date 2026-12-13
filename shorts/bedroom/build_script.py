@@ -97,7 +97,7 @@ box(X0 + CV, X1 - CV, H - CV, H, Z1 - CV, Z1, WHITE, "coving front")
 FZ0, FZ1 = Z0 - 0.38, Z0 - 0.12          # frame depth inside the reveal
 FW = 0.24                                 # frame member width
 SILL_TOP = WY0 + 0.14
-box(WX0 - 0.35, WX1 + 0.35, WY0, SILL_TOP, Z0 - 0.4, Z0 + 0.4, WHITE, "window board")
+box(WX0 - 0.35, WX1 + 0.35, WY0, SILL_TOP, Z0 - 0.4, Z0 + 0.1, WHITE, "window board")   # shallow: a lying body fits under it
 box(WX0 - 0.3, WX1 + 0.3, WY0 - 0.22, WY0, Z0, Z0 + 0.06, WHITE, "sill apron")
 box(WX0, WX1, WY1 - FW, WY1, FZ0, FZ1, WIN_FRAME, "frame head")
 box(WX0, WX1, SILL_TOP, SILL_TOP + FW + 0.06, FZ0, FZ1, WIN_FRAME, "frame bottom")
@@ -125,7 +125,7 @@ for x in (PX0 - 0.12, PX1 + 0.12):
 for x in (PX0 + 0.25, PX1 - 0.25):
     P([0.12, 0.12, 0.42], [x, POLE_Y, Z0 + 0.21], "#6E4A2C", "bracket")
     P([0.3, 0.4, 0.06], [x, POLE_Y, Z0 + 0.03], "#6E4A2C", "bracket plate")
-CUR_BOT = WY0 - 0.35
+CUR_BOT = WY0 + 0.9                      # sill length: clears a body lying on the bed
 for side, xs in ((-1, PX0 + 0.25), (1, PX1 - 0.25)):
     n = 7
     for k in range(n):
@@ -139,7 +139,7 @@ for side, xs in ((-1, PX0 + 0.25), (1, PX1 - 0.25)):
     # tie-back sash gathering the curtain just below the sill line
     span = (n - 1) * 0.27
     a, b = (xs - 0.22, xs + span + 0.22) if side < 0 else (xs - span - 0.22, xs + 0.22)
-    box(a, b, WY0 + 0.75, WY0 + 0.95, POLE_Z - 0.29, POLE_Z + 0.31, "#CDBD9C", "tie-back")
+    box(a, b, WY0 + 1.45, WY0 + 1.65, POLE_Z - 0.29, POLE_Z + 0.31, "#CDBD9C", "tie-back")
 
 # ================================================================== outside (seen through the window)
 box(-20, 20, -0.6, 0.3, Z0 - T - 18, Z0 - T, "#6C8A4C", "lawn", noShadow=True, flat=True)
@@ -159,8 +159,9 @@ for (x, y, z, s, c) in ((-6, 8.5, -19, 7, "#4E6B37"), (-1, 10, -21, 9, "#5A7A3E"
 P([60, 30, 0.2], [0, 10, -26], None, "sky glow", glow="#FFF3DC")
 
 # ================================================================== single bed (pine, slatted headboard) under the window
-BX0, BX1, BZ0, BZ1 = -5.85, 0.75, -7.85, -4.45
+BX0, BX1, BZ0, BZ1 = -5.85, 0.75, -7.85, -3.45      # Roblox-scale single: a body is 4 wide at the arms
 BZC, BWD = (BZ0 + BZ1) / 2, BZ1 - BZ0
+HW = BWD / 2
 PS = 0.36                                  # post size
 for x, ht in ((BX0, 4.3), (BX1 - PS, 2.5)):
     for z in (BZ0, BZ1 - PS):
@@ -180,33 +181,33 @@ for z0, z1 in ((BZ0, BZ0 + 0.2), (BZ1 - 0.2, BZ1)):
 # mattress, sheet, blanket
 MX0, MX1 = BX0 + PS + 0.02, BX1 - PS - 0.2
 MT = 2.32
-box(MX0, MX1, 1.35, MT, BZC - 1.55, BZC + 1.55, "#F5F2EA", "mattress")
+box(MX0, MX1, 1.35, MT, BZC - (HW - 0.15), BZC + (HW - 0.15), "#F5F2EA", "mattress")
 KX0 = -3.3                                 # blanket starts here, folded back at the head end
-box(KX0, MX1, MT, MT + 0.16, BZC - 1.65, BZC + 1.65, BLANKET, "blanket top")
+box(KX0, MX1, MT, MT + 0.16, BZC - (HW - 0.05), BZC + (HW - 0.05), BLANKET, "blanket top")
 for s in (-1, 1):
-    zc = BZC + s * 1.7
+    zc = BZC + s * HW
     box(KX0, MX1, 1.45, MT + 0.12, zc - 0.05, zc + 0.05, BLANKET, "blanket drape")
-box(MX1, MX1 + 0.1, 1.45, MT + 0.12, BZC - 1.75, BZC + 1.75, BLANKET, "blanket foot drape")
-box(KX0, KX0 + 0.85, MT + 0.16, MT + 0.3, BZC - 1.68, BZC + 1.68, "#EDE3C6", "blanket fold")
-box(KX0 + 0.85, KX0 + 0.9, MT + 0.16, MT + 0.2, BZC - 1.6, BZC + 1.6, "#D2C5A2", "fold shadow line")
-box(MX0, KX0, MT, MT + 0.08, BZC - 1.58, BZC + 1.58, "#FBF9F4", "sheet")
+box(MX1, MX1 + 0.1, 1.45, MT + 0.12, BZC - (HW + 0.05), BZC + (HW + 0.05), BLANKET, "blanket foot drape")
+box(KX0, KX0 + 0.85, MT + 0.16, MT + 0.3, BZC - (HW - 0.02), BZC + (HW - 0.02), "#EDE3C6", "blanket fold")
+box(KX0 + 0.85, KX0 + 0.9, MT + 0.16, MT + 0.2, BZC - (HW - 0.1), BZC + (HW - 0.1), "#D2C5A2", "fold shadow line")
+box(MX0, KX0, MT, MT + 0.08, BZC - (HW - 0.12), BZC + (HW - 0.12), "#FBF9F4", "sheet")
 for s in (-1, 1):
-    box(MX0, KX0, 1.6, MT + 0.03, BZC + s * 1.6 - 0.035, BZC + s * 1.6 + 0.035, "#FBF9F4", "sheet tuck")
+    box(MX0, KX0, 1.6, MT + 0.03, BZC + s * (HW - 0.1) - 0.035, BZC + s * (HW - 0.1) + 0.035, "#FBF9F4", "sheet tuck")
 # pillows: a white one lying flat, a sage one leaning on the headboard
 P([1.6, 0.55, 2.6], [MX0 + 0.95, MT + 0.3, BZC - 0.15], "#FBF9F4", "pillow white", shape="sphere")
-P([0.75, 1.55, 1.6], [MX0 + 0.7, MT + 0.95, BZC - 0.95], GREEN, "pillow green", shape="sphere", rotZ=0.42, rotY=-0.12)
+P([0.75, 1.55, 1.3], [MX0 + 0.7, MT + 0.95, -7.05], GREEN, "pillow green", shape="sphere", rotZ=0.42, rotY=-0.12)   # in the window corner
 # under the bed: a wicker storage basket and slippers beside the bed
-box(-3.4, -1.6, F, F + 0.7, BZ1 - 1.5, BZ1 - 0.05, "#9E7B4C", "basket")
-box(-3.36, -1.64, F + 0.7, F + 0.76, BZ1 - 1.46, BZ1 - 0.09, "#86663D", "basket rim")
+box(-3.4, -1.6, F, F + 0.7, BZ1 - 1.7, BZ1 - 0.25, "#9E7B4C", "basket")
+box(-3.36, -1.64, F + 0.7, F + 0.76, BZ1 - 1.66, BZ1 - 0.29, "#86663D", "basket rim")
 for k in range(4):
-    box(-3.43, -1.57, F + 0.12 + k * 0.15, F + 0.17 + k * 0.15, BZ1 - 1.53, BZ1 - 0.02, "#8A6A40", "basket weave")
+    box(-3.43, -1.57, F + 0.12 + k * 0.15, F + 0.17 + k * 0.15, BZ1 - 1.75, BZ1 - 0.2, "#8A6A40", "basket weave")
 for k, dz in enumerate((0.0, 0.5)):
-    sx, sz = -1.0 + k * 0.1, BZ1 + 0.55 + dz
+    sx, sz = -1.0 + k * 0.1, BZ1 + 0.8 + dz
     P([0.95, 0.12, 0.38], [sx, F + 0.06 + 0.06, sz], "#6F7C86", "slipper sole", rotY=0.15 * (k - 0.5))
     P([0.6, 0.22, 0.4], [sx + 0.2, F + 0.12 + 0.12 + 0.06, sz], "#8794A0", "slipper top", shape="sphere")
 
 # ================================================================== jute rug
-RX0, RX1, RZ0, RZ1 = -4.4, 4.0, -4.9, 3.6
+RX0, RX1, RZ0, RZ1 = -4.4, 4.0, -3.2, 3.6
 box(RX0 + 0.3, RX1 - 0.3, F, F + 0.06, RZ0 + 0.3, RZ1 - 0.3, JUTE, "rug", floor=True, noShadow=True)
 box(RX0, RX1, F, F + 0.1, RZ0, RZ0 + 0.3, JUTE_D, "rug border", noShadow=True)
 box(RX0, RX1, F, F + 0.1, RZ1 - 0.3, RZ1, JUTE_D, "rug border", noShadow=True)
@@ -214,7 +215,7 @@ box(RX0, RX0 + 0.3, F, F + 0.1, RZ0 + 0.3, RZ1 - 0.3, JUTE_D, "rug border", noSh
 box(RX1 - 0.3, RX1, F, F + 0.1, RZ0 + 0.3, RZ1 - 0.3, JUTE_D, "rug border", noShadow=True)
 z = RZ0 + 0.55
 while z < RZ1 - 0.5:                       # woven ribs across the rug
-    box(RX0 + 0.3, RX1 - 0.3, F, F + 0.08, z - 0.05, z + 0.05, "#BBA073", "rug rib", noShadow=True)
+    box(RX0 + 0.3, RX1 - 0.3, F, F + 0.1, z - 0.05, z + 0.05, "#BBA073", "rug rib", noShadow=True)
     z += 0.32
 
 # ================================================================== desk (left wall) with drawer
@@ -405,13 +406,47 @@ box(DX0, DX0 + 0.1, F, DH, Z1, Z1 + T, WHITE, "door lining")
 box(DX1 - 0.1, DX1, F, DH, Z1, Z1 + T, WHITE, "door lining")
 box(DX0 + 0.1, DX1 - 0.1, DH - 0.1, DH, Z1, Z1 + T, WHITE, "door lining")
 DZ0, DZ1 = Z1 + 0.1, Z1 + 0.25
-box(DX0 + 0.12, DX1 - 0.12, F + 0.04, DH - 0.12, DZ0, DZ1, "#D6C7A6", "door leaf")
+# the leaf, its panels and handle hang on a hinge pin (prop id "door"); the scene turns the pin with "keys" to open it
+HGX, HGZ, HGY = DX1 - 0.12, DZ0, (F + 0.12 + DH - 0.12) / 2   # hinge on the +x edge, handle on the -x edge
+DOOR = P([0.07, DH - 0.6, 0.07], [HGX, HGY, HGZ], METAL, "hinge pin", shape="cylinder", id="door")
+
+
+def dbox(x0, x1, y0, y1, z0, z1, color, name="", **kw):
+    """A part of the door, given in room coordinates with the door shut."""
+    return P([x1 - x0, y1 - y0, z1 - z0], [(x0 + x1) / 2 - HGX, (y0 + y1) / 2 - HGY, (z0 + z1) / 2 - HGZ], color, name, parent="door", **kw)
+
+
+dbox(DX0 + 0.12, DX1 - 0.12, F + 0.12, DH - 0.12, DZ0, DZ1, "#D6C7A6", "door leaf")
 for (y0, y1) in ((F + 0.6, 3.0), (3.5, DH - 0.6)):
     for (x0, x1) in ((DX0 + 0.45, (DX0 + DX1) / 2 - 0.15), ((DX0 + DX1) / 2 + 0.15, DX1 - 0.45)):
-        box(x0, x1, y0, y1, DZ0 - 0.06, DZ0, "#E0D3B5", "door panel")
-P([0.3, 0.06, 0.3], [DX1 - 0.45, 3.2, DZ0 - 0.03], "#B7B2A8", "rose", shape="cylinder", rotX=PI / 2)
-P([0.5, 0.08, 0.1], [DX1 - 0.65, 3.2, DZ0 - 0.18], "#B7B2A8", "lever")
-P([0.06, 0.14, 0.06], [DX1 - 0.45, 3.2, DZ0 - 0.11], "#B7B2A8", "lever neck", shape="cylinder", rotX=PI / 2)
+        dbox(x0, x1, y0, y1, DZ0 - 0.06, DZ0, "#E0D3B5", "door panel")
+        dbox(x0, x1, y0, y1, DZ1, DZ1 + 0.06, "#E0D3B5", "door panel (hall side)")
+for z, sgn in ((DZ0, -1), (DZ1, 1)):
+    P([0.3, 0.06, 0.3], [DX0 + 0.45 - HGX, 3.2 - HGY, z + sgn * 0.03 - HGZ], "#B7B2A8", "rose", shape="cylinder", rotX=PI / 2, parent="door")
+    P([0.5, 0.08, 0.1], [DX0 + 0.65 - HGX, 3.2 - HGY, z + sgn * 0.18 - HGZ], "#B7B2A8", "lever", parent="door")
+    P([0.06, 0.14, 0.06], [DX0 + 0.45 - HGX, 3.2 - HGY, z + sgn * 0.11 - HGZ], "#B7B2A8", "lever neck", shape="cylinder", rotX=PI / 2, parent="door")
+box(DX0 + 0.1, DX1 - 0.1, F - 0.44, F + 0.04, Z1, Z1 + T, OAK, "threshold", floor=True, noShadow=True)
+
+# ================================================================== hallway behind the door
+HX0, HX1, HZ1 = -1.6, 6.4, 14.0
+HALL = "#DCD5C5"
+box(HX0, HX1, F - 0.44, F, Z1 + T, HZ1, "#9C7B55", "hall floor", floor=True, noShadow=True)
+for k in range(1, 8):    # floorboard seams
+    box(HX0 + k, HX0 + k + 0.04, F - 0.05, F + 0.035, Z1 + T, HZ1, "#86683F", "board seam", noShadow=True)
+box(HX0 - T, HX0, 0, H, Z1 + T, HZ1, HALL, "hall wall L")
+box(HX1, HX1 + T, 0, H, Z1 + T, HZ1, HALL, "hall wall R")
+box(HX0 - T, HX1 + T, 0, H, HZ1, HZ1 + T, HALL, "hall back wall")
+box(HX0 - T, HX1 + T, H, H + 0.5, Z1 + T, HZ1 + T, CEIL, "hall ceiling")
+box(HX0, HX0 + 0.12, F, F + 0.45, Z1 + T, HZ1, SKIRT, "hall skirting L")
+box(HX1 - 0.12, HX1, F, F + 0.45, Z1 + T, HZ1, SKIRT, "hall skirting R")
+box(HX0 + 0.12, HX1 - 0.12, F, F + 0.45, HZ1 - 0.12, HZ1, SKIRT, "hall skirting back")
+box(0.6, 4.2, 3.6, 6.4, HZ1 - 0.1, HZ1, "#5B4632", "hall picture frame")
+box(0.8, 4.0, 3.8, 6.2, HZ1 - 0.14, HZ1 - 0.1, "#8FB2C9", "hall picture sky")
+box(0.8, 4.0, 3.8, 4.8, HZ1 - 0.18, HZ1 - 0.14, "#7E9A62", "hall picture hills")
+box(HX1 - 1.6, HX1 - 0.12, F, F + 3.0, HZ1 - 1.4, HZ1 - 0.12, OAK, "hall console")
+P([0.5, 0.9, 0.5], [HX1 - 0.86, F + 3.0 + 0.45, HZ1 - 0.76], "#4E6B48", "hall vase", shape="cylinder")
+P([1.2, 0.1, 1.2], [2.4, H - 0.05, 11.2], WHITE, "hall light base", shape="cylinder")
+P([1.0, 0.3, 1.0], [2.4, H - 0.25, 11.2], None, "hall light", shape="cylinder", glow="#FFEDD2")
 # light switch, coat hooks with a tote bag and a scarf
 box(DX1 + 0.55, DX1 + 0.95, 3.9, 4.5, Z1 - 0.06, Z1, WHITE, "switch plate")
 box(DX1 + 0.67, DX1 + 0.83, 4.08, 4.32, Z1 - 0.1, Z1 - 0.06, "#E6E1D6", "switch rocker")
@@ -433,6 +468,9 @@ P([1.5, 0.04, 1.5], [PDX, H - 0.08 - 1.7 - 0.95 + 0.1 - 0.02 - 0.03, PDZ], None,
 
 # ================================================================== z-fighting check
 bad = report(PROPS)
+_open = [dict(q) for q in PROPS]
+next(q for q in _open if q.get("id") == "door")["rotY"] = -1.5    # and with the door wide open
+bad = bad + report(_open, "z-fight, door open")
 
 # ================================================================== inspection views (one per second)
 VIEWS = [
@@ -461,35 +499,71 @@ VIEWS_MODE = "--views" in sys.argv     # 18 static inspection views instead of t
 # ================================================================== scene: early morning, the noob sits on the bed, then lies back
 SURF = MT + 0.26                          # resting height on the blanket
 SIT = [-2.4, SURF - 0.5, BZ1 - 0.55]      # sit pose: leg undersides 0.5 above y; facing +z (into the room)
-LIE = [-2.85, SURF - 0.5, BZC + 0.1]      # lie pose: back 2.5 above y; yaw pi/2 puts the head toward the headboard (-x)
-T_LIE, T_DOWN = 3.0, 3.9
+LIE = [-2.45, SURF - 0.5 + 0.06, -5.6]    # (0.06 higher: the back clears the blanket fold)      # lie pose: back 2.5 above y; yaw pi/2 puts the head toward the headboard (-x)
+T_TURN0, T_LIE = 8.8, 9.45                 # swing the legs onto the bed (turn), then lean back
+T_SLIDE0, T_DOWN = 9.7, 10.4               # slide to the middle of the bed while lying back
+DUR = 14.5
+# knock, knock, knock; the latch clicks, the door swings open and dad leans in and waves; the noob waves back;
+# dad leans out, the door shuts, and the noob lies back on the bed
+KNOCKS = [0.8, 1.06, 1.32]
+T_OPEN0, T_OPEN1, OPEN = 2.15, 3.25, -1.5         # door: starts to open, fully open, angle (rad; negative swings into the room)
+T_SHUT0, T_SHUT1 = 7.95, 8.75
+DAD_OUT = [2.25, 0, 10.9]                         # in the hall, clear of the door
+DAD_IN = [2.25, 0, 8.75]                          # side-on in the doorway (the door is narrower than his shoulders), leaning in
+DAD_YAW = -PI / 2                                 # faces -x: his right side is toward the room
+door_keys = []
+for k in KNOCKS:                                  # each knock rattles the leaf a hair
+    door_keys += [{"t": k - 0.01, "rotY": 0}, {"t": k + 0.03, "rotY": -0.004, "ease": "out"}, {"t": k + 0.12, "rotY": 0, "ease": "io"}]
+door_keys += [{"t": T_OPEN0, "rotY": 0}, {"t": T_OPEN0 + 0.35, "rotY": -0.16, "ease": "in"},     # unlatches, eases open a crack
+              {"t": T_OPEN1, "rotY": OPEN, "ease": "out"},                                       # then swings wide and slows
+              {"t": T_SHUT0, "rotY": OPEN}, {"t": T_SHUT1, "rotY": 0, "ease": "in"}]            # pulled shut, lands with a click
+if not VIEWS_MODE:
+    DOOR["keys"] = door_keys
+
+HH = 0.05   # handheld sway (studs)
 SHOTS = [
-    {"start": 0, "pos": [2.4, 4.4, 3.2], "target": [-2.4, 3.6, -5.0], "fov": 58},       # sitting, window light behind
-    {"start": 2.6, "pos": [4.6, 5.0, 3.6], "target": [-2.2, 2.9, -5.6], "fov": 64},     # wide: he lies back
-    {"start": 5.2, "pos": [-3.0, 7.9, -3.0], "target": [-3.4, 2.8, -6.1], "fov": 68},    # lying, close
-    {"start": 7.0, "pos": [5.5, 6.2, 7.6], "target": [-2.5, 3.0, -6], "fov": 76},       # room wide, morning
+    {"start": 0, "pos": [-0.6, 4.7, 0.6], "target": [2.4, 3.9, 8.0], "endPos": [-0.2, 4.65, 1.6], "endTarget": [2.4, 3.95, 8.0], "fov": 62},  # the door, slow creep in
+    {"start": 4.6, "pos": [2.8, 4.7, 1.8], "target": [-2.4, 3.5, -4.2], "fov": 52},          # the noob looks up and waves back
+    {"start": 6.4, "pos": [-5.2, 7.6, -6.6], "target": [2.3, 3.6, 8.0], "fov": 50},           # over the noob's shoulder: dad leans out, door shuts
+    {"start": 8.6, "pos": [4.6, 5.0, 3.6], "target": [-2.2, 2.9, -5.6], "fov": 64},           # wide: he lies back
+    {"start": 11.2, "pos": [-3.0, 7.9, -3.0], "target": [-3.4, 2.8, -6.1], "fov": 68},        # lying, close
+    {"start": 12.8, "pos": [3.6, 6.3, 7.3], "target": [-2.5, 3.0, -6], "fov": 76},            # room wide
 ]
 
 for p in PROPS:
     p.pop("name", None)
 script = {
     "fps": 30,
-    "duration": len(VIEWS) if VIEWS_MODE else 9,
+    "duration": len(VIEWS) if VIEWS_MODE else DUR,
     "title": "",
     "captions": False,
     "transitions": False,
     "autoFrame": False,
     "lighting": "skit",
     "characters": {   # plain noob (no outfit; default noob colours, keeps the main character's scarf)
-        "noob": {"position": SIT, "rotationY": 0, "outfit": False, "autoWalk": False, "bob": False},
+        "noob": {"position": SIT, "rotationY": 0, "outfit": False, "accessories": [], "autoWalk": False, "bob": False},
+        # dad: stand-in look (blue polo, grey trousers, short hair) until his texture (Handle1_diff.png) is supplied
+        "dad": {"position": DAD_OUT if not VIEWS_MODE else [2.5, 0, 12.5], "rotationY": DAD_YAW, "outfit": False, "bob": False,
+                "colors": {"head": "#E8B48C", "arms": "#E8B48C", "torso": "#33598A", "legs": "#55565E"},
+                "accessories": ["short_neat_hair"]},
     },
     "actions": [
-        {"char": "noob", "anim": "sit", "start": 0, "end": T_LIE + 0.5, "fade": 0.01},
-        {"char": "noob", "anim": "lie", "start": T_LIE, "end": 99, "fade": 0.8},
+        {"char": "noob", "anim": "sit", "start": -1, "end": T_LIE + 0.05, "fade": 0.01},
+        {"char": "noob", "anim": "sitLook", "start": 4.3, "end": T_TURN0 + 0.3, "fade": 0.4},
+        {"char": "noob", "anim": "sitWave", "start": 5.0, "end": 6.3, "fade": 0.3},
+        {"char": "noob", "anim": "lieBack", "start": T_LIE, "end": 99, "fade": 0.05},
+        {"char": "dad", "anim": "peekSide", "start": 2.75, "end": 7.75, "fade": 0.45},
+        {"char": "dad", "anim": "peekSideWave", "start": 3.75, "end": 5.3, "fade": 0.3},
     ],
     "moves": [
-        {"char": "noob", "t": T_LIE, "pos": SIT, "yaw": 0, "faceDir": False},
+        {"char": "noob", "t": T_TURN0, "pos": SIT, "yaw": 0, "faceDir": False},
+        {"char": "noob", "t": T_LIE, "pos": SIT, "yaw": PI / 2, "faceDir": False},
+        {"char": "noob", "t": T_SLIDE0, "pos": SIT, "yaw": PI / 2, "faceDir": False},
         {"char": "noob", "t": T_DOWN, "pos": LIE, "yaw": PI / 2, "faceDir": False},
+        {"char": "dad", "t": 2.7, "pos": DAD_OUT, "yaw": DAD_YAW, "faceDir": False},
+        {"char": "dad", "t": 3.45, "pos": DAD_IN, "yaw": DAD_YAW, "faceDir": False},
+        {"char": "dad", "t": 7.15, "pos": DAD_IN, "yaw": DAD_YAW, "faceDir": False},
+        {"char": "dad", "t": 7.85, "pos": DAD_OUT, "yaw": DAD_YAW, "faceDir": False},
     ],
     # bright room: the ceiling light is on (warm pendant), plus warm daylight through the window
     "lightingOverrides": {
@@ -505,10 +579,11 @@ script = {
         {"pos": [PDX, H - 3.1, PDZ], "color": "#FFE2B8", "intensity": 0.8, "range": 16},   # ceiling pendant (on)
         {"pos": [PDX, H - 1.6, PDZ], "color": "#FFE6C4", "intensity": 0.5, "range": 8},    # pendant up-light on the ceiling
         {"pos": [-1.0, 5.5, -6.0], "color": "#FFD9A8", "intensity": 0.45, "range": 12},    # window spill
+        {"pos": [2.4, H - 1.2, 11.2], "color": "#FFE6C8", "intensity": 0.7, "range": 10},   # hallway light
     ],
     "shots": ([{"start": k, "type": "medium", "focus": "noob", "pos": v[1], "target": v[2], "fov": v[3], "move": "static"}
                for k, v in enumerate(VIEWS)] if VIEWS_MODE else
-              [{**sh, "type": "medium", "focus": "noob", "move": "static"} for sh in SHOTS]),
+              [{**sh, "type": "medium", "focus": "noob", "move": "static", "handheld": HH} for sh in SHOTS]),
     "props": PROPS,
 }
 with open(os.path.join(HERE, "script.json"), "w") as f:

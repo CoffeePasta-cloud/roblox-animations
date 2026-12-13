@@ -46,7 +46,9 @@ await boot();
 const frame = async (t) => Buffer.from((await page.evaluate((t) => window.renderAt(t), t)).split(',')[1], 'base64');
 const build = path.join(dir, 'build');
 
-if (opt('--debug')) {
+if (opt('--parts')) {
+  for (const t of opt('--parts').split(',').map(Number)) console.log(t, JSON.stringify(await page.evaluate((t) => window.debugParts(t), t)));
+} else if (opt('--debug')) {
   for (const t of opt('--debug').split(',').map(Number)) console.log(t, JSON.stringify(await page.evaluate((t) => window.debugFrame(t), t)));
 } else if (args.includes('--check-view')) {
   const rows = await page.evaluate((f) => window.checkView(f), fps);
@@ -57,6 +59,10 @@ if (opt('--debug')) {
     const sec = r.clear / fps, ok = sec >= 0.8 || r.clear >= r.frames * 0.4;
     console.log(`[shown] L${r.line} ${r.id}: clear ${sec.toFixed(1)}s of ${(r.frames / fps).toFixed(1)}s ${ok ? 'OK' : 'NOT CLEAR ' + JSON.stringify(r.why)}`);
   }
+} else if (args.includes('--contacts')) { // body parts going into props (depth in studs)
+  const rows = await page.evaluate((s) => window.checkContacts(1 / s), Number(opt('--rate') || 15));
+  for (const r of rows) console.log(`${r.t0.toFixed(2)}-${r.t1.toFixed(2)}s  max ${r.depth.toFixed(3)} last ${r.last.toFixed(3)}  ${r.what}`);
+  console.log(`[contacts] ${rows.length} overlap(s) deeper than 0.05`);
 } else if (args.includes('--check')) {
   const issues = await page.evaluate(() => window.checkScene());
   for (const r of issues) console.log(`${r.t0.toFixed(1)}-${r.t1.toFixed(1)}s  ${r.what}`);

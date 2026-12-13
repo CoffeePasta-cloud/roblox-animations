@@ -421,6 +421,17 @@ export const ANIMS = {
   swim: (t) => { const s = S(t * 6); return pose({ lArmP: 2.6 + 0.6 * s, rArmP: 2.6 - 0.6 * s, lean: 1.2, headPitch: -1.05, rootY: -2.2, lLegP: 0.3 * s, rLegP: -0.3 * s }); },
   // lying on the back (head toward the character's -z, i.e. behind it), head lifted onto a pillow, slow breathing.
   // The back rests 2.5 studs above the character's y: set y = surface - 0.5 (e.g. a bed top at 2.58 -> y 2.08).
+  sitLook: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.6, rArmP: 0.6, headYaw: 0.38, headPitch: -0.04 + 0.02 * S(t * 1.7), headRoll: 0.04 }),   // sitting, head turned to its left-front
+  sitWave: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, rArmP: 0.6, lArmP: 0.25, lArmR: 2.35 + 0.28 * S(t * 8), headYaw: 0.38, headRoll: 0.08 - 0.03 * S(t * 8) }), // waves with the left arm
+  // side-on in a narrow doorway, leaning toward its right (the room) from the hips; the legs stay upright, the face turns to the room
+  peekSide: (t) => pose({ tilt: 0.38, lLegR: -0.55, rLegR: 0.38, rootY: 0.13, headYaw: -1.05, headRoll: -0.12, headPitch: 0.05 + 0.02 * S(t * 1.8), lArmP: 0.15, rArmP: 0.1, rArmR: -0.3 }),
+  peekSideWave: (t) => pose({ tilt: 0.38, lLegR: -0.55, rLegR: 0.38, rootY: 0.13, headYaw: -1.05, headRoll: -0.08 + 0.04 * S(t * 7), lArmP: -0.1, lArmR: 2.7 + 0.25 * S(t * 7), rArmP: 0.1, rArmR: -0.3 }), // waves with the far (left) arm, up over his head, so the face stays clear
+  // sitting -> lying on the back over 0.9 s: the torso tips back about the hips' resting line (rootY keeps the lowest point of the
+  // legs/seat on the same surface the whole way), the legs stay level, the arms come down to the sides. y = surface top - 0.5.
+  lieBack: (t) => {
+    const u = easeIO(Math.min(1, Math.max(0, t / 0.9))), a = 1.42 * u, br = 0.012 * S(t * 1.6) * u;
+    return pose({ lean: -a, rootY: -2 + Math.cos(a) + 0.03 + br, lLegP: PI / 2 - a, rLegP: PI / 2 - a, lArmP: 0.6 - 0.5 * u, rArmP: 0.6 - 0.55 * u, lArmR: 0.1 * u, rArmR: 0.1 * u, headPitch: 0.22 * u });
+  },
   lie: (t) => pose({ lean: -PI / 2 + 0.06, rootY: -2.0 + 0.015 * S(t * 1.6), headPitch: 0.28, lArmR: 0.12, rArmR: 0.12, lArmP: 0.05 + 0.02 * S(t * 1.6), rArmP: 0.05 }),
   sitSlump: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.4, rArmP: 0.4, headPitch: 0.4, lean: 0.15 }),
   // skit gestures seen in the reference videos (continuous, so a held gesture still lives)
@@ -1005,7 +1016,7 @@ function charState(id, t) {
   const { x, y, z, yaw } = charPos(id, t);
   const p = ANIMS.idle(t);
   { // walk cycle whenever the character moves (no "walk" action needed), stride matched to speed; blends in and out
-    const v = speedAt(id, t), hasLeg = ACTIONS.some(a => a.char === id && (a.anim === 'walk' || a.anim === 'run' || a.anim === 'sit' || a.anim === 'lie' || a.anim === 'swim') && t >= a.start && t < a.end);
+    const v = speedAt(id, t), hasLeg = ACTIONS.some(a => a.char === id && (a.anim === 'walk' || a.anim === 'run' || a.anim === 'sit' || a.anim === 'sitLook' || a.anim === 'sitWave' || a.anim === 'lieBack' || a.anim === 'lie' || a.anim === 'swim') && t >= a.start && t < a.end);
     if (v > 0.3 && !hasLeg && cfg.autoWalk !== false) { const w = Math.min(1, (v - 0.3) / 1.2), q = ANIMS[v > 9 ? 'run' : 'walk'](t * Math.min(1.4, Math.max(0.7, v / 6))); for (const k of KEYS) p[k] = lerp(p[k], q[k], w); }
     if (YAWS[id]) { // the head leads a turn by ~0.1 s
       const y0 = charPos(id, t).yaw, y1 = samplePath(YAWS[id], t + 0.1, ['yaw']).yaw; p.headYaw += Math.max(-0.6, Math.min(0.6, y1 - y0));
@@ -1066,7 +1077,7 @@ function poseAt(t) {
     const sh = SHOTS[i], end = SHOTS[i + 1]?.start ?? TL.duration;
     const u = Math.min(1, Math.max(0, (t - sh.start) / Math.max(0.01, end - sh.start)));
     const w = smooth(u);
-    cam = { pos: sh.from.pos.map((v, k) => lerp(v, sh.to.pos[k], w)), target: sh.from.target.map((v, k) => lerp(v, sh.to.target[k], w)), fov: lerp(sh.from.fov, sh.to.fov ?? sh.from.fov, w), roll: sh.from.roll, shake: sh.shake };
+    cam = { pos: sh.from.pos.map((v, k) => lerp(v, sh.to.pos[k], w)), target: sh.from.target.map((v, k) => lerp(v, sh.to.target[k], w)), fov: lerp(sh.from.fov, sh.to.fov ?? sh.from.fov, w), roll: sh.from.roll, shake: sh.shake, handheld: sh.handheld };
     // image zoom (as a narrower lens): crash moves, and zoom / white transitions on both sides of a cut
     let z = 1; const nx = SHOTS[i + 1], left = end - t, dt = t - sh.start;
     if (sh.crash && left < 0.35) z *= 1 + sh.crash * Math.pow(1 - left / 0.35, 2);
@@ -1089,6 +1100,13 @@ function poseAt(t) {
       cam.pos = [cp.x, cp.y, cp.z]; cam.target = [bp.x, bp.y, bp.z]; cam.fov = 26; cam.roll = 0;
     }
   } else cam = samplePath(S_.camera || [{ t: 0, pos: [0, 4.5, 9], target: [0, 3.3, 0], fov: 40 }], t, ['pos', 'target', 'fov', 'shake']);
+  { // handheld: slow, layered sway of position, aim and roll (like a phone held by hand); shot "handheld" or script "handheld" = size in studs (~0.05)
+    const a = cam.handheld ?? S_.handheld;
+    if (a) {
+      const n = (k) => 0.55 * S(t * 1.13 + k * 1.7) + 0.3 * S(t * 2.31 + k * 2.9) + 0.15 * S(t * 4.57 + k * 4.1);
+      cam = { ...cam, pos: cam.pos.map((v, k) => v + a * (k === 1 ? 0.7 : 1) * n(k)), target: cam.target.map((v, k) => v + a * 1.8 * n(k + 3)), roll: (cam.roll || 0) + a * 0.09 * n(6) };
+    }
+  }
   camera.position.set(...cam.pos);
   { // hide characters standing between the camera and what the shot looks at
     const P = cam.pos, Tg = cam.target, dv = Tg.map((v, k) => v - P[k]), dl = Math.hypot(...dv) || 1, u = dv.map(v => v / dl);
@@ -1140,6 +1158,53 @@ export function renderAt(t) {
 
 // Staging check: characters standing in each other or inside props, sampled over the whole timeline.
 // Returns [{t0, t1, what}] intervals. Run: node scripts/render.mjs shorts/<name> --check
+// Body parts going into props: every body part (and accessory) of every character against every prop, as oriented boxes,
+// sampled over the whole video. Returns the overlaps deeper than tol: [{what, t0, t1, depth}] (depth = max overlap in studs).
+export function checkContacts(step = 1 / 15, tol = 0.05) {
+  const obb = (m) => {
+    const bb = m.getBoundingInfo().boundingBox, W = m.getWorldMatrix(), e = bb.extendSize;
+    const ax = [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1)].map(v => Vector3.TransformNormal(v, W));
+    return { c: Vector3.TransformCoordinates(bb.center, W), h: [ax[0].length() * e.x, ax[1].length() * e.y, ax[2].length() * e.z], u: ax.map(v => v.normalize()) };
+  };
+  const depth = (A, Bx) => {
+    const L = [...A.u, ...Bx.u]; for (const a of A.u) for (const b of Bx.u) { const c = Vector3.Cross(a, b); if (c.length() > 1e-3) L.push(c.normalize()); }
+    const d = Bx.c.subtract(A.c); let min = Infinity;
+    for (const l of L) {
+      const o = A.h.reduce((s, h, i) => s + h * Math.abs(Vector3.Dot(A.u[i], l)), 0) + Bx.h.reduce((s, h, i) => s + h * Math.abs(Vector3.Dot(Bx.u[i], l)), 0) - Math.abs(Vector3.Dot(d, l));
+      if (o <= 0) return 0; if (o < min) min = o;
+    }
+    return min;
+  };
+  const found = new Map(), label = (p) => p.id || `prop ${PROPS.indexOf(p)} [${p.size.map(v => +v.toFixed(2)).join('x')} @ ${p.pos.map(v => +v.toFixed(2)).join(',')}]`;
+  for (let t = 0; t <= TL.duration + 1e-6; t += step) {
+    poseAt(t); updateWorld();
+    const props = PROPS.filter(p => p.m.isEnabled() && !p.water);
+    for (const id in chars) {
+      const c = chars[id]; if (!c.root.isEnabled()) continue;
+      for (const m of c.root.getChildMeshes(false)) {
+        if (!m.getTotalVertices() || m === c.faceMesh || m.name.includes('btn')) continue;
+        const A = obb(m), part = m.name.slice(id.length);
+        for (const p of props) {
+          for (const pm of [p.m]) {
+            if (!m.getBoundingInfo().boundingBox.intersectsMinMax(pm.getBoundingInfo().boundingBox.minimumWorld, pm.getBoundingInfo().boundingBox.maximumWorld)) continue;
+            const dp = depth(A, obb(pm)); if (dp <= tol) continue;
+            const k = `${id}.${part} in ${label(p)}`, r = found.get(k);
+            if (r) { r.t1 = t; r.depth = Math.max(r.depth, dp); r.last = dp; } else found.set(k, { t0: t, t1: t, depth: dp, last: dp });
+          }
+        }
+      }
+    }
+  }
+  return [...found.entries()].map(([k, r]) => ({ what: k, t0: +r.t0.toFixed(2), t1: +r.t1.toFixed(2), depth: +r.depth.toFixed(3), last: +r.last.toFixed(3) }));
+}
+// world bounding boxes of every body part at time t (for checking poses against props): {"noob.lleg": [min, max], ...}
+export function debugParts(t) {
+  poseAt(t); updateWorld(); const out = {};
+  for (const id in chars) for (const m of chars[id].root.getChildMeshes(false)) if (m.getTotalVertices()) {
+    const bb = m.getBoundingInfo().boundingBox; out[m.name] = [bb.minimumWorld.asArray().map(v => +v.toFixed(2)), bb.maximumWorld.asArray().map(v => +v.toFixed(2)), Vector3.TransformNormal(new Vector3(0, -1, 0), m.getWorldMatrix()).normalize().asArray().map(v => +v.toFixed(2))];   // min, max, the part's 'down' direction
+  }
+  return out;
+}
 export function checkScene(step = 0.1) {
   const ids = Object.keys(chars), found = new Map();
   const add = (k, t) => { const r = found.get(k); if (r && t - r.t1 <= step * 1.5) r.t1 = t; else if (!r) found.set(k, { t0: t, t1: t }); else found.set(k + '#' + t, { t0: t, t1: t }); };
@@ -1304,7 +1369,7 @@ function autoFrame() {
     const score = (shot) => { SHOTS[i] = shot; let n = 0; for (const t of ts) { const k = frameIssues(t).issues.length; n += k ? 100 + k : 0; } return n; }; // bad frames first, then how many problems
     let best = orig, bestS = score(orig);
     if (!bestS) { SHOTS[i] = orig; continue; }
-    const base = { start: orig.start, type: orig.type, focus: orig.focus, tweak: orig.tweak, push: orig.push, move: orig.move, in: orig.in, track: orig.track, shake: orig.shake, require: orig.require };
+    const base = { start: orig.start, type: orig.type, focus: orig.focus, tweak: orig.tweak, push: orig.push, move: orig.move, in: orig.in, track: orig.track, shake: orig.shake, handheld: orig.handheld, require: orig.require };
     const make = (o) => { const s = { ...base, ...o }; return { ...s, ...shotCam(s, i) }; };
     const cands = [];
     if (orig.type === 'wrist') {
