@@ -633,6 +633,9 @@ script = {
 }
 with open(os.path.join(HERE, "script.json"), "w") as f:
     json.dump(script, f, indent=1)
+os.makedirs(os.path.join(HERE, "build"), exist_ok=True)
+with open(os.path.join(HERE, "build", "timeline.json"), "w") as f:   # silent: no dialogue, the timeline is just the length
+    json.dump({"duration": script["duration"], "lines": []}, f)
 if VIEWS_MODE:
     print("views:", ", ".join(f"{k}s {v[0]}" for k, v in enumerate(VIEWS)))
 if bad:
