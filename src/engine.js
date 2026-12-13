@@ -396,6 +396,8 @@ const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRol
 const pose = (o = {}) => Object.fromEntries(KEYS.map(k => [k, o[k] || 0]));
 const S = Math.sin, PI = Math.PI;
 
+const OH_NO = { lArmP: 2.75, rArmP: 2.75, lArmR: 0.5, rArmR: 0.5, lLegP: PI / 2, rLegP: PI / 2, headPitch: -0.08, lean: -0.04 };   // both hands on the head
+const SMACK = { lo: 0.2, hi: 1.25, rR: -0.3, lP: 0.72, lR: -0.55 };   // slipperSmack: right arm pitch range and roll, left arm pitch and roll
 const PEEK_FACE = (t) => ({ tilt: 0.45, lLegR: -0.62, rLegR: 0.45, rootY: 0.16, rArmP: -0.3, rArmR: 1.55, lArmR: 0.1, headYaw: -1.2, headRoll: -0.15, headPitch: 0.03 + 0.015 * S(t * 1.7) });
 export const ANIMS = {
   idle: (t) => pose({ rootY: 0.03 * S(t * 2.2), lArmR: 0.05 + 0.03 * S(t * 2.2), rArmR: 0.05 + 0.03 * S(t * 2.2), headPitch: 0.03 * S(t * 1.1) }),
@@ -448,7 +450,20 @@ export const ANIMS = {
     return pose({ rootY: -1.0, lLegP: PI / 2 + ln, rLegP: PI / 2 + ln, lArmP: 0.6, rArmP: 0.05, rArmR: -PI / 2, rArmX: 0.85, rArmY: 0.72, rArmZ: 1.05, lean: ln, headPitch: 0.1 + 0.12 * c }); },
   // sitting, head turned to its right
   sitLookR: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.6, rArmP: 0.6, headYaw: -1.1, headPitch: -0.05 + 0.02 * S(t * 1.7) }),
-  armFwdR: (t) => pose({ rArmP: 0.0, rArmR: -0.35, lArmR: 0.05 }),   // right arm held in at the side (clear of a door frame before gripping the door)
+  armFwdR: (t) => pose({ rArmP: 0.0, rArmR: -0.35, lArmR: 0.05 }),
+  // sitting, both hands clamped on its head ("oh no!"), trembling
+  sitOhNo: (t) => pose({ ...OH_NO, rootY: -1.0 + 0.012 * S(t * 47), headRoll: 0.03 * S(t * 31) }),
+  // ... and flinging itself onto its back in 0.12 s (the hands stay on its head), then lying there trembling. y = surface top - 0.5.
+  dodgeBack: (t) => { const u = easeOutBack(Math.min(1, t / 0.12)), a = 1.42 * u;
+    return pose({ ...OH_NO, lean: -a, rootY: -2 + Math.cos(a) + 0.03 + 0.012 * S(t * 47) * Math.min(1, t * 4), lLegP: PI / 2 - a + 0.25 * Math.max(0, S(Math.min(t, 0.5) * 6.3)), rLegP: PI / 2 - a + 0.3 * Math.max(0, S(Math.min(t, 0.5) * 6.3)), headPitch: 0.25 * u }); },
+  // walking in side-on (stepping toward its right), torso and head turned right toward what it walks in to
+  enterSide: (t) => { const c = S(t * 11); return pose({ lLegR: 0.3 * Math.max(0, c), rLegR: 0.3 * Math.max(0, -c), rootY: 0.04 * Math.abs(c), twist: -0.55, headYaw: -0.6, lArmR: 0.12, rArmR: 0.12, rArmP: 0.15, tilt: 0.03 * c }); },
+  // standing, a little startled (leans back, arms out a touch)
+  gasp: (t) => pose({ lean: -0.07, lArmR: 0.1, rArmR: 0.1, lArmP: 0.3, rArmP: 0.3, headPitch: -0.06, rootY: 0.02 }),
+  // standing, smacking a slipper held in the right fist (like a hammer, pointing ahead) into the left palm (about 2.6 smacks a second), head tilted, sweet smile
+  slipperSmack: (t) => { const ph = (t * 2.6) % 1, up = ph < 0.62 ? easeQuad(ph / 0.62) : ph < 0.78 ? 1 - Math.pow((ph - 0.62) / 0.16, 2) : 0;
+    const hit = ph >= 0.78 ? Math.exp(-(ph - 0.78) * 25) : 0;
+    return pose({ rArmP: SMACK.lo + (SMACK.hi - SMACK.lo) * up, rArmR: SMACK.rR, lArmP: SMACK.lP - 0.08 * hit, lArmR: SMACK.lR, headRoll: 0.26 + 0.03 * S(t * 5.2), headPitch: -0.04 + 0.03 * hit, headYaw: 0.06, lean: 0.03, rootY: 0.01 * hit }); },   // right arm held in at the side (clear of a door frame before gripping the door)
   holdHi: (t) => pose({ rArmP: -0.18, rArmR: 1.45, lArmR: 0.05, headPitch: 0.03 + 0.12 * Math.max(0, S(t * 7)) }), // holding the door: a nodding hello
   peekHoldHi: (t) => pose({ tilt: 0.45, lLegR: -0.62, rLegR: 0.45, rootY: 0.16, rArmP: -0.3, rArmR: 1.55, lArmR: 0.1, headRoll: -0.22 + 0.1 * Math.max(0, S(t * 7)), headPitch: 0.04 - 0.1 * Math.max(0, S(t * 7)) }), // and a head-bob hello
   // sitting -> lying on the back over 0.9 s: the torso tips back about the hips' resting line (rootY keeps the lowest point of the
@@ -869,7 +884,36 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     // anti z-fighting: every box grows by a tiny, different amount, so faces two props share are never exactly coplanar
     const eps = 0.003 * (1 + (i * 7) % 5), gs = p.size.map(v => v + eps);
     const sh = p.shape || 'box';
-    const m = sh === 'cylinder' ? B.MeshBuilder.CreateCylinder('prop' + i, { diameter: p.size[0], height: p.size[1], tessellation: 28 }, scene)
+    let m;
+    if (p.model) { // "model": GLB url (built like an accessory), origin and axes as in the file, times "scale"
+      const A = await loadAccessory(p.model), sc = p.scale ?? 1;
+      m = new B.TransformNode('prop' + i, scene);
+      A.prims.forEach((pr, k) => {
+        const mm = new B.Mesh('prop' + i + '.' + k, scene), vd = new B.VertexData(), P = pr.P.map(v => v * sc);
+        vd.positions = P; vd.indices = pr.I || [...Array(P.length / 3).keys()]; if (pr.UV) vd.uvs = pr.UV;
+        if (pr.N) vd.normals = pr.N; else { const nn = []; B.VertexData.ComputeNormals(P, vd.indices, nn); vd.normals = nn; }
+        vd.applyToMesh(mm);
+        const mt = new B.StandardMaterial('propModel' + i + '.' + k, scene);
+        if (pr.img) { mt.diffuseTexture = new B.Texture(pr.img, scene, false, false); mt.diffuseTexture.anisotropicFilteringLevel = 8; }
+        else if (pr.color) mt.diffuseColor = new Color3(...pr.color.slice(0, 3));
+        const sp = p.specular ?? 0.06; mt.specularColor = new Color3(sp, sp, sp); mt.specularPower = 24; mt.backFaceCulling = !pr.doubleSided;
+        mm.material = mt; mm.parent = m; mm.receiveShadows = true; if (!p.noShadow) shadow.addShadowCaster(mm);
+      });
+    } else if (p.decal) { // "decal": RGBA texture url on a plane of size [w, h] facing +z (turn it with rotY); "normal": optional normal map
+      m = B.MeshBuilder.CreatePlane('prop' + i, { width: p.size[0], height: p.size[1], sideOrientation: B.Mesh.FRONTSIDE }, scene);
+      const mt = new B.StandardMaterial('propDecal' + i, scene), tx = new B.Texture(p.decal, scene, false, true, B.Texture.TRILINEAR_SAMPLINGMODE);
+      tx.hasAlpha = true; tx.anisotropicFilteringLevel = 8; mt.diffuseTexture = tx; mt.useAlphaFromDiffuseTexture = true;
+      if (p.normal) { mt.bumpTexture = new B.Texture(p.normal, scene, false, true); mt.bumpTexture.level = p.bump ?? 1; }
+      mt.specularColor = new Color3(0.03, 0.03, 0.03); mt.zOffset = -2; m.material = mt; m.receiveShadows = true;
+    }
+    if (p.model || p.decal) {
+      if (p.rotZ) m.rotation.z = p.rotZ; if (p.rotX) m.rotation.x = p.rotX;
+      const keys = p.keys ? [{ t: -1e9, pos: p.pos, rotY: p.rotY || 0, rotX: p.rotX || 0, rotZ: p.rotZ || 0 }, ...p.keys.map(k => ({ ...k, t: parseT(k.t) }))] : null;
+      if (keys) for (let k = 1; k < keys.length; k++) for (const f of ['pos', 'rotY', 'rotX', 'rotZ']) keys[k][f] ??= keys[k - 1][f];
+      PROPS.push({ ...p, m, keys, rotKeys: !!keys, noCollide: true, show: p.show ? p.show.map(parseT) : null, fall: null });
+      continue;
+    }
+    m = sh === 'cylinder' ? B.MeshBuilder.CreateCylinder('prop' + i, { diameter: p.size[0], height: p.size[1], tessellation: 28 }, scene)
       : sh === 'sphere' ? B.MeshBuilder.CreateSphere('prop' + i, { diameterX: p.size[0], diameterY: p.size[1], diameterZ: p.size[2], segments: 16 }, scene)
       : sh === 'wedge' ? wedgeMesh('prop' + i, gs, scene)
       : B.MeshBuilder.CreateBox('prop' + i, { width: gs[0], height: gs[1], depth: gs[2] }, scene);
@@ -983,7 +1027,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
 
 function propState(p, t) {
   let pos = p.pos, rotY = p.rotY || 0, rx = 0, rz = 0;
-  if (p.keys) { const s = samplePath(p.keys, t, ['pos', 'rotY']); pos = s.pos; rotY = s.rotY; }
+  if (p.keys) { const s = samplePath(p.keys, t, ['pos', 'rotY', 'rotX', 'rotZ']); pos = s.pos; rotY = s.rotY; if (p.rotKeys) { rx = s.rotX - (p.rotX || 0); rz = s.rotZ - (p.rotZ || 0); } }
   if (p.fall && t > p.fall.t) {
     const d = t - p.fall.t, g = p.fall.g ?? 30, sp = p.fall.spin ?? 1.5;
     pos = [pos[0] + (p.fall.dx || 0) * d, pos[1] - 0.5 * g * d * d, pos[2] + (p.fall.dz || 0) * d]; rx = sp * d; rz = sp * 0.6 * d;
@@ -1238,14 +1282,14 @@ export function checkContacts(step = 1 / 15, tol = 0.05) {
   const found = new Map(), label = (p) => p.id || `prop ${PROPS.indexOf(p)} [${p.size.map(v => +v.toFixed(2)).join('x')} @ ${p.pos.map(v => +v.toFixed(2)).join(',')}]`;
   for (let t = 0; t <= TL.duration + 1e-6; t += step) {
     poseAt(t); updateWorld();
-    const props = PROPS.filter(p => p.m.isEnabled() && !p.water);
+    const props = PROPS.filter(p => p.m.isEnabled() && !p.water && !p.decal);
     for (const id in chars) {
       const c = chars[id]; if (!c.root.isEnabled()) continue;
       for (const m of c.root.getChildMeshes(false)) {
         if (!m.getTotalVertices() || !m.isEnabled() || m === c.faceMesh || m.name.includes('btn')) continue;
         const A = obb(m), part = m.name.slice(id.length);
         for (const p of props) {
-          for (const pm of [p.m]) {
+          for (const pm of (p.model ? p.m.getChildMeshes(false) : [p.m])) {
             if (!m.getBoundingInfo().boundingBox.intersectsMinMax(pm.getBoundingInfo().boundingBox.minimumWorld, pm.getBoundingInfo().boundingBox.maximumWorld)) continue;
             const dp = depth(A, obb(pm)); if (dp <= tol) continue;
             const k = `${id}.${part} in ${label(p)}`, r = found.get(k);
@@ -1378,7 +1422,7 @@ function frameIssues(t) {
   const nx = SHOTS[i + 1]; if ((sh.in && t - sh.start < 0.25) || (nx?.in && nx.start - t < 0.2)) return { i, sh, cp, issues }; // mid-transition
   MIN_BODY = sh.type === 'establish' || (sh.require || []).some(id => { const p = PROPS.find(q => q.id === id); return p && Math.max(...p.size) > 6; }) ? 0.12 : 0.2;
   const under = (m, j) => { for (let x = m; x; x = x.parent) if (x === j) return true; return false; };
-  for (const p of PROPS) if (!p.glow && p.alpha === undefined && p.m.isEnabled() && p.m.getBoundingInfo().boundingBox.intersectsPoint(cp)) { issues.push(`camera inside ${p.id || p.m.name}`); break; }
+  for (const p of PROPS) if (!p.glow && p.alpha === undefined && p.m.isEnabled() && p.m.getBoundingInfo && p.m.getBoundingInfo().boundingBox.intersectsPoint(cp)) { issues.push(`camera inside ${p.id || p.m.name}`); break; }
   if (sh.type === 'wrist' && chars[sh.track]?.btnMesh) {
     const bm = chars[sh.track].btnMesh, bp = bm.getAbsolutePosition(), [x, y, z] = project(bp);
     if (!chars[sh.track].root.isEnabled()) issues.push('button owner hidden');

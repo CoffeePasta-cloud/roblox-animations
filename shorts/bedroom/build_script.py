@@ -521,11 +521,20 @@ T_F = 7.4                                 # cut (whip): the door again
 KNOCKS2 = [T_F + 0.3 + k for k in (0.06, 0.22, 0.38)]
 T_OPEN20, T_OPEN21 = T_F + 0.8, T_F + 1.4  # mom peeks in the same way, happy (^_^) ...
 T_OOH = T_OPEN21 + 0.4                    # ... then :o
-T_G = T_OOH + 0.75                        # cut (whip): the noob plays sick again ...
-T_PANIC = T_G + 0.25 + 0.6                # ... 0.6 s on screen (after the camera lands), then panics
-DUR = T_PANIC + 1.0
+T_G = T_OOH + 0.75                        # cut (whip): the noob plays sick again, coughing ...
+T_PANIC = T_G + 0.25 + 0.6                # ... 0.6 s on screen (after the camera lands), then panics: hands on its head, turned to mom
+T_THROW = T_PANIC + 0.7                   # mom (off screen) throws a slipper at its head; it flings itself back just in time ...
+T_HIT = T_THROW + 0.18                    # ... and the slipper smashes into the wall behind it and sticks there
+T_TOP = T_HIT + 0.55                      # cut (whip): the slipper from above, stuck in the cracked wall
+T_MOM = T_TOP + 0.9                       # cut (whip): mom, sweet smile (^_^), smacking the other slipper into her palm, head tilted
+DUR = T_MOM + 1.9
 NOOB_YAW = PI / 2                         # sitting on the bed facing its foot (legs along the mattress); only its head turns to the door
 NOOB_SIT = [-2.0, SIT[1], -5.6]
+MOM_IN = [3.7, 0, 6.55]                    # where mom stops inside the door
+MOM_THROW = [3.2, 0, -1.4]                # where she is for the throw and the last shot (off screen till then)
+NOOB_PANIC_YAW = round(math.atan2(MOM_THROW[0] - NOOB_SIT[0], MOM_THROW[2] - NOOB_SIT[2]), 4)   # turned to face her
+MOM_IN_YAW = round(math.atan2(NOOB_SIT[0] - MOM_IN[0], NOOB_SIT[2] - MOM_IN[2]), 4)
+MOM_THROW_YAW = round(math.atan2(NOOB_SIT[0] - MOM_THROW[0], NOOB_SIT[2] - MOM_THROW[2]), 4)
 DAD_IN = [2.88, 0, 8.3]                   # place behind the door at angle OPEN (hand on its free edge)
 DAD_YAW = -PI / 2
 door_keys = []
@@ -564,6 +573,35 @@ DAD_AWAY, MOM_AWAY = [20.0, 0, 20.0], [26.0, 0, 20.0]   # off stage (outside the
 if not VIEWS_MODE:
     DOOR["keys"] = door_keys
 
+# ------------------------------------------------------------------ the slipper: thrown from beside the camera at the noob's head,
+# it misses (the noob flings itself back) and buries its toe in the wall behind, cracking the plaster; then it quivers to a stop
+SL_LEN = 1.4                                       # slipper length (studs); the model's toe tip is its origin, its heel along -z
+HEAD = [NOOB_SIT[0], 5.15, NOOB_SIT[2]]           # where its head was, sitting
+SL_START = [2.2, 4.9, -3.0]                       # just off frame, near the camera (mom's hand)
+_d = [HEAD[k] - SL_START[k] for k in range(3)]
+_n = math.sqrt(sum(v * v for v in _d)); SL_DIR = [v / _n for v in _d]
+_k = (Z0 - HEAD[2]) / SL_DIR[2]                    # on along the same line to the back wall
+WALL_HIT = [round(HEAD[0] + SL_DIR[0] * _k, 3), round(HEAD[1] + SL_DIR[1] * _k, 3), Z0]
+SL_YAW = round(math.atan2(SL_DIR[0], SL_DIR[2]), 4)
+SL_PITCH = round(-math.asin(SL_DIR[1]), 4)
+SL_STUCK = [round(WALL_HIT[k] + SL_DIR[k] * 0.16, 3) for k in range(3)]   # toe 0.16 into the plaster
+SL_FLY0 = [round(SL_START[k] + SL_DIR[k] * SL_LEN, 3) for k in range(3)]  # toe position at the throw (the heel at the start point)
+sl_keys = [{"t": T_THROW, "pos": SL_FLY0, "rotY": SL_YAW, "rotX": SL_PITCH, "rotZ": 2 * PI, "ease": "linear"},
+           {"t": T_HIT, "pos": SL_STUCK, "rotY": SL_YAW, "rotX": SL_PITCH, "rotZ": 0.12, "ease": "linear"}]
+for i, (dy, dx) in enumerate(((0.16, -0.10), (-0.11, 0.07), (0.07, -0.045), (-0.04, 0.03), (0.02, -0.012), (0, 0))):   # quivering, dying away
+    sl_keys.append({"t": round(T_HIT + 0.05 * (i + 1), 3), "pos": SL_STUCK, "rotY": SL_YAW + dy, "rotX": SL_PITCH + dx, "rotZ": 0.12, "ease": "quad"})
+if not VIEWS_MODE:
+    P([1, 1, 1], SL_FLY0, None, "thrown slipper", id="slipper", model="/assets/props/slipper.glb", scale=SL_LEN, rotY=SL_YAW, rotX=SL_PITCH,
+      rotZ=2 * PI, keys=sl_keys, show=[T_THROW, 99])
+    P([1.8, 1.8, 0.01], [WALL_HIT[0], WALL_HIT[1], Z0 + 0.012], None, "crack", decal="/assets/props/wall_crack.png",
+      normal="/assets/props/wall_crack_n.png", bump=1.2, rotY=PI, show=[T_HIT, 99])
+    for i in range(10):   # plaster chips knocked out of the wall, falling
+        a = 2 * PI * i / 10 + 0.3
+        sz = 0.05 + 0.035 * ((i * 7) % 4)
+        P([sz, sz * 0.7, sz * 0.5], [WALL_HIT[0] + 0.25 * math.cos(a), WALL_HIT[1] + 0.25 * math.sin(a), Z0 + 0.08], "#E4DCCB" if i % 3 else "#CFC4AE",
+          "plaster chip", noShadow=True, noCollide=True, show=[T_HIT, T_HIT + 0.7],
+          fall={"t": T_HIT, "dx": round(1.6 * math.cos(a), 3), "dz": round(1.2 + 0.4 * (i % 3), 3), "g": 26, "spin": 9 + i})
+
 HH = 0.05   # handheld sway (studs)
 WHIP = {"in": "whip", "whipLen": 0.25, "whipEase": "inOutBack"}   # 0.5 s camera turn over each cut, ease in-out back, motion blur
 DOOR_CAM = {"pos": [2.2, 4.5, -1.6], "target": [2.4, 3.5, 8.0], "fov": 54}
@@ -575,16 +613,22 @@ SHOTS = [
     {"start": T_C, **NOOB_CAM, **WHIP, "whipDir": "left"},                                              # the noob coughs, then looks at dad
     {"start": T_D, "pos": [0.6, 5.4, -4.5], "target": [2.45, 3.4, 6.9], "endPos": [0.7, 5.35, -3.9], "endTarget": [2.45, 3.4, 6.9], "fov": 26,
      **WHIP, "whipDir": "right"},                                                                       # dad from the noob's side: nod, thumbs up, goes, door shuts
-    {"start": T_E, **NOOB_CAM, **WHIP, "whipDir": "left"},                                              # the noob: sick face, then a smirk
+    {"start": T_E, "pos": [2.9, 4.7, -5.55], "target": [-2.0, 3.95, -5.6], "endPos": [2.6, 4.7, -5.55], "endTarget": [-2.0, 4.0, -5.6], "fov": 36,
+     **WHIP, "whipDir": "left"},                                                                       # the noob from the front: sick face, then smirks at the camera
     {"start": T_F, **DOOR_CAM, **WHIP, "whipDir": "right"},                                             # the door: knocks again
-    {"start": T_OPEN20, **DOOR_CAM, **DOOR_ZOOM, "moveT": [T_OPEN20, T_OPEN21]},                       # zoom in as mom peeks in: ^_^, then :o
-    {"start": T_G, **NOOB_CAM, **WHIP, "whipDir": "left"},                                              # the noob plays sick, then panics
+    {"start": T_OPEN20, **DOOR_CAM, "endPos": [2.45, 4.5, 0.4], "endTarget": [3.2, 3.3, 8.0], "endFov": 50, "moveEase": "outBack", "moveT": [T_OPEN20, T_OPEN21], "focus": "mom"},       # zoom in as mom comes in side-on: ^_^, then :o
+    {"start": T_G, **NOOB_CAM, **WHIP, "whipDir": "left"},                                              # the noob plays sick, panics, dodges the slipper
+    {"start": T_TOP, "pos": [WALL_HIT[0] + 0.6, WALL_HIT[1] + 3.4, WALL_HIT[2] + 1.05], "target": [WALL_HIT[0] + 0.55, WALL_HIT[1], WALL_HIT[2] + 0.42],
+     "endPos": [WALL_HIT[0] + 0.6, WALL_HIT[1] + 3.1, WALL_HIT[2] + 1.0], "endTarget": [WALL_HIT[0] + 0.55, WALL_HIT[1], WALL_HIT[2] + 0.42], "fov": 44,
+     "focus": "slipper", **WHIP, "whipDir": "up"},                                                                          # the slipper from above, stuck in the cracked wall
+    {"start": T_MOM, "pos": [2.75, 4.3, -6.6], "target": [MOM_THROW[0], 2.7, MOM_THROW[2]], "endPos": [2.75, 4.25, -6.2], "endTarget": [MOM_THROW[0], 2.75, MOM_THROW[2]],
+     "fov": 58, "focus": "mom", **WHIP, "whipDir": "right"},                                                            # mom: sweet smile, smacking the other slipper
 ]
 
 for p in PROPS:
     p.pop("name", None)
 script = {
-    "fps": 30,
+    "fps": 60,
     "duration": len(VIEWS) if VIEWS_MODE else DUR,
     "title": "",
     "captions": False,
@@ -600,13 +644,19 @@ script = {
                 "accessories": ["dadHair", "dadGlasses", {"preset": "thumbsUpHand", "color": "#EAB892", "show": [T_TH0 + 0.4, T_TH1 - 0.2]}],
                 "colors": {"head": "#EAB892", "arms": "#EAB892", "legs": "#EAB892"}, "bob": False, "autoWalk": False},
         "mom": {"position": MOM_AWAY if not VIEWS_MODE else [4.5, 0, 12.5], "rotationY": DAD_HALL_YAW, "scale": SC, "outfit": "mom", "body": "female",
-                "face": "joy", "accessories": [{"preset": "bunHair", "color": "#7A4E2D"}], "colors": {"head": "#EAB892", "arms": "#EAB892", "legs": "#EAB892", "skin": "#EAB892"},
+                "face": "joy", "accessories": [{"preset": "bunHair", "color": "#7A4E2D"},
+                {"file": "/assets/accessories/slipper_hand.glb", "joint": "rsh", "top": 2.45, "offset": [-0.76, 0, 0.67], "rotY": 1.0,
+                 "show": [T_MOM - 0.2, 99]}], "colors": {"head": "#EAB892", "arms": "#EAB892", "legs": "#EAB892", "skin": "#EAB892"},
                 "bob": False, "autoWalk": False},
     },
     "actions": [
         {"char": "noob", "anim": "sit", "start": -1, "end": 99, "fade": 0.01},
         {"char": "noob", "anim": "sitCough2", "start": T_COUGH0 - 0.2, "end": T_LOOK0 + 0.05, "fadeIn": 0.2, "fadeOut": 0.25},
-        {"char": "noob", "anim": "sitLookR", "start": T_LOOK0, "end": 99, "fadeIn": T_LOOK1 - T_LOOK0},
+        {"char": "noob", "anim": "sitLookR", "start": T_LOOK0, "end": T_SMIRK + 0.25, "fadeIn": T_LOOK1 - T_LOOK0, "fadeOut": 0.25},   # turns to the camera to smirk
+        {"char": "noob", "anim": "sitLookR", "start": T_F, "end": T_PANIC + 0.05, "fadeIn": 0.1, "fadeOut": 0.15},
+        {"char": "noob", "anim": "sitCough2", "start": T_G + 0.12, "end": T_G + 0.75, "fadeIn": 0.15, "fadeOut": 0.15},   # coughs again (two coughs)
+        {"char": "noob", "anim": "sitOhNo", "start": T_PANIC, "end": T_THROW + 0.03, "fadeIn": 0.12, "fadeOut": 0.01},
+        {"char": "noob", "anim": "dodgeBack", "start": T_THROW, "end": 99, "fadeIn": 0.01},
         {"char": "noob", "face": "sick", "start": T_LOOK0 + 0.1, "end": T_SMIRK},
         {"char": "noob", "face": "smirk", "start": T_SMIRK, "end": T_G},
         {"char": "noob", "face": "sick", "start": T_G, "end": T_PANIC},
@@ -616,10 +666,10 @@ script = {
         {"char": "dad", "anim": "peekFace", "start": T_OPEN0, "end": T_SHUT1, "fadeIn": T_OPEN1 - T_OPEN0, "fadeOut": T_SHUT1 - T_SHUT0},
         {"char": "dad", "anim": "peekNod", "start": T_NOD0, "end": T_NOD1, "fade": 0.12},
         {"char": "dad", "anim": "peekThumb", "start": T_TH0, "end": T_TH1, "fadeIn": 0.4, "fadeOut": 0.25},
-        {"char": "mom", "anim": "armFwdR", "start": -1, "end": 99, "fade": 0.01},
-        {"char": "mom", "anim": "holdEdge", "start": T_OPEN20 + 0.18, "end": 99, "fadeIn": 0.1},
-        {"char": "mom", "anim": "peekFace", "start": T_OPEN20, "end": 99, "fadeIn": T_OPEN21 - T_OPEN20},
-        {"char": "mom", "face": "ooh", "start": T_OOH, "end": 99},
+        {"char": "mom", "anim": "enterSide", "start": T_OPEN20, "end": T_OPEN21 + 0.15, "fadeIn": 0.1, "fadeOut": 0.25},   # in side-on, face to the noob
+        {"char": "mom", "anim": "gasp", "start": T_OOH, "end": T_OOH + 2, "fadeIn": 0.12},
+        {"char": "mom", "face": "ooh", "start": T_OOH, "end": T_MOM - 0.5},
+        {"char": "mom", "anim": "slipperSmack", "start": T_MOM - 0.3, "end": 99, "fade": 0.01},
     ],
     "moves": [
         {"char": "dad", "t": T_OPEN0, "pos": DAD_HALL, "yaw": DAD_HALL_YAW, "faceDir": False},
@@ -628,10 +678,17 @@ script = {
         *dad_swing(T_SHUT0, T_SHUT1, OPEN_P, 0, in_back, k=0.12),
         {"char": "dad", "t": T_SHUT1 + 0.3, "pos": DAD_HALL, "yaw": DAD_HALL_YAW, "faceDir": False},
         {"char": "dad", "t": T_SHUT1 + 0.31, "pos": DAD_AWAY, "yaw": DAD_HALL_YAW, "faceDir": False, "ease": "step"},   # gone down the hall (off screen)
-        {"char": "mom", "t": T_OPEN20 - 0.5, "pos": MOM_AWAY, "yaw": DAD_HALL_YAW, "faceDir": False},
-        {"char": "mom", "t": T_OPEN20 - 0.49, "pos": DAD_HALL, "yaw": DAD_HALL_YAW, "faceDir": False, "ease": "step"},   # waiting behind the door
-        {"char": "mom", "t": T_OPEN20, "pos": DAD_HALL, "yaw": DAD_HALL_YAW, "faceDir": False},
-        *dad_swing(T_OPEN20, T_OPEN21, 0, OPEN_P, out_back, k=0.08, who="mom"),
+        {"char": "mom", "t": T_OPEN20 - 0.5, "pos": MOM_AWAY, "yaw": -PI / 2, "faceDir": False},
+        {"char": "mom", "t": T_OPEN20 - 0.49, "pos": [2.5, 0, 10.4], "yaw": -PI / 2, "faceDir": False, "ease": "step"},   # waiting in the hall, side-on
+        {"char": "mom", "t": T_OPEN20 + 0.1, "pos": [2.5, 0, 10.4], "yaw": -PI / 2, "faceDir": False},
+        {"char": "mom", "t": T_OPEN21 - 0.1, "pos": [2.6, 0, 7.3], "yaw": -PI / 2, "faceDir": False, "ease": "linear"},   # through the doorway side-on
+        {"char": "mom", "t": T_OPEN21 + 0.15, "pos": MOM_IN, "yaw": MOM_IN_YAW, "faceDir": False, "ease": "out"},   # turns to face the noob
+        {"char": "mom", "t": T_G + 0.3, "pos": MOM_IN, "yaw": MOM_IN_YAW, "faceDir": False},
+        {"char": "mom", "t": T_G + 0.31, "pos": MOM_THROW, "yaw": MOM_THROW_YAW, "faceDir": False, "ease": "step"},   # (off screen) by the bed for the throw
+        {"char": "noob", "t": T_PANIC, "pos": NOOB_SIT, "yaw": NOOB_YAW, "faceDir": False},
+        {"char": "noob", "t": T_PANIC + 0.2, "pos": NOOB_SIT, "yaw": NOOB_PANIC_YAW, "faceDir": False, "ease": "outBack"},   # turns to mom
+        {"char": "noob", "t": T_THROW, "pos": NOOB_SIT, "yaw": NOOB_PANIC_YAW, "faceDir": False},
+        {"char": "noob", "t": T_THROW + 0.07, "pos": [NOOB_SIT[0], NOOB_SIT[1] + 0.24, NOOB_SIT[2]], "yaw": NOOB_PANIC_YAW, "faceDir": False},
     ],
     # bright room: the ceiling light is on (warm pendant), plus warm daylight through the window
     "lightingOverrides": {
@@ -650,7 +707,7 @@ script = {
     ],
     "shots": ([{"start": k, "type": "medium", "focus": "noob", "pos": v[1], "target": v[2], "fov": v[3], "move": "static"}
                for k, v in enumerate(VIEWS)] if VIEWS_MODE else
-              [{**sh, "type": "medium", "focus": "noob", "move": "static", "handheld": HH} for sh in SHOTS]),
+              [{"type": "medium", "focus": "noob", "move": "static", "handheld": HH, **sh} for sh in SHOTS]),
     "props": PROPS,
 }
 with open(os.path.join(HERE, "script.json"), "w") as f:
