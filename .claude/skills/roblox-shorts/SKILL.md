@@ -274,4 +274,4 @@ Colour check on a finished video: `python3 tools/color-check.py shorts/<name>/<n
 - `scripts/tts.py`: Chatterbox lines and Whisper word alignment. Writes `build/timeline.json` and `build/voice.wav`.
 - `scripts/render.mjs`: headless Chromium (SwiftShader) to ffmpeg.
 - `scripts/make.mjs`: runs both steps.
-- **Whip cuts with motion blur**: a shot's `"in": "whip"` with `"whipDir": "right" | "left" | "up" | "down"` turns the camera out of the previous shot and in from the far side of the next, one ease-in-out quad over both (0.32 s each side; `whipLen`, `whipAngle` (rad, default 1.5)). The frame is smeared along the turn (camera motion blur, one-frame shutter; `"motionBlur"`: strength, `false` = off).
+- **Whip cuts with motion blur**: a shot's `"in": "whip"` with `"whipDir": "right" | "left" | "up" | "down"` turns the camera out of the previous shot and in from the far side of the next, one ease-in-out quad over both (0.14 s each side, as fast as the reference skits; `whipLen`, `whipAngle` (rad, default 1.0); the smear is capped at 260 px). The frame is smeared along the turn (camera motion blur, one-frame shutter; `"motionBlur"`: strength, `false` = off).

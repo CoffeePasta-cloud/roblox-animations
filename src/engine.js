@@ -603,7 +603,7 @@ const SHOT_TYPES = {
 };
 const WHOLE_BODY = new Set(['wide', 'low', 'high', 'establish', 'top']), UPPER_BODY = new Set(['medium', 'two', 'side', 'dutch']);
 const AUTO_CYCLE = ['medium', 'close', 'medium', 'wide', 'close', 'face', 'medium', 'low', 'close', 'two'];
-const TRANS_LEN = { zoom: [0.2, 0.25], white: [0.17, 0.17], whip: [0.32, 0.32] }; // [end of the outgoing shot, start of the incoming one]
+const TRANS_LEN = { zoom: [0.2, 0.25], white: [0.17, 0.17], whip: [0.14, 0.14] }; // whip: fast, as in the reference skits (~0.12-0.15 s each side of the cut) // [end of the outgoing shot, start of the incoming one]
 const rand = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
 // where a focus is at time t: a character id (live position), a prop id, or an [x, y, z] point
@@ -1113,10 +1113,10 @@ function poseAt(t) {
     if (sh.in === 'white' && dt < TRANS_LEN.white[1]) z *= 1 + 0.08 * (1 - dt / TRANS_LEN.white[1]);
     // whip: the camera turns away at the end of the outgoing shot and turns in from the far side at the start of the next one,
     // one ease-in-out quad over both ("in": "whip", "whipDir": "right" | "left" | "up" | "down" = which way the camera turns)
-    const whipAt = (s, u) => { const A = s.whipAngle ?? 1.5, e = easeQuad(Math.min(1, Math.max(0, u))); return A * (e - 0.5); }; // -A/2 .. A/2, 0 at the cut
-    let wa = 0, wdir = null, wv = 0; const wspeed = (s, u, L) => (s.whipAngle ?? 1.5) * (u < 0.5 ? 4 * u : 4 * (1 - u)) / (2 * L); // rad/s
-    if (nx?.in === 'whip' && left < (nx.whipLen ?? TRANS_LEN.whip[0])) { const L = nx.whipLen ?? TRANS_LEN.whip[0], u = 0.5 - left / (2 * L); wa = whipAt(nx, u) + (nx.whipAngle ?? 1.5) / 2; wdir = nx.whipDir; wv = wspeed(nx, u, L); }
-    if (sh.in === 'whip' && dt < (sh.whipLen ?? TRANS_LEN.whip[1])) { const L = sh.whipLen ?? TRANS_LEN.whip[1], u = 0.5 + dt / (2 * L); wa = whipAt(sh, u) - (sh.whipAngle ?? 1.5) / 2; wdir = sh.whipDir; wv = wspeed(sh, u, L); }
+    const whipAt = (s, u) => { const A = s.whipAngle ?? 1.0, e = easeQuad(Math.min(1, Math.max(0, u))); return A * (e - 0.5); }; // -A/2 .. A/2, 0 at the cut
+    let wa = 0, wdir = null, wv = 0; const wspeed = (s, u, L) => (s.whipAngle ?? 1.0) * (u < 0.5 ? 4 * u : 4 * (1 - u)) / (2 * L); // rad/s
+    if (nx?.in === 'whip' && left < (nx.whipLen ?? TRANS_LEN.whip[0])) { const L = nx.whipLen ?? TRANS_LEN.whip[0], u = 0.5 - left / (2 * L); wa = whipAt(nx, u) + (nx.whipAngle ?? 1.0) / 2; wdir = nx.whipDir; wv = wspeed(nx, u, L); }
+    if (sh.in === 'whip' && dt < (sh.whipLen ?? TRANS_LEN.whip[1])) { const L = sh.whipLen ?? TRANS_LEN.whip[1], u = 0.5 + dt / (2 * L); wa = whipAt(sh, u) - (sh.whipAngle ?? 1.0) / 2; wdir = sh.whipDir; wv = wspeed(sh, u, L); }
     if (wdir) cam.whip = { a: wa, dir: wdir, v: wv };
     if (z !== 1) cam.fov = 2 * Math.atan(Math.tan(cam.fov * PI / 360) / z) * 180 / PI;
     if (sh.track && !sh.pos) { // keep a moving focus character in frame
@@ -1183,11 +1183,11 @@ export function renderAt(t) {
   scene.render();
   out2d.clearRect(0, 0, W, H); out2d.drawImage(glCanvas, 0, 0, W, H);
   if (cam.whip && S_.motionBlur !== false) { // camera motion blur: a turning camera smears the image along the turn
-    const fps = S_.fps || 30, fpx = (H / 2) / Math.tan(cam.fov * PI / 360), len = cam.whip.v / fps * fpx * (S_.motionBlur ?? 1), hz = cam.whip.dir === 'right' || cam.whip.dir === 'left';
+    const fps = S_.fps || 30, fpx = (H / 2) / Math.tan(cam.fov * PI / 360), len = Math.min(260, cam.whip.v / fps * fpx * (S_.motionBlur ?? 1)), hz = cam.whip.dir === 'right' || cam.whip.dir === 'left';
     if (len > 2) {
       if (!BLUR_CANVAS) { BLUR_CANVAS = document.createElement('canvas'); BLUR_CANVAS.width = W; BLUR_CANVAS.height = H; }
       const bc = BLUR_CANVAS.getContext('2d'); bc.clearRect(0, 0, W, H); bc.drawImage(outCanvas, 0, 0);
-      const n = Math.min(40, Math.max(4, Math.ceil(len / 6)));
+      const n = Math.min(64, Math.max(4, Math.ceil(len / 4)));
       for (let k = 1; k < n; k++) { const o = (k / (n - 1) - 0.5) * len; out2d.globalAlpha = 1 / (k + 1); out2d.drawImage(BLUR_CANVAS, hz ? o : 0, hz ? 0 : o); }
       out2d.globalAlpha = 1;
     }
