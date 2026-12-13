@@ -407,7 +407,7 @@ box(DX1 - 0.1, DX1, F, DH, Z1, Z1 + T, WHITE, "door lining")
 box(DX0 + 0.1, DX1 - 0.1, DH - 0.1, DH, Z1, Z1 + T, WHITE, "door lining")
 DZ0, DZ1 = Z1 + 0.1, Z1 + 0.25
 # the leaf, its panels and handle hang on a hinge pin (prop id "door"); the scene turns the pin with "keys" to open it
-HGX, HGZ, HGY = DX1 - 0.12, DZ0, (F + 0.12 + DH - 0.12) / 2   # hinge on the +x edge, handle on the -x edge
+HGX, HGZ, HGY = DX0 + 0.12, DZ0, (F + 0.12 + DH - 0.12) / 2   # hinge on the -x edge, handle on the +x edge
 DOOR = P([0.07, DH - 0.6, 0.07], [HGX, HGY, HGZ], METAL, "hinge pin", shape="cylinder", id="door")
 
 
@@ -422,9 +422,9 @@ for (y0, y1) in ((F + 0.6, 3.0), (3.5, DH - 0.6)):
         dbox(x0, x1, y0, y1, DZ0 - 0.06, DZ0, "#E0D3B5", "door panel")
         dbox(x0, x1, y0, y1, DZ1, DZ1 + 0.06, "#E0D3B5", "door panel (hall side)")
 for z, sgn in ((DZ0, -1), (DZ1, 1)):
-    P([0.3, 0.06, 0.3], [DX0 + 0.45 - HGX, 3.2 - HGY, z + sgn * 0.03 - HGZ], "#B7B2A8", "rose", shape="cylinder", rotX=PI / 2, parent="door")
-    P([0.5, 0.08, 0.1], [DX0 + 0.65 - HGX, 3.2 - HGY, z + sgn * 0.18 - HGZ], "#B7B2A8", "lever", parent="door")
-    P([0.06, 0.14, 0.06], [DX0 + 0.45 - HGX, 3.2 - HGY, z + sgn * 0.11 - HGZ], "#B7B2A8", "lever neck", shape="cylinder", rotX=PI / 2, parent="door")
+    P([0.3, 0.06, 0.3], [DX1 - 0.45 - HGX, 3.2 - HGY, z + sgn * 0.03 - HGZ], "#B7B2A8", "rose", shape="cylinder", rotX=PI / 2, parent="door")
+    P([0.5, 0.08, 0.1], [DX1 - 0.65 - HGX, 3.2 - HGY, z + sgn * 0.18 - HGZ], "#B7B2A8", "lever", parent="door")
+    P([0.06, 0.14, 0.06], [DX1 - 0.45 - HGX, 3.2 - HGY, z + sgn * 0.11 - HGZ], "#B7B2A8", "lever neck", shape="cylinder", rotX=PI / 2, parent="door")
 box(DX0 + 0.1, DX1 - 0.1, F - 0.44, F + 0.04, Z1, Z1 + T, OAK, "threshold", floor=True, noShadow=True)
 
 # ================================================================== hallway behind the door
@@ -469,7 +469,7 @@ P([1.5, 0.04, 1.5], [PDX, H - 0.08 - 1.7 - 0.95 + 0.1 - 0.02 - 0.03, PDZ], None,
 # ================================================================== z-fighting check
 bad = report(PROPS)
 _open = [dict(q) for q in PROPS]
-next(q for q in _open if q.get("id") == "door")["rotY"] = -1.5    # and with the door wide open
+next(q for q in _open if q.get("id") == "door")["rotY"] = OPEN if "OPEN" in globals() else 0.8    # and with the door wide open
 bad = bad + report(_open, "z-fight, door open")
 
 # ================================================================== inspection views (one per second)
@@ -498,36 +498,37 @@ VIEWS_MODE = "--views" in sys.argv     # 18 static inspection views instead of t
 
 # ================================================================== scene: early morning, the noob sits on the bed, then lies back
 SURF = MT + 0.26                          # resting height on the blanket
-SIT = [-2.4, SURF - 0.5, BZ1 - 0.55]      # sit pose: leg undersides 0.5 above y; facing +z (into the room)
-LIE = [-2.45, SURF - 0.5 + 0.06, -5.6]    # (0.06 higher: the back clears the blanket fold)      # lie pose: back 2.5 above y; yaw pi/2 puts the head toward the headboard (-x)
-T_TURN0, T_LIE = 8.8, 9.45                 # swing the legs onto the bed (turn), then lean back
-T_SLIDE0, T_DOWN = 9.7, 10.4               # slide to the middle of the bed while lying back
-DUR = 14.5
-# knock, knock, knock; the latch clicks, the door swings open and dad leans in and waves; the noob waves back;
-# dad leans out, the door shuts, and the noob lies back on the bed
-KNOCKS = [0.8, 1.06, 1.32]
-T_OPEN0, T_OPEN1, OPEN = 2.15, 3.25, -1.5         # door: starts to open, fully open, angle (rad; negative swings into the room)
-T_SHUT0, T_SHUT1 = 7.95, 8.75
-DAD_OUT = [2.25, 0, 10.9]                         # in the hall, clear of the door
-DAD_IN = [2.25, 0, 8.75]                          # side-on in the doorway (the door is narrower than his shoulders), leaning in
-DAD_YAW = -PI / 2                                 # faces -x: his right side is toward the room
+SC = 0.8                                  # characters at 0.8 scale (smaller against the room)
+SIT = [-2.4, SURF - 0.5 * SC, BZ1 - 0.55]      # sit pose: leg undersides 0.5 * scale above y; facing +z (into the room)
+LIE = [-2.4, SURF + 0.06 - 0.5 * SC, -5.6]     # lie pose (0.06 higher: the back clears the blanket fold); yaw pi/2: head toward -x
+# fast timing; every move, blend and camera move eases in-out quad (script "ease"), dad's peek lands with an ease-out bounce
+KNOCKS = [0.35, 0.55, 0.75]               # the door jolts on each knock
+T_OPEN0, T_OPEN1, OPEN = 1.0, 1.45, 0.8   # door opens part-way (rad, into the room); its leaf hides dad
+T_PEEK0, T_PEEK1 = 1.55, 2.05             # dad leans out from behind the door (bounce)
+T_BACK0, T_BACK1 = 4.4, 4.75              # dad leans back behind the door
+T_SHUT0, T_SHUT1 = 4.8, 5.2
+T_TURN0, T_LIE = 5.3, 5.7                 # the noob swings its legs onto the bed, then lies back (0.6 s)
+T_SLIDE0, T_DOWN = 5.85, 6.4
+DUR = 9.0
+DAD_HIDE = [1.3, 0, 9.3]                  # in the hall, behind the open door
+DAD_PEEK = [3.35, 0, 9.3]
+DAD_YAW = PI                              # faces into the room
 door_keys = []
-for k in KNOCKS:                                  # each knock rattles the leaf a hair
-    door_keys += [{"t": k - 0.01, "rotY": 0}, {"t": k + 0.03, "rotY": -0.004, "ease": "out"}, {"t": k + 0.12, "rotY": 0, "ease": "io"}]
-door_keys += [{"t": T_OPEN0, "rotY": 0}, {"t": T_OPEN0 + 0.35, "rotY": -0.16, "ease": "in"},     # unlatches, eases open a crack
-              {"t": T_OPEN1, "rotY": OPEN, "ease": "out"},                                       # then swings wide and slows
-              {"t": T_SHUT0, "rotY": OPEN}, {"t": T_SHUT1, "rotY": 0, "ease": "in"}]            # pulled shut, lands with a click
+for k in KNOCKS:
+    door_keys += [{"t": k - 0.01, "rotY": 0}, {"t": k + 0.04, "rotY": 0.012}, {"t": k + 0.14, "rotY": 0}]
+door_keys += [{"t": T_OPEN0, "rotY": 0}, {"t": T_OPEN1, "rotY": OPEN},
+              {"t": T_SHUT0, "rotY": OPEN}, {"t": T_SHUT1, "rotY": 0}]
 if not VIEWS_MODE:
     DOOR["keys"] = door_keys
 
 HH = 0.05   # handheld sway (studs)
 SHOTS = [
-    {"start": 0, "pos": [-0.6, 4.7, 0.6], "target": [2.4, 3.9, 8.0], "endPos": [-0.2, 4.65, 1.6], "endTarget": [2.4, 3.95, 8.0], "fov": 62},  # the door, slow creep in
-    {"start": 4.6, "pos": [2.8, 4.7, 1.8], "target": [-2.4, 3.5, -4.2], "fov": 52},          # the noob looks up and waves back
-    {"start": 6.4, "pos": [-5.2, 7.6, -6.6], "target": [2.3, 3.6, 8.0], "fov": 50},           # over the noob's shoulder: dad leans out, door shuts
-    {"start": 8.6, "pos": [4.6, 5.0, 3.6], "target": [-2.2, 2.9, -5.6], "fov": 64},           # wide: he lies back
-    {"start": 11.2, "pos": [-3.0, 7.9, -3.0], "target": [-3.4, 2.8, -6.1], "fov": 68},        # lying, close
-    {"start": 12.8, "pos": [3.6, 6.3, 7.3], "target": [-2.5, 3.0, -6], "fov": 76},            # room wide
+    {"start": 0, "pos": [2.2, 4.5, -1.6], "target": [2.4, 3.5, 8.0], "endPos": [2.25, 4.45, -0.5], "endTarget": [2.4, 3.5, 8.0], "fov": 54},  # the door, slow creep in
+    {"start": 3.0, "pos": [2.8, 4.3, 1.8], "target": [-2.4, 3.1, -4.2], "fov": 52},          # the noob looks up and waves back
+    {"start": 4.2, "pos": [-5.2, 7.0, -6.6], "target": [2.3, 3.2, 8.0], "fov": 50},           # over the noob's shoulder: dad leans back, door shuts
+    {"start": 5.3, "pos": [4.6, 5.0, 3.6], "target": [-2.2, 2.8, -5.6], "fov": 64},           # wide: it lies back
+    {"start": 7.0, "pos": [-3.0, 7.6, -3.0], "target": [-3.2, 2.7, -6.0], "fov": 68},         # lying, close
+    {"start": 8.0, "pos": [3.6, 6.3, 7.3], "target": [-2.5, 3.0, -6], "fov": 76},             # room wide
 ]
 
 for p in PROPS:
@@ -540,30 +541,31 @@ script = {
     "transitions": False,
     "autoFrame": False,
     "lighting": "skit",
-    "characters": {   # plain noob (no outfit; default noob colours, keeps the main character's scarf)
-        "noob": {"position": SIT, "rotationY": 0, "outfit": False, "accessories": [], "autoWalk": False, "bob": False},
+    "ease": "quad",
+    "characters": {   # plain noob (no outfit, no scarf; default noob colours)
+        "noob": {"position": SIT, "rotationY": 0, "scale": SC, "outfit": False, "accessories": [], "autoWalk": False, "bob": False},
         # dad: stand-in look (blue polo, grey trousers, short hair) until his texture (Handle1_diff.png) is supplied
-        "dad": {"position": DAD_OUT if not VIEWS_MODE else [2.5, 0, 12.5], "rotationY": DAD_YAW, "outfit": False, "bob": False,
-                "colors": {"head": "#E8B48C", "arms": "#E8B48C", "torso": "#33598A", "legs": "#55565E"},
+        "dad": {"position": DAD_HIDE if not VIEWS_MODE else [2.5, 0, 12.5], "rotationY": DAD_YAW, "scale": SC, "outfit": False, "bob": False,
+                "autoWalk": False, "colors": {"head": "#E8B48C", "arms": "#E8B48C", "torso": "#33598A", "legs": "#55565E"},
                 "accessories": ["short_neat_hair"]},
     },
     "actions": [
         {"char": "noob", "anim": "sit", "start": -1, "end": T_LIE + 0.05, "fade": 0.01},
-        {"char": "noob", "anim": "sitLook", "start": 4.3, "end": T_TURN0 + 0.3, "fade": 0.4},
-        {"char": "noob", "anim": "sitWave", "start": 5.0, "end": 6.3, "fade": 0.3},
-        {"char": "noob", "anim": "lieBack", "start": T_LIE, "end": 99, "fade": 0.05},
-        {"char": "dad", "anim": "peekSide", "start": 2.75, "end": 7.75, "fade": 0.45},
-        {"char": "dad", "anim": "peekSideWave", "start": 3.75, "end": 5.3, "fade": 0.3},
+        {"char": "noob", "anim": "sitLook", "start": 2.6, "end": T_TURN0 + 0.2, "fade": 0.3},
+        {"char": "noob", "anim": "sitWave", "start": 3.15, "end": 4.15, "fade": 0.25},
+        {"char": "noob", "anim": "lieBack", "start": T_LIE, "end": 99, "fade": 0.05, "speed": 1.5},
+        {"char": "dad", "anim": "peekLean", "start": T_PEEK0, "end": T_BACK1, "fadeIn": 0.01, "fadeOut": T_BACK1 - T_BACK0},
+        {"char": "dad", "anim": "peekLeanWave", "start": 2.15, "end": 3.0, "fade": 0.2},
     ],
     "moves": [
         {"char": "noob", "t": T_TURN0, "pos": SIT, "yaw": 0, "faceDir": False},
         {"char": "noob", "t": T_LIE, "pos": SIT, "yaw": PI / 2, "faceDir": False},
         {"char": "noob", "t": T_SLIDE0, "pos": SIT, "yaw": PI / 2, "faceDir": False},
         {"char": "noob", "t": T_DOWN, "pos": LIE, "yaw": PI / 2, "faceDir": False},
-        {"char": "dad", "t": 2.7, "pos": DAD_OUT, "yaw": DAD_YAW, "faceDir": False},
-        {"char": "dad", "t": 3.45, "pos": DAD_IN, "yaw": DAD_YAW, "faceDir": False},
-        {"char": "dad", "t": 7.15, "pos": DAD_IN, "yaw": DAD_YAW, "faceDir": False},
-        {"char": "dad", "t": 7.85, "pos": DAD_OUT, "yaw": DAD_YAW, "faceDir": False},
+        {"char": "dad", "t": T_PEEK0, "pos": DAD_HIDE, "yaw": DAD_YAW, "faceDir": False},
+        {"char": "dad", "t": T_PEEK1, "pos": DAD_PEEK, "yaw": DAD_YAW, "faceDir": False, "ease": "bounce"},
+        {"char": "dad", "t": T_BACK0, "pos": DAD_PEEK, "yaw": DAD_YAW, "faceDir": False},
+        {"char": "dad", "t": T_BACK1, "pos": DAD_HIDE, "yaw": DAD_YAW, "faceDir": False},
     ],
     # bright room: the ceiling light is on (warm pendant), plus warm daylight through the window
     "lightingOverrides": {

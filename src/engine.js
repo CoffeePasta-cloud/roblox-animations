@@ -423,13 +423,14 @@ export const ANIMS = {
   // The back rests 2.5 studs above the character's y: set y = surface - 0.5 (e.g. a bed top at 2.58 -> y 2.08).
   sitLook: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.6, rArmP: 0.6, headYaw: 0.38, headPitch: -0.04 + 0.02 * S(t * 1.7), headRoll: 0.04 }),   // sitting, head turned to its left-front
   sitWave: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, rArmP: 0.6, lArmP: 0.25, lArmR: 2.35 + 0.28 * S(t * 8), headYaw: 0.38, headRoll: 0.08 - 0.03 * S(t * 8) }), // waves with the left arm
-  // side-on in a narrow doorway, leaning toward its right (the room) from the hips; the legs stay upright, the face turns to the room
-  peekSide: (t) => pose({ tilt: 0.38, lLegR: -0.55, rLegR: 0.38, rootY: 0.13, headYaw: -1.05, headRoll: -0.12, headPitch: 0.05 + 0.02 * S(t * 1.8), lArmP: 0.15, rArmP: 0.1, rArmR: -0.3 }),
-  peekSideWave: (t) => pose({ tilt: 0.38, lLegR: -0.55, rLegR: 0.38, rootY: 0.13, headYaw: -1.05, headRoll: -0.08 + 0.04 * S(t * 7), lArmP: -0.1, lArmR: 2.7 + 0.25 * S(t * 7), rArmP: 0.1, rArmR: -0.3 }), // waves with the far (left) arm, up over his head, so the face stays clear
+  // peeking out from behind a door: leans to its right (tilt about the hips, legs kept upright, one foot lifting), landing with an
+  // ease-out bounce over 0.5 s; pair it with a sideways move of the same length and "ease": "bounce"
+  peekLean: (t) => { const u = easeBounce(Math.min(1, t / 0.5)); return pose({ tilt: 0.42 * u, lLegR: 0.42 * u, rLegR: -0.2 * u, rootY: 0.18 * u, headRoll: 0.12 * u, headPitch: 0.04, lArmR: 0.1, rArmR: 0.35 * u, rArmP: 0.1 }); },
+  peekLeanWave: (t) => pose({ tilt: 0.42, lLegR: 0.42, rLegR: -0.2, rootY: 0.18, headRoll: 0.12 + 0.1 * Math.max(0, S(t * 8)), headPitch: 0.04 - 0.08 * Math.max(0, S(t * 8)), lArmR: 0.1, rArmR: 0.35, rArmP: 0.1 }), // says hi with a head bob (the arms are hidden behind the door and wall)
   // sitting -> lying on the back over 0.9 s: the torso tips back about the hips' resting line (rootY keeps the lowest point of the
   // legs/seat on the same surface the whole way), the legs stay level, the arms come down to the sides. y = surface top - 0.5.
   lieBack: (t) => {
-    const u = easeIO(Math.min(1, Math.max(0, t / 0.9))), a = 1.42 * u, br = 0.012 * S(t * 1.6) * u;
+    const u = ez(t / 0.9), a = 1.42 * u, br = 0.012 * S(t * 1.6) * u;
     return pose({ lean: -a, rootY: -2 + Math.cos(a) + 0.03 + br, lLegP: PI / 2 - a, rLegP: PI / 2 - a, lArmP: 0.6 - 0.5 * u, rArmP: 0.6 - 0.55 * u, lArmR: 0.1 * u, rArmR: 0.1 * u, headPitch: 0.22 * u });
   },
   lie: (t) => pose({ lean: -PI / 2 + 0.06, rootY: -2.0 + 0.015 * S(t * 1.6), headPitch: 0.28, lArmR: 0.12, rArmR: 0.12, lArmP: 0.05 + 0.02 * S(t * 1.6), rArmP: 0.05 }),
@@ -468,13 +469,19 @@ const lerp = (a, b, w) => a + (b - a) * w;
 const smooth = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 const easeIO = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 
-const EASE = { io: easeIO, linear: (x) => x, in: (x) => x * x, out: (x) => 1 - (1 - x) * (1 - x), step: (x) => x < 1 ? 0 : 1 };
+const easeQuad = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+const easeBounce = (x) => { const n = 7.5625, d = 2.75; // ease-out bounce: lands, then two small rebounds below the target (never past it)
+  if (x < 1 / d) return n * x * x; if (x < 2 / d) return n * (x -= 1.5 / d) * x + 0.75; if (x < 2.5 / d) return n * (x -= 2.25 / d) * x + 0.9375; return n * (x -= 2.625 / d) * x + 0.984375; };
+const EASE = { io: easeIO, quad: easeQuad, bounce: easeBounce, linear: (x) => x, in: (x) => x * x, out: (x) => 1 - (1 - x) * (1 - x), step: (x) => x < 1 ? 0 : 1 };
+// script "ease": "quad" makes ease-in-out quad the default for moves, prop keys, action blends and camera moves
+const ez = (x) => (S_?.ease === 'quad' ? easeQuad : easeIO)(Math.min(1, Math.max(0, x)));
+const blend = (x) => S_?.ease === 'quad' ? easeQuad(Math.min(1, Math.max(0, x))) : smooth(x);
 function samplePath(keys, t, fields) {
   if (t <= keys[0].t) return keys[0];
   for (let i = 0; i < keys.length - 1; i++) {
     const a = keys[i], b = keys[i + 1];
     if (t <= b.t) {
-      const w = (EASE[b.ease] || easeIO)((t - a.t) / Math.max(1e-6, b.t - a.t)), out = { t };
+      const w = (EASE[b.ease] || EASE[S_?.ease] || easeIO)((t - a.t) / Math.max(1e-6, b.t - a.t)), out = { t };
       for (const f of fields) {
         if (Array.isArray(a[f])) out[f] = a[f].map((v, k) => lerp(v, (b[f] ?? a[f])[k], w));
         else if (a[f] !== undefined) out[f] = lerp(a[f], b[f] ?? a[f], w);
@@ -1024,9 +1031,9 @@ function charState(id, t) {
   }
   for (const a of ACTIONS) {
     if (a.char !== id || !ANIMS[a.anim]) continue;
-    const fade = a.fade ?? 0.3, w = Math.min(smooth((t - a.start) / fade), smooth((a.end - t) / fade));
+    const fade = a.fade ?? 0.3, w = Math.min(blend((t - a.start) / (a.fadeIn ?? fade)), blend((a.end - t) / (a.fadeOut ?? fade)));   // fadeIn / fadeOut override fade
     if (w <= 0) continue;
-    const q = ANIMS[a.anim](t - a.start, a.end - a.start);
+    const q = ANIMS[a.anim]((t - a.start) * (a.speed || 1), a.end - a.start);   // speed: play the animation faster (2 = twice)
     for (const k of KEYS) p[k] = lerp(p[k], q[k], w);
   }
   if (cfg.bob !== false) for (const ln of TL.lines) if (ln.char === id) for (const wd of ln.words) { // head bob per spoken word
@@ -1076,7 +1083,7 @@ function poseAt(t) {
     let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++;
     const sh = SHOTS[i], end = SHOTS[i + 1]?.start ?? TL.duration;
     const u = Math.min(1, Math.max(0, (t - sh.start) / Math.max(0.01, end - sh.start)));
-    const w = smooth(u);
+    const w = blend(u);
     cam = { pos: sh.from.pos.map((v, k) => lerp(v, sh.to.pos[k], w)), target: sh.from.target.map((v, k) => lerp(v, sh.to.target[k], w)), fov: lerp(sh.from.fov, sh.to.fov ?? sh.from.fov, w), roll: sh.from.roll, shake: sh.shake, handheld: sh.handheld };
     // image zoom (as a narrower lens): crash moves, and zoom / white transitions on both sides of a cut
     let z = 1; const nx = SHOTS[i + 1], left = end - t, dt = t - sh.start;
