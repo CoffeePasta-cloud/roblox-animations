@@ -23,7 +23,7 @@
   }
  },
  "lightingOverrides": {
-  "ambient": 0.45,
+  "ambient": 0.6,
   "ambientSky": "#B9A58C",
   "ambientGround": "#6E5A46",
   "key": 2.2,
@@ -48,8 +48,14 @@
    0.4
   ],
   "shadowDarkness": 0.15,
-  "exposure": 1.0,
-  "vignette": 2.2,
+  "exposure": 1.1,
+  "vignette": 1.8,
+  "bloom": {
+   "threshold": 0.7,
+   "weight": 0.35,
+   "kernel": 64
+  },
+  "glow": 0.5,
   "grade": {
    "globalSaturation": -5,
    "shadowsHue": 25,
@@ -985,7 +991,7 @@
     13.25,
     -1.0
    ],
-   "color": "#6F685E",
+   "color": "#7E766A",
    "flat": true
   },
   {
@@ -999,7 +1005,7 @@
     12.975,
     -1.0
    ],
-   "color": "#55504A",
+   "color": "#625C54",
    "flat": true,
    "noShadow": true
   },
@@ -1014,7 +1020,7 @@
     12.975,
     -1.0
    ],
-   "color": "#55504A",
+   "color": "#625C54",
    "flat": true,
    "noShadow": true
   },
@@ -1029,7 +1035,7 @@
     12.975,
     -1.0
    ],
-   "color": "#55504A",
+   "color": "#625C54",
    "flat": true,
    "noShadow": true
   },
@@ -1044,7 +1050,7 @@
     12.975,
     -1.0
    ],
-   "color": "#55504A",
+   "color": "#625C54",
    "flat": true,
    "noShadow": true
   },
@@ -1059,7 +1065,7 @@
     12.975,
     -1.0
    ],
-   "color": "#55504A",
+   "color": "#625C54",
    "flat": true,
    "noShadow": true
   },
@@ -1074,7 +1080,7 @@
     12.975,
     -1.0
    ],
-   "color": "#55504A",
+   "color": "#625C54",
    "flat": true,
    "noShadow": true
   },
@@ -1089,7 +1095,7 @@
     12.975,
     -1.0
    ],
-   "color": "#55504A",
+   "color": "#625C54",
    "flat": true,
    "noShadow": true
   },
@@ -1104,7 +1110,7 @@
     12.93,
     -16
    ],
-   "color": "#55504A",
+   "color": "#625C54",
    "flat": true,
    "noShadow": true
   },
@@ -1119,7 +1125,7 @@
     12.93,
     -11
    ],
-   "color": "#55504A",
+   "color": "#625C54",
    "flat": true,
    "noShadow": true
   },
@@ -1134,7 +1140,7 @@
     12.93,
     -6
    ],
-   "color": "#55504A",
+   "color": "#625C54",
    "flat": true,
    "noShadow": true
   },
@@ -1149,7 +1155,7 @@
     12.93,
     -1
    ],
-   "color": "#55504A",
+   "color": "#625C54",
    "flat": true,
    "noShadow": true
   },
@@ -1164,7 +1170,7 @@
     12.93,
     4
    ],
-   "color": "#55504A",
+   "color": "#625C54",
    "flat": true,
    "noShadow": true
   },
@@ -1179,7 +1185,7 @@
     12.93,
     9
    ],
-   "color": "#55504A",
+   "color": "#625C54",
    "flat": true,
    "noShadow": true
   },
@@ -1194,7 +1200,7 @@
     12.93,
     14
    ],
-   "color": "#55504A",
+   "color": "#625C54",
    "flat": true,
    "noShadow": true
   },
@@ -2748,7 +2754,7 @@
     6.7,
     -19.65
    ],
-   "color": "#2D3B37"
+   "color": "#527A6B"
   },
   {
    "size": [

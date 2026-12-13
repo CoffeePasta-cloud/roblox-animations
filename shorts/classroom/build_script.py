@@ -30,7 +30,7 @@ DESK_EDGE = "#8E5A30"
 METAL = "#A9A79F"           # desk/chair frames
 TRAY = "#5E5E5C"
 SEAT = "#C8803F"
-BOARD = "#2D3B37"
+BOARD = "#527A6B"
 ALU = "#B9BDB8"
 WHITE = "#F7F5EF"
 DARK_FRAME = "#5B5F63"
@@ -60,11 +60,11 @@ for i in range(1, n):
     P([0.06, 0.04, Z1 - Z0 - 0.02], [X0 + pw * i, 0.02, (Z0 + Z1) / 2], "#9C7446", noShadow=True, noCollide=True)
 
 # ceiling + ceiling panel grid (strips hang 0.04 below)
-P([X1 - X0 + 2 * T, 0.5, Z1 - Z0 + 2 * T], [0, H + 0.25, (Z0 + Z1) / 2], "#6F685E", flat=True)
+P([X1 - X0 + 2 * T, 0.5, Z1 - Z0 + 2 * T], [0, H + 0.25, (Z0 + Z1) / 2], "#7E766A", flat=True)
 for gx in range(-15, 19, 5):
-    P([0.12, 0.05, Z1 - Z0 - 0.1], [gx, H - 0.025, (Z0 + Z1) / 2], "#55504A", flat=True, noShadow=True)
+    P([0.12, 0.05, Z1 - Z0 - 0.1], [gx, H - 0.025, (Z0 + Z1) / 2], "#625C54", flat=True, noShadow=True)
 for gz in range(-16, 18, 5):
-    P([X1 - X0 - 0.1, 0.04, 0.12], [0, H - 0.07, gz], "#55504A", flat=True, noShadow=True)   # below the x-strips: no shared plane
+    P([X1 - X0 - 0.1, 0.04, 0.12], [0, H - 0.07, gz], "#625C54", flat=True, noShadow=True)   # below the x-strips: no shared plane
 
 # front wall (blackboard wall), z = Z0
 P([X1 - X0, H, T], [0, H / 2, Z0 - T / 2], CREAM)
@@ -515,11 +515,11 @@ script = {
     },
     # dim room, lights off: warm low sun comes in through the windows (-x) and crosses the room toward +x
     "lightingOverrides": {
-        "ambient": 0.45, "ambientSky": "#B9A58C", "ambientGround": "#6E5A46",
+        "ambient": 0.6, "ambientSky": "#B9A58C", "ambientGround": "#6E5A46",
         "key": 2.2, "keyColor": "#FFB066", "keyDir": [1, -0.32, 0.3],
         "fill": 0.12, "fillColor": "#8C96B8", "fillDir": [-0.7, -0.3, -0.6],
         "rim": 0.12, "rimColor": "#FFC890", "rimDir": [1, -0.3, 0.4],
-        "shadowDarkness": 0.15, "exposure": 1.0, "vignette": 2.2,
+        "shadowDarkness": 0.15, "exposure": 1.1, "vignette": 1.8, "bloom": {"threshold": 0.7, "weight": 0.35, "kernel": 64}, "glow": 0.5,
         "grade": {"globalSaturation": -5, "shadowsHue": 25, "shadowsDensity": 12, "highlightsHue": 35, "highlightsDensity": 15},
     },
     "lights": [   # warm bounce just inside the windows so the window side glows
