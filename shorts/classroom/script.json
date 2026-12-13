@@ -22,26 +22,62 @@
    }
   }
  },
+ "lightingOverrides": {
+  "ambient": 0.34,
+  "ambientSky": "#B9A58C",
+  "ambientGround": "#6E5A46",
+  "key": 2.2,
+  "keyColor": "#FFB066",
+  "keyDir": [
+   1,
+   -0.32,
+   0.3
+  ],
+  "fill": 0.12,
+  "fillColor": "#8C96B8",
+  "fillDir": [
+   -0.7,
+   -0.3,
+   -0.6
+  ],
+  "rim": 0.12,
+  "rimColor": "#FFC890",
+  "rimDir": [
+   1,
+   -0.3,
+   0.4
+  ],
+  "shadowDarkness": 0.15,
+  "exposure": 1.0,
+  "vignette": 2.2,
+  "grade": {
+   "globalSaturation": -5,
+   "shadowsHue": 25,
+   "shadowsDensity": 12,
+   "highlightsHue": 35,
+   "highlightsDensity": 15
+  }
+ },
  "lights": [
   {
    "pos": [
-    -9,
-    12,
-    -5
+    -15,
+    5,
+    -12
    ],
-   "color": "#FFF6E6",
-   "intensity": 0.35,
-   "range": 30
+   "color": "#FFB873",
+   "intensity": 0.5,
+   "range": 16
   },
   {
    "pos": [
-    9,
-    12,
-    8
+    -15,
+    5,
+    2
    ],
-   "color": "#FFF6E6",
-   "intensity": 0.35,
-   "range": 30
+   "color": "#FFB873",
+   "intensity": 0.5,
+   "range": 16
   }
  ],
  "shots": [
@@ -949,9 +985,8 @@
     13.25,
     -1.0
    ],
-   "color": "#DCD9D2",
-   "flat": true,
-   "noShadow": true
+   "color": "#8C8478",
+   "flat": true
   },
   {
    "size": [
@@ -964,7 +999,7 @@
     12.975,
     -1.0
    ],
-   "color": "#BDB9B1",
+   "color": "#666057",
    "flat": true,
    "noShadow": true
   },
@@ -979,7 +1014,7 @@
     12.975,
     -1.0
    ],
-   "color": "#BDB9B1",
+   "color": "#666057",
    "flat": true,
    "noShadow": true
   },
@@ -994,7 +1029,7 @@
     12.975,
     -1.0
    ],
-   "color": "#BDB9B1",
+   "color": "#666057",
    "flat": true,
    "noShadow": true
   },
@@ -1009,7 +1044,7 @@
     12.975,
     -1.0
    ],
-   "color": "#BDB9B1",
+   "color": "#666057",
    "flat": true,
    "noShadow": true
   },
@@ -1024,7 +1059,7 @@
     12.975,
     -1.0
    ],
-   "color": "#BDB9B1",
+   "color": "#666057",
    "flat": true,
    "noShadow": true
   },
@@ -1039,7 +1074,7 @@
     12.975,
     -1.0
    ],
-   "color": "#BDB9B1",
+   "color": "#666057",
    "flat": true,
    "noShadow": true
   },
@@ -1054,7 +1089,7 @@
     12.975,
     -1.0
    ],
-   "color": "#BDB9B1",
+   "color": "#666057",
    "flat": true,
    "noShadow": true
   },
@@ -1069,7 +1104,7 @@
     12.93,
     -16
    ],
-   "color": "#BDB9B1",
+   "color": "#666057",
    "flat": true,
    "noShadow": true
   },
@@ -1084,7 +1119,7 @@
     12.93,
     -11
    ],
-   "color": "#BDB9B1",
+   "color": "#666057",
    "flat": true,
    "noShadow": true
   },
@@ -1099,7 +1134,7 @@
     12.93,
     -6
    ],
-   "color": "#BDB9B1",
+   "color": "#666057",
    "flat": true,
    "noShadow": true
   },
@@ -1114,7 +1149,7 @@
     12.93,
     -1
    ],
-   "color": "#BDB9B1",
+   "color": "#666057",
    "flat": true,
    "noShadow": true
   },
@@ -1129,7 +1164,7 @@
     12.93,
     4
    ],
-   "color": "#BDB9B1",
+   "color": "#666057",
    "flat": true,
    "noShadow": true
   },
@@ -1144,7 +1179,7 @@
     12.93,
     9
    ],
-   "color": "#BDB9B1",
+   "color": "#666057",
    "flat": true,
    "noShadow": true
   },
@@ -1159,7 +1194,7 @@
     12.93,
     14
    ],
-   "color": "#BDB9B1",
+   "color": "#666057",
    "flat": true,
    "noShadow": true
   },
@@ -2020,7 +2055,7 @@
     6.5,
     -1.0
    ],
-   "glow": "#F4F7F8"
+   "glow": "#FFD9A8"
   },
   {
    "size": [
@@ -2349,7 +2384,7 @@
     12.55,
     -14
    ],
-   "glow": "#FFF8EA"
+   "color": "#CFCBC2"
   },
   {
    "size": [
@@ -2375,7 +2410,7 @@
     12.55,
     -14
    ],
-   "glow": "#FFF8EA"
+   "color": "#CFCBC2"
   },
   {
    "size": [
@@ -2401,7 +2436,7 @@
     12.55,
     -5
    ],
-   "glow": "#FFF8EA"
+   "color": "#CFCBC2"
   },
   {
    "size": [
@@ -2427,7 +2462,7 @@
     12.55,
     -5
    ],
-   "glow": "#FFF8EA"
+   "color": "#CFCBC2"
   },
   {
    "size": [
@@ -2453,7 +2488,7 @@
     12.55,
     4
    ],
-   "glow": "#FFF8EA"
+   "color": "#CFCBC2"
   },
   {
    "size": [
@@ -2479,7 +2514,7 @@
     12.55,
     4
    ],
-   "glow": "#FFF8EA"
+   "color": "#CFCBC2"
   },
   {
    "size": [
@@ -2505,7 +2540,7 @@
     12.55,
     13
    ],
-   "glow": "#FFF8EA"
+   "color": "#CFCBC2"
   },
   {
    "size": [
@@ -2531,7 +2566,7 @@
     12.55,
     13
    ],
-   "glow": "#FFF8EA"
+   "color": "#CFCBC2"
   },
   {
    "size": [

@@ -60,11 +60,11 @@ for i in range(1, n):
     P([0.06, 0.04, Z1 - Z0 - 0.02], [X0 + pw * i, 0.02, (Z0 + Z1) / 2], "#9C7446", noShadow=True, noCollide=True)
 
 # ceiling + ceiling panel grid (strips hang 0.04 below)
-P([X1 - X0 + 2 * T, 0.5, Z1 - Z0 + 2 * T], [0, H + 0.25, (Z0 + Z1) / 2], "#DCD9D2", flat=True, noShadow=True)
+P([X1 - X0 + 2 * T, 0.5, Z1 - Z0 + 2 * T], [0, H + 0.25, (Z0 + Z1) / 2], "#8C8478", flat=True)
 for gx in range(-15, 19, 5):
-    P([0.12, 0.05, Z1 - Z0 - 0.1], [gx, H - 0.025, (Z0 + Z1) / 2], "#BDB9B1", flat=True, noShadow=True)
+    P([0.12, 0.05, Z1 - Z0 - 0.1], [gx, H - 0.025, (Z0 + Z1) / 2], "#666057", flat=True, noShadow=True)
 for gz in range(-16, 18, 5):
-    P([X1 - X0 - 0.1, 0.04, 0.12], [0, H - 0.07, gz], "#BDB9B1", flat=True, noShadow=True)   # below the x-strips: no shared plane
+    P([X1 - X0 - 0.1, 0.04, 0.12], [0, H - 0.07, gz], "#666057", flat=True, noShadow=True)   # below the x-strips: no shared plane
 
 # front wall (blackboard wall), z = Z0
 P([X1 - X0, H, T], [0, H / 2, Z0 - T / 2], CREAM)
@@ -103,7 +103,7 @@ for a, b in bays:
     P([0.12, 0.12, w], [X0 + 0.75, WTOP + 0.95, zc], "#C9C6BF")                      # curtain rail
     P([0.9, 0.15, w + 0.4], [X0 + 0.45, WTOP + 1.11, zc], CREAM)                     # rail cover
 
-P([0.2, H + 2, Z1 - Z0 + 6], [X0 - 3.0, H / 2, (Z0 + Z1) / 2], glow="#F4F7F8")   # bright outdoors behind all windows
+P([0.2, H + 2, Z1 - Z0 + 6], [X0 - 3.0, H / 2, (Z0 + Z1) / 2], glow="#FFD9A8")   # warm late-afternoon outdoors behind all windows
 
 # right wall with two sliding doors, x = X1
 DOORS = [(-15.0, -10.6), (9.6, 14.0)]
@@ -134,7 +134,7 @@ for z in (Z0 + 0.9, Z1 - 0.9):
 for lz in (-14, -5, 4, 13):
     for lx in (-9, 9):
         P([9.0, 0.4, 1.4], [lx, H - 0.2, lz], "#E8E6E1")                         # housing
-        P([8.6, 0.06, 1.0], [lx, H - 0.45, lz], glow="#FFF8EA")                    # diffuser
+        P([8.6, 0.06, 1.0], [lx, H - 0.45, lz], "#CFCBC2")                          # diffuser (lights off)
 # air vents
 for vx, vz in ((-16.5, 11.5), (16.5, -8.5)):
     P([2.4, 0.08, 2.4], [vx, H - 0.04, vz], "#D2CFC8")
@@ -513,9 +513,18 @@ script = {
         "kid": {"position": [-2.0, 0, -12.5], "rotationY": 0.3,
                 "colors": {"head": "#F2D3B3", "arms": "#F2D3B3", "torso": "#FFFFFF", "legs": "#2D4F9E"}},
     },
-    "lights": [
-        {"pos": [-9, 12, -5], "color": "#FFF6E6", "intensity": 0.35, "range": 30},
-        {"pos": [9, 12, 8], "color": "#FFF6E6", "intensity": 0.35, "range": 30},
+    # dim room, lights off: warm low sun comes in through the windows (-x) and crosses the room toward +x
+    "lightingOverrides": {
+        "ambient": 0.34, "ambientSky": "#B9A58C", "ambientGround": "#6E5A46",
+        "key": 2.2, "keyColor": "#FFB066", "keyDir": [1, -0.32, 0.3],
+        "fill": 0.12, "fillColor": "#8C96B8", "fillDir": [-0.7, -0.3, -0.6],
+        "rim": 0.12, "rimColor": "#FFC890", "rimDir": [1, -0.3, 0.4],
+        "shadowDarkness": 0.15, "exposure": 1.0, "vignette": 2.2,
+        "grade": {"globalSaturation": -5, "shadowsHue": 25, "shadowsDensity": 12, "highlightsHue": 35, "highlightsDensity": 15},
+    },
+    "lights": [   # warm bounce just inside the windows so the window side glows
+        {"pos": [-15, 5, -12], "color": "#FFB873", "intensity": 0.5, "range": 16},
+        {"pos": [-15, 5, 2], "color": "#FFB873", "intensity": 0.5, "range": 16},
     ],
     "shots": [{"start": k, "type": "medium", "focus": "kid", "pos": v[1], "target": v[2], "fov": v[3], "move": "static"}
               for k, v in enumerate(VIEWS)],
