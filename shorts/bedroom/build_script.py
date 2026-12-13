@@ -522,11 +522,12 @@ door_keys = []
 for k in KNOCKS:
     door_keys += [{"t": k - 0.01, "rotY": 0}, {"t": k + 0.04, "rotY": 0.012}, {"t": k + 0.12, "rotY": 0}]
 door_keys += [{"t": T_OPEN0, "rotY": 0}, {"t": T_OPEN1, "rotY": OPEN_P, "ease": "outBack"},
-              {"t": T_SHUT0, "rotY": OPEN_P}, {"t": T_SHUT1, "rotY": 0}]
+              {"t": T_SHUT0, "rotY": OPEN_P}, {"t": T_SHUT1, "rotY": 0, "ease": "inBack"}]
 
-def dad_on_door(a):
-    """Dad's place and yaw when the door is at angle a: he is held rigidly to the leaf (as at OPEN), so he turns with it."""
-    d = a - OPEN; ox, oz = DAD_IN[0] - HGX, DAD_IN[2] - HGZ
+def dad_on_door(a, k=0.0):
+    """Dad's place and yaw when the door is at angle a: he is held rigidly to the leaf (as at OPEN), so he turns with it.
+    k > 0 pulls him toward the hinge on the way (most half-way, none at either end), clear of the frame."""
+    d = a - OPEN; u = 1 - a / OPEN_P; f = 1 - k * 4 * u * (1 - u); ox, oz = (DAD_IN[0] - HGX) * f, (DAD_IN[2] - HGZ) * f
     return [round(HGX + ox * math.cos(d) + oz * math.sin(d), 4), 0, round(HGZ - ox * math.sin(d) + oz * math.cos(d), 4)], DAD_YAW + d
 
 def quad(u):
@@ -536,10 +537,14 @@ def out_back(u):
     c1 = 1.70158; c3 = c1 + 1
     return 1 + c3 * (u - 1) ** 3 + c1 * (u - 1) ** 2
 
-def dad_swing(t0, t1, a0, a1, ease=quad, n=16):   # dense keys along the door's own curve (linear between them): he swings with it
+def in_back(u):
+    c1 = 1.70158
+    return (c1 + 1) * u ** 3 - c1 * u ** 2
+
+def dad_swing(t0, t1, a0, a1, ease=quad, n=16, k=0.0):   # dense keys along the door's own curve (linear between them): he swings with it
     out = []
     for i in range(1, n + 1):
-        pos, yaw = dad_on_door(a0 + (a1 - a0) * ease(i / n))
+        pos, yaw = dad_on_door(a0 + (a1 - a0) * ease(i / n), k)
         out.append({"char": "dad", "t": round(t0 + (t1 - t0) * i / n, 4), "pos": pos, "yaw": yaw, "faceDir": False, "ease": "linear"})
     return out
 DAD_HALL, DAD_HALL_YAW = dad_on_door(0)   # door shut: he is behind it in the hall
@@ -569,6 +574,7 @@ script = {
     "autoFrame": False,
     "lighting": "skit",
     "ease": "quad",
+    "motionBlur": False,   # whip cuts without camera motion blur
     "propSpecular": 0,   # matte props: wood, paint and fabric do not shine
     "characters": {   # noob: no outfit, its scarf on
         "noob": {"position": NOOB_SIT, "rotationY": NOOB_YAW, "scale": SC, "outfit": False, "accessories": ["scarf"], "autoWalk": False, "bob": False},
@@ -590,7 +596,7 @@ script = {
         {"char": "dad", "t": T_OPEN0, "pos": DAD_HALL, "yaw": DAD_HALL_YAW, "faceDir": False},
         *dad_swing(T_OPEN0, T_OPEN1, 0, OPEN_P, out_back),
         {"char": "dad", "t": T_SHUT0, "pos": dad_on_door(OPEN_P)[0], "yaw": dad_on_door(OPEN_P)[1], "faceDir": False},
-        *dad_swing(T_SHUT0, T_SHUT1, OPEN_P, 0, quad),
+        *dad_swing(T_SHUT0, T_SHUT1, OPEN_P, 0, in_back, k=0.12),
     ],
     # bright room: the ceiling light is on (warm pendant), plus warm daylight through the window
     "lightingOverrides": {

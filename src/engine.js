@@ -448,7 +448,7 @@ export const ANIMS = {
     return pose({ rootY: -1.0, lLegP: PI / 2 + ln, rLegP: PI / 2 + ln, lArmP: 0.6, rArmP: 0.05, rArmR: -PI / 2, rArmX: 0.85, rArmY: 0.72, rArmZ: 1.05, lean: ln, headPitch: 0.1 + 0.12 * c }); },
   // sitting, head turned to its right
   sitLookR: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.6, rArmP: 0.6, headYaw: -1.1, headPitch: -0.05 + 0.02 * S(t * 1.7) }),
-  armFwdR: (t) => pose({ rArmP: 0.15, rArmR: -0.25, lArmR: 0.05 }),   // right arm a little ahead (e.g. reaching for a door before gripping it)
+  armFwdR: (t) => pose({ rArmP: 0.0, rArmR: -0.35, lArmR: 0.05 }),   // right arm held in at the side (clear of a door frame before gripping the door)
   holdHi: (t) => pose({ rArmP: -0.18, rArmR: 1.45, lArmR: 0.05, headPitch: 0.03 + 0.12 * Math.max(0, S(t * 7)) }), // holding the door: a nodding hello
   peekHoldHi: (t) => pose({ tilt: 0.45, lLegR: -0.62, rLegR: 0.45, rootY: 0.16, rArmP: -0.3, rArmR: 1.55, lArmR: 0.1, headRoll: -0.22 + 0.1 * Math.max(0, S(t * 7)), headPitch: 0.04 - 0.1 * Math.max(0, S(t * 7)) }), // and a head-bob hello
   // sitting -> lying on the back over 0.9 s: the torso tips back about the hips' resting line (rootY keeps the lowest point of the
@@ -498,7 +498,8 @@ const easeBounce = (x) => { const n = 7.5625, d = 2.75; // ease-out bounce: land
   if (x < 1 / d) return n * x * x; if (x < 2 / d) return n * (x -= 1.5 / d) * x + 0.75; if (x < 2.5 / d) return n * (x -= 2.25 / d) * x + 0.9375; return n * (x -= 2.625 / d) * x + 0.984375; };
 const easeOutBack = (x) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
 const easeInOutBack = (x) => { const c2 = 1.70158 * 1.525; return x < 0.5 ? (Math.pow(2 * x, 2) * ((c2 + 1) * 2 * x - c2)) / 2 : (Math.pow(2 * x - 2, 2) * ((c2 + 1) * (x * 2 - 2) + c2) + 2) / 2; };
-const EASE = { io: easeIO, quad: easeQuad, outBack: easeOutBack, inOutBack: easeInOutBack, bounce: easeBounce, linear: (x) => x, in: (x) => x * x, out: (x) => 1 - (1 - x) * (1 - x), step: (x) => x < 1 ? 0 : 1 };
+const easeInBack = (x) => { const c1 = 1.70158; return (c1 + 1) * x * x * x - c1 * x * x; };
+const EASE = { io: easeIO, quad: easeQuad, outBack: easeOutBack, inBack: easeInBack, inOutBack: easeInOutBack, bounce: easeBounce, linear: (x) => x, in: (x) => x * x, out: (x) => 1 - (1 - x) * (1 - x), step: (x) => x < 1 ? 0 : 1 };
 // script "ease": "quad" makes ease-in-out quad the default for moves, prop keys, action blends and camera moves
 const ez = (x) => (S_?.ease === 'quad' ? easeQuad : easeIO)(Math.min(1, Math.max(0, x)));
 const blend = (x) => S_?.ease === 'quad' ? easeQuad(Math.min(1, Math.max(0, x))) : smooth(x);
