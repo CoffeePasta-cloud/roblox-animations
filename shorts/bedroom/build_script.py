@@ -1,4 +1,7 @@
-"""Small bedroom set with a single bed (cosy student room, warm low sun). Run: python3 shorts/bedroom/build_script.py
+"""Small bedroom set with a single bed (cosy student room, warm low sun). Run: python3 shorts/bedroom/build_script.py [--views]
+
+Default: a 9 s scene in the bright room with the ceiling light on: the noob sits on the bed, then lies back.
+--views: 18 static inspection views (one per second) instead.
 
 Writes script.json next to this file and runs the z-fighting check (tools/zfight.py); exits 1 if any pair is found.
 Scale: a character is 5 studs tall (~3 studs per metre).
@@ -58,7 +61,7 @@ def box(x0, x1, y0, y1, z0, z1, color, name="", **kw):
 
 # ================================================================== shell
 box(X0, X1, F - 0.44, F, Z0, Z1, CARPET, "floor", floor=True, noShadow=True)
-box(X0 - T, X1 + T, H, H + 0.5, Z0 - T, Z1 + T, CEIL, "ceiling", flat=True)
+box(X0 - T, X1 + T, H, H + 0.5, Z0 - T, Z1 + T, CEIL, "ceiling")   # lit by the pendant (not flat, which made it glow)
 
 # back wall (window wall), z = Z0, with the window hole
 WX0, WX1, WY0, WY1 = -2.7, 0.7, 3.2, 7.0
@@ -139,20 +142,20 @@ for side, xs in ((-1, PX0 + 0.25), (1, PX1 - 0.25)):
     box(a, b, WY0 + 0.75, WY0 + 0.95, POLE_Z - 0.29, POLE_Z + 0.31, "#CDBD9C", "tie-back")
 
 # ================================================================== outside (seen through the window)
-box(-20, 20, -0.6, 0.3, Z0 - T - 18, Z0 - T, "#6C8A4C", "lawn", noShadow=True)
+box(-20, 20, -0.6, 0.3, Z0 - T - 18, Z0 - T, "#6C8A4C", "lawn", noShadow=True, flat=True)
 FENCE_Z = -14.0
 for k in range(-14, 15):
     x = k * 0.95
-    P([0.9, 5.4, 0.12], [x, 0.3 + 2.7, FENCE_Z + (0.07 if k % 2 else 0)], "#9A7552" if k % 2 else "#A9845E", "fence board",
-      noShadow=True)
+    P([0.9, 3.6, 0.12], [x, 0.3 + 1.8, FENCE_Z + (0.07 if k % 2 else 0)], "#9A7552" if k % 2 else "#A9845E", "fence board",
+      noShadow=True, flat=True)
 for x in range(-12, 13, 6):
-    P([0.35, 5.8, 0.35], [x, 0.3 + 2.9, FENCE_Z + 0.3], "#7B5C3E", "fence post", noShadow=True)
-box(-14, 14, 4.2, 4.45, FENCE_Z + 0.13, FENCE_Z + 0.43, "#7B5C3E", "fence rail", noShadow=True)
-box(-6.5, -1.5, 0.3, 4.4, -17.5, -15.0, "#B7A589", "shed", noShadow=True)            # shed behind the fence
-P([5.6, 0.3, 3.2], [-4.0, 4.6, -16.25], "#5D5148", "shed roof", noShadow=True, rotX=0.18)
+    P([0.35, 3.9, 0.35], [x, 0.3 + 1.95, FENCE_Z + 0.3], "#7B5C3E", "fence post", noShadow=True, flat=True)
+box(-14, 14, 2.9, 3.15, FENCE_Z + 0.13, FENCE_Z + 0.43, "#7B5C3E", "fence rail", noShadow=True, flat=True)
+box(-6.5, -1.5, 0.3, 4.4, -17.5, -15.0, "#B7A589", "shed", noShadow=True, flat=True)            # shed behind the fence
+P([5.6, 0.3, 3.2], [-4.0, 4.6, -16.25], "#5D5148", "shed roof", noShadow=True, rotX=0.18, flat=True)
 for (x, y, z, s, c) in ((-6, 8.5, -19, 7, "#4E6B37"), (-1, 10, -21, 9, "#5A7A3E"), (4, 8, -18.5, 6.5, "#47663A"),
                         (8.5, 9.5, -21, 8, "#577539"), (-10, 9, -21.5, 8, "#4B6A35"), (1.5, 6.6, -16, 3.6, "#6A8A48")):
-    P([s, s * 0.9, s], [x, y, z], c, "tree", shape="sphere", noShadow=True)
+    P([s, s * 0.9, s], [x, y, z], c, "tree", shape="sphere", noShadow=True, flat=True)
 P([60, 30, 0.2], [0, 10, -26], None, "sky glow", glow="#FFF3DC")
 
 # ================================================================== single bed (pine, slatted headboard) under the window
@@ -191,7 +194,7 @@ for s in (-1, 1):
     box(MX0, KX0, 1.6, MT + 0.03, BZC + s * 1.6 - 0.035, BZC + s * 1.6 + 0.035, "#FBF9F4", "sheet tuck")
 # pillows: a white one lying flat, a sage one leaning on the headboard
 P([1.6, 0.55, 2.6], [MX0 + 0.95, MT + 0.3, BZC - 0.15], "#FBF9F4", "pillow white", shape="sphere")
-P([0.75, 1.55, 2.3], [MX0 + 0.75, MT + 0.95, BZC + 0.35], GREEN, "pillow green", shape="sphere", rotZ=0.42, rotY=-0.12)
+P([0.75, 1.55, 1.6], [MX0 + 0.7, MT + 0.95, BZC - 0.95], GREEN, "pillow green", shape="sphere", rotZ=0.42, rotY=-0.12)
 # under the bed: a wicker storage basket and slippers beside the bed
 box(-3.4, -1.6, F, F + 0.7, BZ1 - 1.5, BZ1 - 0.05, "#9E7B4C", "basket")
 box(-3.36, -1.64, F + 0.7, F + 0.76, BZ1 - 1.46, BZ1 - 0.09, "#86663D", "basket rim")
@@ -426,7 +429,7 @@ PDX, PDZ = 0.0, -0.5
 P([0.55, 0.08, 0.55], [PDX, H - 0.04, PDZ], WHITE, "ceiling rose", shape="cylinder")
 P([0.04, 1.7, 0.04], [PDX, H - 0.08 - 0.85, PDZ], "#EDE8DC", "flex", shape="cylinder")
 P([1.7, 0.95, 1.7], [PDX, H - 0.08 - 1.7 - 0.475 + 0.1, PDZ], "#E3D6B9", "drum shade", shape="cylinder")
-P([1.5, 0.04, 1.5], [PDX, H - 0.08 - 1.7 - 0.95 + 0.1 - 0.02 - 0.03, PDZ], None, "diffuser", shape="cylinder", glow="#FFF1D8")
+P([1.5, 0.04, 1.5], [PDX, H - 0.08 - 1.7 - 0.95 + 0.1 - 0.02 - 0.03, PDZ], None, "diffuser", shape="cylinder", glow="#FFEBC8")   # light on
 
 # ================================================================== z-fighting check
 bad = report(PROPS)
@@ -453,40 +456,64 @@ VIEWS = [
     ("outside garden through window", [-1.0, 5.0, -5.0], [-1.0, 5.6, -14], 60),
 ]
 
+VIEWS_MODE = "--views" in sys.argv     # 18 static inspection views instead of the scene
+
+# ================================================================== scene: early morning, the noob sits on the bed, then lies back
+SURF = MT + 0.26                          # resting height on the blanket
+SIT = [-2.4, SURF - 0.5, BZ1 - 0.55]      # sit pose: leg undersides 0.5 above y; facing +z (into the room)
+LIE = [-2.85, SURF - 0.5, BZC + 0.1]      # lie pose: back 2.5 above y; yaw pi/2 puts the head toward the headboard (-x)
+T_LIE, T_DOWN = 3.0, 3.9
+SHOTS = [
+    {"start": 0, "pos": [2.4, 4.4, 3.2], "target": [-2.4, 3.6, -5.0], "fov": 58},       # sitting, window light behind
+    {"start": 2.6, "pos": [4.6, 5.0, 3.6], "target": [-2.2, 2.9, -5.6], "fov": 64},     # wide: he lies back
+    {"start": 5.2, "pos": [-3.0, 7.9, -3.0], "target": [-3.4, 2.8, -6.1], "fov": 68},    # lying, close
+    {"start": 7.0, "pos": [5.5, 6.2, 7.6], "target": [-2.5, 3.0, -6], "fov": 76},       # room wide, morning
+]
+
 for p in PROPS:
     p.pop("name", None)
 script = {
     "fps": 30,
-    "duration": len(VIEWS),
+    "duration": len(VIEWS) if VIEWS_MODE else 9,
     "title": "",
     "captions": False,
     "transitions": False,
     "autoFrame": False,
     "lighting": "skit",
-    "characters": {
-        "kid": {"position": [5.6, F, 6.6], "rotationY": 3.6,
-                "colors": {"head": "#F2D3B3", "arms": "#F2D3B3", "torso": "#FFFFFF", "legs": "#2D4F9E"}},
+    "characters": {   # plain noob (no outfit; default noob colours, keeps the main character's scarf)
+        "noob": {"position": SIT, "rotationY": 0, "outfit": False, "autoWalk": False, "bob": False},
     },
-    # warm low sun through the window (-z) crossing the room toward +z/+x, soft warm ambient
+    "actions": [
+        {"char": "noob", "anim": "sit", "start": 0, "end": T_LIE + 0.5, "fade": 0.01},
+        {"char": "noob", "anim": "lie", "start": T_LIE, "end": 99, "fade": 0.8},
+    ],
+    "moves": [
+        {"char": "noob", "t": T_LIE, "pos": SIT, "yaw": 0, "faceDir": False},
+        {"char": "noob", "t": T_DOWN, "pos": LIE, "yaw": PI / 2, "faceDir": False},
+    ],
+    # bright room: the ceiling light is on (warm pendant), plus warm daylight through the window
     "lightingOverrides": {
-        "ambient": 0.85, "ambientSky": "#E8D8BC", "ambientGround": "#8A735A",
-        "key": 2.0, "keyColor": "#FFC27A", "keyDir": [0.45, -0.42, 1.0],
-        "fill": 0.3, "fillColor": "#C9C3B4", "fillDir": [-0.4, -0.5, -0.8],
+        "ambient": 0.62, "ambientSky": "#E6D6BA", "ambientGround": "#8A735A",
+        "key": 1.5, "keyColor": "#FFC98A", "keyDir": [0.45, -0.5, 1.0],
+        "fill": 0.2, "fillColor": "#C9C3B4", "fillDir": [-0.4, -0.5, -0.8],
         "rim": 0.15, "rimColor": "#FFD2A0", "rimDir": [0.3, -0.3, 1.0],
-        "shadowDarkness": 0.25, "exposure": 1.1, "vignette": 1.6, "bloom": {"threshold": 0.75, "weight": 0.35, "kernel": 64},
-        "glow": 0.5,
+        "shadowDarkness": 0.3, "exposure": 0.95, "vignette": 1.5, "bloom": {"threshold": 0.75, "weight": 0.4, "kernel": 64},
+        "glow": 0.6,
         "grade": {"globalSaturation": -4, "shadowsHue": 30, "shadowsDensity": 10, "highlightsHue": 40, "highlightsDensity": 14},
     },
-    "lights": [   # warm bounce spilling from the window
-        {"pos": [-1.0, 5.5, -6.0], "color": "#FFC98A", "intensity": 0.55, "range": 14},
-        {"pos": [3.0, 6.0, 2.0], "color": "#F5E3C6", "intensity": 0.25, "range": 14},
+    "lights": [
+        {"pos": [PDX, H - 3.1, PDZ], "color": "#FFE2B8", "intensity": 0.8, "range": 16},   # ceiling pendant (on)
+        {"pos": [PDX, H - 1.6, PDZ], "color": "#FFE6C4", "intensity": 0.5, "range": 8},    # pendant up-light on the ceiling
+        {"pos": [-1.0, 5.5, -6.0], "color": "#FFD9A8", "intensity": 0.45, "range": 12},    # window spill
     ],
-    "shots": [{"start": k, "type": "medium", "focus": "kid", "pos": v[1], "target": v[2], "fov": v[3], "move": "static"}
-              for k, v in enumerate(VIEWS)],
+    "shots": ([{"start": k, "type": "medium", "focus": "noob", "pos": v[1], "target": v[2], "fov": v[3], "move": "static"}
+               for k, v in enumerate(VIEWS)] if VIEWS_MODE else
+              [{**sh, "type": "medium", "focus": "noob", "move": "static"} for sh in SHOTS]),
     "props": PROPS,
 }
 with open(os.path.join(HERE, "script.json"), "w") as f:
     json.dump(script, f, indent=1)
-print("views:", ", ".join(f"{k}s {v[0]}" for k, v in enumerate(VIEWS)))
+if VIEWS_MODE:
+    print("views:", ", ".join(f"{k}s {v[0]}" for k, v in enumerate(VIEWS)))
 if bad:
     sys.exit(1)
