@@ -66,6 +66,8 @@ const ACCESSORIES = {
   blondeHair2: { file: '/assets/accessories/blonde_hair2.glb', joint: 'neck', top: 5.55, offset: [-0.14, 0, -0.12], scale: 1.14, rotY: 0 },
   glasses: { file: '/assets/accessories/glasses.glb', joint: 'neck', top: 4.85, offset: [0, 0, 0.3], rotY: Math.PI , faceWear: true },
   roundGlasses: { file: '/assets/accessories/round_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.35], rotY: Math.PI , faceWear: true },
+  dadHair: { file: '/assets/accessories/dad_hair.glb', joint: 'neck', top: 5.54, offset: [0, 0, 0.03], rotY: Math.PI },        // from assets/clothing/src/dad.obj (Handle2)
+  dadGlasses: { file: '/assets/accessories/dad_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.15], rotY: Math.PI, faceWear: true }, // (Handle1)
   scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI + 51 * Math.PI / 180 , faceWear: true },   // R faces forward, turned 51° so the long end sits on the noob's left
 };
 
@@ -232,7 +234,7 @@ const FEMALE_OUTFITS = new Set(['femaleStudent', 'teacher', 'mom']);
 // Clothing: atlases baked from Roblox character OBJ exports by tools/clothing-bake.py (864x720, a 144 px row per part,
 // a 144 px slot per face with an 8 px edge-repeat gutter, 64 px per stud; transparent where the OBJ texture was skin, so the character keeps its own skin colours).
 // Per character: "outfit": "maleStudent" | "femaleStudent" | "teacher" | "mom" | "/path/atlas.png".
-export const OUTFITS = { maleStudent: '/assets/clothing/male_student.png', femaleStudent: '/assets/clothing/f_student.png', teacher: '/assets/clothing/teacher.png', mom: '/assets/clothing/mom.png' };
+export const OUTFITS = { maleStudent: '/assets/clothing/male_student.png', femaleStudent: '/assets/clothing/f_student.png', teacher: '/assets/clothing/teacher.png', mom: '/assets/clothing/mom.png', dad: '/assets/clothing/dad.png' };
 const OUTFIT_IMG = {}, OUTFIT_ROW = { torso: 0, larm: 1, rarm: 2, lleg: 3, rleg: 4 };
 // the main character wears the male student uniform unless its "outfit" says otherwise (false = none)
 function outfitOf(id, cfg) { const main = S_.mainCharacter ?? Object.keys(S_.characters || {})[0]; return cfg.outfit !== undefined ? cfg.outfit : id === main ? 'maleStudent' : null; }
@@ -249,7 +251,7 @@ class Character {
       const m = new B.StandardMaterial(id + hex, scene);
       const base = Color3.FromHexString(hex), flat = S_.charFlat ?? (LIGHTING[S_.lighting || 'skit'] || {}).charFlat ?? 0.55; // flatter, Roblox-like shading: less light response, more own colour, so skin reads the same in sun and shade
       m.diffuseColor = base.scale(1 - flat); m.emissiveColor = base.scale(flat * 0.75);
-      const sp = (LIGHTING[S_.lighting || 'skit'] || {}).specular ?? 0.15; m.specularColor = new Color3(sp, sp, sp); m.specularPower = 24;
+      const sp = S_.lightingOverrides?.specular ?? (LIGHTING[S_.lighting || 'skit'] || {}).specular ?? 0.15; m.specularColor = new Color3(sp, sp, sp); m.specularPower = 24;
       m.backFaceCulling = false;
       return m;
     };
@@ -309,7 +311,7 @@ class Character {
     fm.diffuseTexture = faceTex; fm.useAlphaFromDiffuseTexture = true;
     fm.specularColor = new Color3(0.1, 0.1, 0.1); fm.zOffset = -2; fm.backFaceCulling = false;
     face.material = fm; face.parent = this.j.neck; face.position = head.position.clone(); this.faceMesh = face;
-    this.faceMat = fm; this.faceDefault = faceTex;
+    this.faceDefault = (cfg.face && FACES[cfg.face]) || faceTex; fm.diffuseTexture = this.faceDefault; this.faceMat = fm;   // cfg.face: this character's own default face (assets/faces/<name>.png)
     for (const k of ['lsh', 'rsh', 'lhip', 'rhip']) {
       this.j[k] = joint(k, this.j.root, PIVOT[k], PIVOT.root);
       box(PART_OF[k], k.endsWith('sh') ? colors.arms : colors.legs, this.j[k], PIVOT[k]);
@@ -423,10 +425,13 @@ export const ANIMS = {
   // The back rests 2.5 studs above the character's y: set y = surface - 0.5 (e.g. a bed top at 2.58 -> y 2.08).
   sitLook: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.6, rArmP: 0.6, headYaw: 0.38, headPitch: -0.04 + 0.02 * S(t * 1.7), headRoll: 0.04 }),   // sitting, head turned to its left-front
   sitWave: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, rArmP: 0.6, lArmP: 0.25, lArmR: 2.35 + 0.28 * S(t * 8), headYaw: 0.38, headRoll: 0.08 - 0.03 * S(t * 8) }), // waves with the left arm
-  // peeking out from behind a door: leans to its right (tilt about the hips, legs kept upright, one foot lifting), landing with an
-  // ease-out bounce over 0.5 s; pair it with a sideways move of the same length and "ease": "bounce"
-  peekLean: (t) => { const u = easeBounce(Math.min(1, t / 0.5)); return pose({ tilt: 0.42 * u, lLegR: 0.42 * u, rLegR: -0.2 * u, rootY: 0.18 * u, headRoll: 0.12 * u, headPitch: 0.04, lArmR: 0.1, rArmR: 0.35 * u, rArmP: 0.1 }); },
-  peekLeanWave: (t) => pose({ tilt: 0.42, lLegR: 0.42, rLegR: -0.2, rootY: 0.18, headRoll: 0.12 + 0.1 * Math.max(0, S(t * 8)), headPitch: 0.04 - 0.08 * Math.max(0, S(t * 8)), lArmR: 0.1, rArmR: 0.35, rArmP: 0.1 }), // says hi with a head bob (the arms are hidden behind the door and wall)
+  // side step (moving toward its right or left while facing ahead): legs part and close, slight bob
+  sidestep: (t) => { const c = S(t * 7); return pose({ lLegR: 0.22 * Math.max(0, c), rLegR: 0.22 * Math.max(0, -c), rootY: 0.03 * Math.abs(c), lArmR: 0.08, rArmR: 0.08, tilt: 0.03 * c }); },
+  // standing behind a door that opens to its right-front, right hand reaching forward to the door's free edge
+  holdEdge: (t) => pose({ rArmP: 1.1, rArmR: -0.4, lArmR: 0.05, headPitch: 0.03 }),
+  // ... and leaning to its right to peek out past that edge (hips tilt, legs kept upright, left foot lifting)
+  peekHold: (t) => pose({ tilt: 0.62, lLegR: -0.8, rLegR: 0.62, rootY: 0.22, rArmP: 1.1, rArmR: -0.95, lArmR: 0.1, headRoll: -0.22, headPitch: 0.04 + 0.015 * S(t * 1.7) }),
+  peekHoldHi: (t) => pose({ tilt: 0.62, lLegR: -0.8, rLegR: 0.62, rootY: 0.22, rArmP: 1.1, rArmR: -0.95, lArmR: 0.1, headRoll: -0.22 + 0.1 * Math.max(0, S(t * 7)), headPitch: 0.04 - 0.1 * Math.max(0, S(t * 7)) }), // and a head-bob hello
   // sitting -> lying on the back over 0.9 s: the torso tips back about the hips' resting line (rootY keeps the lowest point of the
   // legs/seat on the same surface the whole way), the legs stay level, the arms come down to the sides. y = surface top - 0.5.
   lieBack: (t) => {
@@ -829,7 +834,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   const ground = B.MeshBuilder.CreateGround('ground', { width: 512, height: 512 }, scene);
   const gm = new B.StandardMaterial('groundMat', scene);
   gm.diffuseColor = Color3.FromHexString(env.ground); // plain, no stud texture
-  gm.specularColor = new Color3(0.05, 0.05, 0.05);
+  gm.specularColor = new Color3(1, 1, 1).scale(0.5 * (S_.propSpecular ?? 0.1));
   ground.material = gm; ground.receiveShadows = true;
 
   // props: box (default), wedge (Roblox WedgePart: tall at the back -z, slope down to the front +z), cylinder or sphere; optional id, show [t0, t1], keys [{t, pos, rotY, ease}],
@@ -849,7 +854,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     let pm = matCache[mk];
     if (!pm) {
       pm = matCache[mk] = new B.StandardMaterial('propMat' + i, scene); pm.diffuseColor = Color3.FromHexString(p.color || '#A3A2A5');
-      pm.specularColor = new Color3(0.1, 0.1, 0.1);
+      const psp = S_.propSpecular ?? 0.1; pm.specularColor = new Color3(psp, psp, psp);   // script "propSpecular": 0 = matte props (no plastic shine)
       if (p.glow) { pm.emissiveColor = Color3.FromHexString(p.glow); pm.disableLighting = true; pm.diffuseColor = Color3.Black(); }
       if (p.flat) { pm.emissiveColor = Color3.FromHexString(p.color || '#A3A2A5'); pm.disableLighting = true; pm.diffuseColor = Color3.Black(); } // evenly lit, no bloom (ceilings)
       if (p.alpha !== undefined) { pm.alpha = p.alpha; pm.specularColor = new Color3(0.9, 0.9, 0.9); pm.specularPower = 64; }
@@ -898,7 +903,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   for (const [id, cfg] of Object.entries(script.characters || {}))
     for (const a of cfg.accessories ?? (id === main ? ['scarf'] : [])) { const f = typeof a === 'string' ? ACCESSORIES[a]?.file : (a.file || ACCESSORIES[a.preset]?.file); if (f) files.add(f); }
   for (const f of files) { try { await loadAccessory(f); } catch (e) { console.error('accessory ' + f + ': ' + e.message); } }
-  for (const name of new Set(ACTIONS.filter(a => a.face).map(a => a.face))) { // assets/faces/<name>.png, else the default face
+  for (const name of new Set([...ACTIONS.filter(a => a.face).map(a => a.face), ...Object.values(script.characters || {}).map(c => c.face).filter(Boolean)])) { // assets/faces/<name>.png, else the default face
     const url = (script.faces || {})[name] || `/assets/faces/${name}.png`;
     if (!(await fetch(url, { method: 'HEAD' })).ok) continue;
     const tx = new B.Texture(url, scene, false, true, B.Texture.TRILINEAR_SAMPLINGMODE);

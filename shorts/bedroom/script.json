@@ -1,12 +1,13 @@
 {
  "fps": 30,
- "duration": 9.0,
+ "duration": 17.0,
  "title": "",
  "captions": false,
  "transitions": false,
  "autoFrame": false,
  "lighting": "skit",
  "ease": "quad",
+ "propSpecular": 0,
  "characters": {
   "noob": {
    "position": [
@@ -23,24 +24,25 @@
   },
   "dad": {
    "position": [
-    1.3,
+    2.9,
     0,
-    9.3
+    11.0
    ],
-   "rotationY": 3.141592653589793,
+   "rotationY": -1.5707963267948966,
    "scale": 0.8,
-   "outfit": false,
-   "bob": false,
-   "autoWalk": false,
-   "colors": {
-    "head": "#E8B48C",
-    "arms": "#E8B48C",
-    "torso": "#33598A",
-    "legs": "#55565E"
-   },
+   "outfit": "dad",
+   "face": "dad",
    "accessories": [
-    "short_neat_hair"
-   ]
+    "dadHair",
+    "dadGlasses"
+   ],
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "legs": "#EAB892"
+   },
+   "bob": false,
+   "autoWalk": false
   }
  },
  "actions": [
@@ -48,51 +50,71 @@
    "char": "noob",
    "anim": "sit",
    "start": -1,
-   "end": 5.75,
+   "end": 12.75,
    "fade": 0.01
   },
   {
    "char": "noob",
    "anim": "sitLook",
-   "start": 2.6,
-   "end": 5.5,
-   "fade": 0.3
+   "start": 6.3,
+   "end": 12.399999999999999,
+   "fade": 0.4
   },
   {
    "char": "noob",
    "anim": "sitWave",
-   "start": 3.15,
-   "end": 4.15,
-   "fade": 0.25
+   "start": 6.9,
+   "end": 8.1,
+   "fade": 0.35
   },
   {
    "char": "noob",
    "anim": "lieBack",
-   "start": 5.7,
+   "start": 12.7,
    "end": 99,
-   "fade": 0.05,
-   "speed": 1.5
+   "fade": 0.05
   },
   {
    "char": "dad",
-   "anim": "peekLean",
-   "start": 1.55,
-   "end": 4.75,
-   "fadeIn": 0.01,
-   "fadeOut": 0.34999999999999964
+   "anim": "sidestep",
+   "start": 2.5,
+   "end": 4.0,
+   "fade": 0.3
   },
   {
    "char": "dad",
-   "anim": "peekLeanWave",
-   "start": 2.15,
-   "end": 3.0,
-   "fade": 0.2
+   "anim": "holdEdge",
+   "start": 3.7,
+   "end": 9.799999999999999,
+   "fade": 0.5
+  },
+  {
+   "char": "dad",
+   "anim": "peekHold",
+   "start": 4.4,
+   "end": 9.3,
+   "fadeIn": 0.7999999999999998,
+   "fadeOut": 0.7000000000000011
+  },
+  {
+   "char": "dad",
+   "anim": "peekHoldHi",
+   "start": 5.5,
+   "end": 6.6,
+   "fade": 0.3
+  },
+  {
+   "char": "dad",
+   "anim": "sidestep",
+   "start": 9.6,
+   "end": 11.0,
+   "fade": 0.3
   }
  ],
  "moves": [
   {
    "char": "noob",
-   "t": 5.3,
+   "t": 12.2,
    "pos": [
     -2.4,
     2.18,
@@ -103,7 +125,7 @@
   },
   {
    "char": "noob",
-   "t": 5.7,
+   "t": 12.7,
    "pos": [
     -2.4,
     2.18,
@@ -114,7 +136,7 @@
   },
   {
    "char": "noob",
-   "t": 5.85,
+   "t": 12.9,
    "pos": [
     -2.4,
     2.18,
@@ -125,7 +147,7 @@
   },
   {
    "char": "noob",
-   "t": 6.4,
+   "t": 13.7,
    "pos": [
     -2.4,
     2.24,
@@ -136,47 +158,46 @@
   },
   {
    "char": "dad",
-   "t": 1.55,
+   "t": 2.5,
    "pos": [
-    1.3,
+    2.9,
     0,
-    9.3
+    11.0
    ],
-   "yaw": 3.141592653589793,
+   "yaw": -1.5707963267948966,
    "faceDir": false
   },
   {
    "char": "dad",
-   "t": 2.05,
+   "t": 4.0,
    "pos": [
-    3.35,
+    2.9,
     0,
-    9.3
+    6.0
    ],
-   "yaw": 3.141592653589793,
-   "faceDir": false,
-   "ease": "bounce"
-  },
-  {
-   "char": "dad",
-   "t": 4.4,
-   "pos": [
-    3.35,
-    0,
-    9.3
-   ],
-   "yaw": 3.141592653589793,
+   "yaw": -1.5707963267948966,
    "faceDir": false
   },
   {
    "char": "dad",
-   "t": 4.75,
+   "t": 9.6,
    "pos": [
-    1.3,
+    2.9,
     0,
-    9.3
+    6.0
    ],
-   "yaw": 3.141592653589793,
+   "yaw": -1.5707963267948966,
+   "faceDir": false
+  },
+  {
+   "char": "dad",
+   "t": 11.0,
+   "pos": [
+    2.9,
+    0,
+    11.0
+   ],
+   "yaw": -1.5707963267948966,
    "faceDir": false
   }
  ],
@@ -208,12 +229,9 @@
   "shadowDarkness": 0.3,
   "exposure": 0.95,
   "vignette": 1.5,
-  "bloom": {
-   "threshold": 0.75,
-   "weight": 0.4,
-   "kernel": 64
-  },
-  "glow": 0.6,
+  "bloom": null,
+  "glow": 0,
+  "specular": 0,
   "grade": {
    "globalSaturation": -4,
    "shadowsHue": 30,
@@ -280,7 +298,7 @@
    "endPos": [
     2.25,
     4.45,
-    -0.5
+    -0.6
    ],
    "endTarget": [
     2.4,
@@ -294,7 +312,35 @@
    "handheld": 0.05
   },
   {
-   "start": 3.0,
+   "start": 3.3,
+   "pos": [
+    -4.35,
+    4.2,
+    6.2
+   ],
+   "target": [
+    1.8,
+    3.1,
+    5.7
+   ],
+   "endPos": [
+    -4.0,
+    4.15,
+    6.1
+   ],
+   "endTarget": [
+    1.8,
+    3.1,
+    5.6
+   ],
+   "fov": 70,
+   "type": "medium",
+   "focus": "noob",
+   "move": "static",
+   "handheld": 0.05
+  },
+  {
+   "start": 6.6,
    "pos": [
     2.8,
     4.3,
@@ -312,16 +358,16 @@
    "handheld": 0.05
   },
   {
-   "start": 4.2,
+   "start": 8.4,
    "pos": [
     -5.2,
     7.0,
     -6.6
    ],
    "target": [
-    2.3,
+    2.0,
     3.2,
-    8.0
+    7.0
    ],
    "fov": 50,
    "type": "medium",
@@ -330,7 +376,7 @@
    "handheld": 0.05
   },
   {
-   "start": 5.3,
+   "start": 12.0,
    "pos": [
     4.6,
     5.0,
@@ -348,7 +394,7 @@
    "handheld": 0.05
   },
   {
-   "start": 7.0,
+   "start": 14.4,
    "pos": [
     -3.0,
     7.6,
@@ -366,7 +412,7 @@
    "handheld": 0.05
   },
   {
-   "start": 8.0,
+   "start": 15.8,
    "pos": [
     3.6,
     6.3,
@@ -5486,55 +5532,55 @@
    "id": "door",
    "keys": [
     {
-     "t": 0.33999999999999997,
+     "t": 0.59,
      "rotY": 0
     },
     {
-     "t": 0.38999999999999996,
+     "t": 0.65,
      "rotY": 0.012
     },
     {
-     "t": 0.49,
+     "t": 0.76,
      "rotY": 0
     },
     {
-     "t": 0.54,
+     "t": 0.84,
      "rotY": 0
     },
     {
-     "t": 0.5900000000000001,
+     "t": 0.9,
      "rotY": 0.012
     },
     {
-     "t": 0.6900000000000001,
+     "t": 1.01,
      "rotY": 0
     },
     {
-     "t": 0.74,
+     "t": 1.09,
      "rotY": 0
     },
     {
-     "t": 0.79,
+     "t": 1.1500000000000001,
      "rotY": 0.012
     },
     {
-     "t": 0.89,
+     "t": 1.26,
      "rotY": 0
     },
     {
-     "t": 1.0,
+     "t": 1.6,
      "rotY": 0
     },
     {
-     "t": 1.45,
-     "rotY": 0.8
+     "t": 2.6,
+     "rotY": 1.45
     },
     {
-     "t": 4.8,
-     "rotY": 0.8
+     "t": 11.1,
+     "rotY": 1.45
     },
     {
-     "t": 5.2,
+     "t": 12.0,
      "rotY": 0
     }
    ]
