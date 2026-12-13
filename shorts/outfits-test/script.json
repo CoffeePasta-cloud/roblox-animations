@@ -1,6 +1,6 @@
 {
  "fps": 30,
- "duration": 10,
+ "duration": 20,
  "title": "",
  "captions": false,
  "transitions": false,
@@ -82,7 +82,10 @@
     "arms": "#EAB892",
     "torso": "#EAB892",
     "legs": "#EAB892"
-   }
+   },
+   "accessories": [
+    "blondeHair"
+   ]
   }
  },
  "shots": [
@@ -254,6 +257,176 @@
     -11.6
    ],
    "fov": 42,
+   "move": "static"
+  },
+  {
+   "start": 10,
+   "type": "medium",
+   "focus": "mc",
+   "pos": [
+    4,
+    4.7,
+    -7.5
+   ],
+   "target": [
+    4,
+    4.5,
+    -11.6
+   ],
+   "fov": 40,
+   "move": "static"
+  },
+  {
+   "start": 11,
+   "type": "medium",
+   "focus": "mc",
+   "pos": [
+    4,
+    4.7,
+    -15.7
+   ],
+   "target": [
+    4,
+    4.5,
+    -11.6
+   ],
+   "fov": 40,
+   "move": "static"
+  },
+  {
+   "start": 12,
+   "type": "medium",
+   "focus": "mc",
+   "pos": [
+    0.6,
+    4.7,
+    -11.6
+   ],
+   "target": [
+    4,
+    4.5,
+    -11.6
+   ],
+   "fov": 40,
+   "move": "static"
+  },
+  {
+   "start": 13,
+   "type": "medium",
+   "focus": "mc",
+   "pos": [
+    7.4,
+    4.7,
+    -11.6
+   ],
+   "target": [
+    4,
+    4.5,
+    -11.6
+   ],
+   "fov": 40,
+   "move": "static"
+  },
+  {
+   "start": 14,
+   "type": "medium",
+   "focus": "mc",
+   "pos": [
+    -2.2,
+    3.2,
+    -6.5
+   ],
+   "target": [
+    0,
+    2.8,
+    -11.6
+   ],
+   "fov": 40,
+   "move": "static"
+  },
+  {
+   "start": 15,
+   "type": "medium",
+   "focus": "mc",
+   "pos": [
+    12.5,
+    3.2,
+    -8.5
+   ],
+   "target": [
+    8,
+    2.8,
+    -11.6
+   ],
+   "fov": 40,
+   "move": "static"
+  },
+  {
+   "start": 16,
+   "type": "medium",
+   "focus": "mc",
+   "pos": [
+    -4,
+    6.2,
+    -8.5
+   ],
+   "target": [
+    -4,
+    4.0,
+    -11.6
+   ],
+   "fov": 40,
+   "move": "static"
+  },
+  {
+   "start": 17,
+   "type": "medium",
+   "focus": "mc",
+   "pos": [
+    8,
+    6.2,
+    -8.5
+   ],
+   "target": [
+    8,
+    4.0,
+    -11.6
+   ],
+   "fov": 40,
+   "move": "static"
+  },
+  {
+   "start": 18,
+   "type": "medium",
+   "focus": "mc",
+   "pos": [
+    -4,
+    9.5,
+    -11.0
+   ],
+   "target": [
+    -4,
+    4.0,
+    -11.6
+   ],
+   "fov": 40,
+   "move": "static"
+  },
+  {
+   "start": 19,
+   "type": "medium",
+   "focus": "mc",
+   "pos": [
+    -4,
+    4.6,
+    -8.0
+   ],
+   "target": [
+    -4,
+    4.0,
+    -11.6
+   ],
+   "fov": 30,
    "move": "static"
   }
  ],

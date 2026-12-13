@@ -4,9 +4,9 @@ python3 tools/clothing-bake.py <character.obj> <texture.png> <out.png> [--front 
 
 For each body part (torso, larm, rarm, lleg, rleg) and each of its 6 faces, rays are cast from just outside
 the face into the OBJ part and the texture is sampled where they hit, so any UV layout works.
-Atlas: 768 x 640, one row of 128 px per part (torso, larm, rarm, lleg, rleg), one 128 px slot per face in the
+Atlas: 864 x 720, one row of 144 px per part (torso, larm, rarm, lleg, rleg), one 144 px slot per face (8 px gutter) in the
 order -x, +x, -y, +y, -z, +z (engine frame: +y up, +z front, +x = the character's left). Inside a slot the face
-fills (2*h[u]*64) x (2*h[v]*64) px from the top-left, u = the first in-plane axis of roundedBox (x face: y, z;
+fills (2*h[u]*64) x (2*h[v]*64) px starting 8 px in from the slot's top-left, u = the first in-plane axis of roundedBox (x face: y, z;
 y face: z, x; z face: x, y), pixel x along u, pixel y along v.
 Skin-coloured pixels become transparent: the character's own part colours show through (skin is not changed).
 The head is not baked (the engine keeps its own head and face).
@@ -16,7 +16,9 @@ import numpy as np
 from PIL import Image
 
 PX = 64            # pixels per stud
-SLOT = 128
+INSET = 0.06       # studs kept clear of each face edge when sampling
+SLOT = 144          # tile slot; the face sits GUT px in, and the gutter repeats its edge so filtering never mixes tiles
+GUT = 8
 PARTS = ["torso", "larm", "rarm", "lleg", "rleg"]
 AXES = [(0, 1, 2), (1, 2, 0), (2, 0, 1)]   # (normal axis, u, v), as in roundedBox
 
@@ -107,8 +109,10 @@ def main():
                 iu, iv = np.meshgrid((np.arange(wu) + 0.5) / wu, (np.arange(hv) + 0.5) / hv)
                 O = np.zeros((hv, wu, 3))
                 O[..., ax] = sg * (h[ax] + 0.5)
-                O[..., u] = -h[u] + iu * 2 * h[u]
-                O[..., v] = -h[v] + iv * 2 * h[v]
+                # sample a little inside the face: a texture island's outermost texels are often the template's
+                # background or skin, which showed as a bare line along every edge
+                O[..., u] = -(h[u] - INSET) + iu * 2 * (h[u] - INSET)
+                O[..., v] = -(h[v] - INSET) + iv * 2 * (h[v] - INSET)
                 O = O.reshape(-1, 3)
                 D = np.zeros(3)
                 D[ax] = -sg
@@ -137,6 +141,8 @@ def main():
                 chroma = np.stack([c3[:, 0] - c3[:, 2], c3[:, 1] - c3[:, 2]], 1)
                 isskin = good & (np.linalg.norm(chroma - [skin[0] - skin[2], skin[1] - skin[2]], axis=1) < a.tol) & (c3.mean(1) > 110)
                 rgba, good, isskin = rgba.reshape(hv, wu, 4), good.reshape(hv, wu), isskin.reshape(hv, wu)
+                if pname == "torso" and ax == 1:   # top/bottom of the torso: cloth all the way, no bare edge around the neck
+                    good, isskin = good & ~isskin, np.zeros_like(isskin)
                 # rays that miss (a tapered torso, gaps between OBJ pieces): copy the nearest hit, so no bare patch appears
                 for _ in range(max(wu, hv)):
                     if good.all():
@@ -153,7 +159,8 @@ def main():
                         good = good | take
                 rgba[isskin, 3] = 0
                 rgba[~good, 3] = 0
-                atlas[row * SLOT: row * SLOT + hv, col * SLOT: col * SLOT + wu] = rgba.astype(np.uint8)
+                tile = np.pad(rgba.astype(np.uint8), ((GUT, GUT), (GUT, GUT), (0, 0)), mode="edge")
+                atlas[row * SLOT: row * SLOT + hv + 2 * GUT, col * SLOT: col * SLOT + wu + 2 * GUT] = tile
     Image.fromarray(atlas).save(a.out)
     print(f"[clothing] {a.out}: parts {names}, front {f.tolist()}")
 

@@ -63,7 +63,7 @@ const ACCESSORIES = {
   bunHair: { file: '/assets/accessories/bun_hair.glb', joint: 'neck', top: 5.9, offset: [0, 0, -0.15], rotY: 0 },
   longHair: { file: '/assets/accessories/long_brown_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.25], rotY: Math.PI },
   blondeHair: { file: '/assets/accessories/blonde_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.2], rotY: Math.PI },     // long blonde (female characters)
-  blondeHair2: { file: '/assets/accessories/blonde_hair2.glb', joint: 'neck', top: 5.6, offset: [0, 0, -0.2], rotY: 0 },
+  blondeHair2: { file: '/assets/accessories/blonde_hair2.glb', joint: 'neck', top: 5.55, offset: [-0.14, 0, -0.12], scale: 1.14, rotY: 0 },
   glasses: { file: '/assets/accessories/glasses.glb', joint: 'neck', top: 4.85, offset: [0, 0, 0.3], rotY: Math.PI , faceWear: true },
   roundGlasses: { file: '/assets/accessories/round_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.35], rotY: Math.PI , faceWear: true },
   scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI + 51 * Math.PI / 180 , faceWear: true },   // R faces forward, turned 51° so the long end sits on the noob's left
@@ -197,8 +197,40 @@ function wedgeMesh(name, size, scene) {
 const PIVOT = { root: [0, 3, 0], neck: [0, 4, 0], lsh: [1.5, 3.65, 0], rsh: [-1.5, 3.65, 0], lhip: [0.5, 2, 0], rhip: [-0.5, 2, 0] };
 const FACE_SCALE = 0.9; // face decal size relative to the head front
 const PART_OF = { lsh: 'larm', rsh: 'rarm', lhip: 'lleg', rhip: 'rleg' };
-// Clothing: atlases baked from Roblox character OBJ exports by tools/clothing-bake.py (768x640, a 128 px row per part,
-// a 128 px slot per face, 64 px per stud; transparent where the OBJ texture was skin, so the character keeps its own skin colours).
+// Female torso (Roblox woman torso, measured from the user's female OBJ exports): narrower, shallower waist a quarter of the
+// way up, full hips and chest. Built as a loft of rounded-rectangle sections; same F (face slot, u, v) as roundedBox so
+// clothing atlases map onto it the same way. Sections: [y, half width, half depth] in a 2x2x1 torso.
+const FEMALE_SECTIONS = [[-1, 0.94, 0.45], [-0.94, 1, 0.49], [-0.25, 0.7, 0.34], [0.49, 1, 0.5], [0.94, 1, 0.5], [1, 0.94, 0.44]];
+function femaleTorso(c, h) {
+  const sx = h[0] / 1, sy = h[1] / 1, sz = h[2] / 0.5, K = 4, rr = 0.1;
+  const ring = ([y, w, d]) => { // rounded rectangle, counter-clockwise seen from +y
+    const pts = [], cw = w - rr, cd = d - rr;
+    for (const [qx, qz, a0] of [[1, 1, 0], [-1, 1, Math.PI / 2], [-1, -1, Math.PI], [1, -1, 1.5 * Math.PI]])
+      for (let k = 0; k <= K; k++) { const a = a0 + (k / K) * Math.PI / 2; pts.push([(qx * cw + rr * Math.cos(a)) * sx + c[0], y * sy + c[1], (qz * cd + rr * Math.sin(a)) * sz + c[2]]); }
+    return pts;
+  };
+  const R = FEMALE_SECTIONS.map(ring), n = R[0].length, P = [];
+  const tri = (a, b, d) => P.push(...a, ...b, ...d);
+  for (let s = 0; s < R.length - 1; s++) for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, a = R[s][i], b = R[s][j], cc = R[s + 1][i], dd = R[s + 1][j];
+    tri(a, dd, b); tri(a, cc, dd);
+  }
+  const top = [c[0], c[1] + sy, c[2]], bot = [c[0], c[1] - sy, c[2]], L = R.length - 1;
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; tri(R[L][i], top, R[L][j]); tri(R[0][i], R[0][j], bot); }
+  const pos = Float32Array.from(P), N = smoothNormals(pos, 50), F = [];
+  for (let t = 0; t < pos.length; t += 9) { // face slot from the triangle's normal; u, v from the position over the torso bounds
+    const e1 = [0, 1, 2].map(k => pos[t + 3 + k] - pos[t + k]), e2 = [0, 1, 2].map(k => pos[t + 6 + k] - pos[t + k]);
+    const fn = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+    const ax = [0, 1, 2].reduce((m, k) => Math.abs(fn[k]) > Math.abs(fn[m]) ? k : m, 0), slot = ax * 2 + (fn[ax] > 0 ? 1 : 0);
+    const [u, v] = [[1, 2], [2, 0], [0, 1]][ax];
+    for (let k = 0; k < 3; k++) { const p = [pos[t + k * 3], pos[t + k * 3 + 1], pos[t + k * 3 + 2]]; F.push(slot, (p[u] - c[u] + h[u]) / (2 * h[u]), (p[v] - c[v] + h[v]) / (2 * h[v])); }
+  }
+  return { positions: pos, normals: N, indices: [...Array(pos.length / 3).keys()], F };
+}
+// outfits that are a woman's clothes give the character the female torso unless "body" says otherwise
+const FEMALE_OUTFITS = new Set(['femaleStudent', 'teacher']);
+// Clothing: atlases baked from Roblox character OBJ exports by tools/clothing-bake.py (864x720, a 144 px row per part,
+// a 144 px slot per face with an 8 px edge-repeat gutter, 64 px per stud; transparent where the OBJ texture was skin, so the character keeps its own skin colours).
 // Per character: "outfit": "maleStudent" | "femaleStudent" | "teacher" | "/path/atlas.png".
 export const OUTFITS = { maleStudent: '/assets/clothing/male_student.png', femaleStudent: '/assets/clothing/f_student.png', teacher: '/assets/clothing/teacher.png' };
 const OUTFIT_IMG = {}, OUTFIT_ROW = { torso: 0, larm: 1, rarm: 2, lleg: 3, rleg: 4 };
@@ -232,8 +264,8 @@ class Character {
     if (outfitImg) { // one texture per character: the character's skin colour (colors.skin, else the head colour) with the clothing drawn over it
       const skin = colors.skin || colors.head; // bare skin wherever the clothes don't cover
       const draw = (name) => {
-        const dt = new B.DynamicTexture(id + name, { width: 768, height: 640 }, scene, true), cx = dt.getContext();
-        cx.fillStyle = skin; cx.fillRect(0, 0, 768, 640); cx.drawImage(outfitImg, 0, 0); dt.update(false);
+        const dt = new B.DynamicTexture(id + name, { width: 864, height: 720 }, scene, true), cx = dt.getContext();
+        cx.fillStyle = skin; cx.fillRect(0, 0, 864, 720); cx.drawImage(outfitImg, 0, 0); dt.update(false);
         dt.wrapU = dt.wrapV = B.Texture.CLAMP_ADDRESSMODE; dt.anisotropicFilteringLevel = 8; return dt;
       };
       const flat = S_.charFlat ?? (LIGHTING[S_.lighting || 'skit'] || {}).charFlat ?? 0.55; // same flat Roblox shading as plain parts
@@ -242,14 +274,15 @@ class Character {
     }
     const box = (part, color, j, pv) => {
       const p = RIG[part], h = [0, 1, 2].map(i => (p.max[i] - p.min[i]) / 2), c = [0, 1, 2].map(i => (p.max[i] + p.min[i]) / 2 - pv[i]);
-      const g = roundedBox(c, h, 0.13), m = new B.Mesh(id + part, scene), vd = new B.VertexData();
+      const female = part === 'torso' && (cfg.body ? cfg.body === 'female' : FEMALE_OUTFITS.has(of));
+      const g = female ? femaleTorso(c, h) : roundedBox(c, h, 0.13), m = new B.Mesh(id + part, scene), vd = new B.VertexData();
       vd.positions = g.positions; vd.normals = g.normals; vd.indices = g.indices;
       if (outfitMat) { // face slot + (u, v) on the face -> atlas pixel; edge texels clamped so no neighbour bleeds in
         const uvs = [], AX = [[1, 2], [1, 2], [2, 0], [2, 0], [0, 1], [0, 1]], row = OUTFIT_ROW[part];
         for (let i = 0; i < g.F.length; i += 3) {
           const slot = g.F[i], [u, v] = AX[slot], wu = 2 * h[u] * 64, hv = 2 * h[v] * 64;
           const pu = Math.min(Math.max(g.F[i + 1], 0.5 / wu), 1 - 0.5 / wu) * wu, pv2 = Math.min(Math.max(g.F[i + 2], 0.5 / hv), 1 - 0.5 / hv) * hv;
-          uvs.push((slot * 128 + pu) / 768, (row * 128 + pv2) / 640); // canvas uploaded without flipping: v grows downward like the atlas
+          uvs.push((slot * 144 + 8 + pu) / 864, (row * 144 + 8 + pv2) / 720); // canvas uploaded without flipping: v grows downward like the atlas
         }
         vd.uvs = uvs;
       }
