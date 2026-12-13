@@ -384,6 +384,7 @@ class Character {
     J.neck.rotationQuaternion = qy(p.headYaw).multiply(qx(p.headPitch)).multiply(qz(p.headRoll));
     // limbs: pitch (forward > 0) then roll outward (> 0)
     J.lsh.rotationQuaternion = qz(p.lArmR).multiply(qx(-p.lArmP)).multiply(qy(-(p.lArmT || 0)));   // T: twist about the arm's own length
+    J.rsh.position.set(PIVOT.rsh[0] - PIVOT.root[0] + (p.rArmX || 0), PIVOT.rsh[1] - PIVOT.root[1] + (p.rArmY || 0), PIVOT.rsh[2] - PIVOT.root[2] + (p.rArmZ || 0)); // X/Y/Z: shoulder moved (studs), e.g. to bring the arm across the face
     J.rsh.rotationQuaternion = qz(-p.rArmR).multiply(qx(-p.rArmP)).multiply(qy(p.rArmT || 0));
     J.lhip.rotationQuaternion = qz(p.lLegR).multiply(qx(-p.lLegP));
     J.rhip.rotationQuaternion = qz(-p.rLegR).multiply(qx(-p.rLegP));
@@ -391,7 +392,7 @@ class Character {
 }
 
 // ---------- Animation presets ----------
-const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRoll', 'lArmP', 'lArmR', 'rArmP', 'rArmR', 'lLegP', 'lLegR', 'rLegP', 'rLegR', 'lArmT', 'rArmT'];
+const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRoll', 'lArmP', 'lArmR', 'rArmP', 'rArmR', 'lLegP', 'lLegR', 'rLegP', 'rLegR', 'lArmT', 'rArmT', 'rArmX', 'rArmY', 'rArmZ'];
 const pose = (o = {}) => Object.fromEntries(KEYS.map(k => [k, o[k] || 0]));
 const S = Math.sin, PI = Math.PI;
 
@@ -438,10 +439,16 @@ export const ANIMS = {
   // edge and holds the right arm out past it, thumb up (pair with the "thumbsUpHand" accessory)
   peekFace: (t) => pose(PEEK_FACE(t)),
   peekNod: (t) => pose({ ...PEEK_FACE(t), headPitch: 0.04 + 0.11 * Math.max(0, S(t * 7)) }),
-  peekThumb: (t) => { const u = ez(Math.min(1, Math.max(0, (t - 0.45) / 0.45))); // arm raised high first (0.45 s), then swings down into the thumbs up
+  peekThumb: (t) => { const u = easeOutBack(Math.min(1, Math.max(0, (t - 0.4) / 0.2))); // raised high (fade in over 0.4 s), then swings down into the thumbs up in 0.2 s (ease-out back)
     return pose({ ...PEEK_FACE(t), rArmP: -0.6 + 0.35 * u, rArmR: 2.9 - 1.0 * u, rArmT: -PI / 2, headRoll: -0.12 }); }, // ends pointing at what it peeks at (to its right), fist toward it
   // sitting, a hand at the mouth, coughing (a jolt forward every ~0.6 s; the legs stay level on the seat), head down
   sitCough: (t) => { const c = Math.pow(Math.max(0, S(t * 10.5)), 3) * (S(t * 3.5) > -0.3 ? 1 : 0); const ln = 0.06 + 0.16 * c; return pose({ rootY: -1.0, lLegP: PI / 2 + ln, rLegP: PI / 2 + ln, lArmP: 0.6, rArmP: 2.2 + 0.1 * c, rArmR: -0.62, lean: ln, headPitch: 0.22 + 0.18 * c, headRoll: 0.05 }); },
+  // sitting, the middle of the right arm held level across the mouth (coughing into the elbow), two coughs in 0.5 s
+  sitCough2: (t) => { const c = Math.pow(Math.max(0, S(t * 2 * PI * 4)), 3) * (t < 0.5 ? 1 : 0), ln = 0.04 + 0.14 * c;
+    return pose({ rootY: -1.0, lLegP: PI / 2 + ln, rLegP: PI / 2 + ln, lArmP: 0.6, rArmP: 0.05, rArmR: -PI / 2, rArmX: 0.85, rArmY: 0.72, rArmZ: 1.05, lean: ln, headPitch: 0.1 + 0.12 * c }); },
+  // sitting, head turned to its right
+  sitLookR: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.6, rArmP: 0.6, headYaw: -1.1, headPitch: -0.05 + 0.02 * S(t * 1.7) }),
+  armFwdR: (t) => pose({ rArmP: 0.15, rArmR: -0.25, lArmR: 0.05 }),   // right arm a little ahead (e.g. reaching for a door before gripping it)
   holdHi: (t) => pose({ rArmP: -0.18, rArmR: 1.45, lArmR: 0.05, headPitch: 0.03 + 0.12 * Math.max(0, S(t * 7)) }), // holding the door: a nodding hello
   peekHoldHi: (t) => pose({ tilt: 0.45, lLegR: -0.62, rLegR: 0.45, rootY: 0.16, rArmP: -0.3, rArmR: 1.55, lArmR: 0.1, headRoll: -0.22 + 0.1 * Math.max(0, S(t * 7)), headPitch: 0.04 - 0.1 * Math.max(0, S(t * 7)) }), // and a head-bob hello
   // sitting -> lying on the back over 0.9 s: the torso tips back about the hips' resting line (rootY keeps the lowest point of the
@@ -489,7 +496,9 @@ const easeIO = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 const easeQuad = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
 const easeBounce = (x) => { const n = 7.5625, d = 2.75; // ease-out bounce: lands, then two small rebounds below the target (never past it)
   if (x < 1 / d) return n * x * x; if (x < 2 / d) return n * (x -= 1.5 / d) * x + 0.75; if (x < 2.5 / d) return n * (x -= 2.25 / d) * x + 0.9375; return n * (x -= 2.625 / d) * x + 0.984375; };
-const EASE = { io: easeIO, quad: easeQuad, bounce: easeBounce, linear: (x) => x, in: (x) => x * x, out: (x) => 1 - (1 - x) * (1 - x), step: (x) => x < 1 ? 0 : 1 };
+const easeOutBack = (x) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const easeInOutBack = (x) => { const c2 = 1.70158 * 1.525; return x < 0.5 ? (Math.pow(2 * x, 2) * ((c2 + 1) * 2 * x - c2)) / 2 : (Math.pow(2 * x - 2, 2) * ((c2 + 1) * (x * 2 - 2) + c2) + 2) / 2; };
+const EASE = { io: easeIO, quad: easeQuad, outBack: easeOutBack, inOutBack: easeInOutBack, bounce: easeBounce, linear: (x) => x, in: (x) => x * x, out: (x) => 1 - (1 - x) * (1 - x), step: (x) => x < 1 ? 0 : 1 };
 // script "ease": "quad" makes ease-in-out quad the default for moves, prop keys, action blends and camera moves
 const ez = (x) => (S_?.ease === 'quad' ? easeQuad : easeIO)(Math.min(1, Math.max(0, x)));
 const blend = (x) => S_?.ease === 'quad' ? easeQuad(Math.min(1, Math.max(0, x))) : smooth(x);
@@ -1102,7 +1111,8 @@ function poseAt(t) {
     let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++;
     const sh = SHOTS[i], end = SHOTS[i + 1]?.start ?? TL.duration;
     const u = Math.min(1, Math.max(0, (t - sh.start) / Math.max(0.01, end - sh.start)));
-    const w = blend(u);
+    let w = blend(u);
+    if (sh.moveT) { const [m0, m1] = sh.moveT.map(parseT); w = (EASE[sh.moveEase] || blend)(Math.min(1, Math.max(0, (t - m0) / Math.max(0.01, m1 - m0)))); } // the move happens only in moveT, with its own ease
     cam = { pos: sh.from.pos.map((v, k) => lerp(v, sh.to.pos[k], w)), target: sh.from.target.map((v, k) => lerp(v, sh.to.target[k], w)), fov: lerp(sh.from.fov, sh.to.fov ?? sh.from.fov, w), roll: sh.from.roll, shake: sh.shake, handheld: sh.handheld };
     // image zoom (as a narrower lens): crash moves, and zoom / white transitions on both sides of a cut
     let z = 1; const nx = SHOTS[i + 1], left = end - t, dt = t - sh.start;
@@ -1113,8 +1123,8 @@ function poseAt(t) {
     if (sh.in === 'white' && dt < TRANS_LEN.white[1]) z *= 1 + 0.08 * (1 - dt / TRANS_LEN.white[1]);
     // whip: the camera turns away at the end of the outgoing shot and turns in from the far side at the start of the next one,
     // one ease-in-out quad over both ("in": "whip", "whipDir": "right" | "left" | "up" | "down" = which way the camera turns)
-    const whipAt = (s, u) => { const A = s.whipAngle ?? 1.0, e = easeQuad(Math.min(1, Math.max(0, u))); return A * (e - 0.5); }; // -A/2 .. A/2, 0 at the cut
-    let wa = 0, wdir = null, wv = 0; const wspeed = (s, u, L) => (s.whipAngle ?? 1.0) * (u < 0.5 ? 4 * u : 4 * (1 - u)) / (2 * L); // rad/s
+    const wE = (s, u) => (EASE[s.whipEase] || easeQuad)(Math.min(1, Math.max(0, u))), whipAt = (s, u) => { const A = s.whipAngle ?? 1.0; return A * (wE(s, u) - 0.5); }; // -A/2 .. A/2, 0 at the cut
+    let wa = 0, wdir = null, wv = 0; const wspeed = (s, u, L) => (s.whipAngle ?? 1.0) * Math.abs(wE(s, Math.min(1, u + 0.01)) - wE(s, Math.max(0, u - 0.01))) / (Math.min(1, u + 0.01) - Math.max(0, u - 0.01)) / (2 * L); // rad/s
     if (nx?.in === 'whip' && left < (nx.whipLen ?? TRANS_LEN.whip[0])) { const L = nx.whipLen ?? TRANS_LEN.whip[0], u = 0.5 - left / (2 * L); wa = whipAt(nx, u) + (nx.whipAngle ?? 1.0) / 2; wdir = nx.whipDir; wv = wspeed(nx, u, L); }
     if (sh.in === 'whip' && dt < (sh.whipLen ?? TRANS_LEN.whip[1])) { const L = sh.whipLen ?? TRANS_LEN.whip[1], u = 0.5 + dt / (2 * L); wa = whipAt(sh, u) - (sh.whipAngle ?? 1.0) / 2; wdir = sh.whipDir; wv = wspeed(sh, u, L); }
     if (wdir) cam.whip = { a: wa, dir: wdir, v: wv };
