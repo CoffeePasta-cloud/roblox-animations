@@ -438,7 +438,7 @@ export const ANIMS = {
   // edge and holds the right arm out past it, thumb up (pair with the "thumbsUpHand" accessory)
   peekFace: (t) => pose(PEEK_FACE(t)),
   peekNod: (t) => pose({ ...PEEK_FACE(t), headPitch: 0.04 + 0.11 * Math.max(0, S(t * 7)) }),
-  peekThumb: (t) => pose({ ...PEEK_FACE(t), rArmP: -0.95, rArmR: 1.35, rArmT: -PI / 2, headRoll: -0.12 }),
+  peekThumb: (t) => pose({ ...PEEK_FACE(t), rArmP: -1.25, rArmR: 1.7, rArmT: -PI / 2, headRoll: -0.12 }),
   // sitting, a hand at the mouth, coughing (a jolt forward every ~0.6 s; the legs stay level on the seat), head down
   sitCough: (t) => { const c = Math.pow(Math.max(0, S(t * 10.5)), 3) * (S(t * 3.5) > -0.3 ? 1 : 0); const ln = 0.06 + 0.16 * c; return pose({ rootY: -1.0, lLegP: PI / 2 + ln, rLegP: PI / 2 + ln, lArmP: 0.6, rArmP: 2.2 + 0.1 * c, rArmR: -0.62, lean: ln, headPitch: 0.22 + 0.18 * c, headRoll: 0.05 }); },
   holdHi: (t) => pose({ rArmP: -0.18, rArmR: 1.45, lArmR: 0.05, headPitch: 0.03 + 0.12 * Math.max(0, S(t * 7)) }), // holding the door: a nodding hello

@@ -558,7 +558,7 @@ SHOTS = [
      "in": "whip", "whipDir": "right"},                                                                        # from the noob's side: dad peeks, face out
     {"start": T_C, "pos": [2.4, 5.6, 2.0], "target": [-2.4, 3.8, -4.0], "endPos": [2.2, 5.55, 1.6], "endTarget": [-2.4, 3.8, -4.0], "fov": 48,
      "in": "whip", "whipDir": "left"},                                                                         # the noob coughs, then looks at dad
-    {"start": T_D, "pos": [2.0, 4.2, 2.3], "target": [2.5, 3.4, 7.0], "endPos": [2.1, 4.15, 2.7], "endTarget": [2.5, 3.4, 7.0], "fov": 50,
+    {"start": T_D, "pos": [1.5, 3.9, 0.6], "target": [3.1, 3.0, 6.6], "endPos": [1.6, 3.85, 1.0], "endTarget": [3.1, 3.0, 6.6], "fov": 52,
      "in": "whip", "whipDir": "right"},                                                                        # dad close: nods, thumbs up
     {"start": T_E, "pos": [-5.2, 7.0, -6.6], "target": [2.0, 3.2, 7.0], "fov": 50, "in": "whip", "whipDir": "down"},   # over the noob's shoulder: dad goes, door shuts
     {"start": T_F, "pos": [4.6, 5.0, 3.6], "target": [-2.2, 2.8, -5.6], "fov": 64, "in": "whip", "whipDir": "up"},     # wide: it lies back
