@@ -353,6 +353,7 @@ class Character {
       });
     }
     if (cfg.scale) this.root.scaling.setAll(cfg.scale);
+    if (cfg.headScale) this.j.neck.scaling.setAll(cfg.headScale); // kid look: small body (scale) with a near-normal head; grows up from the neck
   }
   accList() {
     const main = S_.mainCharacter ?? Object.keys(S_.characters || {})[0];
@@ -419,6 +420,8 @@ export const ANIMS = {
   angry: (t) => pose({ lArmP: 0.35, rArmP: 0.35, lArmR: -0.25, rArmR: -0.25, lean: 0.12, rootY: 0.03 * S(t * 25) }),
   brag: (t) => pose({ lArmP: 1.4, lArmR: 0.2, headPitch: -0.2, headRoll: 0.1, rootY: 0.04 * Math.abs(S(t * 4)) }),
   swim: (t) => { const s = S(t * 6); return pose({ lArmP: 2.6 + 0.6 * s, rArmP: 2.6 - 0.6 * s, lean: 1.2, headPitch: -1.05, rootY: -2.2, lLegP: 0.3 * s, rLegP: -0.3 * s }); },
+  write: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lean: 0.16, headPitch: 0.3 + 0.03 * S(t * 1.7), headYaw: 0.06 * S(t * 0.9), // sitting at a desk, writing
+    rArmP: 1.2 + 0.05 * S(t * 9), rArmR: -0.28 + 0.06 * S(t * 4.5), lArmP: 1.05, lArmR: -0.38 }),
   sitSlump: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.4, rArmP: 0.4, headPitch: 0.4, lean: 0.15 }),
   // skit gestures seen in the reference videos (continuous, so a held gesture still lives)
   talk: (t) => { const s = S(t * 5.5), c = S(t * 3.1); return pose({ rArmP: 0.75 + 0.3 * s, rArmR: 0.25 + 0.12 * c, lArmP: 0.35 + 0.15 * c, lArmR: 0.12, headRoll: 0.06 * s, headYaw: 0.08 * c, rootY: 0.02 * Math.abs(s) }); },
@@ -823,8 +826,9 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     const m = sh === 'cylinder' ? B.MeshBuilder.CreateCylinder('prop' + i, { diameter: p.size[0], height: p.size[1], tessellation: 28 }, scene)
       : sh === 'sphere' ? B.MeshBuilder.CreateSphere('prop' + i, { diameterX: p.size[0], diameterY: p.size[1], diameterZ: p.size[2], segments: 16 }, scene)
       : sh === 'wedge' ? wedgeMesh('prop' + i, gs, scene)
-      : B.MeshBuilder.CreateBox('prop' + i, { width: gs[0], height: gs[1], depth: gs[2] }, scene);
-    const mk = [p.color, p.glow, p.alpha, p.flat].join('|');
+      : B.MeshBuilder.CreateBox('prop' + i, { width: gs[0], height: gs[1], depth: gs[2], ...(p.image ? { faceUV: [0, 1, 2, 3, 4, 5].map(k => k === 4 ? new B.Vector4(0, 0, 1, 1) : new B.Vector4(0.002, 0.002, 0.004, 0.004)) } : {}) }, scene);
+    // "image": a PNG drawn on the box's top face (+y): paper, book pages, screens; the other faces take its corner pixel
+    const mk = [p.color, p.glow, p.alpha, p.flat, p.image].join('|');
     let pm = matCache[mk];
     if (!pm) {
       pm = matCache[mk] = new B.StandardMaterial('propMat' + i, scene); pm.diffuseColor = Color3.FromHexString(p.color || '#A3A2A5');
@@ -832,6 +836,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       if (p.glow) { pm.emissiveColor = Color3.FromHexString(p.glow); pm.disableLighting = true; pm.diffuseColor = Color3.Black(); }
       if (p.flat) { pm.emissiveColor = Color3.FromHexString(p.color || '#A3A2A5'); pm.disableLighting = true; pm.diffuseColor = Color3.Black(); } // evenly lit, no bloom (ceilings)
       if (p.alpha !== undefined) { pm.alpha = p.alpha; pm.specularColor = new Color3(0.9, 0.9, 0.9); pm.specularPower = 64; }
+      if (p.image) { const tx = new B.Texture(p.image, scene, false, false); tx.anisotropicFilteringLevel = 8; pm.diffuseTexture = tx; pm.diffuseColor = Color3.White(); pm.specularColor = new Color3(0.04, 0.04, 0.04); }
     }
     m.material = pm; m.receiveShadows = !p.glow && !p.flat; if (p.flat && GLOW) GLOW.addExcludedMesh(m);
     if (!p.glow && !p.noShadow && p.alpha === undefined) shadow.addShadowCaster(m);

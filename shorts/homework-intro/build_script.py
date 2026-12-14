@@ -1,0 +1,215 @@
+"""Video opening: the kid noob does math homework at the study desk in his room (1.2 s), then the notebook close-up (1.6 s).
+The dining room set (shorts/dining-room) is built 120 studs away for the scenes that follow.
+
+Run: python3 shorts/homework-intro/build_script.py   (writes homework.png, script.json, build/timeline.json + silent voice.wav)
+Bedroom: x -12..12, z -10..10, floor y 0, ceiling y 11. Study desk against the left wall (x = -12); the kid faces -x.
+"""
+import json
+import math
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(HERE, "..", "..")
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, os.path.join(ROOT, "shorts", "dining-room"))
+from zfight import zfight_check  # noqa: E402
+from build_script import dining_room  # noqa: E402
+
+PI = math.pi
+X0, X1, Z0, Z1, H, T = -12.0, 12.0, -10.0, 10.0, 11.0, 0.6
+WALL = "#B7D3E8"
+WALL2 = "#A8C8E0"
+CEIL = "#F3F2EE"
+PLANK = ["#C99C6B", "#BF915F", "#C4976A"]
+WHITE = "#F6F5F0"
+DESK = "#E9E1D2"
+DESK_TOP = "#D2B48C"
+WOOD = "#B5835A"
+
+PROPS = []
+
+
+def P(size, pos, color=None, **kw):
+    p = {"size": [round(v, 4) for v in size], "pos": [round(v, 4) for v in pos]}
+    if color:
+        p["color"] = color
+    p.update(kw)
+    PROPS.append(p)
+    return p
+
+
+# ------------------------------------------------------------ shell
+pw = 1.6
+n = int(round((Z1 - Z0) / pw))
+for i in range(n):                                   # planks run along x
+    P([X1 - X0, 0.4, pw - 0.05], [0, -0.2, Z0 + pw * (i + 0.5)], PLANK[i % 3], floor=True, noShadow=True)
+P([X1 - X0, 0.3, Z1 - Z0], [0, -0.55, 0], "#6E5038", floor=True, noShadow=True)   # dark gaps between planks
+P([X1 - X0 + 2 * T, 0.5, Z1 - Z0 + 2 * T], [0, H + 0.25, 0], CEIL, flat=True, noShadow=True)
+P([2.6, 0.2, 2.6], [0, H - 0.1, 0], None, shape="cylinder", glow="#FFF4DE")       # ceiling light
+P([T, H, Z1 - Z0 + 2 * T], [X0 - T / 2, H / 2, 0], WALL)                          # left (desk wall)
+P([T, H, Z1 - Z0 + 2 * T], [X1 + T / 2, H / 2, 0], WALL)                          # right
+P([X1 - X0, H, T], [0, H / 2, Z0 - T / 2], WALL2)                                 # back
+# front wall with a window opening x -7..-1, y 3.2..8.6
+WX0, WX1, WY0, WY1 = -7.0, -1.0, 3.2, 8.6
+P([WX0 - X0, H, T], [(X0 + WX0) / 2, H / 2, Z1 + T / 2], WALL2)
+P([X1 - WX1, H, T], [(WX1 + X1) / 2, H / 2, Z1 + T / 2], WALL2)
+P([WX1 - WX0, WY0, T], [(WX0 + WX1) / 2, WY0 / 2, Z1 + T / 2], WALL2)
+P([WX1 - WX0, H - WY1, T], [(WX0 + WX1) / 2, (H + WY1) / 2, Z1 + T / 2], WALL2)
+for (sx, sz, px, pz) in ((X1 - X0 - 0.04, 0.12, 0, Z0 + 0.06), (0.12, Z1 - Z0 - 0.3, X0 + 0.06, 0), (0.12, Z1 - Z0 - 0.3, X1 - 0.06, 0)):
+    P([sx, 0.45, sz], [px, 0.3, pz], WHITE)                                       # skirting
+# window: white frame, cross bars, glass, sky + tree outside, sill
+WC = ((WX0 + WX1) / 2, (WY0 + WY1) / 2)
+P([WX1 - WX0 + 0.5, 0.36, 0.8], [WC[0], WY0 - 0.1, Z1 - 0.1], WHITE)              # sill
+P([WX1 - WX0, 0.3, 0.5], [WC[0], WY1 - 0.15, Z1 + 0.3], WHITE)
+for x in (WX0 + 0.15, WX1 - 0.15):
+    P([0.3, WY1 - WY0 - 0.3, 0.5], [x, (WY0 + WY1 - 0.3) / 2 + 0.0, Z1 + 0.3], WHITE)
+P([0.18, WY1 - WY0 - 0.6, 0.36], [WC[0], WC[1] - 0.0, Z1 + 0.32], WHITE)
+P([WX1 - WX0 - 0.6, 0.18, 0.36], [WC[0], WC[1] + 0.3, Z1 + 0.32], WHITE)
+P([WX1 - WX0 - 0.5, WY1 - WY0 - 0.5, 0.06], [WC[0], WC[1], Z1 + 0.42], "#DDEEF7", alpha=0.15)
+P([30, 20, 0.5], [WC[0], 6, Z1 + 12], "#9CCBF0", flat=True, noShadow=True)          # sky
+P([8, 7, 6], [WC[0] - 3, 6.5, Z1 + 9], "#6FA04F", shape="sphere")                  # tree outside
+P([0.8, 6, 0.8], [WC[0] - 3, 2.7, Z1 + 9], "#7A5636", shape="cylinder")
+P([40, 0.4, 20], [WC[0], -0.3, Z1 + 10.6], "#86B65A", noShadow=True)                # lawn
+# curtains: rod + two gathered panels, pleats alternate depth
+P([WX1 - WX0 + 3.2, 0.14, 0.14], [WC[0], WY1 + 0.7, Z1 - 0.7], "#8E7A62")
+for side, x0 in ((-1, WX0 - 1.4), (1, WX1 + 0.1)):
+    for k in range(4):
+        P([0.42, WY1 - WY0 + 3.1, 0.06], [x0 + 0.33 * k, (WY0 + WY1) / 2 - 0.5, Z1 - (0.45 if k % 2 else 0.6)], "#F0C04D",
+          rotY=0.3 if k % 2 else -0.3)
+
+# ------------------------------------------------------------ study desk on the left wall: top y 2.55
+DTOP, DZ0, DZ1, DX = 2.55, -3.6, 3.6, -10.7              # desk depth x -12..-9.4
+P([2.6, 0.16, DZ1 - DZ0], [DX, DTOP - 0.08, 0], DESK_TOP)
+P([2.3, 0.3, DZ1 - DZ0 - 0.3], [DX - 0.1, DTOP - 0.31, 0], DESK)                   # apron under the top
+P([2.4, DTOP - 0.46, 2.4], [DX - 0.05, (DTOP - 0.46) / 2, -2.3], DESK)              # drawer pedestal (left of the kid)
+for k in range(3):
+    y = 0.45 + k * 0.62
+    P([0.06, 0.52, 2.1], [DX + 1.19, y, -2.3], "#F3EEE4")                          # drawer fronts
+    P([0.1, 0.1, 0.5], [DX + 1.25, y + 0.05, -2.3], "#8C8C88")                     # handles
+P([2.2, DTOP - 0.46, 0.2], [DX - 0.1, (DTOP - 0.46) / 2, 3.35], DESK)                 # end panel (right of the kid)
+P([0.12, 1.5, DZ1 - DZ0 - 0.6], [X0 + 0.07, 1.3, 0], DESK)                         # modesty panel at the wall
+# hutch shelf on the wall above the desk + books
+P([1.4, 0.16, DZ1 - DZ0], [X0 + 0.7, 6.1, 0], WOOD)
+P([1.4, 0.16, DZ1 - DZ0], [X0 + 0.7, 7.9, 0], WOOD)
+BOOKC = ["#D9473B", "#3B7DD8", "#F2B93B", "#4CAF6A", "#8E5CC2", "#F08A3C", "#2E9FA6"]
+z = DZ0 + 0.3
+for i in range(14):
+    h = 1.0 + (i * 7 % 5) * 0.12
+    P([1.0, h, 0.28], [X0 + 0.65, 6.18 + h / 2 + 0.01, z], BOOKC[i % 7])
+    z += 0.34
+P([0.7, 0.9, 0.7], [X0 + 0.7, 8.43, -2.6], "#FFD447", shape="sphere")             # trophy-ish ball on the top shelf
+P([0.5, 0.8, 0.5], [X0 + 0.7, 8.38, 2.4], "#5AB0E0", shape="cylinder")
+# times-table poster on the wall above the shelf
+P([0.08, 2.3, 3.0], [X0 + 0.04, 9.4, -1.4], "#FFFFFF")
+for r in range(4):
+    for c in range(5):
+        P([0.06, 0.35, 0.42], [X0 + 0.1, 10.2 - r * 0.5, -2.45 + c * 0.53], ["#F26B5B", "#57B8E8", "#F5C542", "#7BCB6B"][(r + c) % 4])
+# desk lamp (far end of the desk), pencil cup, closed textbook, eraser
+P([0.9, 0.12, 0.9], [-11.2, DTOP + 0.06, 2.6], "#2F6FB3", shape="cylinder")
+P([0.12, 1.5, 0.12], [-11.2, DTOP + 0.8, 2.6], "#2F6FB3", rotX=0.25)
+P([0.12, 1.3, 0.12], [-11.2, DTOP + 1.85, 2.15], "#2F6FB3", rotX=-0.9)
+P([0.9, 0.6, 0.9], [-11.2, DTOP + 1.95, 1.55], "#2F6FB3", shape="cylinder", rotX=0.6)
+P([0.4, 0.2, 0.4], [-11.2, DTOP + 1.72, 1.4], None, shape="sphere", glow="#FFE6B0")
+P([0.55, 0.8, 0.55], [-11.3, DTOP + 0.4, -2.9], "#E8503A", shape="cylinder")      # pencil cup
+for k, col in enumerate(("#F2C230", "#3A9AD9", "#45B068")):
+    P([0.07, 1.0, 0.07], [-11.3 + 0.1 * (k - 1), DTOP + 0.95, -2.9 + 0.08 * (k - 1)], col, shape="cylinder", rotZ=0.12 * (k - 1))
+P([1.3, 0.28, 1.6], [-11.05, DTOP + 0.14, -1.35], "#2F7BCB")                          # math textbook (closed)
+P([1.2, 0.04, 1.5], [-11.05, DTOP + 0.3, -1.35], "#F5C542", noShadow=True)            # its cover label (smaller, raised)
+# the homework notebook: portrait page, text top toward the wall (-x)
+NBX, NBZ = -9.95, 0.35
+P([1.62, 0.08, 1.24], [NBX, DTOP + 0.04, NBZ], "#E04A3A", rotY=0.06)                # cover (peeks out round the page)
+P([1.55, 0.05, 1.16], [NBX, DTOP + 0.105, NBZ], None, id="page", image="/shorts/homework-intro/homework.png", rotY=0.06)
+P([0.32, 0.12, 0.2], [NBX + 0.25, DTOP + 0.06, NBZ - 1.0], "#F49AB4")               # eraser
+# pencil lying on the page, by the next answer (line 6)
+PY = DTOP + 0.165
+P([0.055, 0.72, 0.055], [NBX + 0.47, PY, NBZ - 0.47], "#F2C230", shape="cylinder", rotX=PI / 2, id="pencil")   # along z, tip toward the blank
+P([0.056, 0.1, 0.056], [NBX + 0.47, PY, NBZ - 0.88], "#F49AB4", shape="cylinder", rotX=PI / 2)                 # eraser end
+P([0.05, 0.1, 0.05], [NBX + 0.47, PY, NBZ - 0.06], "#F3D5A8", shape="cylinder", rotX=PI / 2)                   # sharpened wood
+P([0.025, 0.04, 0.025], [NBX + 0.47, PY, NBZ + 0.0], "#333333", shape="cylinder", rotX=PI / 2)                # lead
+
+# ------------------------------------------------------------ kid's chair (back toward +x)
+CX, CZ, SEAT = -8.05, 0.2, 1.5
+P([1.8, 0.2, 1.8], [CX, SEAT - 0.1, CZ], "#E8503A", noCollide=True)
+P([0.2, 2.0, 1.7], [CX + 0.85, SEAT + 1.0, CZ], "#E8503A", noCollide=True)
+for sx in (-1, 1):
+    for sz in (-1, 1):
+        P([0.14, SEAT - 0.2, 0.14], [CX + sx * 0.75, (SEAT - 0.2) / 2, CZ + sz * 0.75], "#9A9A9A", noCollide=True)
+
+# ------------------------------------------------------------ bed (right wall, head at the back wall), nightstand
+BX, BZ0, BZ1 = 8.6, -9.9, -1.5
+P([6.6, 1.1, BZ1 - BZ0 - 0.5], [BX, 0.75, (BZ0 + BZ1) / 2 + 0.2], WOOD)                          # frame
+P([6.3, 0.9, BZ1 - BZ0 - 0.3], [BX, 1.75, (BZ0 + BZ1) / 2 + 0.1], "#F7F7F2")        # mattress
+P([6.44, 0.4, 5.6], [BX, 2.32, BZ1 - 2.9], "#3E7FD0")                               # blanket
+P([6.5, 1.0, 0.3], [BX, 1.82, BZ1 + 0.05], "#3E7FD0")                              # blanket fold over the foot
+P([3.0, 0.6, 1.4], [BX, 2.45, BZ0 + 1.2], "#FFFFFF")                                # pillow
+P([6.8, 3.6, 0.4], [BX, 1.8, BZ0 + 0.2 - 0.02], WOOD)                               # headboard
+for k in range(4):
+    P([0.35, 0.35, 0.35], [BX - 2 + k * 1.3, 2.7, BZ1 - 1.5], ("#F2C230", "#E8503A", "#45B068", "#FFFFFF")[k], shape="sphere")
+P([2.0, 2.0, 1.8], [4.0, 1.0, BZ0 + 1.0], "#E9E1D2")                                # nightstand
+P([0.05, 0.6, 1.4], [5.02, 1.5, BZ0 + 1.0], "#F3EEE4")
+P([0.7, 0.6, 0.7], [4.0, 2.3, BZ0 + 1.0], "#2F6FB3", shape="cylinder")
+P([1.1, 0.8, 1.1], [4.0, 3.0, BZ0 + 1.0], "#FFF3D6", shape="cylinder")
+P([0.06, 3.0, 4.0], [X1 - 0.04, 6.0, -6.0], "#FFFFFF")                               # rocket poster over the bed
+P([0.08, 1.8, 0.8], [X1 - 0.09, 6.2, -6.0], "#E8503A")
+P([0.08, 0.6, 0.6], [X1 - 0.09, 7.4, -6.0], "#F2C230", shape="sphere")
+
+# ------------------------------------------------------------ wardrobe (back wall, left), door (right wall), toy box, shelf, rug
+P([5.0, 8.5, 2.4], [-5.5, 4.25, Z0 + 1.2], "#E9E1D2")
+P([0.08, 7.9, 0.06], [-5.5, 4.45, Z0 + 2.43], "#C9BFAE")
+for sx in (-1, 1):
+    P([2.35, 7.9, 0.06], [-5.5 + sx * 1.22, 4.45, Z0 + 2.43], "#F3EEE4")
+    P([0.12, 0.9, 0.12], [-5.5 + sx * 0.35, 4.6, Z0 + 2.5], "#8C8C88")
+P([0.5, 7.8, 4.6], [X1 - 0.25, 3.9, 6.5], WHITE)                                     # door casing
+P([0.56, 7.4, 4.0], [X1 - 0.3, 3.7, 6.5], "#C69A6A")                                 # door
+P([0.3, 0.3, 0.3], [X1 - 0.7, 3.7, 5.0], "#C9A13F", shape="sphere")
+P([3.2, 1.8, 2.0], [7.2, 0.9, 8.6], "#E8503A")                                       # toy box
+P([3.3, 0.25, 2.1], [7.2, 1.93, 8.6], "#F2C230")
+P([1.1, 1.1, 1.1], [4.6, 0.55, 8.2], "#FFFFFF", shape="sphere")                      # football
+P([7.5, 0.06, 7.5], [1.5, 0.03, 1.0], "#7FC6A4", shape="cylinder", floor=True, noShadow=True)   # round rug
+P([5.5, 0.06, 5.5], [1.5, 0.09, 1.0], "#F6E3A3", shape="cylinder", floor=True, noShadow=True)
+P([1.6, 0.2, 1.6], [3.0, 9.0, -9.85], "#2C2C2C", shape="cylinder", rotX=PI / 2)    # wall clock
+P([1.35, 0.1, 1.35], [3.0, 9.0, -9.7], "#FFFFFF", shape="cylinder", rotX=PI / 2)
+P([0.06, 0.5, 0.04], [3.0, 9.18, -9.63], "#222222")
+P([0.4, 0.06, 0.04], [3.13, 9.0, -9.59], "#222222")
+
+bedroom = list(PROPS)
+DR = dining_room(ox=120.0)
+PROPS.extend(DR)
+
+bad = zfight_check(PROPS)
+for ia, ib, d, where in bad:
+    print(f"[z-fight] {ia} {PROPS[ia]['size']}@{PROPS[ia]['pos']} vs {ib} {PROPS[ib]['size']}@{PROPS[ib]['pos']} gap {d} near {where}")
+print(f"[z-fight] {len(bad)} coplanar face pairs, {len(bedroom)} bedroom + {len(DR)} dining props")
+
+subprocess.run([sys.executable, os.path.join(HERE, "make_page.py")], check=True)
+
+DUR = 2.8
+script = {
+    "fps": 30, "duration": DUR, "title": "", "captions": False, "transitions": False, "autoFrame": False,
+    "lighting": "skit",
+    "characters": {
+        # kid noob: small body, near-normal head; sitting on the chair seat (thigh underside 0.36 below the root offset)
+        "noob": {"position": [CX - 0.15, SEAT - 0.36, CZ], "rotationY": -PI / 2, "scale": 0.72, "headScale": 1.3},
+    },
+    "actions": [{"char": "noob", "anim": "write", "start": 0, "end": DUR, "fade": 0}],
+    "lightingOverrides": {"ambient": 0.8, "key": 1.6, "keyColor": "#FFF1DC", "keyDir": [0.3, -0.6, -0.75], "exposure": 1.05},
+    "lights": [{"pos": [-11.0, 4.0, 1.4], "color": "#FFD9A0", "intensity": 0.7, "range": 7},
+               {"pos": [0, 9.5, 0], "color": "#FFF4DE", "intensity": 0.35, "range": 16}],
+    "shots": [
+        # 0-1.2 s: the kid at his desk, from beside the desk end, looking past the lamp-lit desk at his face
+        {"start": 0, "type": "medium", "focus": "noob", "pos": [-11.1, 4.6, -5.4], "target": [-8.0, 3.0, 0.7], "fov": 56, "move": "push"},
+        # 1.2-2.8 s: the homework, nearly straight down on the page (page top at the top of the frame)
+        {"start": 1.2, "type": "medium", "focus": "page", "pos": [-9.62, 4.75, NBZ], "target": [NBX - 0.05, DTOP, NBZ], "fov": 46, "move": "push"},
+    ],
+    "props": PROPS,
+}
+with open(os.path.join(HERE, "script.json"), "w") as f:
+    json.dump(script, f, indent=1)
+build = os.path.join(HERE, "build")
+os.makedirs(build, exist_ok=True)
+json.dump({"duration": DUR, "lines": []}, open(os.path.join(build, "timeline.json"), "w"))
+os.system(f"ffmpeg -loglevel error -y -f lavfi -i anullsrc=r=24000:cl=mono -t {DUR} {build}/voice.wav")
+if bad:
+    sys.exit(1)
