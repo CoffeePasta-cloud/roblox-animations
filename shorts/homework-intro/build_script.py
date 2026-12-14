@@ -204,7 +204,7 @@ script = {
         "noob": {"position": [CX - 0.15, SEAT - 0.36, CZ], "rotationY": -PI / 2, "scale": 0.72, "headScale": 1.3,
                  "outfit": False, "faceY": 0.12},   # default noob colours; face raised so the mouth clears the scarf
         # his brother: a bit older, student uniform, black spiky hair; sits writing at the dining table
-        "bro": {"position": [BRX, 2.175 - 0.5 * 0.85, BRZ], "rotationY": 0, "scale": 0.85, "headScale": 1.15,
+        "bro": {"position": [BRX, 2.175 - 0.5, BRZ], "rotationY": 0,   # normal-size body
                 "outfit": "maleStudent", "accessories": ["coolHair"],
                 "colors": {"head": "#CC8E69", "arms": "#CC8E69", "skin": "#CC8E69", "torso": "#2B3A55", "legs": "#2B2B30"}},
     },
@@ -244,7 +244,7 @@ script = {
         # 5.9-7.6 s: the kid walks in toward the table
         {"start": 5.9, "type": "wide", "focus": "noob", "pos": [OX + 6.0, 3.5, 2.0], "target": [OX - 4.5, 2.6, 8.5], "fov": 44, "move": "static"},
         # 7.6-10.4 s: across the table from the brother; the kid comes up from below and sits next to him
-        {"start": 7.6, "type": "two", "focus": "bro", "pos": [OX + 2.3, 4.5, 5.0], "target": [OX + 1.1, 3.8, -2.7], "fov": 52, "move": "static", "in": "zoom"},
+        {"start": 7.6, "type": "two", "focus": "bro", "pos": [OX + 1.6, 4.7, 5.4], "target": [OX + 0.6, 4.0, -2.7], "fov": 56, "move": "static", "in": "zoom"},
     ],
     "props": PROPS,
 }

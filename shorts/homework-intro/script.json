@@ -22,12 +22,10 @@
   "bro": {
    "position": [
     119.0,
-    1.7499999999999998,
+    1.6749999999999998,
     -2.75
    ],
    "rotationY": 0,
-   "scale": 0.85,
-   "headScale": 1.15,
    "outfit": "maleStudent",
    "accessories": [
     "coolHair"
@@ -285,16 +283,16 @@
    "type": "two",
    "focus": "bro",
    "pos": [
-    122.3,
-    4.5,
-    5.0
+    121.6,
+    4.7,
+    5.4
    ],
    "target": [
-    121.1,
-    3.8,
+    120.6,
+    4.0,
     -2.7
    ],
-   "fov": 52,
+   "fov": 56,
    "move": "static",
    "in": "zoom"
   }
