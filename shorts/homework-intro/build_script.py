@@ -185,7 +185,7 @@ print(f"[z-fight] {len(bad)} coplanar face pairs, {len(bedroom)} bedroom + {len(
 
 subprocess.run([sys.executable, os.path.join(HERE, "make_page.py")], check=True)
 
-DUR = 2.8
+DUR = 4.4
 script = {
     "fps": 30, "duration": DUR, "title": "", "captions": False, "transitions": False, "autoFrame": False,
     "lighting": "skit",
@@ -194,15 +194,22 @@ script = {
         "noob": {"position": [CX - 0.15, SEAT - 0.36, CZ], "rotationY": -PI / 2, "scale": 0.72, "headScale": 1.3,
                  "outfit": False, "faceY": 0.12},   # default noob colours; face raised so the mouth clears the scarf
     },
-    "actions": [{"char": "noob", "anim": "write", "start": -1, "end": DUR + 1, "fade": 0},
-                {"char": "noob", "face": "sleepy", "start": 0, "end": DUR}],
+    "actions": [{"char": "noob", "anim": "write", "start": -1, "end": 2.8, "fade": 0.25},
+                {"char": "noob", "anim": "sitConfused", "start": 2.55, "end": DUR + 1, "fade": 0.3},   # stuck: looks up, scratches his head
+                {"char": "noob", "face": "sleepy", "start": 0, "end": 2.8},
+                {"char": "noob", "face": "confused", "start": 2.8, "end": DUR}],
     "lightingOverrides": {"ambient": 0.8, "key": 1.6, "keyColor": "#FFF1DC", "keyDir": [0.3, -0.6, -0.75], "exposure": 1.05},
     "lights": [{"pos": [-11.0, 4.0, 1.4], "color": "#FFD9A0", "intensity": 0.7, "range": 7},
                {"pos": [0, 9.5, 0], "color": "#FFF4DE", "intensity": 0.35, "range": 16}],
-    # skit style: camera locked off inside each shot, low near chest height; crash-zoom transition into the homework insert
+    # skit style: still camera with handheld drift; camera moves ease back in-out; zoom transitions between shots
     "shots": [
-        {"start": 0, "type": "medium", "focus": "noob", "pos": [-11.0, 3.5, -4.9], "target": [-8.4, 3.1, 0.6], "fov": 56, "move": "static"},
+        # 0-1.2 s: the kid at his desk, camera slowly orbiting round him while it looks at him
+        {"start": 0, "type": "medium", "focus": "noob", "pos": [-11.0, 3.5, -4.9], "target": [-8.4, 3.1, 0.6], "fov": 56, "move": "static", "orbit": 12},
+        # 1.2-2.8 s: the homework, three he can't answer
         {"start": 1.2, "type": "medium", "focus": "page", "pos": [-9.62, 4.75, NBZ], "target": [NBX - 0.05, DTOP, NBZ], "fov": 46,
+         "move": "static", "in": "zoom"},
+        # 2.8-4.4 s: his face, confused (camera over the desk, looking back at him)
+        {"start": 2.8, "type": "face", "focus": "noob", "pos": [-11.3, 4.2, -1.6], "target": [-8.4, 3.75, 0.2], "fov": 44,
          "move": "static", "in": "zoom"},
     ],
     "props": PROPS,

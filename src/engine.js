@@ -422,6 +422,8 @@ export const ANIMS = {
   swim: (t) => { const s = S(t * 6); return pose({ lArmP: 2.6 + 0.6 * s, rArmP: 2.6 - 0.6 * s, lean: 1.2, headPitch: -1.05, rootY: -2.2, lLegP: 0.3 * s, rLegP: -0.3 * s }); },
   write: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lean: 0.16, headPitch: 0.3 + 0.03 * S(t * 1.7), headYaw: 0.06 * S(t * 0.9), // sitting at a desk, writing
     rArmP: 1.2 + 0.05 * S(t * 9), rArmR: -0.28 + 0.06 * S(t * 4.5), lArmP: 1.05, lArmR: -0.38 }),
+  sitConfused: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lean: 0.05, headPitch: -0.12, headRoll: 0.16 + 0.03 * S(t * 2.2), headYaw: 0.05 * S(t * 1.3), // stuck: scratches his head
+    rArmP: 2.75, rArmR: -0.35 + 0.08 * S(t * 14), lArmP: 1.0, lArmR: -0.38 }),
   sitSlump: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.4, rArmP: 0.4, headPitch: 0.4, lean: 0.15 }),
   // skit gestures seen in the reference videos (continuous, so a held gesture still lives)
   talk: (t) => { const s = S(t * 5.5), c = S(t * 3.1); return pose({ rArmP: 0.75 + 0.3 * s, rArmR: 0.25 + 0.12 * c, lArmP: 0.35 + 0.15 * c, lArmR: 0.12, headRoll: 0.06 * s, headYaw: 0.08 * c, rootY: 0.02 * Math.abs(s) }); },
@@ -457,13 +459,17 @@ const lerp = (a, b, w) => a + (b - a) * w;
 const smooth = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 const easeIO = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 
-const EASE = { io: easeIO, linear: (x) => x, in: (x) => x * x, out: (x) => 1 - (1 - x) * (1 - x), step: (x) => x < 1 ? 0 : 1 };
-function samplePath(keys, t, fields) {
+// easing (skill rules): characters move and turn quad in-out; the camera eases back in-out (a small pull back before it goes, a small settle past the end)
+const quadIO = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+const BACK = 1.2; // gentler than the textbook 1.70158: about 6% overshoot
+const backIO = (x) => { const c = BACK * 1.525; return x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? (Math.pow(2 * x, 2) * ((c + 1) * 2 * x - c)) / 2 : (Math.pow(2 * x - 2, 2) * ((c + 1) * (x * 2 - 2) + c) + 2) / 2; };
+const EASE = { quad: quadIO, back: backIO, io: easeIO, linear: (x) => x, in: (x) => x * x, out: (x) => 1 - (1 - x) * (1 - x), step: (x) => x < 1 ? 0 : 1 };
+function samplePath(keys, t, fields, def = easeIO) {
   if (t <= keys[0].t) return keys[0];
   for (let i = 0; i < keys.length - 1; i++) {
     const a = keys[i], b = keys[i + 1];
     if (t <= b.t) {
-      const w = (EASE[b.ease] || easeIO)((t - a.t) / Math.max(1e-6, b.t - a.t)), out = { t };
+      const w = (b.ease === 'io' ? def : EASE[b.ease] || def)((t - a.t) / Math.max(1e-6, b.t - a.t)), out = { t };
       for (const f of fields) {
         if (Array.isArray(a[f])) out[f] = a[f].map((v, k) => lerp(v, (b[f] ?? a[f])[k], w));
         else if (a[f] !== undefined) out[f] = lerp(a[f], b[f] ?? a[f], w);
@@ -951,9 +957,9 @@ function charPos(id, t) {
   let x = cfg.position?.[0] || 0, y = cfg.position?.[1] || 0, z = cfg.position?.[2] || 0, yaw = cfg.rotationY || 0;
   const path = MOVES[id];
   if (path?.length) {
-    const s = samplePath(path, t, ['pos']); x = s.pos[0]; y = s.pos[1]; z = s.pos[2];
+    const s = samplePath(path, t, ['pos'], quadIO); x = s.pos[0]; y = s.pos[1]; z = s.pos[2];
   }
-  if (YAWS[id]) yaw = samplePath(YAWS[id], t, ['yaw']).yaw;
+  if (YAWS[id]) yaw = samplePath(YAWS[id], t, ['yaw'], quadIO).yaw;
   return { x, y: y + floorLift(x, y, z), z, yaw };
 }
 // moves: [{char, t, pos: [x, z] or [x, y, z], yaw, ease: io|linear|in|out|step}]
@@ -1010,12 +1016,12 @@ function charState(id, t) {
     const v = speedAt(id, t), hasLeg = ACTIONS.some(a => a.char === id && (a.anim === 'walk' || a.anim === 'run' || a.anim === 'sit' || a.anim === 'swim') && t >= a.start && t < a.end);
     if (v > 0.3 && !hasLeg && cfg.autoWalk !== false) { const w = Math.min(1, (v - 0.3) / 1.2), q = ANIMS[v > 9 ? 'run' : 'walk'](t * Math.min(1.4, Math.max(0.7, v / 6))); for (const k of KEYS) p[k] = lerp(p[k], q[k], w); }
     if (YAWS[id]) { // the head leads a turn by ~0.1 s
-      const y0 = charPos(id, t).yaw, y1 = samplePath(YAWS[id], t + 0.1, ['yaw']).yaw; p.headYaw += Math.max(-0.6, Math.min(0.6, y1 - y0));
+      const y0 = charPos(id, t).yaw, y1 = samplePath(YAWS[id], t + 0.1, ['yaw'], quadIO).yaw; p.headYaw += Math.max(-0.6, Math.min(0.6, y1 - y0));
     }
   }
   for (const a of ACTIONS) {
     if (a.char !== id || !ANIMS[a.anim]) continue;
-    const fade = Math.max(a.fade ?? 0.3, 1e-3), w = Math.min(smooth((t - a.start) / fade), smooth((a.end - t) / fade));
+    const fade = Math.max(a.fade ?? 0.3, 1e-3), qc = (x) => quadIO(Math.min(1, Math.max(0, x))), w = Math.min(qc((t - a.start) / fade), qc((a.end - t) / fade));
     if (w <= 0) continue;
     const q = ANIMS[a.anim](t - a.start, a.end - a.start);
     for (const k of KEYS) p[k] = lerp(p[k], q[k], w);
@@ -1067,7 +1073,7 @@ function poseAt(t) {
     let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++;
     const sh = SHOTS[i], end = SHOTS[i + 1]?.start ?? TL.duration;
     const u = Math.min(1, Math.max(0, (t - sh.start) / Math.max(0.01, end - sh.start)));
-    const w = smooth(u);
+    const w = backIO(u);
     cam = { pos: sh.from.pos.map((v, k) => lerp(v, sh.to.pos[k], w)), target: sh.from.target.map((v, k) => lerp(v, sh.to.target[k], w)), fov: lerp(sh.from.fov, sh.to.fov ?? sh.from.fov, w), roll: sh.from.roll, shake: sh.shake };
     // image zoom (as a narrower lens): crash moves, and zoom / white transitions on both sides of a cut
     let z = 1; const nx = SHOTS[i + 1], left = end - t, dt = t - sh.start;
@@ -1076,6 +1082,11 @@ function poseAt(t) {
     if (nx?.in === 'white' && left < TRANS_LEN.white[0]) z *= 1 + 0.25 * Math.pow(1 - left / TRANS_LEN.white[0], 2);
     if (sh.in === 'zoom' && dt < TRANS_LEN.zoom[1]) z *= 1 + 0.2 * Math.pow(1 - dt / TRANS_LEN.zoom[1], 2);          // lands zoomed in, eases out
     if (sh.in === 'white' && dt < TRANS_LEN.white[1]) z *= 1 + 0.08 * (1 - dt / TRANS_LEN.white[1]);
+    if (sh.orbit) { // slow orbit round the target (degrees over the shot), still looking at it
+      const a = sh.orbit * PI / 180 * w, dx = cam.pos[0] - cam.target[0], dz = cam.pos[2] - cam.target[2];
+      cam.pos = [cam.target[0] + dx * Math.cos(a) - dz * Math.sin(a), cam.pos[1], cam.target[2] + dx * Math.sin(a) + dz * Math.cos(a)];
+    }
+    cam.handheld = sh.handheld;
     if (z !== 1) cam.fov = 2 * Math.atan(Math.tan(cam.fov * PI / 360) / z) * 180 / PI;
     if (sh.track && !sh.pos) { // keep a moving focus character in frame
       const now = charPos(sh.track, t), d = [now.x - sh.base.x, now.y - sh.base.y, now.z - sh.base.z];
@@ -1090,7 +1101,19 @@ function poseAt(t) {
       const cp = bp.add(nrm.scale(dist)).add(sideV.scale(sh.wSide ?? 0.9)).add(new Vector3(0, sh.wUp ?? 0.9, 0));
       cam.pos = [cp.x, cp.y, cp.z]; cam.target = [bp.x, bp.y, bp.z]; cam.fov = 26; cam.roll = 0;
     }
-  } else cam = samplePath(S_.camera || [{ t: 0, pos: [0, 4.5, 9], target: [0, 3.3, 0], fov: 40 }], t, ['pos', 'target', 'fov', 'shake']);
+  } else cam = samplePath(S_.camera || [{ t: 0, pos: [0, 4.5, 9], target: [0, 3.3, 0], fov: 40 }], t, ['pos', 'target', 'fov', 'shake'], backIO);
+  { // handheld: the camera is still but breathes, a slow small drift and roll like a held phone (skill: on by default, "handheld": 0 turns it off)
+    const hh = cam.handheld ?? S_.handheld ?? 1;
+    if (hh) {
+      const d = cam.target.map((v, k) => v - cam.pos[k]), dl = Math.hypot(...d) || 1, f = d.map(v => v / dl);
+      const r = [f[2], 0, -f[0]], rl = Math.hypot(...r) || 1, rt = r.map(v => v / rl);
+      const up = [f[1] * rt[2] - f[2] * rt[1], f[2] * rt[0] - f[0] * rt[2], f[0] * rt[1] - f[1] * rt[0]];
+      const n = (a, b, c, p) => a * S(t * 0.73 + p) + b * S(t * 1.31 + 2 * p) + c * S(t * 2.17 + 3 * p);
+      const yawJ = 0.0045 * hh * n(0.6, 0.3, 0.1, 0.4), pitJ = 0.0035 * hh * n(0.55, 0.35, 0.1, 1.7);
+      const bob = 0.02 * hh * n(0.5, 0.35, 0.15, 2.9);
+      cam = { ...cam, pos: cam.pos.map((v, k) => v + up[k] * bob), target: cam.target.map((v, k) => v + rt[k] * dl * yawJ + up[k] * dl * pitJ), roll: (cam.roll || 0) + 0.004 * hh * n(0.6, 0.3, 0.1, 5.1) };
+    }
+  }
   camera.position.set(...cam.pos);
   { // hide characters standing between the camera and what the shot looks at
     const P = cam.pos, Tg = cam.target, dv = Tg.map((v, k) => v - P[k]), dl = Math.hypot(...dv) || 1, u = dv.map(v => v / dl);
