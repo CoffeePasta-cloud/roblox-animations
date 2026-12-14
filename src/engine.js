@@ -58,7 +58,7 @@ async function loadAccessory(url) {
 // fit: centre x/z on the joint, put the model's top at "top" (y) and offset by "offset".
 const ACCESSORIES = {
   redCap: { file: '/assets/accessories/red_cap.glb', joint: 'neck', top: 5.52, offset: [0, 0, -0.25], rotY: Math.PI },
-  coolHair: { file: '/assets/accessories/cool_hair.glb', joint: 'neck', top: 5.735, offset: [0, 0, -0.05], scale: 1.35, rotY: Math.PI },   // black spiky hair (the brother): 1.35x round the head centre, lowered 0.08 - bigger adds nothing, smaller leaves hair inside the head
+  coolHair: { file: '/assets/accessories/cool_hair.glb', joint: 'neck', top: 5.51, offset: [0, 0, 0.05], scale: 1.1, rotY: Math.PI },   // black spiky hair (the brother): 1.1x round the head centre, lowered 0.08, 0.1 forward (further forward sinks the back hair into the head)
   shortHair: { file: '/assets/accessories/short_neat_hair.glb', joint: 'neck', top: 5.34, offset: [0, 0, -0.03], rotY: Math.PI },
   topHat: { file: '/assets/accessories/top_hat.glb', joint: 'neck', top: 6.05, offset: [0, 0, -0.05], rotY: 0 },
   bunHair: { file: '/assets/accessories/bun_hair.glb', joint: 'neck', top: 5.9, offset: [0, 0, -0.15], rotY: 0 },
