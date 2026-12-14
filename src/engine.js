@@ -58,7 +58,7 @@ async function loadAccessory(url) {
 // fit: centre x/z on the joint, put the model's top at "top" (y) and offset by "offset".
 const ACCESSORIES = {
   redCap: { file: '/assets/accessories/red_cap.glb', joint: 'neck', top: 5.52, offset: [0, 0, -0.25], rotY: Math.PI },
-  coolHair: { file: '/assets/accessories/cool_hair.glb', joint: 'neck', top: 5.5, offset: [0, 0, -0.05], rotY: Math.PI },   // black spiky hair (the brother)
+  coolHair: { file: '/assets/accessories/cool_hair.glb', joint: 'neck', top: 5.735, offset: [0, 0, -0.05], scale: 1.35, rotY: Math.PI },   // black spiky hair (the brother): 1.35x round the head centre, lowered 0.08 - bigger adds nothing, smaller leaves hair inside the head
   shortHair: { file: '/assets/accessories/short_neat_hair.glb', joint: 'neck', top: 5.34, offset: [0, 0, -0.03], rotY: Math.PI },
   topHat: { file: '/assets/accessories/top_hat.glb', joint: 'neck', top: 6.05, offset: [0, 0, -0.05], rotY: 0 },
   bunHair: { file: '/assets/accessories/bun_hair.glb', joint: 'neck', top: 5.9, offset: [0, 0, -0.15], rotY: 0 },
@@ -576,6 +576,28 @@ const SHOT_TYPES = {
 const WHOLE_BODY = new Set(['wide', 'low', 'high', 'establish', 'top']), UPPER_BODY = new Set(['medium', 'two', 'side', 'dutch']);
 const AUTO_CYCLE = ['medium', 'close', 'medium', 'wide', 'close', 'face', 'medium', 'low', 'close', 'two'];
 const TRANS_LEN = { zoom: [0.2, 0.25], white: [0.17, 0.17] }; // [end of the outgoing shot, start of the incoming one]
+// motion transitions (skill: every cut gets one): one continuous camera move across the cut, eased back in-out over
+// the whole window (a small wind-up before, a small overshoot after). left/right = whip pan, up/down = whip tilt,
+// zoomIn/zoomOut = zoom through the cut. Pans also roll the camera toward the side it turns to.
+const MOVE_TRANS = { left: { yaw: 1 }, right: { yaw: -1 }, up: { pitch: 1 }, down: { pitch: -1 }, zoomIn: { zoom: 1 }, zoomOut: { zoom: -1 } };
+const TRANS_ALIAS = { zoom: 'zoomIn', whipLeft: 'left', whipRight: 'right', whipUp: 'up', whipDown: 'down' };
+const TR = { len: 0.5, yaw: 1.1, pitch: 0.8, zoom: 1.7, roll: 0.16 }; // window (s), total swing (rad), zoom at the cut, peak roll (rad)
+const AUTO_TRANS = ['left', 'zoomIn', 'down', 'right', 'zoomOut', 'up'];
+function transAt(sh, nx, t) { // { yaw, pitch, zoom (log), roll } offsets for the camera at t, from this shot's incoming and the next shot's transition
+  const o = { yaw: 0, pitch: 0, zoom: 0, roll: 0 };
+  const add = (s, c, half, side) => {
+    const m = MOVE_TRANS[TRANS_ALIAS[s.in] || s.in]; if (!m) return;
+    const h = Math.max(1e-3, half), x = Math.min(1, Math.max(0, (t - (c - h)) / (2 * h)));
+    if (side < 0 ? x <= 0 : x >= 1) return;
+    const off = side < 0 ? backIO(x) : backIO(x) - 1, k = s.inAmount ?? 1;  // outgoing 0 -> +0.5, incoming -0.5 -> 0
+    if (m.yaw) { o.yaw += m.yaw * TR.yaw * k * off; o.roll += m.yaw * TR.roll * k * Math.sin(PI * x); }
+    if (m.pitch) o.pitch += m.pitch * TR.pitch * k * off;
+    if (m.zoom) o.zoom += m.zoom * Math.log(TR.zoom) * 2 * k * off;
+  };
+  if (nx) add(nx, nx.start, Math.min((nx.inLen ?? TR.len) / 2, 0.45 * (nx.start - sh.start)), -1);
+  add(sh, sh.start, Math.min((sh.inLen ?? TR.len) / 2, 0.45 * ((sh.end ?? 1e9) - sh.start)), 1);
+  return o;
+}
 const rand = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
 // where a focus is at time t: a character id (live position), a prop id, or an [x, y, z] point
@@ -614,7 +636,7 @@ function shotCam(shot, i) {
 }
 
 function planShots(script, tl) {
-  if (script.shots) return script.shots.map((s, i) => { const q = { ...s, start: parseT(s.start) }; return { ...q, ...shotCam(q, i) }; });
+  if (script.shots) { const shots = script.shots.map((s, i) => { const q = { ...s, start: parseT(s.start) }; return { ...q, ...shotCam(q, i) }; }); if (script.autoTransitions) autoTransitions(shots, script); return shots; }
   const minLen = script.shotMin ?? 0.6, maxLen = script.shotMax ?? 1.6;
   const cuts = [0], lineOf = [0];
   if (tl.beats?.length && script.beatCuts !== false) { // music: cut on the beat, 1-4 beats a shot (mostly 2), and on every line start
@@ -660,13 +682,11 @@ function planShots(script, tl) {
 // the story changes place (focus jumps > 60 studs; sets sit 110 apart). "transitions": false = plain cuts only.
 function autoTransitions(shots, script) {
   if (script.transitions === false) return;
-  let since = 0;
+  let k = 0; // skill: every cut gets a motion transition (pan / tilt / zoom, both ways), cycled
   shots.forEach((s, i) => {
     if (s.in || i === 0) return;
-    const a = focusPos(shots[i - 1].focus, s.start - 0.05), b = focusPos(s.focus, s.start + 0.05);
-    if (Math.hypot(a.x - b.x, a.z - b.z) > 60) { s.in = 'white'; since = 0; return; }
     if (s.type === 'wrist' || shots[i - 1].type === 'wrist') return;
-    if (s.type === 'face' || ++since >= 4) { s.in = 'zoom'; since = 0; }
+    s.in = s.type === 'face' ? 'zoomIn' : AUTO_TRANS[k++ % AUTO_TRANS.length];
   });
 }
 
@@ -733,7 +753,7 @@ export const LIGHTING = {
 };
 
 // ---------- Scene ----------
-let SUN, GLOW = null, PROPS = [], MOTES = [], SHOTS, PIPE, engine, scene, camera, glCanvas, out2d, outCanvas, chars = {}, S_, TL;
+let HEMI, RIM, LBASE, LCUR = null, SUN, GLOW = null, PROPS = [], MOTES = [], SHOTS, PIPE, engine, scene, camera, glCanvas, out2d, outCanvas, chars = {}, S_, TL;
 
 function studTexture(hex) {
   const t = new B.DynamicTexture('studs', { width: 128, height: 128 }, scene, true);
@@ -775,7 +795,8 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   if (env.fog) { scene.fogMode = B.Scene.FOGMODE_LINEAR; scene.fogStart = L.fog[0]; scene.fogEnd = L.fog[1]; scene.fogColor = skyBot; }
 
   // ambient: sky colour from above, warm bounce from below
-  const hemi = new B.HemisphericLight('hemi', new Vector3(0, 1, 0), scene);
+  LBASE = L; LCUR = null;
+  const hemi = HEMI = new B.HemisphericLight('hemi', new Vector3(0, 1, 0), scene);
   hemi.intensity = L.ambient; hemi.diffuse = Color3.FromHexString(L.ambientSky); hemi.groundColor = Color3.FromHexString(L.ambientGround);
   hemi.specular = Color3.Black();
   // key: the shadow-casting sun
@@ -793,7 +814,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   // fill from the camera side, rim from behind for bright edges
   const fill = new B.DirectionalLight('fill', new Vector3(...L.fillDir).normalize(), scene);
   fill.intensity = L.fill; fill.diffuse = Color3.FromHexString(L.fillColor); FILL = fill; FILL_BASE = { i: L.fill, c: fill.diffuse.clone() }; fill.specular = Color3.Black();
-  const rim = new B.DirectionalLight('rim', new Vector3(...L.rimDir).normalize(), scene);
+  const rim = new B.DirectionalLight('rim', new Vector3(...L.rimDir).normalize(), scene); RIM = rim;
   rim.intensity = L.rim; rim.diffuse = Color3.FromHexString(L.rimColor); rim.specular = Color3.FromHexString(L.rimColor);
   // practical lights: preset ones sit relative to the first character; script "lights" are absolute
   const c0 = Object.values(script.characters || {})[0]?.position || [0, 0, 0];
@@ -953,6 +974,10 @@ function propState(p, t) {
   }
   return { pos, rotY, rx, rz };
 }
+function headAt(id, t) { // world position of a character's head at t (leaves the pose at t)
+  charState(id, t); const n = chars[id].j.neck, chain = []; for (let q = n; q; q = q.parent) chain.unshift(q);
+  chain.forEach(q => q.computeWorldMatrix(true)); return n.getAbsolutePosition().clone();
+}
 function charPos(id, t) {
   const cfg = chars[id].cfg;
   let x = cfg.position?.[0] || 0, y = cfg.position?.[1] || 0, z = cfg.position?.[2] || 0, yaw = cfg.rotationY || 0;
@@ -1088,10 +1113,28 @@ function poseAt(t) {
       cam.pos = [cam.target[0] + dx * Math.cos(a) - dz * Math.sin(a), cam.pos[1], cam.target[2] + dx * Math.sin(a) + dz * Math.cos(a)];
     }
     cam.handheld = sh.handheld;
+    { // motion transitions across the cut
+      sh.end = end; const o = transAt(sh, nx, t);
+      if (o.yaw || o.pitch) {
+        const d = cam.target.map((v, k) => v - cam.pos[k]), dl = Math.hypot(...d) || 1;
+        let f = d.map(v => v / dl);
+        if (o.yaw) { const c = Math.cos(o.yaw), s2 = Math.sin(o.yaw); f = [f[0] * c + f[2] * s2, f[1], -f[0] * s2 + f[2] * c]; }
+        if (o.pitch) { const hz = Math.hypot(f[0], f[2]) || 1, el = Math.atan2(f[1], hz) + o.pitch; f = [f[0] / hz * Math.cos(el), Math.sin(el), f[2] / hz * Math.cos(el)]; }
+        cam.target = cam.pos.map((v, k) => v + f[k] * dl);
+      }
+      if (o.zoom) z *= Math.exp(o.zoom);
+      if (o.roll) cam.roll = (cam.roll || 0) + o.roll;
+    }
     if (z !== 1) cam.fov = 2 * Math.atan(Math.tan(cam.fov * PI / 360) / z) * 180 / PI;
     if (sh.track && !sh.pos) { // keep a moving focus character in frame
       const now = charPos(sh.track, t), d = [now.x - sh.base.x, now.y - sh.base.y, now.z - sh.base.z];
       cam.pos = cam.pos.map((v, k) => v + d[k]); cam.target = cam.target.map((v, k) => v + d[k]);
+    }
+    const fid = sh.follow ?? (typeof sh.focus === 'string' ? sh.focus : null);
+    if (sh.pos && fid && chars[fid] && sh.follow !== false) { // skill: a placed camera on a character follows their body (head) movement
+      const ref = sh.followRef !== undefined ? parseT(sh.followRef) : sh.start;
+      const a = headAt(fid, ref), b = headAt(fid, t), d = [b.x - a.x, b.y - a.y, b.z - a.z], fp = sh.followPos ?? 0.5, ft = sh.followAmt ?? 1;
+      cam.target = cam.target.map((v, k) => v + d[k] * ft); cam.pos = cam.pos.map((v, k) => v + d[k] * fp);
     }
     if (sh.type === 'wrist' && !sh.pos && chars[sh.track]?.btnMesh) { // follow the button itself, looking at its face
       const d = chars[sh.track].btnMesh, chain = []; for (let n = d; n; n = n.parent) chain.unshift(n);
@@ -1140,6 +1183,17 @@ function poseAt(t) {
 
 export function renderAt(t) {
   const cam = poseAt(t);
+  if (SHOTS && SHOTS.some(s => s.light)) { // per-shot "light": overrides that hold from that shot on (sun, ambient, exposure) - a different room after a cut
+    let lo = null; for (const s of SHOTS) { if (s.start > t) break; if (s.light) lo = s.light; }
+    if (lo !== LCUR) {
+      LCUR = lo; const L = { ...LBASE, ...(lo || {}) };
+      HEMI.intensity = L.ambient; HEMI.diffuse = Color3.FromHexString(L.ambientSky); HEMI.groundColor = Color3.FromHexString(L.ambientGround);
+      SUN.direction = new Vector3(...L.keyDir).normalize(); SUN.intensity = L.key; SUN.diffuse = Color3.FromHexString(L.keyColor); SUN.specular = SUN.diffuse.scale(0.6);
+      FILL_BASE = { i: L.fill, c: Color3.FromHexString(L.fillColor) }; FILL.intensity = L.fill; FILL.diffuse = FILL_BASE.c.clone();
+      RIM.direction = new Vector3(...L.rimDir).normalize(); RIM.intensity = L.rim;
+      if (PIPE) PIPE.imageProcessing.exposure = L.exposure;
+    }
+  }
   if (SUN) SUN.position = new Vector3(...cam.target).subtract(SUN.direction.scale(80));
   if (FILL && S_.cameraFill !== false) { // fill from the camera: faces toward the lens never sit in deep shadow; stronger and warmer when the shot looks into the sun
     const fwd = new Vector3(...cam.target).subtract(camera.position).normalize();

@@ -224,27 +224,42 @@ script = {
                 {"char": "noob", "face": "confused", "start": 2.8, "end": 4.4},
                 {"char": "noob", "anim": "sit", "start": 7.6, "end": DUR + 1, "fade": 0.0},
                 {"char": "bro", "anim": "write", "start": -1, "end": DUR + 1, "fade": 0}],
-    "lightingOverrides": {"ambient": 0.8, "key": 1.6, "keyColor": "#FFF1DC", "keyDir": [0.3, -0.6, -0.75], "exposure": 1.05},
-    "lights": [{"pos": [-11.0, 4.0, 1.4], "color": "#FFD9A0", "intensity": 0.7, "range": 7},
-               {"pos": [0, 9.5, 0], "color": "#FFF4DE", "intensity": 0.35, "range": 16},
-               {"pos": [OX + 0.0, 8.4, 0.3], "color": "#FFD9A0", "intensity": 0.25, "range": 12}],      # dining pendant
-    # skit style: still camera with handheld drift; camera moves ease back in-out; zoom transitions between shots
+    # lighting: the classroom short's look (warm low sun through the windows, vignette, bloom, warm grade), a bit
+    # darker; light comes in from the windows and the lamps. The bedroom sun comes through its window (+z); after the
+    # cut to the dining room the shots' "light" swaps the sun to come through the patio door (-z).
+    "lightingOverrides": {"ambient": 0.48, "ambientSky": "#B9A58C", "ambientGround": "#6E5A46",
+                          "key": 2.2, "keyColor": "#FFB066", "keyDir": [-0.45, -0.34, -1.0],
+                          "fill": 0.1, "fillColor": "#8C96B8", "fillDir": [0.7, -0.3, 0.6],
+                          "rim": 0.12, "rimColor": "#FFC890", "rimDir": [-0.4, -0.3, -1.0],
+                          "shadowDarkness": 0.12, "exposure": 0.98, "vignette": 1.9,
+                          "bloom": {"threshold": 0.8, "weight": 0.3, "kernel": 64}, "glow": 0.55,
+                          "grade": {"globalSaturation": -5, "shadowsHue": 25, "shadowsDensity": 12, "highlightsHue": 35, "highlightsDensity": 15}},
+    "lights": [{"pos": [-11.0, 4.0, 1.4], "color": "#FFC98A", "intensity": 0.9, "range": 7},          # desk lamp
+               {"pos": [-4.0, 6.0, 8.6], "color": "#FFB873", "intensity": 0.6, "range": 15},           # bedroom window
+               {"pos": [0, 9.5, 0], "color": "#FFE6C4", "intensity": 0.18, "range": 14},            # bedroom ceiling light
+               {"pos": [OX + 0.0, 8.4, 0.3], "color": "#FFC98A", "intensity": 0.5, "range": 13},    # dining pendant
+               {"pos": [OX - 1.5, 6.0, -10.5], "color": "#FFB873", "intensity": 0.65, "range": 18},  # patio door
+               {"pos": [OX + 11.5, 11.0, -4.0], "color": "#FFE6C4", "intensity": 0.2, "range": 10}],  # kitchen ceiling light
+    # skit style: still camera with handheld drift on every shot, a placed camera on a character follows their body;
+    # every cut has a motion transition (pan / tilt / zoom), eased back in-out, pans roll toward their side
     "shots": [
         # 0-1.2 s: the kid at his desk, camera slowly orbiting round him while it looks at him
         {"start": 0, "type": "medium", "focus": "noob", "pos": [-11.0, 3.5, -4.9], "target": [-8.4, 3.1, 0.6], "fov": 56, "move": "static",
          "orbit": ORBIT, "orbitEase": "linear"},
-        # 1.2-2.8 s: the homework, three he can't answer
+        # 1.2-2.8 s: the homework, three he can't answer (tilt down onto the page)
         {"start": 1.2, "type": "medium", "focus": "page", "pos": [-9.62, 4.75, NBZ], "target": [NBX - 0.05, DTOP, NBZ], "fov": 46,
-         "move": "static", "in": "zoom"},
-        # 2.8-4.4 s: his face, confused (camera over the desk, looking back at him)
+         "move": "static", "in": "down"},
+        # 2.8-4.4 s: his face, confused (zoom through the cut)
         {"start": 2.8, "type": "face", "focus": "noob", "pos": [-11.3, 4.2, -1.6], "target": [-8.4, 3.75, 0.2], "fov": 44,
-         "move": "static", "in": "zoom"},
-        # 4.4-5.9 s: new room: his brother doing homework at the dining table
-        {"start": 4.4, "type": "medium", "focus": "bro", "pos": [OX + 1.2, 4.5, 4.4], "target": [BRX, 4.0, BRZ], "fov": 50, "move": "static", "in": "white"},
-        # 5.9-7.6 s: the kid walks in toward the table
-        {"start": 5.9, "type": "wide", "focus": "noob", "pos": [OX + 6.0, 3.5, 2.0], "target": [OX - 4.5, 2.6, 8.5], "fov": 44, "move": "static"},
-        # 7.6-10.4 s: across the table from the brother; the kid comes up from below and sits next to him
-        {"start": 7.6, "type": "two", "focus": "bro", "pos": [OX + 1.6, 4.7, 5.4], "target": [OX + 0.6, 4.0, -2.7], "fov": 56, "move": "static", "in": "zoom"},
+         "move": "static", "in": "zoomIn"},
+        # 4.4-5.9 s: new room: his brother doing homework at the dining table (whip pan); sun now through the patio door
+        {"start": 4.4, "type": "medium", "focus": "bro", "pos": [OX + 1.2, 4.5, 4.4], "target": [BRX, 4.0, BRZ], "fov": 50, "move": "static",
+         "in": "right", "light": {"keyDir": [0.35, -0.34, 1.0], "rimDir": [0.4, -0.3, 1.0], "ambient": 0.58, "fill": 0.3}},
+        # 5.9-7.6 s: the kid walks in toward the table (camera pans with him)
+        {"start": 5.9, "type": "wide", "focus": "noob", "pos": [OX + 4.5, 3.6, 11.8], "target": [OX - 4.3, 3.0, 8.0], "fov": 46, "move": "static",
+         "in": "zoomOut", "followRef": 6.7, "followPos": 0.15},
+        # 7.6-10.4 s: across the table from the brother; the kid comes up from below (tilt up) and sits next to him
+        {"start": 7.6, "type": "two", "focus": "bro", "pos": [OX + 1.6, 4.7, 5.4], "target": [OX + 0.6, 4.0, -2.7], "fov": 56, "move": "static", "in": "up"},
     ],
     "props": PROPS,
 }

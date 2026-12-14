@@ -145,15 +145,46 @@
   }
  ],
  "lightingOverrides": {
-  "ambient": 0.8,
-  "key": 1.6,
-  "keyColor": "#FFF1DC",
+  "ambient": 0.48,
+  "ambientSky": "#B9A58C",
+  "ambientGround": "#6E5A46",
+  "key": 2.2,
+  "keyColor": "#FFB066",
   "keyDir": [
-   0.3,
-   -0.6,
-   -0.75
+   -0.45,
+   -0.34,
+   -1.0
   ],
-  "exposure": 1.05
+  "fill": 0.1,
+  "fillColor": "#8C96B8",
+  "fillDir": [
+   0.7,
+   -0.3,
+   0.6
+  ],
+  "rim": 0.12,
+  "rimColor": "#FFC890",
+  "rimDir": [
+   -0.4,
+   -0.3,
+   -1.0
+  ],
+  "shadowDarkness": 0.12,
+  "exposure": 0.98,
+  "vignette": 1.9,
+  "bloom": {
+   "threshold": 0.8,
+   "weight": 0.3,
+   "kernel": 64
+  },
+  "glow": 0.55,
+  "grade": {
+   "globalSaturation": -5,
+   "shadowsHue": 25,
+   "shadowsDensity": 12,
+   "highlightsHue": 35,
+   "highlightsDensity": 15
+  }
  },
  "lights": [
   {
@@ -162,9 +193,19 @@
     4.0,
     1.4
    ],
-   "color": "#FFD9A0",
-   "intensity": 0.7,
+   "color": "#FFC98A",
+   "intensity": 0.9,
    "range": 7
+  },
+  {
+   "pos": [
+    -4.0,
+    6.0,
+    8.6
+   ],
+   "color": "#FFB873",
+   "intensity": 0.6,
+   "range": 15
   },
   {
    "pos": [
@@ -172,9 +213,9 @@
     9.5,
     0
    ],
-   "color": "#FFF4DE",
-   "intensity": 0.35,
-   "range": 16
+   "color": "#FFE6C4",
+   "intensity": 0.18,
+   "range": 14
   },
   {
    "pos": [
@@ -182,9 +223,29 @@
     8.4,
     0.3
    ],
-   "color": "#FFD9A0",
-   "intensity": 0.25,
-   "range": 12
+   "color": "#FFC98A",
+   "intensity": 0.5,
+   "range": 13
+  },
+  {
+   "pos": [
+    118.5,
+    6.0,
+    -10.5
+   ],
+   "color": "#FFB873",
+   "intensity": 0.65,
+   "range": 18
+  },
+  {
+   "pos": [
+    131.5,
+    11.0,
+    -4.0
+   ],
+   "color": "#FFE6C4",
+   "intensity": 0.2,
+   "range": 10
   }
  ],
  "shots": [
@@ -223,7 +284,7 @@
    ],
    "fov": 46,
    "move": "static",
-   "in": "zoom"
+   "in": "down"
   },
   {
    "start": 2.8,
@@ -241,7 +302,7 @@
    ],
    "fov": 44,
    "move": "static",
-   "in": "zoom"
+   "in": "zoomIn"
   },
   {
    "start": 4.4,
@@ -259,24 +320,41 @@
    ],
    "fov": 50,
    "move": "static",
-   "in": "white"
+   "in": "right",
+   "light": {
+    "keyDir": [
+     0.35,
+     -0.34,
+     1.0
+    ],
+    "rimDir": [
+     0.4,
+     -0.3,
+     1.0
+    ],
+    "ambient": 0.58,
+    "fill": 0.3
+   }
   },
   {
    "start": 5.9,
    "type": "wide",
    "focus": "noob",
    "pos": [
-    126.0,
-    3.5,
-    2.0
+    124.5,
+    3.6,
+    11.8
    ],
    "target": [
-    115.5,
-    2.6,
-    8.5
+    115.7,
+    3.0,
+    8.0
    ],
-   "fov": 44,
-   "move": "static"
+   "fov": 46,
+   "move": "static",
+   "in": "zoomOut",
+   "followRef": 6.7,
+   "followPos": 0.15
   },
   {
    "start": 7.6,
@@ -294,7 +372,7 @@
    ],
    "fov": 56,
    "move": "static",
-   "in": "zoom"
+   "in": "up"
   }
  ],
  "props": [
