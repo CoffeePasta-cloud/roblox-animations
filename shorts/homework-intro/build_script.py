@@ -191,17 +191,19 @@ script = {
     "lighting": "skit",
     "characters": {
         # kid noob: small body, near-normal head; sitting on the chair seat (thigh underside 0.36 below the root offset)
-        "noob": {"position": [CX - 0.15, SEAT - 0.36, CZ], "rotationY": -PI / 2, "scale": 0.72, "headScale": 1.3},
+        "noob": {"position": [CX - 0.15, SEAT - 0.36, CZ], "rotationY": -PI / 2, "scale": 0.72, "headScale": 1.3,
+                 "outfit": False, "faceY": 0.12},   # default noob colours; face raised so the mouth clears the scarf
     },
-    "actions": [{"char": "noob", "anim": "write", "start": 0, "end": DUR, "fade": 0}],
+    "actions": [{"char": "noob", "anim": "write", "start": -1, "end": DUR + 1, "fade": 0},
+                {"char": "noob", "face": "sleepy", "start": 0, "end": DUR}],
     "lightingOverrides": {"ambient": 0.8, "key": 1.6, "keyColor": "#FFF1DC", "keyDir": [0.3, -0.6, -0.75], "exposure": 1.05},
     "lights": [{"pos": [-11.0, 4.0, 1.4], "color": "#FFD9A0", "intensity": 0.7, "range": 7},
                {"pos": [0, 9.5, 0], "color": "#FFF4DE", "intensity": 0.35, "range": 16}],
+    # skit style: camera locked off inside each shot, low near chest height; crash-zoom transition into the homework insert
     "shots": [
-        # 0-1.2 s: the kid at his desk, from beside the desk end, looking past the lamp-lit desk at his face
-        {"start": 0, "type": "medium", "focus": "noob", "pos": [-11.1, 4.6, -5.4], "target": [-8.0, 3.0, 0.7], "fov": 56, "move": "push"},
-        # 1.2-2.8 s: the homework, nearly straight down on the page (page top at the top of the frame)
-        {"start": 1.2, "type": "medium", "focus": "page", "pos": [-9.62, 4.75, NBZ], "target": [NBX - 0.05, DTOP, NBZ], "fov": 46, "move": "push"},
+        {"start": 0, "type": "medium", "focus": "noob", "pos": [-11.0, 3.5, -4.9], "target": [-8.4, 3.1, 0.6], "fov": 56, "move": "static"},
+        {"start": 1.2, "type": "medium", "focus": "page", "pos": [-9.62, 4.75, NBZ], "target": [NBX - 0.05, DTOP, NBZ], "fov": 46,
+         "move": "static", "in": "zoom"},
     ],
     "props": PROPS,
 }

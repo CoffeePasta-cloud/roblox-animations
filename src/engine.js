@@ -301,7 +301,7 @@ class Character {
       if ((hn[i + 2] + hn[i + 5] + hn[i + 8]) / 3 < 0.05) continue;
       for (let k = 0; k < 9; k += 3) {
         fp.push(hp[i + k], hp[i + k + 1], hp[i + k + 2]); fnm.push(hn[i + k], hn[i + k + 1], hn[i + k + 2]);
-        fu.push(0.5 + ((hp[i + k] - mn[0]) / (mx[0] - mn[0]) - 0.5) / FACE_SCALE, 0.5 + ((hp[i + k + 1] - mn[1]) / (mx[1] - mn[1]) - 0.5) / FACE_SCALE);
+        fu.push(0.5 + ((hp[i + k] - mn[0]) / (mx[0] - mn[0]) - 0.5) / FACE_SCALE, 0.5 + ((hp[i + k + 1] - mn[1]) / (mx[1] - mn[1]) - 0.5 - (cfg.faceY || 0)) / FACE_SCALE); // faceY: raise the face (fraction of head height), e.g. above a scarf
       }
     }
     const face = meshFromSoup(id + 'face', Float32Array.from(fp), Float32Array.from(fnm), scene, fu);
@@ -1015,7 +1015,7 @@ function charState(id, t) {
   }
   for (const a of ACTIONS) {
     if (a.char !== id || !ANIMS[a.anim]) continue;
-    const fade = a.fade ?? 0.3, w = Math.min(smooth((t - a.start) / fade), smooth((a.end - t) / fade));
+    const fade = Math.max(a.fade ?? 0.3, 1e-3), w = Math.min(smooth((t - a.start) / fade), smooth((a.end - t) / fade));
     if (w <= 0) continue;
     const q = ANIMS[a.anim](t - a.start, a.end - a.start);
     for (const k of KEYS) p[k] = lerp(p[k], q[k], w);
