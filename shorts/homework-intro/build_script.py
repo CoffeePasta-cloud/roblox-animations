@@ -112,9 +112,9 @@ P([0.12, 1.5, 0.12], [-11.2, DTOP + 0.8, 2.6], "#2F6FB3", rotX=0.25)
 P([0.12, 1.3, 0.12], [-11.2, DTOP + 1.85, 2.15], "#2F6FB3", rotX=-0.9)
 P([0.9, 0.6, 0.9], [-11.2, DTOP + 1.95, 1.55], "#2F6FB3", shape="cylinder", rotX=0.6)
 P([0.4, 0.2, 0.4], [-11.2, DTOP + 1.72, 1.4], None, shape="sphere", glow="#FFE6B0")
-P([0.55, 0.8, 0.55], [-11.3, DTOP + 0.4, -2.9], "#E8503A", shape="cylinder")      # pencil cup
+P([0.55, 0.8, 0.55], [-11.3, DTOP + 0.4, 1.5], "#E8503A", shape="cylinder")      # pencil cup
 for k, col in enumerate(("#F2C230", "#3A9AD9", "#45B068")):
-    P([0.07, 1.0, 0.07], [-11.3 + 0.1 * (k - 1), DTOP + 0.95, -2.9 + 0.08 * (k - 1)], col, shape="cylinder", rotZ=0.12 * (k - 1))
+    P([0.07, 1.0, 0.07], [-11.3 + 0.1 * (k - 1), DTOP + 0.95, 1.5 + 0.08 * (k - 1)], col, shape="cylinder", rotZ=0.12 * (k - 1))
 P([1.3, 0.28, 1.6], [-11.05, DTOP + 0.14, -1.35], "#2F7BCB")                          # math textbook (closed)
 P([1.2, 0.04, 1.5], [-11.05, DTOP + 0.3, -1.35], "#F5C542", noShadow=True)            # its cover label (smaller, raised)
 # the homework notebook: portrait page, text top toward the wall (-x)
@@ -124,10 +124,11 @@ P([1.55, 0.05, 1.16], [NBX, DTOP + 0.105, NBZ], None, id="page", image="/shorts/
 P([0.32, 0.12, 0.2], [NBX + 0.25, DTOP + 0.06, NBZ - 1.0], "#F49AB4")               # eraser
 # pencil lying on the page, by the next answer (line 6)
 PY = DTOP + 0.165
-P([0.055, 0.72, 0.055], [NBX + 0.47, PY, NBZ - 0.47], "#F2C230", shape="cylinder", rotX=PI / 2, id="pencil")   # along z, tip toward the blank
-P([0.056, 0.1, 0.056], [NBX + 0.47, PY, NBZ - 0.88], "#F49AB4", shape="cylinder", rotX=PI / 2)                 # eraser end
-P([0.05, 0.1, 0.05], [NBX + 0.47, PY, NBZ - 0.06], "#F3D5A8", shape="cylinder", rotX=PI / 2)                   # sharpened wood
-P([0.025, 0.04, 0.025], [NBX + 0.47, PY, NBZ + 0.0], "#333333", shape="cylinder", rotX=PI / 2)                # lead
+PX = -0.01   # just under line 3, the empty answer
+P([0.055, 0.72, 0.055], [NBX + PX, PY, NBZ - 0.47], "#F2C230", shape="cylinder", rotX=PI / 2, id="pencil")   # along z, tip toward the blank
+P([0.056, 0.1, 0.056], [NBX + PX, PY, NBZ - 0.88], "#F49AB4", shape="cylinder", rotX=PI / 2)                 # eraser end
+P([0.05, 0.1, 0.05], [NBX + PX, PY, NBZ - 0.06], "#F3D5A8", shape="cylinder", rotX=PI / 2)                   # sharpened wood
+P([0.025, 0.04, 0.025], [NBX + PX, PY, NBZ + 0.0], "#333333", shape="cylinder", rotX=PI / 2)                # lead
 
 # ------------------------------------------------------------ kid's chair (back toward +x)
 CX, CZ, SEAT = -8.05, 0.2, 1.5
@@ -178,6 +179,14 @@ bedroom = list(PROPS)
 DR = dining_room(ox=120.0)
 PROPS.extend(DR)
 
+# ------------------------------------------------------------ dining room: the brother's homework (table top y 3.2, he sits at x 119)
+OX, TH = 120.0, 3.2
+BRX, BRZ, KIDX, SEATZ = OX - 1.0, -2.75, OX + 2.2, -2.75          # brother in chair c2, the kid takes c3 next to him
+P([1.24, 0.08, 1.62], [BRX + 0.1, TH + 0.1, -1.05], "#3B7DD8", rotY=-0.08)                                # notebook cover
+P([1.16, 0.05, 1.55], [BRX + 0.1, TH + 0.165, -1.05], None, image="/shorts/homework-intro/homework.png", rotY=PI / 2 - 0.08)
+P([1.5, 0.28, 1.2], [BRX - 1.5, TH + 0.2, -1.2], "#E8503A", rotY=0.2)                                     # his textbook
+P([0.055, 0.72, 0.055], [BRX + 0.75, TH + 0.26, -0.9], "#F2C230", shape="cylinder", rotX=PI / 2, rotY=0.6)  # pencil
+
 bad = zfight_check(PROPS)
 for ia, ib, d, where in bad:
     print(f"[z-fight] {ia} {PROPS[ia]['size']}@{PROPS[ia]['pos']} vs {ib} {PROPS[ib]['size']}@{PROPS[ib]['pos']} gap {d} near {where}")
@@ -185,7 +194,8 @@ print(f"[z-fight] {len(bad)} coplanar face pairs, {len(bedroom)} bedroom + {len(
 
 subprocess.run([sys.executable, os.path.join(HERE, "make_page.py")], check=True)
 
-DUR = 4.4
+DUR = 10.4
+ORBIT = -16   # degrees, linear, round toward his face
 script = {
     "fps": 30, "duration": DUR, "title": "", "captions": False, "transitions": False, "autoFrame": False,
     "lighting": "skit",
@@ -193,24 +203,48 @@ script = {
         # kid noob: small body, near-normal head; sitting on the chair seat (thigh underside 0.36 below the root offset)
         "noob": {"position": [CX - 0.15, SEAT - 0.36, CZ], "rotationY": -PI / 2, "scale": 0.72, "headScale": 1.3,
                  "outfit": False, "faceY": 0.12},   # default noob colours; face raised so the mouth clears the scarf
+        # his brother: a bit older, student uniform, black spiky hair; sits writing at the dining table
+        "bro": {"position": [BRX, 2.175 - 0.5 * 0.85, BRZ], "rotationY": 0, "scale": 0.85, "headScale": 1.15,
+                "outfit": "maleStudent", "accessories": ["coolHair"],
+                "colors": {"head": "#CC8E69", "arms": "#CC8E69", "skin": "#CC8E69", "torso": "#2B3A55", "legs": "#2B2B30"}},
     },
+    "mainCharacter": "noob",
+    # the kid: bedroom -> dining-room doorway (cut) -> walks toward the table -> (cut) pops up behind the table into the chair by his brother
+    "moves": [
+        {"char": "noob", "t": 4.4, "pos": [OX - 7.0, 0, 11.0], "yaw": PI, "ease": "step"},
+        {"char": "noob", "t": 5.9, "pos": [OX - 7.0, 0, 11.0]},
+        {"char": "noob", "t": 7.55, "pos": [OX - 1.6, 0, 6.6]},
+        {"char": "noob", "t": 7.6, "pos": [KIDX, -2.8, SEATZ], "yaw": 0, "ease": "step"},
+        {"char": "noob", "t": 7.9, "pos": [KIDX, -2.8, SEATZ], "faceDir": False},
+        {"char": "noob", "t": 8.55, "pos": [KIDX, 2.175 - 0.36, SEATZ], "faceDir": False},
+    ],
     "actions": [{"char": "noob", "anim": "write", "start": -1, "end": 2.8, "fade": 0.25},
-                {"char": "noob", "anim": "sitConfused", "start": 2.55, "end": DUR + 1, "fade": 0.3},   # stuck: looks up, scratches his head
+                {"char": "noob", "anim": "sitConfused", "start": 2.55, "end": 4.4, "fade": 0.3},   # stuck: looks up, scratches his head
                 {"char": "noob", "face": "sleepy", "start": 0, "end": 2.8},
-                {"char": "noob", "face": "confused", "start": 2.8, "end": DUR}],
+                {"char": "noob", "face": "confused", "start": 2.8, "end": 4.4},
+                {"char": "noob", "anim": "sit", "start": 7.6, "end": DUR + 1, "fade": 0.0},
+                {"char": "bro", "anim": "write", "start": -1, "end": DUR + 1, "fade": 0}],
     "lightingOverrides": {"ambient": 0.8, "key": 1.6, "keyColor": "#FFF1DC", "keyDir": [0.3, -0.6, -0.75], "exposure": 1.05},
     "lights": [{"pos": [-11.0, 4.0, 1.4], "color": "#FFD9A0", "intensity": 0.7, "range": 7},
-               {"pos": [0, 9.5, 0], "color": "#FFF4DE", "intensity": 0.35, "range": 16}],
+               {"pos": [0, 9.5, 0], "color": "#FFF4DE", "intensity": 0.35, "range": 16},
+               {"pos": [OX + 0.0, 8.4, 0.3], "color": "#FFD9A0", "intensity": 0.25, "range": 12}],      # dining pendant
     # skit style: still camera with handheld drift; camera moves ease back in-out; zoom transitions between shots
     "shots": [
         # 0-1.2 s: the kid at his desk, camera slowly orbiting round him while it looks at him
-        {"start": 0, "type": "medium", "focus": "noob", "pos": [-11.0, 3.5, -4.9], "target": [-8.4, 3.1, 0.6], "fov": 56, "move": "static", "orbit": 12},
+        {"start": 0, "type": "medium", "focus": "noob", "pos": [-11.0, 3.5, -4.9], "target": [-8.4, 3.1, 0.6], "fov": 56, "move": "static",
+         "orbit": ORBIT, "orbitEase": "linear"},
         # 1.2-2.8 s: the homework, three he can't answer
         {"start": 1.2, "type": "medium", "focus": "page", "pos": [-9.62, 4.75, NBZ], "target": [NBX - 0.05, DTOP, NBZ], "fov": 46,
          "move": "static", "in": "zoom"},
         # 2.8-4.4 s: his face, confused (camera over the desk, looking back at him)
         {"start": 2.8, "type": "face", "focus": "noob", "pos": [-11.3, 4.2, -1.6], "target": [-8.4, 3.75, 0.2], "fov": 44,
          "move": "static", "in": "zoom"},
+        # 4.4-5.9 s: new room: his brother doing homework at the dining table
+        {"start": 4.4, "type": "medium", "focus": "bro", "pos": [OX + 1.2, 4.5, 4.4], "target": [BRX, 4.0, BRZ], "fov": 50, "move": "static", "in": "white"},
+        # 5.9-7.6 s: the kid walks in toward the table
+        {"start": 5.9, "type": "wide", "focus": "noob", "pos": [OX + 6.0, 3.5, 2.0], "target": [OX - 4.5, 2.6, 8.5], "fov": 44, "move": "static"},
+        # 7.6-10.4 s: across the table from the brother; the kid comes up from below and sits next to him
+        {"start": 7.6, "type": "two", "focus": "bro", "pos": [OX + 2.3, 4.5, 5.0], "target": [OX + 1.1, 3.8, -2.7], "fov": 52, "move": "static", "in": "zoom"},
     ],
     "props": PROPS,
 }

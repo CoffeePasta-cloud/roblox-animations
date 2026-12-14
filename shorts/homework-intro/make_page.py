@@ -21,23 +21,14 @@ d.text((140, 62), "Math Homework", font=head, fill=ink)
 d.text((640, 90), "Page 12", font=small, fill=ink)
 d.line([(140, 150), (585, 150)], fill=ink, width=4)
 
-# answers he knew; the ones he got stuck on have a scribbled-out try and a "?"
-rows = [("1)", "6 × 7 =", "42"), ("2)", "8 × 4 =", "32"), ("3)", "63 ÷ 9 =", "?"), ("4)", "9 × 3 =", "27"),
-        ("5)", "72 ÷ 8 =", "?"), ("6)", "7 × 8 =", "?"), ("7)", "36 ÷ 6 =", ""), ("8)", "12 × 12 =", "")]
+# he wrote out three questions: answered the first two, stuck on the third (answer left empty)
+rows = [("1)", "6 × 7 =", "42"), ("2)", "8 × 4 =", "32"), ("3)", "63 ÷ 9 =", "")]
 y = 230
 for n, q, a in rows:
     d.text((135, y), n, font=f, fill=pencil)
     d.text((215, y), q, font=f, fill=pencil)
-    x = 240 + d.textlength(q, font=f)
-    if a == "?":
-        for k in range(6):                                  # scribbled-out attempt
-            d.line([(x + k * 18, y + 66), (x + 30 + k * 18, y + 12)], fill=pencil, width=5)
-        d.line([(x - 4, y + 40), (x + 130, y + 36)], fill=pencil, width=5)
-        d.text((x + 150, y - 4), "?", font=head, fill=pencil)
-    elif a:
-        d.text((x - 5, y), a, font=f, fill=pencil)
-    else:
-        d.line([(x, y + 66), (x + 110, y + 66)], fill=pencil, width=4)
+    if a:
+        d.text((235 + d.textlength(q, font=f), y), a, font=f, fill=pencil)
     y += 124
 img = img.rotate(180)   # the desk mapping shows the top face turned half round
 img.save(os.path.join(HERE, "homework.png"))

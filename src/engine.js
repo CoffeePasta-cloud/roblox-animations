@@ -58,6 +58,7 @@ async function loadAccessory(url) {
 // fit: centre x/z on the joint, put the model's top at "top" (y) and offset by "offset".
 const ACCESSORIES = {
   redCap: { file: '/assets/accessories/red_cap.glb', joint: 'neck', top: 5.52, offset: [0, 0, -0.25], rotY: Math.PI },
+  coolHair: { file: '/assets/accessories/cool_hair.glb', joint: 'neck', top: 5.5, offset: [0, 0, -0.05], rotY: Math.PI },   // black spiky hair (the brother)
   shortHair: { file: '/assets/accessories/short_neat_hair.glb', joint: 'neck', top: 5.34, offset: [0, 0, -0.03], rotY: Math.PI },
   topHat: { file: '/assets/accessories/top_hat.glb', joint: 'neck', top: 6.05, offset: [0, 0, -0.05], rotY: 0 },
   bunHair: { file: '/assets/accessories/bun_hair.glb', joint: 'neck', top: 5.9, offset: [0, 0, -0.15], rotY: 0 },
@@ -423,7 +424,7 @@ export const ANIMS = {
   write: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lean: 0.16, headPitch: 0.3 + 0.03 * S(t * 1.7), headYaw: 0.06 * S(t * 0.9), // sitting at a desk, writing
     rArmP: 1.2 + 0.05 * S(t * 9), rArmR: -0.28 + 0.06 * S(t * 4.5), lArmP: 1.05, lArmR: -0.38 }),
   sitConfused: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lean: 0.05, headPitch: -0.12, headRoll: 0.16 + 0.03 * S(t * 2.2), headYaw: 0.05 * S(t * 1.3), // stuck: scratches his head
-    rArmP: 2.75, rArmR: -0.35 + 0.08 * S(t * 14), lArmP: 1.0, lArmR: -0.38 }),
+    lArmP: 2.6 + 0.12 * S(t * 16), lArmR: 0.45 + 0.1 * S(t * 16 + 1), rArmP: 1.0, rArmR: -0.38 }),
   sitSlump: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.4, rArmP: 0.4, headPitch: 0.4, lean: 0.15 }),
   // skit gestures seen in the reference videos (continuous, so a held gesture still lives)
   talk: (t) => { const s = S(t * 5.5), c = S(t * 3.1); return pose({ rArmP: 0.75 + 0.3 * s, rArmR: 0.25 + 0.12 * c, lArmP: 0.35 + 0.15 * c, lArmR: 0.12, headRoll: 0.06 * s, headYaw: 0.08 * c, rootY: 0.02 * Math.abs(s) }); },
@@ -1083,7 +1084,7 @@ function poseAt(t) {
     if (sh.in === 'zoom' && dt < TRANS_LEN.zoom[1]) z *= 1 + 0.2 * Math.pow(1 - dt / TRANS_LEN.zoom[1], 2);          // lands zoomed in, eases out
     if (sh.in === 'white' && dt < TRANS_LEN.white[1]) z *= 1 + 0.08 * (1 - dt / TRANS_LEN.white[1]);
     if (sh.orbit) { // slow orbit round the target (degrees over the shot), still looking at it
-      const a = sh.orbit * PI / 180 * w, dx = cam.pos[0] - cam.target[0], dz = cam.pos[2] - cam.target[2];
+      const a = sh.orbit * PI / 180 * (sh.orbitEase === 'linear' ? u : w), dx = cam.pos[0] - cam.target[0], dz = cam.pos[2] - cam.target[2];
       cam.pos = [cam.target[0] + dx * Math.cos(a) - dz * Math.sin(a), cam.pos[1], cam.target[2] + dx * Math.sin(a) + dz * Math.cos(a)];
     }
     cam.handheld = sh.handheld;
@@ -1109,9 +1110,9 @@ function poseAt(t) {
       const r = [f[2], 0, -f[0]], rl = Math.hypot(...r) || 1, rt = r.map(v => v / rl);
       const up = [f[1] * rt[2] - f[2] * rt[1], f[2] * rt[0] - f[0] * rt[2], f[0] * rt[1] - f[1] * rt[0]];
       const n = (a, b, c, p) => a * S(t * 0.73 + p) + b * S(t * 1.31 + 2 * p) + c * S(t * 2.17 + 3 * p);
-      const yawJ = 0.0045 * hh * n(0.6, 0.3, 0.1, 0.4), pitJ = 0.0035 * hh * n(0.55, 0.35, 0.1, 1.7);
-      const bob = 0.02 * hh * n(0.5, 0.35, 0.15, 2.9);
-      cam = { ...cam, pos: cam.pos.map((v, k) => v + up[k] * bob), target: cam.target.map((v, k) => v + rt[k] * dl * yawJ + up[k] * dl * pitJ), roll: (cam.roll || 0) + 0.004 * hh * n(0.6, 0.3, 0.1, 5.1) };
+      const yawJ = 0.012 * hh * n(0.6, 0.3, 0.1, 0.4), pitJ = 0.009 * hh * n(0.55, 0.35, 0.1, 1.7);
+      const bob = 0.05 * hh * n(0.5, 0.35, 0.15, 2.9);
+      cam = { ...cam, pos: cam.pos.map((v, k) => v + up[k] * bob), target: cam.target.map((v, k) => v + rt[k] * dl * yawJ + up[k] * dl * pitJ), roll: (cam.roll || 0) + 0.01 * hh * n(0.6, 0.3, 0.1, 5.1) };
     }
   }
   camera.position.set(...cam.pos);

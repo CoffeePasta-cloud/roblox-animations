@@ -1,6 +1,6 @@
 {
  "fps": 30,
- "duration": 4.4,
+ "duration": 10.4,
  "title": "",
  "captions": false,
  "transitions": false,
@@ -18,8 +18,92 @@
    "headScale": 1.3,
    "outfit": false,
    "faceY": 0.12
+  },
+  "bro": {
+   "position": [
+    119.0,
+    1.7499999999999998,
+    -2.75
+   ],
+   "rotationY": 0,
+   "scale": 0.85,
+   "headScale": 1.15,
+   "outfit": "maleStudent",
+   "accessories": [
+    "coolHair"
+   ],
+   "colors": {
+    "head": "#CC8E69",
+    "arms": "#CC8E69",
+    "skin": "#CC8E69",
+    "torso": "#2B3A55",
+    "legs": "#2B2B30"
+   }
   }
  },
+ "mainCharacter": "noob",
+ "moves": [
+  {
+   "char": "noob",
+   "t": 4.4,
+   "pos": [
+    113.0,
+    0,
+    11.0
+   ],
+   "yaw": 3.141592653589793,
+   "ease": "step"
+  },
+  {
+   "char": "noob",
+   "t": 5.9,
+   "pos": [
+    113.0,
+    0,
+    11.0
+   ]
+  },
+  {
+   "char": "noob",
+   "t": 7.55,
+   "pos": [
+    118.4,
+    0,
+    6.6
+   ]
+  },
+  {
+   "char": "noob",
+   "t": 7.6,
+   "pos": [
+    122.2,
+    -2.8,
+    -2.75
+   ],
+   "yaw": 0,
+   "ease": "step"
+  },
+  {
+   "char": "noob",
+   "t": 7.9,
+   "pos": [
+    122.2,
+    -2.8,
+    -2.75
+   ],
+   "faceDir": false
+  },
+  {
+   "char": "noob",
+   "t": 8.55,
+   "pos": [
+    122.2,
+    1.815,
+    -2.75
+   ],
+   "faceDir": false
+  }
+ ],
  "actions": [
   {
    "char": "noob",
@@ -32,7 +116,7 @@
    "char": "noob",
    "anim": "sitConfused",
    "start": 2.55,
-   "end": 5.4,
+   "end": 4.4,
    "fade": 0.3
   },
   {
@@ -46,6 +130,20 @@
    "face": "confused",
    "start": 2.8,
    "end": 4.4
+  },
+  {
+   "char": "noob",
+   "anim": "sit",
+   "start": 7.6,
+   "end": 11.4,
+   "fade": 0.0
+  },
+  {
+   "char": "bro",
+   "anim": "write",
+   "start": -1,
+   "end": 11.4,
+   "fade": 0
   }
  ],
  "lightingOverrides": {
@@ -79,6 +177,16 @@
    "color": "#FFF4DE",
    "intensity": 0.35,
    "range": 16
+  },
+  {
+   "pos": [
+    120.0,
+    8.4,
+    0.3
+   ],
+   "color": "#FFD9A0",
+   "intensity": 0.25,
+   "range": 12
   }
  ],
  "shots": [
@@ -98,7 +206,8 @@
    ],
    "fov": 56,
    "move": "static",
-   "orbit": 12
+   "orbit": -16,
+   "orbitEase": "linear"
   },
   {
    "start": 1.2,
@@ -133,6 +242,59 @@
     0.2
    ],
    "fov": 44,
+   "move": "static",
+   "in": "zoom"
+  },
+  {
+   "start": 4.4,
+   "type": "medium",
+   "focus": "bro",
+   "pos": [
+    121.2,
+    4.5,
+    4.4
+   ],
+   "target": [
+    119.0,
+    4.0,
+    -2.75
+   ],
+   "fov": 50,
+   "move": "static",
+   "in": "white"
+  },
+  {
+   "start": 5.9,
+   "type": "wide",
+   "focus": "noob",
+   "pos": [
+    126.0,
+    3.5,
+    2.0
+   ],
+   "target": [
+    115.5,
+    2.6,
+    8.5
+   ],
+   "fov": 44,
+   "move": "static"
+  },
+  {
+   "start": 7.6,
+   "type": "two",
+   "focus": "bro",
+   "pos": [
+    122.3,
+    4.5,
+    5.0
+   ],
+   "target": [
+    121.1,
+    3.8,
+    -2.7
+   ],
+   "fov": 52,
    "move": "static",
    "in": "zoom"
   }
@@ -1498,7 +1660,7 @@
    "pos": [
     -11.3,
     2.95,
-    -2.9
+    1.5
    ],
    "color": "#E8503A",
    "shape": "cylinder"
@@ -1512,7 +1674,7 @@
    "pos": [
     -11.4,
     3.5,
-    -2.98
+    1.42
    ],
    "color": "#F2C230",
    "shape": "cylinder",
@@ -1527,7 +1689,7 @@
    "pos": [
     -11.3,
     3.5,
-    -2.9
+    1.5
    ],
    "color": "#3A9AD9",
    "shape": "cylinder",
@@ -1542,7 +1704,7 @@
    "pos": [
     -11.2,
     3.5,
-    -2.82
+    1.58
    ],
    "color": "#45B068",
    "shape": "cylinder",
@@ -1624,7 +1786,7 @@
     0.055
    ],
    "pos": [
-    -9.48,
+    -9.96,
     2.715,
     -0.12
    ],
@@ -1640,7 +1802,7 @@
     0.056
    ],
    "pos": [
-    -9.48,
+    -9.96,
     2.715,
     -0.53
    ],
@@ -1655,7 +1817,7 @@
     0.05
    ],
    "pos": [
-    -9.48,
+    -9.96,
     2.715,
     0.29
    ],
@@ -1670,7 +1832,7 @@
     0.025
    ],
    "pos": [
-    -9.48,
+    -9.96,
     2.715,
     0.35
    ],
@@ -10603,9 +10765,9 @@
     0.6
    ],
    "pos": [
-    119.4,
+    116.0,
     3.44,
-    0.2
+    0.4
    ],
    "color": "#D9B98E",
    "shape": "box",
@@ -10618,9 +10780,9 @@
     0.5
    ],
    "pos": [
-    120.2,
+    116.8,
     3.51,
-    0.5
+    0.7
    ],
    "color": "#E2C59C",
    "shape": "box",
@@ -10633,9 +10795,9 @@
     0.35
    ],
    "pos": [
-    118.9,
+    115.5,
     3.66,
-    -0.2
+    0.0
    ],
    "color": "#2A2A2C",
    "shape": "box",
@@ -10648,9 +10810,9 @@
     0.45
    ],
    "pos": [
-    118.9,
+    115.5,
     4.26,
-    -0.2
+    0.0
    ],
    "color": "#2A2A2C",
    "shape": "sphere",
@@ -10663,9 +10825,9 @@
     0.45
    ],
    "pos": [
-    119.8,
+    116.4,
     3.56,
-    -0.4
+    -0.2
    ],
    "color": "#F4F3EF",
    "shape": "sphere",
@@ -10678,9 +10840,9 @@
     0.12
    ],
    "pos": [
-    119.7,
+    116.3,
     4.11,
-    -0.4
+    -0.2
    ],
    "color": "#F4F3EF",
    "shape": "box",
@@ -10693,9 +10855,9 @@
     0.12
    ],
    "pos": [
-    119.92,
+    116.52,
     4.11,
-    -0.4
+    -0.2
    ],
    "color": "#F4F3EF",
    "shape": "box",
@@ -10708,9 +10870,9 @@
     0.45
    ],
    "pos": [
-    120.7,
+    117.3,
     3.71,
-    -0.3
+    -0.1
    ],
    "color": "#E5C93A",
    "shape": "cylinder",
@@ -10723,9 +10885,9 @@
     0.7
    ],
    "pos": [
-    118.2,
+    114.8,
     3.54,
-    0.3
+    0.5
    ],
    "color": "#7FA05A",
    "shape": "sphere",
@@ -10738,9 +10900,9 @@
     0.4
    ],
    "pos": [
-    121.1,
+    117.7,
     3.39,
-    0.7
+    0.9
    ],
    "color": "#D6B48A",
    "shape": "box",
@@ -10753,9 +10915,9 @@
     0.6
    ],
    "pos": [
-    121.7,
+    118.3,
     3.41,
-    0.3
+    0.5
    ],
    "color": "#C8A276",
    "shape": "cylinder",
@@ -10769,9 +10931,9 @@
     0.55
    ],
    "pos": [
-    119.2,
+    115.8,
     3.41,
-    1.0
+    1.2
    ],
    "color": "#CFAE84",
    "shape": "cylinder",
@@ -10784,9 +10946,9 @@
     0.1
    ],
    "pos": [
-    118.77,
+    115.37,
     4.56,
-    -0.2
+    0.0
    ],
    "color": "#2A2A2C",
    "noCollide": true
@@ -10798,9 +10960,9 @@
     0.1
    ],
    "pos": [
-    119.03,
+    115.63,
     4.56,
-    -0.2
+    0.0
    ],
    "color": "#2A2A2C",
    "noCollide": true
@@ -10840,9 +11002,9 @@
     0.8
    ],
    "pos": [
-    115.2,
+    113.6,
     3.96,
-    -0.1
+    -0.4
    ],
    "color": "#EAF2F4",
    "shape": "cylinder",
@@ -10861,7 +11023,8 @@
    ],
    "color": "#D8CDBE",
    "id": "dr_c1",
-   "rotY": 0
+   "rotY": 0,
+   "noCollide": true
   },
   {
    "size": [
@@ -10975,7 +11138,8 @@
    ],
    "color": "#D8CDBE",
    "id": "dr_c2",
-   "rotY": 0
+   "rotY": 0,
+   "noCollide": true
   },
   {
    "size": [
@@ -11089,7 +11253,8 @@
    ],
    "color": "#D8CDBE",
    "id": "dr_c3",
-   "rotY": 0
+   "rotY": 0,
+   "noCollide": true
   },
   {
    "size": [
@@ -11203,7 +11368,8 @@
    ],
    "color": "#D8CDBE",
    "id": "dr_c4",
-   "rotY": 3.141592653589793
+   "rotY": 3.141592653589793,
+   "noCollide": true
   },
   {
    "size": [
@@ -11364,7 +11530,8 @@
    ],
    "color": "#D8CDBE",
    "id": "dr_c5",
-   "rotY": 3.141592653589793
+   "rotY": 3.141592653589793,
+   "noCollide": true
   },
   {
    "size": [
@@ -11478,7 +11645,8 @@
    ],
    "color": "#D8CDBE",
    "id": "dr_c6",
-   "rotY": 1.5707963267948966
+   "rotY": 1.5707963267948966,
+   "noCollide": true
   },
   {
    "size": [
@@ -11578,164 +11746,6 @@
    "noCollide": true,
    "rotX": -0.12,
    "rotZ": 0.12
-  },
-  {
-   "size": [
-    1.7,
-    0.2,
-    1.6
-   ],
-   "pos": [
-    122.6,
-    3.1,
-    3.8
-   ],
-   "color": "#F4F2EC",
-   "id": "dr_hc"
-  },
-  {
-   "size": [
-    1.7,
-    2.3,
-    0.2
-   ],
-   "pos": [
-    0,
-    1.25,
-    0.75
-   ],
-   "color": "#F4F2EC",
-   "parent": "dr_hc",
-   "noCollide": true,
-   "rotX": 0.08
-  },
-  {
-   "size": [
-    0.2,
-    0.9,
-    1.4
-   ],
-   "pos": [
-    -0.85,
-    0.5,
-    0.0
-   ],
-   "color": "#F4F2EC",
-   "parent": "dr_hc",
-   "noCollide": true
-  },
-  {
-   "size": [
-    0.2,
-    3.3,
-    0.2
-   ],
-   "pos": [
-    -0.75,
-    -1.7,
-    -0.6
-   ],
-   "color": "#F4F2EC",
-   "parent": "dr_hc",
-   "noCollide": true,
-   "rotX": -0.14,
-   "rotZ": 0.1
-  },
-  {
-   "size": [
-    0.2,
-    3.3,
-    0.2
-   ],
-   "pos": [
-    -0.75,
-    -1.7,
-    0.6
-   ],
-   "color": "#F4F2EC",
-   "parent": "dr_hc",
-   "noCollide": true,
-   "rotX": 0.14,
-   "rotZ": 0.1
-  },
-  {
-   "size": [
-    0.2,
-    0.9,
-    1.4
-   ],
-   "pos": [
-    0.85,
-    0.5,
-    0.0
-   ],
-   "color": "#F4F2EC",
-   "parent": "dr_hc",
-   "noCollide": true
-  },
-  {
-   "size": [
-    0.2,
-    3.3,
-    0.2
-   ],
-   "pos": [
-    0.75,
-    -1.7,
-    -0.6
-   ],
-   "color": "#F4F2EC",
-   "parent": "dr_hc",
-   "noCollide": true,
-   "rotX": -0.14,
-   "rotZ": -0.1
-  },
-  {
-   "size": [
-    0.2,
-    3.3,
-    0.2
-   ],
-   "pos": [
-    0.75,
-    -1.7,
-    0.6
-   ],
-   "color": "#F4F2EC",
-   "parent": "dr_hc",
-   "noCollide": true,
-   "rotX": 0.14,
-   "rotZ": -0.1
-  },
-  {
-   "size": [
-    1.6,
-    0.14,
-    0.6
-   ],
-   "pos": [
-    0,
-    -1.6,
-    -0.75
-   ],
-   "color": "#F4F2EC",
-   "parent": "dr_hc",
-   "noCollide": true
-  },
-  {
-   "size": [
-    0.6,
-    0.35,
-    0.4
-   ],
-   "pos": [
-    122.4,
-    3.4,
-    3.7
-   ],
-   "color": "#AFC7C8",
-   "shape": "sphere",
-   "noCollide": true
   },
   {
    "size": [
@@ -12275,6 +12285,64 @@
    ],
    "shape": "cylinder",
    "glow": "#FFF1D8"
+  },
+  {
+   "size": [
+    1.24,
+    0.08,
+    1.62
+   ],
+   "pos": [
+    119.1,
+    3.3,
+    -1.05
+   ],
+   "color": "#3B7DD8",
+   "rotY": -0.08
+  },
+  {
+   "size": [
+    1.16,
+    0.05,
+    1.55
+   ],
+   "pos": [
+    119.1,
+    3.365,
+    -1.05
+   ],
+   "image": "/shorts/homework-intro/homework.png",
+   "rotY": 1.4907963267948965
+  },
+  {
+   "size": [
+    1.5,
+    0.28,
+    1.2
+   ],
+   "pos": [
+    117.5,
+    3.4,
+    -1.2
+   ],
+   "color": "#E8503A",
+   "rotY": 0.2
+  },
+  {
+   "size": [
+    0.055,
+    0.72,
+    0.055
+   ],
+   "pos": [
+    119.75,
+    3.46,
+    -0.9
+   ],
+   "color": "#F2C230",
+   "shape": "cylinder",
+   "rotX": 1.5707963267948966,
+   "rotY": 0.6
   }
  ]
 }

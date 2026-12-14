@@ -272,20 +272,20 @@ def dining_room(ox=0.0, oz=0.0, idp="dr_"):
             ([0.7, 0.55, 0.7], [-1.6, 0.28, 0.1], "#7FA05A", "sphere"), ([0.9, 0.25, 0.4], [1.3, 0.13, 0.5], "#D6B48A", "box"),
             ([0.3, 0.3, 0.6], [1.9, 0.15, 0.1], "#C8A276", "cylinder"), ([0.55, 0.3, 0.55], [-0.6, 0.15, 0.8], "#CFAE84", "cylinder")]
     for s, p, c, shp in toys:
-        P(s, [TX + 0.8 + p[0], TH + 0.06 + p[1], TZ - 0.3 + p[2]], c, shape=shp, noCollide=True,
+        P(s, [TX - 2.6 + p[0], TH + 0.06 + p[1], TZ - 0.1 + p[2]], c, shape=shp, noCollide=True,
           **({"rotX": PI / 2} if shp == "cylinder" and s[2] > s[0] else {}))
     # black cat ears
     for sx in (-1, 1):
-        P([0.12, 0.2, 0.1], [TX + 0.8 - 0.9 + sx * 0.13, TH + 0.06 + 1.3, TZ - 0.3 - 0.4], "#2A2A2C", noCollide=True)
+        P([0.12, 0.2, 0.1], [TX - 2.6 - 0.9 + sx * 0.13, TH + 0.06 + 1.3, TZ - 0.1 - 0.4], "#2A2A2C", noCollide=True)
     # placemats + a water jug
     for mx in (-3.3, 1.3):
         P([2.0, 0.04, 1.4], [TX + mx, TH + 0.08, TZ + 1.4], "#E9E0CF", noShadow=True)
-    P([0.8, 1.4, 0.8], [TX - 3.8, TH + 0.76, TZ - 0.6], "#EAF2F4", shape="cylinder", alpha=0.55)
+    P([0.8, 1.4, 0.8], [TX - 5.4, TH + 0.76, TZ - 0.9], "#EAF2F4", shape="cylinder", alpha=0.55)
 
     # ------------------------------------------------------------ upholstered chairs (face +z at rotY 0, children of the seat)
     def chair(cid, x, z, rot, throw=False):
         SH = 1.95
-        P([2.2, 0.45, 2.1], [x, SH, z], FABRIC, id=cid, rotY=rot)
+        P([2.2, 0.45, 2.1], [x, SH, z], FABRIC, id=cid, rotY=rot, noCollide=True)   # a seat: characters sit in it
         ch = lambda size, pos, color, **kw: P(size, pos, color, parent=cid, noCollide=True, **kw)
         ch([2.2, 2.8, 0.4], [0, 1.62, -0.88], FABRIC_D, rotX=-0.08)                    # back (behind the seat)
         ch([2.05, 0.08, 1.95], [0, -0.27, 0.0], "#BFB3A2")                              # seat underside rail
@@ -304,18 +304,6 @@ def dining_room(ox=0.0, oz=0.0, idp="dr_"):
     chair("c4", TX - 3.0, TZ + 3.0, PI, throw=True)     # near side, facing -z
     chair("c5", TX + 0.4, TZ + 3.0, PI)
     chair("c6", TX - 6.6, TZ, PI / 2)                   # left end, facing +x
-
-    # ------------------------------------------------------------ white kid's high chair (near side, right)
-    hx, hz = TX + 3.6, TZ + 3.3
-    P([1.7, 0.2, 1.6], [hx, 3.1, hz], WHITE, id="hc")
-    hc = lambda size, pos, **kw: P(size, pos, WHITE, parent="hc", noCollide=True, **kw)
-    hc([1.7, 2.3, 0.2], [0, 1.25, 0.75], rotX=0.08)                    # back
-    for sx in (-1, 1):
-        hc([0.2, 0.9, 1.4], [sx * 0.85, 0.5, 0.0])                     # side arms
-        for sz in (-1, 1):
-            hc([0.2, 3.3, 0.2], [sx * 0.75, -1.7, sz * 0.6], rotX=sz * 0.14, rotZ=-sx * 0.1)
-    hc([1.6, 0.14, 0.6], [0, -1.6, -0.75])                             # footrest
-    P([0.6, 0.35, 0.4], [hx - 0.2, 3.4, hz - 0.1], "#AFC7C8", shape="sphere", noCollide=True)   # soft toy on the seat
 
     # ------------------------------------------------------------ pendant: cord, brass holder, glass bulb with a glowing filament
     px, pz = TX + 1.0, TZ - 0.2
@@ -383,7 +371,7 @@ if __name__ == "__main__":
         ("cabinets close", [3, 5.5, -3], [9, 6, -13], 58),
         ("table + toys close", [3.8, 6.4, 7.8], [-0.5, 3.4, 0], 50),
         ("chairs from the side", [-12, 3.8, 8.5], [0, 2.2, 0.5], 58),
-        ("high chair close", [7, 4.0, 8], [2.6, 3.0, 3.8], 52),
+        ("near-side chairs close", [7, 4.0, 8], [1.0, 2.6, 3.6], 52),
         ("pendant, looking up", [3, 3.8, 4], [0, 9.5, 0.3], 60),
         ("rug, low", [8, 0.9, 9], [-3, 0.2, 0], 60),
         ("plant + curtains", [-6, 5.5, -3], [-14, 6, -10], 60),
