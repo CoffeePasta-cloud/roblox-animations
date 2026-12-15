@@ -1,6 +1,6 @@
 {
  "fps": 30,
- "duration": 10.4,
+ "duration": 11.8,
  "title": "",
  "captions": false,
  "transitions": false,
@@ -17,7 +17,8 @@
    "scale": 0.72,
    "headScale": 1.3,
    "outfit": false,
-   "faceY": 0.12
+   "faceY": 0.12,
+   "armDrag": 1
   },
   "bro": {
    "position": [
@@ -45,34 +46,35 @@
    "char": "noob",
    "t": 4.4,
    "pos": [
-    113.0,
+    114.4,
     0,
-    11.0
+    10.2
    ],
-   "yaw": 3.141592653589793,
+   "yaw": 2.57610597594363,
    "ease": "step"
   },
   {
    "char": "noob",
    "t": 5.9,
    "pos": [
-    113.0,
+    114.4,
     0,
-    11.0
+    10.2
    ]
   },
   {
    "char": "noob",
-   "t": 7.55,
+   "t": 8.4,
    "pos": [
     118.4,
     0,
     6.6
-   ]
+   ],
+   "ease": "quad"
   },
   {
    "char": "noob",
-   "t": 7.6,
+   "t": 8.45,
    "pos": [
     122.2,
     -2.8,
@@ -83,7 +85,7 @@
   },
   {
    "char": "noob",
-   "t": 7.9,
+   "t": 8.75,
    "pos": [
     122.2,
     -2.8,
@@ -93,13 +95,14 @@
   },
   {
    "char": "noob",
-   "t": 8.55,
+   "t": 9.65,
    "pos": [
     122.2,
     1.815,
     -2.75
    ],
-   "faceDir": false
+   "faceDir": false,
+   "ease": "bouncy"
   }
  ],
  "actions": [
@@ -132,15 +135,30 @@
   {
    "char": "noob",
    "anim": "sit",
-   "start": 7.6,
-   "end": 11.4,
+   "start": 8.45,
+   "end": 12.8,
    "fade": 0.0
+  },
+  {
+   "char": "noob",
+   "anim": "sitArmsOut",
+   "start": 8.6,
+   "end": 10.0,
+   "fade": 0.25
+  },
+  {
+   "char": "noob",
+   "anim": "sitHandsOnTable",
+   "start": 9.85,
+   "end": 12.8,
+   "fade": 0.35,
+   "look": 0.85
   },
   {
    "char": "bro",
    "anim": "write",
    "start": -1,
-   "end": 11.4,
+   "end": 12.8,
    "fade": 0
   }
  ],
@@ -353,24 +371,26 @@
    "fov": 46,
    "move": "static",
    "in": "zoomOut",
-   "followRef": 6.7,
+   "followRef": 7.2,
    "followPos": 0.15
   },
   {
-   "start": 7.6,
+   "start": 8.45,
    "type": "two",
    "focus": "bro",
    "pos": [
-    121.6,
-    4.7,
-    5.4
+    122.3,
+    4.9,
+    5.2
    ],
    "target": [
-    120.6,
+    121.0,
     4.0,
     -2.7
    ],
    "fov": 56,
+   "followPos": 0.2,
+   "followAmt": 0.4,
    "move": "static",
    "in": "up"
   }
@@ -2473,6 +2493,56 @@
     -9.59
    ],
    "color": "#222222"
+  },
+  {
+   "size": [
+    4.2,
+    4.2,
+    4.2
+   ],
+   "pos": [
+    23.437,
+    26.6302,
+    70.9711
+   ],
+   "shape": "sphere",
+   "glow": "#FFF7E6",
+   "noShadow": true,
+   "noCollide": true
+  },
+  {
+   "size": [
+    7.5,
+    7.5,
+    7.5
+   ],
+   "pos": [
+    23.437,
+    26.6302,
+    70.9711
+   ],
+   "shape": "sphere",
+   "glow": "#FFC266",
+   "alpha": 0.35,
+   "noShadow": true,
+   "noCollide": true
+  },
+  {
+   "size": [
+    13.0,
+    13.0,
+    13.0
+   ],
+   "pos": [
+    23.437,
+    26.6302,
+    70.9711
+   ],
+   "shape": "sphere",
+   "glow": "#FF9A40",
+   "alpha": 0.12,
+   "noShadow": true,
+   "noCollide": true
   },
   {
    "size": [
@@ -12387,7 +12457,7 @@
     3.365,
     -1.05
    ],
-   "image": "/shorts/homework-intro/homework.png",
+   "image": "/shorts/homework-intro/bro_homework.png",
    "rotY": 1.4907963267948965
   },
   {

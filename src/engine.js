@@ -58,7 +58,7 @@ async function loadAccessory(url) {
 // fit: centre x/z on the joint, put the model's top at "top" (y) and offset by "offset".
 const ACCESSORIES = {
   redCap: { file: '/assets/accessories/red_cap.glb', joint: 'neck', top: 5.52, offset: [0, 0, -0.25], rotY: Math.PI },
-  coolHair: { file: '/assets/accessories/cool_hair.glb', joint: 'neck', top: 5.51, offset: [0, 0, 0.05], scale: 1.1, rotY: Math.PI },   // black spiky hair (the brother): 1.1x round the head centre, lowered 0.08, 0.1 forward (further forward sinks the back hair into the head)
+  coolHair: { file: '/assets/accessories/cool_hair.glb', joint: 'neck', top: 5.51, offset: [0, 0, -0.025], scale: 1.1, rotY: Math.PI },   // black spiky hair (the brother): 1.1x round the head centre, lowered 0.08, 0.025 forward of the original fit
   shortHair: { file: '/assets/accessories/short_neat_hair.glb', joint: 'neck', top: 5.34, offset: [0, 0, -0.03], rotY: Math.PI },
   topHat: { file: '/assets/accessories/top_hat.glb', joint: 'neck', top: 6.05, offset: [0, 0, -0.05], rotY: 0 },
   bunHair: { file: '/assets/accessories/bun_hair.glb', joint: 'neck', top: 5.9, offset: [0, 0, -0.15], rotY: 0 },
@@ -408,6 +408,11 @@ export const ANIMS = {
   scared: (t) => pose({ lArmP: 1.2, rArmP: 1.2, lArmR: -0.2, rArmR: -0.2, lean: -0.15, rootY: 0.02 * S(t * 40), headPitch: -0.1 }),
   laugh: (t) => pose({ lean: -0.15 + 0.08 * S(t * 16), headPitch: -0.3 + 0.1 * S(t * 16), lArmP: 0.3, rArmP: 0.3, rootY: 0.04 * S(t * 16) }),
   sit: () => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.6, rArmP: 0.6 }),
+  // seated, both arms raised out to the sides (hopping up onto a chair; add "armDrag" on the character for the swing)
+  sitArmsOut: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmR: 0.85, rArmR: 0.85, lArmP: 0.25, rArmP: 0.25, headPitch: -0.08 }),
+  // seated, both hands flat on the table in front, leaning in; "look": head yaw (rad, + = his left) to look at someone
+  sitHandsOnTable: (t, d, a = {}) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: a.armP ?? 1.05, rArmP: a.armP ?? 1.05, lArmR: 0.08, rArmR: 0.08,
+    lean: 0.1, headYaw: (a.look || 0) * Math.min(1, t / 0.35) + 0.02 * S(t * 1.3), headPitch: 0.02 * S(t * 1.7), headRoll: (a.look ? 0.06 * Math.sign(a.look) : 0) * Math.min(1, t / 0.35) }),
   fall: (t) => { const u = Math.min(1, t / 0.35); return pose({ lean: -PI / 2 * u, rootY: -2.3 * u, lArmR: 1.2 * u, rArmR: 1.2 * u }); },
   // story poses
   press: (t) => pose({ lArmP: 1.0, lArmR: -0.35, rArmP: 1.15, rArmR: -0.75, headPitch: 0.3 + 0.05 * S(t * 20) }),      // right hand presses left wrist
@@ -464,7 +469,9 @@ const easeIO = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 const quadIO = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
 const BACK = 1.2; // gentler than the textbook 1.70158: about 6% overshoot
 const backIO = (x) => { const c = BACK * 1.525; return x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? (Math.pow(2 * x, 2) * ((c + 1) * 2 * x - c)) / 2 : (Math.pow(2 * x - 2, 2) * ((c + 1) * (x * 2 - 2) + c) + 2) / 2; };
-const EASE = { quad: quadIO, back: backIO, io: easeIO, linear: (x) => x, in: (x) => x * x, out: (x) => 1 - (1 - x) * (1 - x), step: (x) => x < 1 ? 0 : 1 };
+// bouncy: launches fast, overshoots ~20%, dips back ~3%, settles (a hop up onto something)
+const bouncy = (x) => 1 - (1 - x) * Math.exp(-3.5 * x) * Math.cos(3 * PI * x);
+const EASE = { bouncy, quad: quadIO, back: backIO, io: easeIO, linear: (x) => x, in: (x) => x * x, out: (x) => 1 - (1 - x) * (1 - x), step: (x) => x < 1 ? 0 : 1 };
 function samplePath(keys, t, fields, def = easeIO) {
   if (t <= keys[0].t) return keys[0];
   for (let i = 0; i < keys.length - 1; i++) {
@@ -991,7 +998,7 @@ function charPos(id, t) {
 // moves: [{char, t, pos: [x, z] or [x, y, z], yaw, ease: io|linear|in|out|step}]
 let MOVES = {};
 function buildMoves() {
-  MOVES = {}; YAWS = {};
+  MOVES = {}; YAWS = {}; for (const k in WALK_D) delete WALK_D[k];
   for (const id in chars) {
     const cfg = chars[id].cfg;
     let last = [cfg.position?.[0] || 0, cfg.position?.[1] || 0, cfg.position?.[2] || 0], lastYaw = cfg.rotationY || 0;
@@ -1034,13 +1041,45 @@ function floorLift(x, y, z) {
   }
   return lift;
 }
+// Roblox-style walk with the feet planted: the cycle advances with the distance walked (not time), so a slow walk
+// takes slow steps and the feet don't slide. Legs swing ±0.55 rad, arms ±0.4 opposite, a small bob each step.
+const WALK_AMP = 0.55;
+function strideWalk(dist, sc) {
+  const half = 2 * 2 * sc * Math.sin(WALK_AMP), ph = PI * dist / half, s = S(ph);
+  return pose({ rootY: 0.05 * sc * Math.abs(Math.cos(ph)), lArmP: -0.4 * s, rArmP: 0.4 * s, lLegP: WALK_AMP * s, rLegP: -WALK_AMP * s,
+    lArmR: 0.04, rArmR: 0.04, headPitch: 0.03 * Math.abs(s), twist: 0.04 * s });
+}
+const WALK_D = {};
+function walkDist(id, t) { // ground distance walked up to t (teleports skipped)
+  let tb = WALK_D[id];
+  if (!tb) {
+    const dt = 1 / 120, n = Math.ceil(((TL?.duration || 30) + 2) / dt); tb = WALK_D[id] = new Float32Array(n + 1);
+    let prev = charPos(id, -1);
+    for (let i = 1; i <= n; i++) { const q = charPos(id, -1 + i * dt), dd = Math.hypot(q.x - prev.x, q.z - prev.z); tb[i] = tb[i - 1] + (dd < 0.5 ? dd : 0); prev = q; }
+  }
+  const f = Math.max(0, Math.min(tb.length - 1.001, (t + 1) * 120)), i = Math.floor(f);
+  return tb[i] + (tb[i + 1] - tb[i]) * (f - i);
+}
+// "armDrag": n on a character: the arms lag its vertical motion like a damped spring (they drop as he shoots up and
+// fly out as he stops), on top of whatever pose the arms are in
+function armDragAt(id, t) {
+  const g = chars[id].cfg.armDrag; if (!g) return 0;
+  const h = 1 / 120, y = (u) => charPos(id, u).y, om = 15, ze = 0.32;
+  let x = 0, v = 0;
+  for (let u = t - 1.2; u < t; u += h) { const a = (y(u + h) - 2 * y(u) + y(u - h)) / (h * h); const acc = -om * om * x - 2 * ze * om * v - 2.0 * g * Math.max(-80, Math.min(80, a)); v += acc * h; x += v * h; }
+  return Math.max(-0.9, Math.min(1.3, x));
+}
 function charState(id, t) {
   const c = chars[id], cfg = c.cfg;
   const { x, y, z, yaw } = charPos(id, t);
   const p = ANIMS.idle(t);
   { // walk cycle whenever the character moves (no "walk" action needed), stride matched to speed; blends in and out
     const v = speedAt(id, t), hasLeg = ACTIONS.some(a => a.char === id && (a.anim === 'walk' || a.anim === 'run' || a.anim === 'sit' || a.anim === 'swim') && t >= a.start && t < a.end);
-    if (v > 0.3 && !hasLeg && cfg.autoWalk !== false) { const w = Math.min(1, (v - 0.3) / 1.2), q = ANIMS[v > 9 ? 'run' : 'walk'](t * Math.min(1.4, Math.max(0.7, v / 6))); for (const k of KEYS) p[k] = lerp(p[k], q[k], w); }
+    if (v > 0.3 && !hasLeg && cfg.autoWalk !== false) {
+      const w = Math.min(1, (v - 0.3) / 1.2);
+      const q = v > 9 ? ANIMS.run(t * Math.min(1.4, Math.max(0.7, v / 6))) : strideWalk(walkDist(id, t), cfg.scale || 1);
+      for (const k of KEYS) p[k] = lerp(p[k], q[k], w);
+    }
     if (YAWS[id]) { // the head leads a turn by ~0.1 s
       const y0 = charPos(id, t).yaw, y1 = samplePath(YAWS[id], t + 0.1, ['yaw'], quadIO).yaw; p.headYaw += Math.max(-0.6, Math.min(0.6, y1 - y0));
     }
@@ -1049,13 +1088,14 @@ function charState(id, t) {
     if (a.char !== id || !ANIMS[a.anim]) continue;
     const fade = Math.max(a.fade ?? 0.3, 1e-3), qc = (x) => quadIO(Math.min(1, Math.max(0, x))), w = Math.min(qc((t - a.start) / fade), qc((a.end - t) / fade));
     if (w <= 0) continue;
-    const q = ANIMS[a.anim](t - a.start, a.end - a.start);
+    const q = ANIMS[a.anim](t - a.start, a.end - a.start, a);
     for (const k of KEYS) p[k] = lerp(p[k], q[k], w);
   }
   if (cfg.bob !== false) for (const ln of TL.lines) if (ln.char === id) for (const wd of ln.words) { // head bob per spoken word
     const u = (t - wd.start) / Math.max(0.12, wd.end - wd.start);
     if (u >= 0 && u <= 1) { p.headPitch += 0.07 * S(u * PI); p.headRoll += 0.03 * S(u * PI) * (wd.w.length % 2 ? 1 : -1); }
   }
+  if (cfg.armDrag) { const dx = armDragAt(id, t); p.lArmR += dx; p.rArmR += dx; }
   c.apply(p, x, y, z, yaw);
   c.setButton(t); c.setFace(t);
 }
