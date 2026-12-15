@@ -173,7 +173,7 @@
    "start": 8.85,
    "end": 11.8,
    "fade": 0.35,
-   "look": 0.85,
+   "look": -0.85,
    "lift": 0.22,
    "lookUp": 0.14,
    "liftAt": 0.45

@@ -228,7 +228,7 @@ script = {
                 {"char": "noob", "face": "sleepy", "start": 4.4, "end": 7.45},                       # walks in with the first shot's face
                 {"char": "noob", "anim": "sit", "start": 7.45, "end": DUR + 1, "fade": 0.0},
                 {"char": "noob", "anim": "sitArmsOut", "start": 7.6, "end": 9.0, "fade": 0.25},     # arms out to the sides as he comes up (they drag)
-                {"char": "noob", "anim": "sitHandsOnTable", "start": 8.85, "end": DUR + 1, "fade": 0.35, "look": 0.85,
+                {"char": "noob", "anim": "sitHandsOnTable", "start": 8.85, "end": DUR + 1, "fade": 0.35, "look": -0.85,
                  "lift": 0.22, "lookUp": 0.14, "liftAt": 0.45},                                     # hands on the table, then perks up and looks at his brother
                 {"char": "noob", "face": "cat", "start": 9.3, "end": DUR + 1},                       # :3 at his brother
                 {"char": "bro", "face": "cool", "start": -1, "end": DUR + 1},                         # his calm, cool face
