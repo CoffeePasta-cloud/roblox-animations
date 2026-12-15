@@ -40,6 +40,7 @@
    "accessories": [
     "coolHair"
    ],
+   "faceY": 0.1,
    "pencil": {
     "hand": "r",
     "rotX": 1.04,

@@ -207,7 +207,7 @@ script = {
                  "pencil": {"hand": "r", "show": [-1, 4.4], "rotX": 1.04, "length": 2.1}},   # held upright while he writes   # default noob colours; face raised so the mouth clears the scarf
         # his brother: a bit older, student uniform, black spiky hair; sits writing at the dining table
         "bro": {"position": [BRX, 2.175 - 0.5, BRZ], "rotationY": 0,   # normal-size body
-                "outfit": "maleStudent", "accessories": ["coolHair"],
+                "outfit": "maleStudent", "accessories": ["coolHair"], "faceY": 0.1,
                 "pencil": {"hand": "r", "rotX": 1.04, "length": 1.8},
                 "colors": {"head": "#CC8E69", "arms": "#CC8E69", "skin": "#CC8E69", "torso": "#2B3A55", "legs": "#2B2B30"}},
     },
