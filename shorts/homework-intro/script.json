@@ -1,6 +1,11 @@
 {
- "fps": 30,
- "duration": 21.1,
+ "fps": 60,
+ "transitionBlur": {
+  "win": 0.15,
+  "samples": 10,
+  "shutter": 0.018
+ },
+ "duration": 24.299999999999997,
  "title": "",
  "captions": false,
  "transitions": false,
@@ -22,9 +27,16 @@
    "pencil": {
     "hand": "r",
     "show": [
-     -1,
-     4.4
+     [
+      -1,
+      1.2
+     ],
+     [
+      2.8,
+      4.4
+     ]
     ],
+    "lean": -0.35,
     "rotX": 1.04,
     "length": 1.1,
     "surface": 2.6799999999999997
@@ -45,6 +57,7 @@
    "pencil": {
     "hand": "r",
     "pen": true,
+    "lean": -0.35,
     "color": "#2457C5",
     "rotX": 1.04,
     "length": 0.9,
@@ -125,7 +138,7 @@
   },
   {
    "char": "bro",
-   "t": 18.9,
+   "t": 22.099999999999998,
    "pos": [
     119.0,
     1.6749999999999998,
@@ -137,7 +150,7 @@
   },
   {
    "char": "bro",
-   "t": 19.25,
+   "t": 22.45,
    "pos": [
     119.3,
     1.6749999999999998,
@@ -151,9 +164,18 @@
    "char": "noob",
    "anim": "write",
    "start": -1,
-   "end": 2.8,
+   "end": 1.2,
    "fade": 0.25,
    "armP": 1.5
+  },
+  {
+   "char": "noob",
+   "anim": "write",
+   "start": 1.2,
+   "end": 2.8,
+   "fade": 0.0,
+   "armP": 1.4,
+   "still": true
   },
   {
    "char": "noob",
@@ -184,7 +206,7 @@
    "char": "noob",
    "anim": "sit",
    "start": 7.45,
-   "end": 22.1,
+   "end": 25.299999999999997,
    "fade": 0.0
   },
   {
@@ -216,14 +238,14 @@
    "char": "noob",
    "anim": "sitStunned",
    "start": 11.8,
-   "end": 22.1,
+   "end": 25.299999999999997,
    "fade": 0.0
   },
   {
    "char": "noob",
    "face": "stunned",
    "start": 11.8,
-   "end": 22.1
+   "end": 25.299999999999997
   },
   {
    "char": "bro",
@@ -243,13 +265,19 @@
    "char": "bro",
    "face": "smile",
    "start": 18.4,
-   "end": 22.1
+   "end": 19.799999999999997
+  },
+  {
+   "char": "bro",
+   "face": "unamused",
+   "start": 19.799999999999997,
+   "end": 25.299999999999997
   },
   {
    "char": "bro",
    "anim": "sitTurnTilt",
    "start": 17.7,
-   "end": 18.9,
+   "end": 22.099999999999998,
    "fade": 0.0,
    "look": 0.75,
    "tilt": 0.3,
@@ -258,11 +286,11 @@
   {
    "char": "bro",
    "anim": "sitReachWave",
-   "start": 18.9,
-   "end": 22.1,
+   "start": 22.099999999999998,
+   "end": 25.299999999999997,
    "fade": 0.0,
-   "armR": 2.35,
-   "armP": 0.3,
+   "armR": 2.3,
+   "armP": 0.75,
    "tilt": -0.25,
    "wave": 0.2
   }
@@ -389,7 +417,12 @@
    "fov": 56,
    "move": "static",
    "orbit": -16,
-   "orbitEase": "linear"
+   "orbitEase": "linear",
+   "intro": {
+    "back": 1.6,
+    "up": 0.3,
+    "dur": 1.1
+   }
   },
   {
    "start": 1.2,
@@ -469,9 +502,9 @@
     11.8
    ],
    "target": [
-    115.7,
-    3.0,
-    8.0
+    116.5,
+    3.1,
+    8.5
    ],
    "fov": 46,
    "move": "static",
@@ -571,7 +604,7 @@
    "in": "left"
   },
   {
-   "start": 18.9,
+   "start": 20.599999999999998,
    "type": "face",
    "focus": "noob",
    "pos": [
@@ -587,7 +620,12 @@
    "fov": 40,
    "move": "static",
    "follow": false,
-   "in": "right"
+   "in": "right",
+   "dof": {
+    "fStop": 0.5,
+    "focalLength": 220,
+    "focus": 3.25
+   }
   }
  ],
  "props": [
@@ -2069,6 +2107,111 @@
     0.45
    ],
    "color": "#F49AB4"
+  },
+  {
+   "size": [
+    0.13,
+    0.62,
+    0.13
+   ],
+   "pos": [
+    -9.6,
+    2.745,
+    -0.57
+   ],
+   "color": "#F2C230",
+   "shape": "cylinder",
+   "rotX": 1.5707963267948966,
+   "show": [
+    1.2,
+    2.8
+   ],
+   "noCollide": true,
+   "noShadow": false
+  },
+  {
+   "size": [
+    0.1,
+    0.16,
+    0.1
+   ],
+   "pos": [
+    -9.6,
+    2.745,
+    -0.96
+   ],
+   "color": "#F3D5A8",
+   "shape": "cylinder",
+   "rotX": 1.5707963267948966,
+   "show": [
+    1.2,
+    2.8
+   ],
+   "noCollide": true,
+   "noShadow": false
+  },
+  {
+   "size": [
+    0.04,
+    0.05,
+    0.04
+   ],
+   "pos": [
+    -9.6,
+    2.745,
+    -1.06
+   ],
+   "color": "#333333",
+   "shape": "cylinder",
+   "rotX": 1.5707963267948966,
+   "show": [
+    1.2,
+    2.8
+   ],
+   "noCollide": true,
+   "noShadow": false
+  },
+  {
+   "size": [
+    0.135,
+    0.07,
+    0.135
+   ],
+   "pos": [
+    -9.6,
+    2.745,
+    -0.225
+   ],
+   "color": "#C8C8C8",
+   "shape": "cylinder",
+   "rotX": 1.5707963267948966,
+   "show": [
+    1.2,
+    2.8
+   ],
+   "noCollide": true,
+   "noShadow": false
+  },
+  {
+   "size": [
+    0.13,
+    0.16,
+    0.13
+   ],
+   "pos": [
+    -9.6,
+    2.745,
+    -0.115
+   ],
+   "color": "#F49AB4",
+   "shape": "cylinder",
+   "rotX": 1.5707963267948966,
+   "show": [
+    1.2,
+    2.8
+   ],
+   "noCollide": true,
+   "noShadow": false
   },
   {
    "size": [

@@ -349,14 +349,14 @@ class Character {
         add(B.MeshBuilder.CreateCylinder(id + 'pnb', { diameter: 0.11, height: L, tessellation: 12 }, scene), 0.33 + L / 2, pcol);
         add(B.MeshBuilder.CreateCylinder(id + 'pnc', { diameterTop: 0.08, diameterBottom: 0.12, height: 0.14, tessellation: 12 }, scene), 0.4 + L, dark);
         add(B.MeshBuilder.CreateBox(id + 'pnk', { width: 0.03, height: 0.45, depth: 0.04 }, scene), 0.15 + L, dark); inner.getChildren().at(-1).position.x = 0.07;
-        this.pencils.push({ g, inner, L, surface: pc.surface, show: pc.show ? pc.show.map(parseT) : null }); continue;
+        this.pencils.push({ g, inner, L, surface: pc.surface, lean: pc.lean ?? 0, show: pc.show ? (Array.isArray(pc.show[0]) ? pc.show : [pc.show]).map(r => r.map(parseT)) : null }); continue;
       }
       add(B.MeshBuilder.CreateCylinder(id + 'pcl', { diameterTop: 0.03, diameterBottom: 0.0, height: 0.05, tessellation: 6 }, scene), 0.025, '#333333');  // lead
       add(B.MeshBuilder.CreateCylinder(id + 'pcw', { diameterTop: 0.13, diameterBottom: 0.03, height: 0.2, tessellation: 6 }, scene), 0.15, '#F3D5A8');   // sharpened wood
       add(B.MeshBuilder.CreateCylinder(id + 'pcb', { diameter: 0.13, height: L, tessellation: 6 }, scene), 0.25 + L / 2, '#F2C230');                     // hexagonal yellow body
       add(B.MeshBuilder.CreateCylinder(id + 'pcf', { diameter: 0.14, height: 0.07, tessellation: 12 }, scene), 0.23 + L, '#C8C8C8');                     // ferrule
       add(B.MeshBuilder.CreateCylinder(id + 'pce', { diameter: 0.135, height: 0.16, tessellation: 12 }, scene), 0.33 + L, '#F49AB4');                    // eraser
-      this.pencils.push({ g, inner, L, surface: pc.surface, show: pc.show ? pc.show.map(parseT) : null });
+      this.pencils.push({ g, inner, L, surface: pc.surface, lean: pc.lean ?? 0, show: pc.show ? (Array.isArray(pc.show[0]) ? pc.show : [pc.show]).map(r => r.map(parseT)) : null });
     }
     // accessories: names from ACCESSORIES or { file, joint, top, offset, scale, rotY }
     for (const a0 of this.accList()) {
@@ -391,14 +391,16 @@ class Character {
   }
   setPencil(t) {
     for (const p of this.pencils) {
-      const on = !p.show || (t >= p.show[0] && t < p.show[1]); p.g.setEnabled(on); if (!on) continue;
+      const on = !p.show || p.show.some(r => t >= r[0] && t < r[1]); p.g.setEnabled(on); if (!on) continue;
       const sc = this.cfg.scale || 1, chain = []; for (let q = p.g; q; q = q.parent) chain.unshift(q); chain.forEach(q => q.computeWorldMatrix(true));
       // always upright in the world, whatever the arm does: undo the arm's world rotation
       const pq = new Quaternion(); p.g.parent.getWorldMatrix().decompose(undefined, pq);
-      p.g.rotationQuaternion = Quaternion.Inverse(pq); p.g.computeWorldMatrix(true);
+      // "lean" (rad): the tip comes forward, the top back toward the writer, about the character's right axis
+      const ry = this.root.rotation.y, W = p.lean ? Quaternion.RotationAxis(new Vector3(Math.cos(ry), 0, -Math.sin(ry)), p.lean) : Quaternion.Identity();
+      p.g.rotationQuaternion = Quaternion.Inverse(pq).multiply(W); p.g.computeWorldMatrix(true);
       const hy = p.g.getAbsolutePosition().y;   // the end of the fist
       const drop = p.surface !== undefined ? (hy - p.surface) / sc : 0.45;   // tip down to the paper, in the pencil's own units
-      p.inner.position.y = -Math.max(0.1, Math.min(p.L, drop));
+      p.inner.position.y = -Math.max(0.1, Math.min(p.L, drop / Math.cos(p.lean)));
     }
   }
   setFace(t) { // expression faces: actions with "face": "<name>" swap the face decal while active
@@ -492,7 +494,7 @@ export const ANIMS = {
   swim: (t) => { const s = S(t * 6); return pose({ lArmP: 2.6 + 0.6 * s, rArmP: 2.6 - 0.6 * s, lean: 1.2, headPitch: -1.05, rootY: -2.2, lLegP: 0.3 * s, rLegP: -0.3 * s }); },
   // "armP"/"armR": the writing arm's pitch / roll (reach further onto the page)
   write: (t, d, a = {}) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lean: 0.16, headPitch: 0.3 + 0.03 * S(t * 1.7), headYaw: 0.06 * S(t * 0.9), // sitting at a desk, writing
-    rArmP: (a.armP ?? 1.2) + 0.04 * S(t * 9), rArmR: (a.armR ?? -0.28) + 0.13 * S(t * 7.5), twist: 0.03 * S(t * 7.5), lArmP: 1.05, lArmR: -0.38 }),   // the writing hand rocks left and right
+    rArmP: (a.armP ?? 1.2) + (a.still ? 0 : 0.04 * S(t * 9)), rArmR: (a.armR ?? -0.28) + (a.still ? 0 : 0.13 * S(t * 7.5)), twist: a.still ? 0 : 0.03 * S(t * 7.5), lArmP: 1.05, lArmR: -0.38 }),   // the writing hand rocks left and right
   sitConfused: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lean: 0.05, headPitch: -0.12, headRoll: 0.16 + 0.03 * S(t * 2.2), headYaw: 0.05 * S(t * 1.3), // stuck: scratches his head
     lArmP: 2.6 + 0.12 * S(t * 16), lArmR: 0.45 + 0.1 * S(t * 16 + 1), rArmP: 1.0, rArmR: -0.38 }),
   sitSlump: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.4, rArmP: 0.4, headPitch: 0.4, lean: 0.15 }),
@@ -533,6 +535,7 @@ const easeIO = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 // easing (skill rules): characters move and turn quad in-out; the camera eases back in-out (a small pull back before it goes, a small settle past the end)
 const quadIO = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
 const BACK = 1.2; // gentler than the textbook 1.70158: about 6% overshoot
+const elasticOut = (x) => x <= 0 ? 0 : x >= 1 ? 1 : Math.pow(2, -10 * x) * Math.sin((x * 10 - 0.75) * (2 * Math.PI) / 3) + 1;
 const backIO = (x) => { const c = BACK * 1.525; return x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? (Math.pow(2 * x, 2) * ((c + 1) * 2 * x - c)) / 2 : (Math.pow(2 * x - 2, 2) * ((c + 1) * (x * 2 - 2) + c) + 2) / 2; };
 // bouncy: launches fast, overshoots ~20%, dips back ~3%, settles (a hop up onto something)
 const bouncy = (x) => 1 - (1 - x) * Math.exp(-3.5 * x) * Math.cos(3 * PI * x);
@@ -1015,9 +1018,10 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   }
   if (L.bloom) { pipe.bloomEnabled = true; pipe.bloomThreshold = L.bloom.threshold; pipe.bloomWeight = L.bloom.weight; pipe.bloomKernel = 64; pipe.bloomScale = 0.5; }
   if (L.grain) { pipe.grainEnabled = true; pipe.grain.intensity = L.grain; pipe.grain.animated = false; }
-  if (L.dof && !script.draft) {
+  if ((L.dof || (script.shots || []).some(s => s.dof)) && !script.draft) {
     pipe.depthOfFieldEnabled = true; pipe.depthOfFieldBlurLevel = B.DepthOfFieldEffectBlurLevel.Medium;
-    pipe.depthOfField.fStop = L.dof.fStop; pipe.depthOfField.focalLength = L.dof.focalLength;
+    pipe.depthOfFieldBlurLevel = B.DepthOfFieldEffectBlurLevel.High; const D0 = L.dof || { fStop: 64, focalLength: 50 }; DOF_BASE = D0;
+    pipe.depthOfField.fStop = D0.fStop; pipe.depthOfField.focalLength = D0.focalLength;
   }
   PIPE = pipe;
   if (!script.draft && B.SSAO2RenderingPipeline.IsSupported) {
@@ -1229,6 +1233,10 @@ function poseAt(t) {
     }
     cam.handheld = sh.handheld;
     if (sh.rollTo) cam.roll = (cam.roll || 0) + sh.rollTo * PI / 180 * u; // slow roll of the image over the shot (degrees by its end)
+    if (sh.intro) { // "intro": { back, up, dur }: the camera starts further back (and up) and settles into place, elastic out
+      const k = elasticOut(Math.min(1, (t - sh.start) / (sh.intro.dur ?? 1.1))), d = cam.target.map((v, q) => v - cam.pos[q]), dl = Math.hypot(...d) || 1;
+      cam.pos = cam.pos.map((v, q) => v - d[q] / dl * (sh.intro.back ?? 1.5) * (1 - k) + (q === 1 ? (sh.intro.up ?? 0) * (1 - k) : 0));
+    }
     { // motion transitions across the cut
       sh.end = end; const o = transAt(sh, nx, t);
       if (o.yaw || o.pitch) {
@@ -1341,7 +1349,14 @@ function floatMath(g, t) {
   }
   g.restore();
 }
-export function renderAt(t) {
+const shotIndex = (t) => { let i = 0; while (SHOTS && i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++; return i; };
+// motion blur across motion transitions: S_.transitionBlur = { win (s each side of the cut), samples, shutter (s) }
+function blurAt(t) {
+  const tb = S_.transitionBlur; if (!tb || !SHOTS) return null;
+  for (const s of SHOTS) if (s.start > 0 && MOVE_TRANS[TRANS_ALIAS[s.in] || s.in] && Math.abs(t - s.start) <= (tb.win ?? 0.15)) return tb;
+  return null;
+}
+function draw3d(t) {
   const cam = poseAt(t);
   if (SHOTS && SHOTS.some(s => s.light)) { // per-shot "light": overrides that hold from that shot on (sun, ambient, exposure) - a different room after a cut
     let lo = null; for (const s of SHOTS) { if (s.start > t) break; if (s.light) lo = s.light; }
@@ -1363,9 +1378,22 @@ export function renderAt(t) {
     FILL.intensity = FILL_BASE.i * (0.85 + 2.2 * back);
     FILL.diffuse = Color3.Lerp(FILL_BASE.c, Color3.FromHexString('#FFE6CC'), 0.6 * back);
   }
-  if (PIPE?.depthOfFieldEnabled) PIPE.depthOfField.focusDistance = Vector3.Distance(camera.position, new Vector3(...cam.target)) * 1000;
+  if (PIPE?.depthOfFieldEnabled) { // per-shot "dof": { fStop, focalLength, focus }: focus on the target, a near foreground blurs
+    const sd = SHOTS?.[shotIndex(t)]?.dof, D = sd ? { ...DOF_BASE, ...sd } : DOF_BASE;
+    PIPE.depthOfField.fStop = D.fStop; PIPE.depthOfField.focalLength = D.focalLength;
+    PIPE.depthOfField.focusDistance = (sd?.focus ?? Vector3.Distance(camera.position, new Vector3(...cam.target))) * 1000;   // "focus": studs from the lens
+  }
   scene.render();
-  out2d.clearRect(0, 0, W, H); out2d.drawImage(glCanvas, 0, 0, W, H);
+}
+export function renderAt(t) {
+  const tb = blurAt(t), n = tb ? (tb.samples ?? 8) : 1, sh = tb ? (tb.shutter ?? 1 / 30) : 0;
+  out2d.clearRect(0, 0, W, H);
+  for (let k = 0; k < n; k++) { // running average of sub-frames over the shutter
+    draw3d(n > 1 ? t + sh * (k / (n - 1) - 0.5) : t);
+    out2d.globalAlpha = 1 / (k + 1); out2d.drawImage(glCanvas, 0, 0, W, H);
+  }
+  out2d.globalAlpha = 1;
+
   if (SHOTS) { // white flash transition
     let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++;
     const sh = SHOTS[i], nx = SHOTS[i + 1], [a, b] = TRANS_LEN.white; let wh = 0;
@@ -1577,7 +1605,7 @@ function autoFrame() {
     AUTOFRAME_LOG.push({ shot: i, t: +orig.start.toFixed(2), was: orig.type, now: best.type + (best.focus !== orig.focus ? ' on ' + best.focus : ''), ok: bestS === 0, left: Math.round(bestS / 100) });
   }
 }
-let AUTOFRAME_LOG = [], SHOWN = {};
+let AUTOFRAME_LOG = [], SHOWN = {}, DOF_BASE = null;
 // things each line mentions (dialogue "show": [ids]): how many of the line's frames show them clearly
 export const shownLog = () => Object.values(SHOWN);
 export const autoFrameLog = () => AUTOFRAME_LOG;

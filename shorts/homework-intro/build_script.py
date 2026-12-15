@@ -122,7 +122,11 @@ NBX, NBZ = -10.15, -0.55   # under his writing hand
 P([1.62, 0.08, 1.24], [NBX, DTOP + 0.04, NBZ], "#E04A3A", rotY=0.06)                # cover (peeks out round the page)
 P([1.55, 0.05, 1.16], [NBX, DTOP + 0.105, NBZ], None, id="page", image="/shorts/homework-intro/homework.png", rotY=0.06)
 P([0.32, 0.12, 0.2], [NBX + 0.25, DTOP + 0.06, NBZ + 1.0], "#F49AB4")               # eraser
-# (the pencil is in his hand now: the character's "pencil")
+# his pencil, put down on the page while we look at it (in his hand otherwise: the character's "pencil")
+PY = DTOP + 0.13 + 0.065
+for size, z, col in (([0.13, 0.62, 0.13], 0.0, "#F2C230"), ([0.1, 0.16, 0.1], -0.39, "#F3D5A8"), ([0.04, 0.05, 0.04], -0.49, "#333333"),
+                     ([0.135, 0.07, 0.135], 0.345, "#C8C8C8"), ([0.13, 0.16, 0.13], 0.455, "#F49AB4")):   # 1.05 long, fits across the page
+    P(size, [NBX + 0.55, PY, NBZ - 0.02 + z], col, shape="cylinder", rotX=PI / 2, show=[1.2, 2.8], noCollide=True, noShadow=False)
 
 # ------------------------------------------------------------ kid's chair (back toward +x)
 CX, CZ, SEAT = -8.05, 0.2, 1.5
@@ -203,21 +207,24 @@ subprocess.run([sys.executable, os.path.join(HERE, "make_page.py")], check=True)
 subprocess.run([sys.executable, os.path.join(HERE, "make_extra_pages.py")], check=True)
 
 T_PEEK, T_PAGE, T_REACT = 8.85, 10.1, 11.8   # he leans over to look / his brother's page (1.7 s) / his reaction
-T_BRO, T_WAVE = 17.7, 18.9                     # his brother turns and smiles at him (1.2 s) / waves a hand in front of his frozen face
-DUR = 21.1
+T_BRO = 17.7                    # his brother turns to him: cool face through the tilt, smiles 1.4 s, then a flat, unimpressed look
+T_UNA = T_BRO + 0.7 + 1.4
+T_WAVE = T_UNA + 0.8            # the kid, still frozen
+T_SWING = T_WAVE + 1.5          # after a 1.5 s pause the brother swings a hand in front of his face
+DUR = T_SWING + 2.2
 ORBIT = -16   # degrees, linear, round toward his face
 script = {
-    "fps": 30, "duration": DUR, "title": "", "captions": False, "transitions": False, "autoFrame": False,
+    "fps": 60, "transitionBlur": {"win": 0.15, "samples": 10, "shutter": 0.018}, "duration": DUR, "title": "", "captions": False, "transitions": False, "autoFrame": False,
     "lighting": "skit",
     "characters": {
         # kid noob: small body, near-normal head; sitting on the chair seat (thigh underside 0.36 below the root offset)
         "noob": {"position": [CX - 0.15, SEAT - 0.36, CZ], "rotationY": -PI / 2, "scale": 0.72, "headScale": 1.3,
                  "outfit": False, "faceY": 0.12, "armDrag": 1,
-                 "pencil": {"hand": "r", "show": [-1, 4.4], "rotX": 1.04, "length": 1.1, "surface": DTOP + 0.13}},   # held upright at the end of his fist, tip on the page
+                 "pencil": {"hand": "r", "show": [[-1, 1.2], [2.8, 4.4]], "lean": -0.35, "rotX": 1.04, "length": 1.1, "surface": DTOP + 0.13}},   # held upright at the end of his fist, tip on the page
         # his brother: a bit older, student uniform, black spiky hair; sits writing at the dining table
         "bro": {"position": [BRX, 2.175 - 0.5, BRZ], "rotationY": 0,   # normal-size body
                 "outfit": "maleStudent", "accessories": ["coolHair"], "faceY": 0.1,
-                "pencil": {"hand": "r", "pen": True, "color": "#2457C5", "rotX": 1.04, "length": 0.9, "surface": TH + 0.19},   # a blue pen
+                "pencil": {"hand": "r", "pen": True, "lean": -0.35, "color": "#2457C5", "rotX": 1.04, "length": 0.9, "surface": TH + 0.19},   # a blue pen
                 "colors": {"head": "#CC8E69", "arms": "#CC8E69", "skin": "#CC8E69", "torso": "#2B3A55", "legs": "#2B2B30"}},
     },
     "mainCharacter": "noob",
@@ -229,10 +236,11 @@ script = {
         {"char": "noob", "t": 7.45, "pos": [KIDX, -2.8, SEATZ], "yaw": 0, "ease": "step"},
         {"char": "noob", "t": 7.75, "pos": [KIDX, -2.8, SEATZ], "faceDir": False},
         {"char": "noob", "t": 8.65, "pos": [KIDX, 2.175 - 0.36, SEATZ], "faceDir": False, "ease": "bouncy"},   # hops up into the chair: overshoot, bounce, settle
-        {"char": "bro", "t": T_WAVE, "pos": [BRX, 2.175 - 0.5, BRZ], "yaw": 0, "faceDir": False, "ease": "step"},
-        {"char": "bro", "t": T_WAVE + 0.35, "pos": [BRX + 0.3, 2.175 - 0.5, BRZ], "faceDir": False},          # shifts over in his chair to reach the kid
+        {"char": "bro", "t": T_SWING, "pos": [BRX, 2.175 - 0.5, BRZ], "yaw": 0, "faceDir": False, "ease": "step"},
+        {"char": "bro", "t": T_SWING + 0.35, "pos": [BRX + 0.3, 2.175 - 0.5, BRZ], "faceDir": False},          # shifts over in his chair to reach the kid
     ],
-    "actions": [{"char": "noob", "anim": "write", "start": -1, "end": 2.8, "fade": 0.25, "armP": 1.5},   # arm up and out so the hand is over his page
+    "actions": [{"char": "noob", "anim": "write", "start": -1, "end": 1.2, "fade": 0.25, "armP": 1.5},   # arm up and out so the hand is over his page
+                {"char": "noob", "anim": "write", "start": 1.2, "end": 2.8, "fade": 0.0, "armP": 1.4, "still": True},   # stops: pencil put down
                 {"char": "noob", "anim": "sitConfused", "start": 2.55, "end": 4.4, "fade": 0.3},   # stuck: looks up, scratches his head
                 {"char": "noob", "face": "sleepy", "start": 0, "end": 2.8},
                 {"char": "noob", "face": "confused", "start": 2.8, "end": 4.4},
@@ -246,9 +254,10 @@ script = {
                 {"char": "noob", "face": "stunned", "start": T_REACT, "end": DUR + 1},
                 {"char": "bro", "face": "cool", "start": -1, "end": T_BRO + 0.7},       # still cool while he turns and tilts                           # his calm, cool face
                 {"char": "bro", "anim": "write", "start": -1, "end": T_BRO, "fade": 0, "armP": 1.32},   # hand just above the page, pen tip on it
-                {"char": "bro", "face": "smile", "start": T_BRO + 0.7, "end": DUR + 1},  # then smiles
-                {"char": "bro", "anim": "sitTurnTilt", "start": T_BRO, "end": T_WAVE, "fade": 0.0, "look": 0.75, "tilt": 0.3, "in": 0.7},   # turns to him, smiles, tilts his head
-                {"char": "bro", "anim": "sitReachWave", "start": T_WAVE, "end": DUR + 1, "fade": 0.0, "armR": 2.35, "armP": 0.3, "tilt": -0.25, "wave": 0.2}],                                   # waves a hand in front of his face
+                {"char": "bro", "face": "smile", "start": T_BRO + 0.7, "end": T_UNA},    # then smiles (1.4 s)
+                {"char": "bro", "face": "unamused", "start": T_UNA, "end": DUR + 1},
+                {"char": "bro", "anim": "sitTurnTilt", "start": T_BRO, "end": T_SWING, "fade": 0.0, "look": 0.75, "tilt": 0.3, "in": 0.7},   # turns to him, smiles, tilts his head
+                {"char": "bro", "anim": "sitReachWave", "start": T_SWING, "end": DUR + 1, "fade": 0.0, "armR": 2.3, "armP": 0.75, "tilt": -0.25, "wave": 0.2}],                                   # waves a hand in front of his face
     # lighting: the classroom short's look (warm low sun through the windows, vignette, bloom, warm grade), a bit
     # darker; light comes in from the windows and the lamps. The bedroom sun comes through its window (+z); after the
     # cut to the dining room the shots' "light" swaps the sun to come through the patio door (-z).
@@ -270,7 +279,7 @@ script = {
     "shots": [
         # 0-1.2 s: the kid at his desk, camera slowly orbiting round him while it looks at him
         {"start": 0, "type": "medium", "focus": "noob", "pos": [-11.0, 3.5, -4.9], "target": [-8.4, 3.1, 0.6], "fov": 56, "move": "static",
-         "orbit": ORBIT, "orbitEase": "linear"},
+         "orbit": ORBIT, "orbitEase": "linear", "intro": {"back": 1.6, "up": 0.3, "dur": 1.1}},   # settles in from further back, elastic
         # 1.2-2.8 s: the homework, three he can't answer (tilt down onto the page)
         {"start": 1.2, "type": "medium", "focus": "page", "pos": [-9.62, 4.75, NBZ + 0.15], "target": [NBX - 0.05, DTOP, NBZ + 0.15], "fov": 48,
          "move": "static", "in": "down"},
@@ -281,7 +290,7 @@ script = {
         {"start": 4.4, "type": "medium", "focus": "bro", "pos": [OX - 0.4, 4.6, 4.4], "target": [BRX, 4.0, BRZ], "fov": 50, "move": "static",
          "in": "right", "light": {"keyDir": [0.35, -0.34, 1.0], "rimDir": [0.4, -0.3, 1.0], "ambient": 0.58, "fill": 0.3}},
         # 5.9-7.6 s: the kid walks in toward the table (camera pans with him)
-        {"start": 5.9, "type": "wide", "focus": "noob", "pos": [OX + 4.5, 3.6, 11.8], "target": [OX - 4.3, 3.0, 8.0], "fov": 46, "move": "static",
+        {"start": 5.9, "type": "wide", "focus": "noob", "pos": [OX + 4.5, 3.6, 11.8], "target": [OX - 3.5, 3.1, 8.5], "fov": 46, "move": "static",
          "in": "zoomOut", "followRef": 6.65, "followPos": 0.15},
         # 7.6-10.4 s: across the table from the brother; the kid comes up from below (tilt up) and sits next to him
         {"start": 7.45, "type": "two", "focus": "bro", "pos": [OX + 2.3, 4.9, 5.2], "target": [OX + 1.0, 4.0, -2.7], "fov": 56, "followPos": 0.2, "followAmt": 0.4, "move": "static", "in": "up"},
@@ -297,7 +306,7 @@ script = {
         {"start": T_BRO, "type": "face", "focus": "bro", "pos": [OX, 5.45, 1.0], "target": [BRX, 4.95, BRZ], "fov": 50, "move": "static", "follow": False, "in": "left"},
         # the kid, still frozen; his brother's hand waves in front of his face
         {"start": T_WAVE, "type": "face", "focus": "noob", "pos": [KIDX, 4.55, 0.9], "target": [KIDX, 4.3, SEATZ], "fov": 40, "move": "static",
-         "follow": False, "in": "right"},
+         "follow": False, "in": "right", "dof": {"fStop": 0.5, "focalLength": 220, "focus": 3.25}},   # the brother's hand in the foreground is out of focus
     ],
     "props": PROPS,
 }
