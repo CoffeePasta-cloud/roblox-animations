@@ -1,4 +1,5 @@
-"""The brother's middle-school math page: lined paper filled top to bottom with worked problems -> bro_homework.png."""
+"""Extra sheets on the dining table: a page of worked middle-school problems (extra_page.png) and a lined page with a few
+lines started (lined_page.png). The brother's own homework is the user's photo (bro_homework.png)."""
 import os
 from PIL import Image, ImageDraw, ImageFont
 
@@ -35,5 +36,13 @@ rows = [
 for i, r in enumerate(rows):
     d.text((112, TOP + i * STEP - 60), r, font=f, fill=ink)
 img = img.rotate(180)   # same mapping as the kid's page
-img.save(os.path.join(HERE, "bro_homework.png"))
-print("bro_homework.png")
+img.save(os.path.join(HERE, "extra_page.png"))
+# a lined sheet with only a few lines written
+img2 = Image.new("RGB", (W, H), "#FBF8EE"); d2 = ImageDraw.Draw(img2)
+for y in range(TOP + STEP - 8, H, STEP):
+    d2.line([(0, y), (W, y)], fill="#9EC3E6", width=3)
+d2.line([(96, 0), (96, H)], fill="#E58A8A", width=4)
+for i, r in enumerate(["Ex. 4B", "1)  7x − 2 = 3x + 10,  4x = 12,  x = 3", "2)  (x − 3)(x + 5) = x² + 2x − 15", "3)  2/5 of 45 = 18"]):
+    d2.text((112, TOP + i * STEP - 60), r, font=f, fill="#2A2A3A")
+img2.rotate(180).save(os.path.join(HERE, "lined_page.png"))
+print("extra_page.png lined_page.png")

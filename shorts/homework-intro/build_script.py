@@ -184,8 +184,14 @@ PROPS.extend(DR)
 OX, TH = 120.0, 3.2
 BRX, BRZ, KIDX, SEATZ = OX - 1.0, -2.75, OX + 2.2, -2.75          # brother in chair c2, the kid takes c3 next to him
 P([1.24, 0.08, 1.62], [BRX + 0.1, TH + 0.1, -1.05], "#3B7DD8", rotY=-0.08)                                # notebook cover
-P([1.16, 0.05, 1.55], [BRX + 0.1, TH + 0.165, -1.05], None, image="/shorts/homework-intro/bro_homework.png", rotY=PI / 2 - 0.08)
+P([1.64, 0.05, 1.16], [BRX + 0.1, TH + 0.165, -1.05], None, image="/shorts/homework-intro/bro_homework.png", rotY=PI / 2 - 0.08, id="page2")
 P([1.5, 0.28, 1.2], [BRX - 1.5, TH + 0.2, -1.2], "#E8503A", rotY=0.2)                                     # his textbook
+# more sheets on the table (paper 0.035 thick, resting right on the table top at TH + 0.06)
+PAP = "/shorts/homework-intro/"
+P([1.08, 0.035, 1.46], [OX + 0.7, TH + 0.0775, -0.6], None, image=PAP + "lined_page.png", rotY=0.35, noCollide=True)
+P([1.04, 0.035, 1.42], [OX + 0.85, TH + 0.1125, -0.42], "#F7F4EC", rotY=0.62, noCollide=True)                   # a blank sheet on top
+P([1.08, 0.035, 1.46], [OX - 1.9, TH + 0.0775, 0.5], None, image=PAP + "extra_page.png", rotY=-0.4, noCollide=True)
+P([1.08, 0.035, 1.46], [OX + 2.3, TH + 0.0775, -0.95], None, image=PAP + "lined_page.png", rotY=-0.15, noCollide=True)   # in front of the kid's seat
 
 bad = zfight_check(PROPS)
 for ia, ib, d, where in bad:
@@ -193,9 +199,10 @@ for ia, ib, d, where in bad:
 print(f"[z-fight] {len(bad)} coplanar face pairs, {len(bedroom)} bedroom + {len(DR)} dining props")
 
 subprocess.run([sys.executable, os.path.join(HERE, "make_page.py")], check=True)
-subprocess.run([sys.executable, os.path.join(HERE, "make_bro_page.py")], check=True)
+subprocess.run([sys.executable, os.path.join(HERE, "make_extra_pages.py")], check=True)
 
-DUR = 10.8
+DUR = 15.3
+T_PEEK, T_PAGE, T_REACT = 8.85, 10.1, 11.8   # he leans over to look / his brother's page (1.7 s) / his reaction
 ORBIT = -16   # degrees, linear, round toward his face
 script = {
     "fps": 30, "duration": DUR, "title": "", "captions": False, "transitions": False, "autoFrame": False,
@@ -204,11 +211,11 @@ script = {
         # kid noob: small body, near-normal head; sitting on the chair seat (thigh underside 0.36 below the root offset)
         "noob": {"position": [CX - 0.15, SEAT - 0.36, CZ], "rotationY": -PI / 2, "scale": 0.72, "headScale": 1.3,
                  "outfit": False, "faceY": 0.12, "armDrag": 1,
-                 "pencil": {"hand": "r", "show": [-1, 4.4], "rotX": 1.04, "length": 2.1}},   # held upright while he writes   # default noob colours; face raised so the mouth clears the scarf
+                 "pencil": {"hand": "r", "show": [-1, 4.4], "rotX": 1.04, "length": 1.1, "surface": DTOP + 0.13}},   # held upright at the end of his fist, tip on the page
         # his brother: a bit older, student uniform, black spiky hair; sits writing at the dining table
         "bro": {"position": [BRX, 2.175 - 0.5, BRZ], "rotationY": 0,   # normal-size body
                 "outfit": "maleStudent", "accessories": ["coolHair"], "faceY": 0.1,
-                "pencil": {"hand": "r", "rotX": 1.04, "length": 1.8},
+                "pencil": {"hand": "r", "rotX": 1.04, "length": 1.0, "surface": TH + 0.19},
                 "colors": {"head": "#CC8E69", "arms": "#CC8E69", "skin": "#CC8E69", "torso": "#2B3A55", "legs": "#2B2B30"}},
     },
     "mainCharacter": "noob",
@@ -228,9 +235,11 @@ script = {
                 {"char": "noob", "face": "sleepy", "start": 4.4, "end": 7.45},                       # walks in with the first shot's face
                 {"char": "noob", "anim": "sit", "start": 7.45, "end": DUR + 1, "fade": 0.0},
                 {"char": "noob", "anim": "sitArmsOut", "start": 7.6, "end": 9.0, "fade": 0.25},     # arms out to the sides as he comes up (they drag)
-                {"char": "noob", "anim": "sitHandsOnTable", "start": 8.85, "end": DUR + 1, "fade": 0.35, "look": -0.85,
-                 "lift": 0.22, "lookUp": 0.14, "liftAt": 0.45},                                     # hands on the table, then perks up and looks at his brother
-                {"char": "noob", "face": "cat", "start": 9.3, "end": DUR + 1},                       # :3 at his brother
+                {"char": "noob", "face": "cat", "start": 7.45, "end": T_REACT},                       # :3 from the moment he pops up
+                {"char": "noob", "anim": "sitPeek", "start": T_PEEK, "end": T_REACT, "fade": 0.35, "look": -1.0, "down": 0.38,
+                 "tilt": 0.12, "lift": 0.25, "liftAt": 0.45},                                       # rises a bit and leans over to look at his brother's page
+                {"char": "noob", "anim": "sitStunned", "start": T_REACT, "end": DUR + 1, "fade": 0.0},   # frozen by what he saw
+                {"char": "noob", "face": "stunned", "start": T_REACT, "end": DUR + 1},
                 {"char": "bro", "face": "cool", "start": -1, "end": DUR + 1},                         # his calm, cool face
                 {"char": "bro", "anim": "write", "start": -1, "end": DUR + 1, "fade": 0}],
     # lighting: the classroom short's look (warm low sun through the windows, vignette, bloom, warm grade), a bit
@@ -269,6 +278,14 @@ script = {
          "in": "zoomOut", "followRef": 6.65, "followPos": 0.15},
         # 7.6-10.4 s: across the table from the brother; the kid comes up from below (tilt up) and sits next to him
         {"start": 7.45, "type": "two", "focus": "bro", "pos": [OX + 2.3, 4.9, 5.2], "target": [OX + 1.0, 4.0, -2.7], "fov": 56, "followPos": 0.2, "followAmt": 0.4, "move": "static", "in": "up"},
+        # his brother's homework, over the brother's shoulder (1.7 s)
+        {"start": T_PAGE, "type": "medium", "focus": "page2", "pos": [BRX + 0.1, TH + 2.5, -1.8], "target": [BRX + 0.1, TH + 0.19, -0.95], "fov": 44,
+         "move": "static", "in": "down"},
+        # hard cut: his face, stunned; the camera slowly widens and rolls, the room fades into space, math floats past
+        {"start": T_REACT, "type": "face", "focus": "noob", "pos": [KIDX, 4.55, 0.9], "target": [KIDX, 4.35, SEATZ], "fov": 24, "endFov": 50,
+         "moveEase": "linear", "rollTo": 7, "move": "static", "follow": False, "in": "cut",
+         "space": {"image": "/assets/backgrounds/space.jpg", "from": 0.4, "to": 2.6, "dist": 9, "behind": 3.85},
+         "mathFloat": {"from": 0.6, "fadeIn": 1.4, "count": 14}},
     ],
     "props": PROPS,
 }
