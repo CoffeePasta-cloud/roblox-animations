@@ -122,13 +122,7 @@ NBX, NBZ = -9.95, 0.35
 P([1.62, 0.08, 1.24], [NBX, DTOP + 0.04, NBZ], "#E04A3A", rotY=0.06)                # cover (peeks out round the page)
 P([1.55, 0.05, 1.16], [NBX, DTOP + 0.105, NBZ], None, id="page", image="/shorts/homework-intro/homework.png", rotY=0.06)
 P([0.32, 0.12, 0.2], [NBX + 0.25, DTOP + 0.06, NBZ - 1.0], "#F49AB4")               # eraser
-# pencil lying on the page, by the next answer (line 6)
-PY = DTOP + 0.165
-PX = -0.01   # just under line 3, the empty answer
-P([0.055, 0.72, 0.055], [NBX + PX, PY, NBZ - 0.47], "#F2C230", shape="cylinder", rotX=PI / 2, id="pencil")   # along z, tip toward the blank
-P([0.056, 0.1, 0.056], [NBX + PX, PY, NBZ - 0.88], "#F49AB4", shape="cylinder", rotX=PI / 2)                 # eraser end
-P([0.05, 0.1, 0.05], [NBX + PX, PY, NBZ - 0.06], "#F3D5A8", shape="cylinder", rotX=PI / 2)                   # sharpened wood
-P([0.025, 0.04, 0.025], [NBX + PX, PY, NBZ + 0.0], "#333333", shape="cylinder", rotX=PI / 2)                # lead
+# (the pencil is in his hand now: the character's "pencil")
 
 # ------------------------------------------------------------ kid's chair (back toward +x)
 CX, CZ, SEAT = -8.05, 0.2, 1.5
@@ -192,7 +186,6 @@ BRX, BRZ, KIDX, SEATZ = OX - 1.0, -2.75, OX + 2.2, -2.75          # brother in c
 P([1.24, 0.08, 1.62], [BRX + 0.1, TH + 0.1, -1.05], "#3B7DD8", rotY=-0.08)                                # notebook cover
 P([1.16, 0.05, 1.55], [BRX + 0.1, TH + 0.165, -1.05], None, image="/shorts/homework-intro/bro_homework.png", rotY=PI / 2 - 0.08)
 P([1.5, 0.28, 1.2], [BRX - 1.5, TH + 0.2, -1.2], "#E8503A", rotY=0.2)                                     # his textbook
-P([0.055, 0.72, 0.055], [BRX + 0.75, TH + 0.26, -0.9], "#F2C230", shape="cylinder", rotX=PI / 2, rotY=0.6)  # pencil
 
 bad = zfight_check(PROPS)
 for ia, ib, d, where in bad:
@@ -202,7 +195,7 @@ print(f"[z-fight] {len(bad)} coplanar face pairs, {len(bedroom)} bedroom + {len(
 subprocess.run([sys.executable, os.path.join(HERE, "make_page.py")], check=True)
 subprocess.run([sys.executable, os.path.join(HERE, "make_bro_page.py")], check=True)
 
-DUR = 11.8
+DUR = 10.8
 ORBIT = -16   # degrees, linear, round toward his face
 script = {
     "fps": 30, "duration": DUR, "title": "", "captions": False, "transitions": False, "autoFrame": False,
@@ -210,29 +203,35 @@ script = {
     "characters": {
         # kid noob: small body, near-normal head; sitting on the chair seat (thigh underside 0.36 below the root offset)
         "noob": {"position": [CX - 0.15, SEAT - 0.36, CZ], "rotationY": -PI / 2, "scale": 0.72, "headScale": 1.3,
-                 "outfit": False, "faceY": 0.12, "armDrag": 1},   # default noob colours; face raised so the mouth clears the scarf
+                 "outfit": False, "faceY": 0.12, "armDrag": 1,
+                 "pencil": {"hand": "r", "show": [-1, 4.4], "rotX": 1.04, "length": 2.1}},   # held upright while he writes   # default noob colours; face raised so the mouth clears the scarf
         # his brother: a bit older, student uniform, black spiky hair; sits writing at the dining table
         "bro": {"position": [BRX, 2.175 - 0.5, BRZ], "rotationY": 0,   # normal-size body
                 "outfit": "maleStudent", "accessories": ["coolHair"],
+                "pencil": {"hand": "r", "rotX": 1.04, "length": 1.8},
                 "colors": {"head": "#CC8E69", "arms": "#CC8E69", "skin": "#CC8E69", "torso": "#2B3A55", "legs": "#2B2B30"}},
     },
     "mainCharacter": "noob",
     # the kid: bedroom -> dining-room doorway (cut) -> walks toward the table -> (cut) pops up behind the table into the chair by his brother
     "moves": [
-        {"char": "noob", "t": 4.4, "pos": [OX - 5.6, 0, 10.2], "yaw": PI * 0.82, "ease": "step"},
-        {"char": "noob", "t": 5.9, "pos": [OX - 5.6, 0, 10.2]},
-        {"char": "noob", "t": 8.4, "pos": [OX - 1.6, 0, 6.6], "ease": "quad"},          # slow walk (~1.6 studs/s), feet planted
-        {"char": "noob", "t": 8.45, "pos": [KIDX, -2.8, SEATZ], "yaw": 0, "ease": "step"},
-        {"char": "noob", "t": 8.75, "pos": [KIDX, -2.8, SEATZ], "faceDir": False},
-        {"char": "noob", "t": 9.65, "pos": [KIDX, 2.175 - 0.36, SEATZ], "faceDir": False, "ease": "bouncy"},   # hops up into the chair: overshoot, bounce, settle
+        {"char": "noob", "t": 4.4, "pos": [OX - 3.6, 0, 8.4], "yaw": 2.3, "ease": "step"},
+        {"char": "noob", "t": 5.9, "pos": [OX - 3.6, 0, 8.4]},
+        {"char": "noob", "t": 7.4, "pos": [OX - 1.6, 0, 6.6], "ease": "linear"},        # slow walk, constant speed (~1.8 studs/s), feet planted
+        {"char": "noob", "t": 7.45, "pos": [KIDX, -2.8, SEATZ], "yaw": 0, "ease": "step"},
+        {"char": "noob", "t": 7.75, "pos": [KIDX, -2.8, SEATZ], "faceDir": False},
+        {"char": "noob", "t": 8.65, "pos": [KIDX, 2.175 - 0.36, SEATZ], "faceDir": False, "ease": "bouncy"},   # hops up into the chair: overshoot, bounce, settle
     ],
     "actions": [{"char": "noob", "anim": "write", "start": -1, "end": 2.8, "fade": 0.25},
                 {"char": "noob", "anim": "sitConfused", "start": 2.55, "end": 4.4, "fade": 0.3},   # stuck: looks up, scratches his head
                 {"char": "noob", "face": "sleepy", "start": 0, "end": 2.8},
                 {"char": "noob", "face": "confused", "start": 2.8, "end": 4.4},
-                {"char": "noob", "anim": "sit", "start": 8.45, "end": DUR + 1, "fade": 0.0},
-                {"char": "noob", "anim": "sitArmsOut", "start": 8.6, "end": 10.0, "fade": 0.25},     # arms out to the sides as he comes up (they drag)
-                {"char": "noob", "anim": "sitHandsOnTable", "start": 9.85, "end": DUR + 1, "fade": 0.35, "look": 0.85},   # hands on the table, looks at his brother
+                {"char": "noob", "face": "sleepy", "start": 4.4, "end": 7.45},                       # walks in with the first shot's face
+                {"char": "noob", "anim": "sit", "start": 7.45, "end": DUR + 1, "fade": 0.0},
+                {"char": "noob", "anim": "sitArmsOut", "start": 7.6, "end": 9.0, "fade": 0.25},     # arms out to the sides as he comes up (they drag)
+                {"char": "noob", "anim": "sitHandsOnTable", "start": 8.85, "end": DUR + 1, "fade": 0.35, "look": 0.85,
+                 "lift": 0.22, "lookUp": 0.14, "liftAt": 0.45},                                     # hands on the table, then perks up and looks at his brother
+                {"char": "noob", "face": "cat", "start": 9.3, "end": DUR + 1},                       # :3 at his brother
+                {"char": "bro", "face": "cool", "start": -1, "end": DUR + 1},                         # his calm, cool face
                 {"char": "bro", "anim": "write", "start": -1, "end": DUR + 1, "fade": 0}],
     # lighting: the classroom short's look (warm low sun through the windows, vignette, bloom, warm grade), a bit
     # darker; light comes in from the windows and the lamps. The bedroom sun comes through its window (+z); after the
@@ -263,13 +262,13 @@ script = {
         {"start": 2.8, "type": "face", "focus": "noob", "pos": [-11.3, 4.2, -1.6], "target": [-8.4, 3.75, 0.2], "fov": 44,
          "move": "static", "in": "zoomIn"},
         # 4.4-5.9 s: new room: his brother doing homework at the dining table (whip pan); sun now through the patio door
-        {"start": 4.4, "type": "medium", "focus": "bro", "pos": [OX + 1.2, 4.5, 4.4], "target": [BRX, 4.0, BRZ], "fov": 50, "move": "static",
+        {"start": 4.4, "type": "medium", "focus": "bro", "pos": [OX - 0.4, 4.6, 4.4], "target": [BRX, 4.0, BRZ], "fov": 50, "move": "static",
          "in": "right", "light": {"keyDir": [0.35, -0.34, 1.0], "rimDir": [0.4, -0.3, 1.0], "ambient": 0.58, "fill": 0.3}},
         # 5.9-7.6 s: the kid walks in toward the table (camera pans with him)
         {"start": 5.9, "type": "wide", "focus": "noob", "pos": [OX + 4.5, 3.6, 11.8], "target": [OX - 4.3, 3.0, 8.0], "fov": 46, "move": "static",
-         "in": "zoomOut", "followRef": 7.2, "followPos": 0.15},
+         "in": "zoomOut", "followRef": 6.65, "followPos": 0.15},
         # 7.6-10.4 s: across the table from the brother; the kid comes up from below (tilt up) and sits next to him
-        {"start": 8.45, "type": "two", "focus": "bro", "pos": [OX + 2.3, 4.9, 5.2], "target": [OX + 1.0, 4.0, -2.7], "fov": 56, "followPos": 0.2, "followAmt": 0.4, "move": "static", "in": "up"},
+        {"start": 7.45, "type": "two", "focus": "bro", "pos": [OX + 2.3, 4.9, 5.2], "target": [OX + 1.0, 4.0, -2.7], "fov": 56, "followPos": 0.2, "followAmt": 0.4, "move": "static", "in": "up"},
     ],
     "props": PROPS,
 }

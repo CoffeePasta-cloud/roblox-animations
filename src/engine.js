@@ -329,6 +329,21 @@ class Character {
       const rm = new B.StandardMaterial(id + 'btnRingMat', scene); rm.diffuseColor = Color3.FromHexString('#2B2B30'); ring.material = rm;
       this.btnKeys = [{ t: -1e9, color: b.color || '#E3171B' }, ...(b.changes || []).map(c => ({ t: parseT(c.t), color: c.color }))].sort((a, b) => a.t - b.t);
     }
+    // "pencil": { hand: "r"|"l", show: [t0, t1], rotX, rotZ, pos: [x, y, z] }: a pencil held in the fist (through the end of
+    // the arm, rig-local to the shoulder). rotX/rotZ tilt it in the arm's frame: set rotX ≈ armPitch - lean so it stands upright.
+    this.pencils = [];
+    for (const pc of [].concat(cfg.pencil || [])) {
+      const jn = this.j[pc.hand === 'l' ? 'lsh' : 'rsh'], g = new B.TransformNode(id + 'pencil', scene); g.parent = jn;
+      g.position = new Vector3(...(pc.pos || [0, -1.55, 0.05])); g.rotation.x = pc.rotX ?? 1.0; g.rotation.z = pc.rotZ ?? 0;
+      const pm = (c) => { const m = new B.StandardMaterial(id + 'pcm' + c, scene); m.diffuseColor = Color3.FromHexString(c); m.specularColor = new Color3(0.1, 0.1, 0.1); return m; };
+      const L = pc.length ?? 1.5, add = (mesh, y, c) => { mesh.parent = g; mesh.position.y = y; mesh.material = pm(c); shadow.addShadowCaster(mesh); };
+      add(B.MeshBuilder.CreateCylinder(id + 'pcb', { diameter: 0.13, height: L, tessellation: 6 }, scene), 0, '#F2C230');               // hexagonal yellow body
+      add(B.MeshBuilder.CreateCylinder(id + 'pce', { diameter: 0.135, height: 0.16, tessellation: 12 }, scene), L / 2 + 0.08, '#F49AB4'); // eraser (top)
+      add(B.MeshBuilder.CreateCylinder(id + 'pcf', { diameter: 0.14, height: 0.07, tessellation: 12 }, scene), L / 2 - 0.02, '#C8C8C8'); // ferrule
+      add(B.MeshBuilder.CreateCylinder(id + 'pcw', { diameterTop: 0.13, diameterBottom: 0.03, height: 0.2, tessellation: 6 }, scene), -L / 2 - 0.1, '#F3D5A8'); // sharpened wood
+      add(B.MeshBuilder.CreateCylinder(id + 'pcl', { diameterTop: 0.03, diameterBottom: 0.0, height: 0.05, tessellation: 6 }, scene), -L / 2 - 0.225, '#333333'); // lead
+      this.pencils.push({ g, show: pc.show ? pc.show.map(parseT) : null });
+    }
     // accessories: names from ACCESSORIES or { file, joint, top, offset, scale, rotY }
     for (const a0 of this.accList()) {
       const a = typeof a0 === 'string' ? ACCESSORIES[a0] : { ...(ACCESSORIES[a0.preset] || {}), ...a0 }, A = ACC_CACHE[a?.file];
@@ -360,6 +375,7 @@ class Character {
     const main = S_.mainCharacter ?? Object.keys(S_.characters || {})[0];
     return this.cfg.accessories ?? (this.id === main ? ['scarf'] : []);
   }
+  setPencil(t) { for (const p of this.pencils) p.g.setEnabled(!p.show || (t >= p.show[0] && t < p.show[1])); }
   setFace(t) { // expression faces: actions with "face": "<name>" swap the face decal while active
     let tex = this.faceDefault;
     for (const a of ACTIONS) if (a.char === this.id && a.face && t >= a.start && t < a.end && FACES[a.face]) tex = FACES[a.face];
@@ -411,8 +427,8 @@ export const ANIMS = {
   // seated, both arms raised out to the sides (hopping up onto a chair; add "armDrag" on the character for the swing)
   sitArmsOut: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmR: 0.85, rArmR: 0.85, lArmP: 0.25, rArmP: 0.25, headPitch: -0.08 }),
   // seated, both hands flat on the table in front, leaning in; "look": head yaw (rad, + = his left) to look at someone
-  sitHandsOnTable: (t, d, a = {}) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: a.armP ?? 1.05, rArmP: a.armP ?? 1.05, lArmR: 0.08, rArmR: 0.08,
-    lean: 0.1, headYaw: (a.look || 0) * Math.min(1, t / 0.35) + 0.02 * S(t * 1.3), headPitch: 0.02 * S(t * 1.7), headRoll: (a.look ? 0.06 * Math.sign(a.look) : 0) * Math.min(1, t / 0.35) }),
+  sitHandsOnTable: (t, d, a = {}) => pose({ rootY: -1.0 + (a.lift || 0) * quadIO(Math.min(1, Math.max(0, (t - (a.liftAt ?? 0)) / 0.3))), lLegP: PI / 2, rLegP: PI / 2, lArmP: a.armP ?? 1.05, rArmP: a.armP ?? 1.05, lArmR: 0.08, rArmR: 0.08,
+    lean: 0.1, headYaw: (a.look || 0) * Math.min(1, t / 0.35) + 0.02 * S(t * 1.3), headPitch: 0.02 * S(t * 1.7) - (a.lookUp || 0) * quadIO(Math.min(1, Math.max(0, (t - (a.liftAt ?? 0)) / 0.3))), headRoll: (a.look ? 0.06 * Math.sign(a.look) : 0) * Math.min(1, t / 0.35) }),
   fall: (t) => { const u = Math.min(1, t / 0.35); return pose({ lean: -PI / 2 * u, rootY: -2.3 * u, lArmR: 1.2 * u, rArmR: 1.2 * u }); },
   // story poses
   press: (t) => pose({ lArmP: 1.0, lArmR: -0.35, rArmP: 1.15, rArmR: -0.75, headPitch: 0.3 + 0.05 * S(t * 20) }),      // right hand presses left wrist
@@ -1097,7 +1113,7 @@ function charState(id, t) {
   }
   if (cfg.armDrag) { const dx = armDragAt(id, t); p.lArmR += dx; p.rArmR += dx; }
   c.apply(p, x, y, z, yaw);
-  c.setButton(t); c.setFace(t);
+  c.setButton(t); c.setFace(t); c.setPencil(t);
 }
 let ACTIONS = [], FILL = null, FILL_BASE = null, WATERS = [], RIPPLE_INIT = () => {};
 const FACES = {};
