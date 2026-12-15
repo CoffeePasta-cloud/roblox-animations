@@ -263,7 +263,9 @@ class Character {
     const of = outfitOf(id, cfg), outfitUrl = of ? (OUTFITS[of] || of) : null, outfitImg = outfitUrl && OUTFIT_IMG[outfitUrl];
     let outfitMat = null;
     if (outfitImg) { // one texture per character: the character's skin colour (colors.skin, else the head colour) with the clothing drawn over it
-      const skin = colors.skin || colors.head; // bare skin wherever the clothes don't cover
+      // bare skin wherever the clothes don't cover; the atlas texture is read as sRGB (linearised once more than a plain
+      // colour), so the fill is pre-brightened to come out the same colour as the head
+      const sk0 = Color3.FromHexString(colors.skin || colors.head), skin = new Color3(...[sk0.r, sk0.g, sk0.b].map(v => Math.pow(v, 1 / 2.2))).toHexString();
       const draw = (name) => {
         const dt = new B.DynamicTexture(id + name, { width: 864, height: 720 }, scene, true), cx = dt.getContext();
         cx.fillStyle = skin; cx.fillRect(0, 0, 864, 720); cx.drawImage(outfitImg, 0, 0); dt.update(false);

@@ -244,9 +244,9 @@ script = {
                  "tilt": 0.12, "lift": 0.25, "liftAt": 0.45},                                       # rises a bit and leans over to look at his brother's page
                 {"char": "noob", "anim": "sitStunned", "start": T_REACT, "end": DUR + 1, "fade": 0.0},   # frozen by what he saw
                 {"char": "noob", "face": "stunned", "start": T_REACT, "end": DUR + 1},
-                {"char": "bro", "face": "cool", "start": -1, "end": T_BRO},                           # his calm, cool face
+                {"char": "bro", "face": "cool", "start": -1, "end": T_BRO + 0.7},       # still cool while he turns and tilts                           # his calm, cool face
                 {"char": "bro", "anim": "write", "start": -1, "end": T_BRO, "fade": 0, "armP": 1.32},   # hand just above the page, pen tip on it
-                {"char": "bro", "face": "smile", "start": T_BRO, "end": DUR + 1},
+                {"char": "bro", "face": "smile", "start": T_BRO + 0.7, "end": DUR + 1},  # then smiles
                 {"char": "bro", "anim": "sitTurnTilt", "start": T_BRO, "end": T_WAVE, "fade": 0.0, "look": 0.75, "tilt": 0.3, "in": 0.7},   # turns to him, smiles, tilts his head
                 {"char": "bro", "anim": "sitReachWave", "start": T_WAVE, "end": DUR + 1, "fade": 0.0, "armR": 2.35, "armP": 0.3, "tilt": -0.25, "wave": 0.2}],                                   # waves a hand in front of his face
     # lighting: the classroom short's look (warm low sun through the windows, vignette, bloom, warm grade), a bit
