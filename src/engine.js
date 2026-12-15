@@ -340,6 +340,15 @@ class Character {
       const pm = (c) => { const m = new B.StandardMaterial(id + 'pcm' + c, scene); m.diffuseColor = Color3.FromHexString(c); m.specularColor = new Color3(0.1, 0.1, 0.1); return m; };
       const L = pc.length ?? 1.5, add = (mesh, y, c) => { mesh.parent = inner; mesh.position.y = y; mesh.material = pm(c); shadow.addShadowCaster(mesh); };
       // built with the lead tip at y = 0 (the inner node's origin)
+      if (pc.pen) {   // a ballpoint pen: metal tip, dark grip, coloured barrel and cap end ("color", default blue)
+        const pcol = pc.color || '#2457C5', dark = Color3.FromHexString(pcol).scale(0.55).toHexString();
+        add(B.MeshBuilder.CreateCylinder(id + 'pnt', { diameterTop: 0.05, diameterBottom: 0.0, height: 0.08, tessellation: 10 }, scene), 0.04, '#C9CCD2');
+        add(B.MeshBuilder.CreateCylinder(id + 'png', { diameterTop: 0.11, diameterBottom: 0.05, height: 0.25, tessellation: 12 }, scene), 0.205, dark);
+        add(B.MeshBuilder.CreateCylinder(id + 'pnb', { diameter: 0.11, height: L, tessellation: 12 }, scene), 0.33 + L / 2, pcol);
+        add(B.MeshBuilder.CreateCylinder(id + 'pnc', { diameterTop: 0.08, diameterBottom: 0.12, height: 0.14, tessellation: 12 }, scene), 0.4 + L, dark);
+        add(B.MeshBuilder.CreateBox(id + 'pnk', { width: 0.03, height: 0.45, depth: 0.04 }, scene), 0.15 + L, dark); inner.getChildren().at(-1).position.x = 0.07;
+        this.pencils.push({ g, inner, L, surface: pc.surface, show: pc.show ? pc.show.map(parseT) : null }); continue;
+      }
       add(B.MeshBuilder.CreateCylinder(id + 'pcl', { diameterTop: 0.03, diameterBottom: 0.0, height: 0.05, tessellation: 6 }, scene), 0.025, '#333333');  // lead
       add(B.MeshBuilder.CreateCylinder(id + 'pcw', { diameterTop: 0.13, diameterBottom: 0.03, height: 0.2, tessellation: 6 }, scene), 0.15, '#F3D5A8');   // sharpened wood
       add(B.MeshBuilder.CreateCylinder(id + 'pcb', { diameter: 0.13, height: L, tessellation: 6 }, scene), 0.25 + L / 2, '#F2C230');                     // hexagonal yellow body
@@ -452,6 +461,17 @@ export const ANIMS = {
   // seated, frozen by what he just saw: upright, hands on the table, a faint tremble
   sitStunned: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 1.05, rArmP: 1.05, lArmR: 0.08, rArmR: 0.08, lean: -0.04,
     headPitch: -0.03 + 0.008 * S(t * 31), headRoll: 0.006 * S(t * 27) }),
+  // seated, turns to look at someone beside him and tilts his head (eased back in-out over "in" s): "look" yaw (+ = his
+  // left), "tilt" head roll, "twist" body turn; hands stay on the table
+  sitTurnTilt: (t, d, a = {}) => { const k = backIO(Math.min(1, Math.max(0, t / (a.in ?? 0.6))));
+    return pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 1.05, rArmP: 1.15, lArmR: 0.08, rArmR: -0.2, lean: 0.12 - 0.06 * k,
+      twist: (a.twist ?? 0.15) * k, headYaw: (a.look ?? 0.8) * k + 0.02 * S(t * 1.3), headRoll: (a.tilt ?? 0.3) * k, headPitch: 0.15 * (1 - k) + 0.02 * S(t * 1.7) }); },
+  // seated, reaches his left arm out sideways to wave a hand in front of the person next to him: "armP" pitch, "armR"
+  // roll out (rad), "tilt" body lean toward them, "look" head yaw, "wave" amplitude, "rate" waves/s; eases in over 0.35 s
+  sitReachWave: (t, d, a = {}) => { const k = quadIO(Math.min(1, t / 0.35)), w = (a.wave ?? 0.28) * S(t * 2 * PI * (a.rate ?? 2.6));
+    return pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, rArmP: 1.15, rArmR: -0.2, lean: 0.08,
+      lArmP: (a.armP ?? 0.5) * k + 0.12 * w * k, lArmR: (a.armR ?? 1.45) * k + w * k, tilt: (a.tilt ?? -0.25) * k, twist: (a.twist ?? 0) * k,
+      headYaw: (a.look ?? 0.8) * k, headRoll: 0.1 * k }); },
   // seated, both hands flat on the table in front, leaning in; "look": head yaw (rad, + = his left) to look at someone
   sitHandsOnTable: (t, d, a = {}) => pose({ rootY: -1.0 + (a.lift || 0) * quadIO(Math.min(1, Math.max(0, (t - (a.liftAt ?? 0)) / 0.3))), lLegP: PI / 2, rLegP: PI / 2, lArmP: a.armP ?? 1.05, rArmP: a.armP ?? 1.05, lArmR: 0.08, rArmR: 0.08,
     lean: 0.1, headYaw: (a.look || 0) * Math.min(1, t / 0.35) + 0.02 * S(t * 1.3), headPitch: 0.02 * S(t * 1.7) - (a.lookUp || 0) * quadIO(Math.min(1, Math.max(0, (t - (a.liftAt ?? 0)) / 0.3))), headRoll: (a.look ? 0.06 * Math.sign(a.look) : 0) * Math.min(1, t / 0.35) }),
@@ -468,8 +488,9 @@ export const ANIMS = {
   angry: (t) => pose({ lArmP: 0.35, rArmP: 0.35, lArmR: -0.25, rArmR: -0.25, lean: 0.12, rootY: 0.03 * S(t * 25) }),
   brag: (t) => pose({ lArmP: 1.4, lArmR: 0.2, headPitch: -0.2, headRoll: 0.1, rootY: 0.04 * Math.abs(S(t * 4)) }),
   swim: (t) => { const s = S(t * 6); return pose({ lArmP: 2.6 + 0.6 * s, rArmP: 2.6 - 0.6 * s, lean: 1.2, headPitch: -1.05, rootY: -2.2, lLegP: 0.3 * s, rLegP: -0.3 * s }); },
-  write: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lean: 0.16, headPitch: 0.3 + 0.03 * S(t * 1.7), headYaw: 0.06 * S(t * 0.9), // sitting at a desk, writing
-    rArmP: 1.2 + 0.04 * S(t * 9), rArmR: -0.28 + 0.13 * S(t * 7.5), twist: 0.03 * S(t * 7.5), lArmP: 1.05, lArmR: -0.38 }),   // the writing hand rocks left and right
+  // "armP"/"armR": the writing arm's pitch / roll (reach further onto the page)
+  write: (t, d, a = {}) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lean: 0.16, headPitch: 0.3 + 0.03 * S(t * 1.7), headYaw: 0.06 * S(t * 0.9), // sitting at a desk, writing
+    rArmP: (a.armP ?? 1.2) + 0.04 * S(t * 9), rArmR: (a.armR ?? -0.28) + 0.13 * S(t * 7.5), twist: 0.03 * S(t * 7.5), lArmP: 1.05, lArmR: -0.38 }),   // the writing hand rocks left and right
   sitConfused: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lean: 0.05, headPitch: -0.12, headRoll: 0.16 + 0.03 * S(t * 2.2), headYaw: 0.05 * S(t * 1.3), // stuck: scratches his head
     lArmP: 2.6 + 0.12 * S(t * 16), lArmR: 0.45 + 0.1 * S(t * 16 + 1), rArmP: 1.0, rArmR: -0.38 }),
   sitSlump: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.4, rArmP: 0.4, headPitch: 0.4, lean: 0.15 }),
