@@ -247,7 +247,7 @@ script = {
         {"char": "noob", "t": 7.75, "pos": [KIDX, -2.8, SEATZ], "faceDir": False},
         {"char": "noob", "t": 8.65, "pos": [KIDX, 2.175 - 0.36, SEATZ], "faceDir": False, "ease": "bouncy"},   # hops up into the chair: overshoot, bounce, settle
         {"char": "bro", "t": T_SWING, "pos": [BRX, 2.175 - 0.5, BRZ], "yaw": 0, "faceDir": False, "ease": "step"},
-        {"char": "bro", "t": T_SWING + 0.35, "pos": [BRX + 0.65, 2.175 - 0.5, BRZ], "faceDir": False},          # shifts over in his chair to reach the kid
+        {"char": "bro", "t": T_SWING + 0.35, "pos": [BRX + 0.65, 2.175 - 0.5 + 0.7, BRZ], "faceDir": False}   # half rises off the seat so the arm comes in level,          # shifts over in his chair to reach the kid
     ],
     "actions": [{"char": "noob", "anim": "write", "start": -1, "end": 1.2, "fade": 0.25, "armP": 1.5},   # arm up and out so the hand is over his page
                 {"char": "noob", "anim": "write", "start": 1.2, "end": 2.8, "fade": 0.0, "armP": 1.4, "still": True},   # stops: pencil put down
@@ -268,7 +268,7 @@ script = {
                 {"char": "bro", "face": "unamused", "start": T_UNA, "end": DUR + 1},
                 {"char": "bro", "anim": "sitTurnTilt", "start": T_BRO, "end": T_SWING, "fade": 0.0, "look": 0.75, "tilt": 0.3, "in": 0.7,
                  "back": 0.14, "backAt": T_UNA - T_BRO, "backIn": 0.6},   # turns to him, smiles, tilts his head; leans back a bit as his face goes :o
-                {"char": "bro", "anim": "sitReachWave", "start": T_SWING, "end": DUR + 1, "fade": 0.0, "armR": 2.3, "armP": 0.75, "tilt": -0.25, "wave": 0.45, "rate": 1.3}],                                   # waves a hand in front of his face
+                {"char": "bro", "anim": "sitReachWave", "start": T_SWING, "end": DUR + 1, "fade": 0.0, "armR": 1.65, "armP": 0.75, "tilt": 0.1, "wave": 0.45, "rate": 1.3}],                                   # waves a hand in front of his face
     # lighting: the classroom short's look (warm low sun through the windows, vignette, bloom, warm grade), a bit
     # darker; light comes in from the windows and the lamps. The bedroom sun comes through its window (+z); after the
     # cut to the dining room the shots' "light" swaps the sun to come through the patio door (-z).
