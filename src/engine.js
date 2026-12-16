@@ -478,6 +478,11 @@ export const ANIMS = {
     return pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, rArmP: 1.15, rArmR: -0.2, lean: 0.08,
       lArmP: (a.armP ?? 0.5) * k + 0.12 * w * k, lArmR: (a.armR ?? 1.45) * k + w * k, tilt: (a.tilt ?? -0.25) * k, twist: (a.twist ?? 0) * k,
       headYaw: (a.look ?? 0.8) * k, headRoll: 0.1 * k }); },
+  // seated, lifts something in his left hand up over the table (0-0.35 s, to "raise"), then lowers it onto the table
+  // (0.4-0.8 s, to "down"); pair with a carried prop whose "place" window matches the lowering
+  sitPlaceL: (t, d, a = {}) => { const up = quadIO(Math.min(1, Math.max(0, t / 0.35))), dn = easeIO(Math.min(1, Math.max(0, (t - 0.4) / 0.4)));
+    return pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, rArmP: 1.05, rArmR: 0.08, lean: 0.1 + 0.06 * dn, lArmR: 0.08 - 0.12 * up,
+      lArmP: (0.5 + ((a.raise ?? 1.75) - 0.5) * up) * (1 - dn) + (a.down ?? 1.15) * dn, headPitch: 0.1 + 0.15 * dn, headYaw: 0.08 * up }); },
   // seated, both hands flat on the table in front, leaning in; "look": head yaw (rad, + = his left) to look at someone
   sitHandsOnTable: (t, d, a = {}) => pose({ rootY: -1.0 + (a.lift || 0) * quadIO(Math.min(1, Math.max(0, (t - (a.liftAt ?? 0)) / 0.3))), lLegP: PI / 2, rLegP: PI / 2, lArmP: a.armP ?? 1.05, rArmP: a.armP ?? 1.05, lArmR: 0.08, rArmR: 0.08,
     lean: 0.1, headYaw: (a.look || 0) * Math.min(1, t / 0.35) + 0.02 * S(t * 1.3), headPitch: 0.02 * S(t * 1.7) - (a.lookUp || 0) * quadIO(Math.min(1, Math.max(0, (t - (a.liftAt ?? 0)) / 0.3))), headRoll: (a.look ? 0.06 * Math.sign(a.look) : 0) * Math.min(1, t / 0.35) }),
