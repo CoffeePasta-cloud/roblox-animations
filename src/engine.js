@@ -457,7 +457,7 @@ export const ANIMS = {
   laugh: (t) => pose({ lean: -0.15 + 0.08 * S(t * 16), headPitch: -0.3 + 0.1 * S(t * 16), lArmP: 0.3, rArmP: 0.3, rootY: 0.04 * S(t * 16) }),
   sit: () => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.6, rArmP: 0.6 }),
   // seated, both arms raised out to the sides (hopping up onto a chair; add "armDrag" on the character for the swing)
-  sitArmsOut: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmR: 0.85, rArmR: 0.85, lArmP: 0.25, rArmP: 0.25, headPitch: -0.08 }),
+  sitArmsOut: (t, d, a = {}) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmR: a.lUp ? 0.15 : 0.85, rArmR: 0.85, lArmP: a.lUp ? 2.9 : 0.25, rArmP: 0.25, headPitch: -0.08 }),   // "lUp": left hand held up high (carrying something past a table edge)
   // seated, hands on the table, leaning over toward a paper beside him: "look" yaw (+ = his left), "down" head pitch, "tilt"
   // body lean to the side, "lift" rise (studs), all easing in from "liftAt" (s into the action) over 0.45 s
   sitPeek: (t, d, a = {}) => { const k = quadIO(Math.min(1, Math.max(0, (t - (a.liftAt ?? 0)) / 0.45)));
@@ -478,11 +478,11 @@ export const ANIMS = {
     return pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, rArmP: 1.15, rArmR: -0.2, lean: 0.08,
       lArmP: (a.armP ?? 0.5) * k + 0.12 * w * k, lArmR: (a.armR ?? 1.45) * k + w * k, tilt: (a.tilt ?? -0.25) * k, twist: (a.twist ?? 0) * k,
       headYaw: (a.look ?? 0.8) * k, headRoll: 0.1 * k }); },
-  // seated, lifts something in his left hand up over the table (0-0.35 s, to "raise"), then lowers it onto the table
-  // (0.4-0.8 s, to "down"); pair with a carried prop whose "place" window matches the lowering
-  sitPlaceL: (t, d, a = {}) => { const up = quadIO(Math.min(1, Math.max(0, t / 0.35))), dn = easeIO(Math.min(1, Math.max(0, (t - 0.4) / 0.4)));
+  // seated, lifts something in his left hand up over the table (0-0.3 s, to "raise"), then lowers it onto the table
+  // (0.3-0.65 s, to "down"), all after "delay" s (holding "from"); pair with a carried prop whose "place" window matches the lowering
+  sitPlaceL: (t0, d, a = {}) => { const t = t0 - (a.delay || 0), up = quadIO(Math.min(1, Math.max(0, t / 0.3))), dn = easeIO(Math.min(1, Math.max(0, (t - 0.3) / 0.35)));
     return pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, rArmP: 1.05, rArmR: 0.08, lean: 0.1 + 0.06 * dn, lArmR: 0.08 - 0.12 * up,
-      lArmP: (0.5 + ((a.raise ?? 1.75) - 0.5) * up) * (1 - dn) + (a.down ?? 1.15) * dn, headPitch: 0.1 + 0.15 * dn, headYaw: 0.08 * up }); },
+      lArmP: ((a.from ?? 0.5) + ((a.raise ?? 1.75) - (a.from ?? 0.5)) * up) * (1 - dn) + (a.down ?? 1.15) * dn, headPitch: 0.1 + 0.15 * dn, headYaw: 0.08 * up }); },
   // seated, both hands flat on the table in front, leaning in; "look": head yaw (rad, + = his left) to look at someone
   sitHandsOnTable: (t, d, a = {}) => pose({ rootY: -1.0 + (a.lift || 0) * quadIO(Math.min(1, Math.max(0, (t - (a.liftAt ?? 0)) / 0.3))), lLegP: PI / 2, rLegP: PI / 2, lArmP: a.armP ?? 1.05, rArmP: a.armP ?? 1.05, lArmR: 0.08, rArmR: 0.08,
     lean: 0.1, headYaw: (a.look || 0) * Math.min(1, t / 0.35) + 0.02 * S(t * 1.3), headPitch: 0.02 * S(t * 1.7) - (a.lookUp || 0) * quadIO(Math.min(1, Math.max(0, (t - (a.liftAt ?? 0)) / 0.3))), headRoll: (a.look ? 0.06 * Math.sign(a.look) : 0) * Math.min(1, t / 0.35) }),
@@ -1063,19 +1063,41 @@ function propState(p, t) {
   }
   return { pos, rotY, rx, rz };
 }
-// "carry": { char, joint ("lsh"|"rsh"), grip: [joint-local point], at: [offset in the joint's frame, studs], rot: [x, y, z]
-// (the prop's rotation in the joint's frame), local: [offset in the prop's own frame], place: [t0, t1] } - the prop rides in
-// the hand, then glides (smoothstep, slerp) onto its own pos / rotY at the place window
-function placeCarried(p, t) {
-  const c = p.carry, ch = chars[c.char], j = ch.j[c.joint || 'lsh'], chain = []; for (let q = j; q; q = q.parent) chain.unshift(q);
+// "carry": { char, joint ("lsh"|"rsh"), grip: [joint-local point], phases: [{ from, at: [offset, joint frame], pitch, yaw,
+// off: [offset in the hand's pitched frame], local: [offset in the prop's frame] }], release } - the prop is fixed to the hand
+// (switch phases only at a cut), and from "release" stays exactly where the hand left it. Never moved or turned on its own.
+function handFrame(c) {
+  const j = chars[c.char].j[c.joint || 'lsh'], chain = []; for (let q = j; q; q = q.parent) chain.unshift(q);
   chain.forEach(q => q.computeWorldMatrix(true));
   const wm = j.getWorldMatrix(), qj = new Quaternion(); wm.decompose(undefined, qj);
-  const grip = Vector3.TransformCoordinates(new Vector3(...(c.grip || [0, -1.7, 0])), wm);
-  const qc = qj.multiply(Quaternion.FromEulerAngles(...(c.rot || [0, 0, 0])));
-  const at = new Vector3(...(c.at || [0, 0, 0])).rotateByQuaternionToRef(qj, new Vector3()), lo = new Vector3(...(c.local || [0, 0, 0])).rotateByQuaternionToRef(qc, new Vector3());
-  const pc = grip.add(at).add(lo), qr = Quaternion.FromEulerAngles(p.rotX || 0, p.rotY || 0, p.rotZ || 0);
-  const k = c.place ? smooth(Math.min(1, Math.max(0, (t - parseT(c.place[0])) / (parseT(c.place[1]) - parseT(c.place[0]))))) : 0;
-  p.m.position.copyFrom(Vector3.Lerp(pc, new Vector3(...p.pos), k)); p.m.rotationQuaternion = Quaternion.Slerp(qc, qr, k);
+  return { qj, grip: Vector3.TransformCoordinates(new Vector3(...(c.grip || [0, -1.7, 0])), wm) };
+}
+const rotV = (v, r) => (v instanceof Vector3 ? v : new Vector3(...(v || [0, 0, 0]))).rotateByQuaternionToRef(r, new Vector3());
+function carriedPose(p, t) {
+  const c = p.carry; let ph = c.phases[0]; for (const f of c.phases) if (t >= parseT(f.from)) ph = f;
+  const { qj, grip } = handFrame(c);
+  let q, pos;
+  if (ph._L) { q = qj.multiply(ph._L.q); pos = grip.add(rotV(ph._L.off, qj)); }   // "rest" phase: solved so it lands on its rest pose at release
+  else {
+    const qf = qj.multiply(Quaternion.RotationAxis(B.Axis.X, ph.pitch || 0));
+    q = qf.multiply(Quaternion.RotationAxis(B.Axis.Y, ph.yaw || 0)).multiply(Quaternion.RotationAxis(B.Axis.Z, ph.roll || 0));
+    pos = grip.add(rotV(ph.at, qj)).add(rotV(ph.off, qf));
+  }
+  return { pos: pos.add(rotV(p.carryLocal, q)), q };
+}
+function placeCarried(p, t) {
+  const c = p.carry, rel = c.release !== undefined ? parseT(c.release) : Infinity;
+  for (const ph of c.phases) if (ph.rest && !ph._L) { // phase "rest": [x, y, z], "yaw": fixed to the hand so that at "release" it sits exactly there, flat
+    charState(c.char, rel); const { qj, grip } = handFrame(c), qi = Quaternion.Inverse(qj);
+    ph._L = { q: qi.multiply(Quaternion.RotationAxis(B.Axis.Y, ph.yaw || 0)), off: rotV(new Vector3(...ph.rest).subtract(grip), qi) };
+    charState(c.char, t);
+  }
+  let r;
+  if (t >= rel) { // frozen where the hand let go
+    if (!p._rel) { charState(c.char, rel); p._rel = carriedPose(p, rel); charState(c.char, t); }
+    r = p._rel;
+  } else r = carriedPose(p, t);
+  p.m.position.copyFrom(r.pos); p.m.rotationQuaternion = r.q;
 }
 function headAt(id, t) { // world position of a character's head at t (leaves the pose at t)
   charState(id, t); const n = chars[id].j.neck, chain = []; for (let q = n; q; q = q.parent) chain.unshift(q);

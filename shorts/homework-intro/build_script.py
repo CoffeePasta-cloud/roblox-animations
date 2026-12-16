@@ -197,12 +197,14 @@ P([1.08, 0.035, 1.46], [OX + 0.7, TH + 0.0775, -0.6], None, image=PAP + "lined_p
 P([1.04, 0.035, 1.42], [OX + 0.85, TH + 0.1125, -0.42], "#F7F4EC", rotY=0.62, noCollide=True)                   # a blank sheet on top
 P([1.08, 0.035, 1.46], [OX - 1.9, TH + 0.0775, 0.9], None, image=PAP + "extra_page.png", rotY=-0.4, noCollide=True)
 # the kid's own homework: carried in from his room in his left hand, then put down on the table in front of him
-T_PLACE = (9.1, 9.5)    # sitPlaceL from 8.7: lifts it over the table, then lowers it flat and lets go
-NB2 = [KIDX + 0.05, -1.05]
-CARRY = {"char": "noob", "joint": "lsh", "grip": [0, -1.7, 0], "at": [0.42, -0.5, 0], "rot": [0, 0, PI / 2], "place": list(T_PLACE)}
+T_RELEASE = 9.52        # sitPlaceL from 8.7 lifts it over the table and lowers it flat; he lets go here
+NB2 = [KIDX + 0.55, -1.0]   # (about where it ends up, for the z-fight check; the hand decides)
+CARRY = {"char": "noob", "joint": "lsh", "grip": [0, -1.7, 0], "release": T_RELEASE, "phases": [
+    {"from": 4.4, "at": [0.42, -0.5, 0], "roll": PI / 2},                                  # walking: upright at his side
+    {"from": 7.45, "rest": [NB2[0], TH + 0.1, NB2[1]], "yaw": PI / 2 + 0.05}]}   # at the table (regripped at the cut): lands flat on the table as he lets go
 P([1.62, 0.08, 1.24], [NB2[0], TH + 0.1, NB2[1]], "#E04A3A", rotY=PI / 2 + 0.05, show=[4.4, 99], noCollide=True, carry=CARRY)
 P([1.55, 0.05, 1.16], [NB2[0], TH + 0.165, NB2[1]], None, image="/shorts/homework-intro/homework.png", rotY=PI / 2 + 0.05, show=[4.4, 99],
-  noCollide=True, carry={**CARRY, "local": [0, 0.065, 0]})
+  noCollide=True, carry=CARRY, carryLocal=[0, 0.065, 0])
 bad = zfight_check(PROPS)
 for ia, ib, d, where in bad:
     print(f"[z-fight] {ia} {PROPS[ia]['size']}@{PROPS[ia]['pos']} vs {ib} {PROPS[ib]['size']}@{PROPS[ib]['pos']} gap {d} near {where}")
@@ -211,7 +213,7 @@ print(f"[z-fight] {len(bad)} coplanar face pairs, {len(bedroom)} bedroom + {len(
 subprocess.run([sys.executable, os.path.join(HERE, "make_page.py")], check=True)
 subprocess.run([sys.executable, os.path.join(HERE, "make_extra_pages.py")], check=True)
 
-T_PEEK, T_PAGE, T_REACT = 9.45, 10.1, 11.8   # he leans over to look / his brother's page (1.7 s) / his reaction
+T_PEEK, T_PAGE, T_REACT = 9.6, 10.1, 11.8   # he leans over to look / his brother's page (1.7 s) / his reaction
 T_BRO = 17.7                    # his brother turns to him: cool face through the tilt, smiles 1.4 s, then a flat, unimpressed look
 T_UNA = T_BRO + 0.7 + 1.4
 T_WAVE = T_UNA + 0.8            # the kid, still frozen
@@ -251,8 +253,8 @@ script = {
                 {"char": "noob", "face": "confused", "start": 2.8, "end": 4.4},
                 {"char": "noob", "face": "sleepy", "start": 4.4, "end": 7.45},                       # walks in with the first shot's face
                 {"char": "noob", "anim": "sit", "start": 7.45, "end": DUR + 1, "fade": 0.0},
-                {"char": "noob", "anim": "sitArmsOut", "start": 7.6, "end": 8.8, "fade": 0.25},
-                {"char": "noob", "anim": "sitPlaceL", "start": 8.7, "end": T_PEEK + 0.1, "fade": 0.2},   # puts his homework down on the table     # arms out to the sides as he comes up (they drag)
+                {"char": "noob", "anim": "sitArmsOut", "start": 7.6, "end": 8.9, "fade": 0.25, "lUp": True},   # homework held up high, clear of the table
+                {"char": "noob", "anim": "sitPlaceL", "start": 8.55, "end": T_PEEK + 0.1, "fade": 0.2, "down": 1.48, "from": 2.9, "delay": 0.3},   # puts his homework down on the table     # arms out to the sides as he comes up (they drag)
                 {"char": "noob", "face": "cat", "start": 7.45, "end": T_REACT},                       # :3 from the moment he pops up
                 {"char": "noob", "anim": "sitPeek", "start": T_PEEK, "end": T_REACT, "fade": 0.35, "look": -1.0, "down": 0.38,
                  "tilt": 0.12, "lift": 0.25, "liftAt": 0.1},                                       # rises a bit and leans over to look at his brother's page
