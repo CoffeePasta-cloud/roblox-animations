@@ -349,14 +349,14 @@ class Character {
         add(B.MeshBuilder.CreateCylinder(id + 'pnb', { diameter: 0.11, height: L, tessellation: 12 }, scene), 0.33 + L / 2, pcol);
         add(B.MeshBuilder.CreateCylinder(id + 'pnc', { diameterTop: 0.08, diameterBottom: 0.12, height: 0.14, tessellation: 12 }, scene), 0.4 + L, dark);
         add(B.MeshBuilder.CreateBox(id + 'pnk', { width: 0.03, height: 0.45, depth: 0.04 }, scene), 0.15 + L, dark); inner.getChildren().at(-1).position.x = 0.07;
-        this.pencils.push({ g, inner, L, surface: pc.surface, lean: pc.lean ?? 0, show: pc.show ? (Array.isArray(pc.show[0]) ? pc.show : [pc.show]).map(r => r.map(parseT)) : null }); continue;
+        this.pencils.push({ g, inner, L, surface: pc.surface, lean: pc.lean ?? 0, hold: (pc.hold || []).map(r => r.map(parseT)), show: pc.show ? (Array.isArray(pc.show[0]) ? pc.show : [pc.show]).map(r => r.map(parseT)) : null }); continue;
       }
       add(B.MeshBuilder.CreateCylinder(id + 'pcl', { diameterTop: 0.03, diameterBottom: 0.0, height: 0.05, tessellation: 6 }, scene), 0.025, '#333333');  // lead
       add(B.MeshBuilder.CreateCylinder(id + 'pcw', { diameterTop: 0.13, diameterBottom: 0.03, height: 0.2, tessellation: 6 }, scene), 0.15, '#F3D5A8');   // sharpened wood
       add(B.MeshBuilder.CreateCylinder(id + 'pcb', { diameter: 0.13, height: L, tessellation: 6 }, scene), 0.25 + L / 2, '#F2C230');                     // hexagonal yellow body
       add(B.MeshBuilder.CreateCylinder(id + 'pcf', { diameter: 0.14, height: 0.07, tessellation: 12 }, scene), 0.23 + L, '#C8C8C8');                     // ferrule
       add(B.MeshBuilder.CreateCylinder(id + 'pce', { diameter: 0.135, height: 0.16, tessellation: 12 }, scene), 0.33 + L, '#F49AB4');                    // eraser
-      this.pencils.push({ g, inner, L, surface: pc.surface, lean: pc.lean ?? 0, show: pc.show ? (Array.isArray(pc.show[0]) ? pc.show : [pc.show]).map(r => r.map(parseT)) : null });
+      this.pencils.push({ g, inner, L, surface: pc.surface, lean: pc.lean ?? 0, hold: (pc.hold || []).map(r => r.map(parseT)), show: pc.show ? (Array.isArray(pc.show[0]) ? pc.show : [pc.show]).map(r => r.map(parseT)) : null });
     }
     // accessories: names from ACCESSORIES or { file, joint, top, offset, scale, rotY }
     for (const a0 of this.accList()) {
@@ -399,7 +399,8 @@ class Character {
       const ry = this.root.rotation.y, W = p.lean ? Quaternion.RotationAxis(new Vector3(Math.cos(ry), 0, -Math.sin(ry)), p.lean) : Quaternion.Identity();
       p.g.rotationQuaternion = Quaternion.Inverse(pq).multiply(W); p.g.computeWorldMatrix(true);
       const hy = p.g.getAbsolutePosition().y;   // the end of the fist
-      const drop = p.surface !== undefined ? (hy - p.surface) / sc : 0.45;   // tip down to the paper, in the pencil's own units
+      const held = p.hold.some(r => t >= r[0] && t < r[1]);   // "hold": time ranges where it is just carried (tip a little below the fist)
+      const drop = p.surface !== undefined && !held ? (hy - p.surface) / sc : 0.3;   // tip down to the paper, in the pencil's own units
       p.inner.position.y = -Math.max(0.1, Math.min(p.L, drop / Math.cos(p.lean)));
     }
   }
@@ -466,13 +467,14 @@ export const ANIMS = {
   sitStunned: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 1.05, rArmP: 1.05, lArmR: 0.08, rArmR: 0.08, lean: -0.04,
     headPitch: -0.03 + 0.008 * S(t * 31), headRoll: 0.006 * S(t * 27) }),
   // seated, turns to look at someone beside him and tilts his head (eased back in-out over "in" s): "look" yaw (+ = his
-  // left), "tilt" head roll, "twist" body turn; hands stay on the table
+  // left), "tilt" head roll, "twist" body turn; hands stay on the table. "back" (rad) leans him back from "backAt" s, eased back in-out
   sitTurnTilt: (t, d, a = {}) => { const k = backIO(Math.min(1, Math.max(0, t / (a.in ?? 0.6))));
-    return pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 1.05, rArmP: 1.15, lArmR: 0.08, rArmR: -0.2, lean: 0.12 - 0.06 * k,
+    return pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 1.05, rArmP: 1.15, lArmR: 0.08, rArmR: -0.2, lean: 0.12 - 0.06 * k - (a.back || 0) * backIO(Math.min(1, Math.max(0, (t - (a.backAt ?? 0)) / (a.backIn ?? 0.6)))),
       twist: (a.twist ?? 0.15) * k, headYaw: (a.look ?? 0.8) * k + 0.02 * S(t * 1.3), headRoll: (a.tilt ?? 0.3) * k, headPitch: 0.15 * (1 - k) + 0.02 * S(t * 1.7) }); },
   // seated, reaches his left arm out sideways to wave a hand in front of the person next to him: "armP" pitch, "armR"
   // roll out (rad), "tilt" body lean toward them, "look" head yaw, "wave" amplitude, "rate" waves/s; eases in over 0.35 s
-  sitReachWave: (t, d, a = {}) => { const k = quadIO(Math.min(1, t / 0.35)), w = (a.wave ?? 0.28) * S(t * 2 * PI * (a.rate ?? 2.6));
+  sitReachWave: (t, d, a = {}) => { const k = quadIO(Math.min(1, t / 0.35)), ph = (t * (a.rate ?? 2.6)) % 1, tri = ph < 0.5 ? 2 * ph : 2 - 2 * ph,
+      w = (a.wave ?? 0.28) * (2 * easeIO(tri) - 1);   // up and down, easing into each turn
     return pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, rArmP: 1.15, rArmR: -0.2, lean: 0.08,
       lArmP: (a.armP ?? 0.5) * k + 0.12 * w * k, lArmR: (a.armR ?? 1.45) * k + w * k, tilt: (a.tilt ?? -0.25) * k, twist: (a.twist ?? 0) * k,
       headYaw: (a.look ?? 0.8) * k, headRoll: 0.1 * k }); },
@@ -1056,6 +1058,20 @@ function propState(p, t) {
   }
   return { pos, rotY, rx, rz };
 }
+// "carry": { char, joint ("lsh"|"rsh"), grip: [joint-local point], at: [offset in the joint's frame, studs], rot: [x, y, z]
+// (the prop's rotation in the joint's frame), local: [offset in the prop's own frame], place: [t0, t1] } - the prop rides in
+// the hand, then glides (smoothstep, slerp) onto its own pos / rotY at the place window
+function placeCarried(p, t) {
+  const c = p.carry, ch = chars[c.char], j = ch.j[c.joint || 'lsh'], chain = []; for (let q = j; q; q = q.parent) chain.unshift(q);
+  chain.forEach(q => q.computeWorldMatrix(true));
+  const wm = j.getWorldMatrix(), qj = new Quaternion(); wm.decompose(undefined, qj);
+  const grip = Vector3.TransformCoordinates(new Vector3(...(c.grip || [0, -1.7, 0])), wm);
+  const qc = qj.multiply(Quaternion.FromEulerAngles(...(c.rot || [0, 0, 0])));
+  const at = new Vector3(...(c.at || [0, 0, 0])).rotateByQuaternionToRef(qj, new Vector3()), lo = new Vector3(...(c.local || [0, 0, 0])).rotateByQuaternionToRef(qc, new Vector3());
+  const pc = grip.add(at).add(lo), qr = Quaternion.FromEulerAngles(p.rotX || 0, p.rotY || 0, p.rotZ || 0);
+  const k = c.place ? smooth(Math.min(1, Math.max(0, (t - parseT(c.place[0])) / (parseT(c.place[1]) - parseT(c.place[0]))))) : 0;
+  p.m.position.copyFrom(Vector3.Lerp(pc, new Vector3(...p.pos), k)); p.m.rotationQuaternion = Quaternion.Slerp(qc, qr, k);
+}
 function headAt(id, t) { // world position of a character's head at t (leaves the pose at t)
   charState(id, t); const n = chars[id].j.neck, chain = []; for (let q = n; q; q = q.parent) chain.unshift(q);
   chain.forEach(q => q.computeWorldMatrix(true)); return n.getAbsolutePosition().clone();
@@ -1208,6 +1224,7 @@ function poseAt(t) {
   for (const p of PROPS) {
     const vis = !p.show || (t >= p.show[0] && t < p.show[1]);
     p.m.setEnabled(vis);
+    if (vis && p.carry) { placeCarried(p, t); continue; }
     if (vis && (p.keys || p.fall)) { const q = propState(p, t); p.m.position.set(...q.pos); p.m.rotation.set(q.rx + (p.rotX || 0), q.rotY, q.rz + (p.rotZ || 0)); }
     else if (vis && !p._placed && !p.child) { p.m.position.set(...p.pos); p.m.rotation.y = p.rotY || 0; p._placed = true; }
   }
@@ -1236,6 +1253,9 @@ function poseAt(t) {
     if (sh.intro) { // "intro": { back, up, dur }: the camera starts further back (and up) and settles into place, elastic out
       const k = elasticOut(Math.min(1, (t - sh.start) / (sh.intro.dur ?? 1.1))), d = cam.target.map((v, q) => v - cam.pos[q]), dl = Math.hypot(...d) || 1;
       cam.pos = cam.pos.map((v, q) => v - d[q] / dl * (sh.intro.back ?? 1.5) * (1 - k) + (q === 1 ? (sh.intro.up ?? 0) * (1 - k) : 0));
+    }
+    if (sh.aim) { // "aim": [dx, dy, dz]: the camera keeps looking at the focus character (head + offset), centred in frame
+      const fa = typeof sh.focus === 'string' ? sh.focus : null; if (fa && chars[fa]) { const h = headAt(fa, t); cam.target = [h.x + sh.aim[0], h.y + sh.aim[1], h.z + sh.aim[2]]; }
     }
     { // motion transitions across the cut
       sh.end = end; const o = transAt(sh, nx, t);

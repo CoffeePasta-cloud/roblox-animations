@@ -196,7 +196,17 @@ PAP = "/shorts/homework-intro/"
 P([1.08, 0.035, 1.46], [OX + 0.7, TH + 0.0775, -0.6], None, image=PAP + "lined_page.png", rotY=0.35, noCollide=True)
 P([1.04, 0.035, 1.42], [OX + 0.85, TH + 0.1125, -0.42], "#F7F4EC", rotY=0.62, noCollide=True)                   # a blank sheet on top
 P([1.08, 0.035, 1.46], [OX - 1.9, TH + 0.0775, 0.9], None, image=PAP + "extra_page.png", rotY=-0.4, noCollide=True)
-P([1.08, 0.035, 1.46], [OX + 2.3, TH + 0.0775, -0.95], None, image=PAP + "lined_page.png", rotY=-0.15, noCollide=True)   # in front of the kid's seat
+# the kid's own homework: carried in from his room in his left hand, then put down on the table in front of him
+T_PLACE = (8.7, 9.3)
+NB2 = [KIDX + 0.05, -1.05]
+CARRY = {"char": "noob", "joint": "lsh", "grip": [0, -1.7, 0], "at": [0.42, -0.5, 0], "rot": [0, 0, PI / 2], "place": list(T_PLACE)}
+P([1.62, 0.08, 1.24], [NB2[0], TH + 0.1, NB2[1]], "#E04A3A", rotY=PI / 2 + 0.05, show=[4.4, 99], noCollide=True, carry=CARRY)
+P([1.55, 0.05, 1.16], [NB2[0], TH + 0.165, NB2[1]], None, image="/shorts/homework-intro/homework.png", rotY=PI / 2 + 0.05, show=[4.4, 99],
+  noCollide=True, carry={**CARRY, "local": [0, 0.065, 0]})
+# ... and his pencil, laid on it once he lets go
+for size, z, col in (([0.13, 0.62, 0.13], 0.0, "#F2C230"), ([0.1, 0.16, 0.1], -0.39, "#F3D5A8"), ([0.04, 0.05, 0.04], -0.49, "#333333"),
+                     ([0.135, 0.07, 0.135], 0.345, "#C8C8C8"), ([0.13, 0.16, 0.13], 0.455, "#F49AB4")):
+    P(size, [NB2[0] + 0.4, TH + 0.19 + 0.065, NB2[1] + z], col, shape="cylinder", rotX=PI / 2, show=[T_PLACE[1], 99], noCollide=True)
 
 bad = zfight_check(PROPS)
 for ia, ib, d, where in bad:
@@ -220,7 +230,7 @@ script = {
         # kid noob: small body, near-normal head; sitting on the chair seat (thigh underside 0.36 below the root offset)
         "noob": {"position": [CX - 0.15, SEAT - 0.36, CZ], "rotationY": -PI / 2, "scale": 0.72, "headScale": 1.3,
                  "outfit": False, "faceY": 0.12, "armDrag": 1,
-                 "pencil": {"hand": "r", "show": [[-1, 1.2], [2.8, 4.4]], "lean": -0.35, "rotX": 1.04, "length": 1.1, "surface": DTOP + 0.13}},   # held upright at the end of his fist, tip on the page
+                 "pencil": {"hand": "r", "show": [[-1, 1.2], [2.8, T_PLACE[1]]], "hold": [[4.4, T_PLACE[1]]], "lean": -0.35, "rotX": 1.04, "length": 1.1, "surface": DTOP + 0.13}},   # held upright at the end of his fist, tip on the page
         # his brother: a bit older, student uniform, black spiky hair; sits writing at the dining table
         "bro": {"position": [BRX, 2.175 - 0.5, BRZ], "rotationY": 0,   # normal-size body
                 "outfit": "maleStudent", "accessories": ["coolHair"], "faceY": 0.1,
@@ -256,8 +266,9 @@ script = {
                 {"char": "bro", "anim": "write", "start": -1, "end": T_BRO, "fade": 0, "armP": 1.32},   # hand just above the page, pen tip on it
                 {"char": "bro", "face": "smile", "start": T_BRO + 0.7, "end": T_UNA},    # then smiles (1.4 s)
                 {"char": "bro", "face": "unamused", "start": T_UNA, "end": DUR + 1},
-                {"char": "bro", "anim": "sitTurnTilt", "start": T_BRO, "end": T_SWING, "fade": 0.0, "look": 0.75, "tilt": 0.3, "in": 0.7},   # turns to him, smiles, tilts his head
-                {"char": "bro", "anim": "sitReachWave", "start": T_SWING, "end": DUR + 1, "fade": 0.0, "armR": 2.3, "armP": 0.75, "tilt": -0.25, "wave": 0.2}],                                   # waves a hand in front of his face
+                {"char": "bro", "anim": "sitTurnTilt", "start": T_BRO, "end": T_SWING, "fade": 0.0, "look": 0.75, "tilt": 0.3, "in": 0.7,
+                 "back": 0.14, "backAt": T_UNA - T_BRO, "backIn": 0.6},   # turns to him, smiles, tilts his head; leans back a bit as his face goes :o
+                {"char": "bro", "anim": "sitReachWave", "start": T_SWING, "end": DUR + 1, "fade": 0.0, "armR": 2.3, "armP": 0.75, "tilt": -0.25, "wave": 0.45, "rate": 1.3}],                                   # waves a hand in front of his face
     # lighting: the classroom short's look (warm low sun through the windows, vignette, bloom, warm grade), a bit
     # darker; light comes in from the windows and the lamps. The bedroom sun comes through its window (+z); after the
     # cut to the dining room the shots' "light" swaps the sun to come through the patio door (-z).
@@ -291,7 +302,7 @@ script = {
          "in": "right", "light": {"keyDir": [0.35, -0.34, 1.0], "rimDir": [0.4, -0.3, 1.0], "ambient": 0.58, "fill": 0.3}},
         # 5.9-7.6 s: the kid walks in toward the table (camera pans with him)
         {"start": 5.9, "type": "wide", "focus": "noob", "pos": [OX + 4.5, 3.6, 11.8], "target": [OX - 3.5, 3.1, 8.5], "fov": 46, "move": "static",
-         "in": "zoomOut", "followRef": 6.65, "followPos": 0.15},
+         "in": "zoomOut", "followRef": 6.65, "followPos": 0.15, "followAmt": 0, "aim": [0, -0.7, 0]},   # keeps him centred
         # 7.6-10.4 s: across the table from the brother; the kid comes up from below (tilt up) and sits next to him
         {"start": 7.45, "type": "two", "focus": "bro", "pos": [OX + 2.3, 4.9, 5.2], "target": [OX + 1.0, 4.0, -2.7], "fov": 56, "followPos": 0.2, "followAmt": 0.4, "move": "static", "in": "up"},
         # his brother's homework, over the brother's shoulder (1.7 s)
@@ -305,7 +316,7 @@ script = {
         # his brother turns to him with a smile and a head tilt (the kid out of frame)
         {"start": T_BRO, "type": "face", "focus": "bro", "pos": [OX, 5.45, 1.0], "target": [BRX, 4.95, BRZ], "fov": 50, "move": "static", "follow": False, "in": "left"},
         # the kid, still frozen; his brother's hand waves in front of his face
-        {"start": T_WAVE, "type": "face", "focus": "noob", "pos": [KIDX, 4.55, 0.9], "target": [KIDX, 4.3, SEATZ], "fov": 40, "move": "static",
+        {"start": T_WAVE, "type": "face", "focus": "noob", "pos": [KIDX, 4.55, 0.9], "target": [KIDX, 4.3, SEATZ], "fov": 52, "move": "static",
          "follow": False, "in": "right", "dof": {"fStop": 0.5, "focalLength": 220, "focus": 3.25}},   # the brother's hand in the foreground is out of focus
     ],
     "props": PROPS,
