@@ -196,15 +196,26 @@ PAP = "/shorts/homework-intro/"
 P([1.08, 0.035, 1.46], [OX + 0.7, TH + 0.0775, -0.6], None, image=PAP + "lined_page.png", rotY=0.35, noCollide=True)
 P([1.04, 0.035, 1.42], [OX + 0.85, TH + 0.1125, -0.42], "#F7F4EC", rotY=0.62, noCollide=True)                   # a blank sheet on top
 P([1.08, 0.035, 1.46], [OX - 1.9, TH + 0.0775, 0.9], None, image=PAP + "extra_page.png", rotY=-0.4, noCollide=True)
-# the kid's own homework: carried in from his room in his left hand, then put down on the table in front of him
-T_RELEASE = 9.52        # sitPlaceL from 8.7 lifts it over the table and lowers it flat; he lets go here
-NB2 = [KIDX + 0.55, -1.0]   # (about where it ends up, for the z-fight check; the hand decides)
-CARRY = {"char": "noob", "joint": "lsh", "grip": [0, -1.7, 0], "release": T_RELEASE, "phases": [
-    {"from": 4.4, "at": [0.42, -0.5, 0], "roll": PI / 2},                                  # walking: upright at his side
-    {"from": 7.45, "rest": [NB2[0], TH + 0.1, NB2[1]], "yaw": PI / 2 + 0.05}]}   # at the table (regripped at the cut): lands flat on the table as he lets go
-P([1.62, 0.08, 1.24], [NB2[0], TH + 0.1, NB2[1]], "#E04A3A", rotY=PI / 2 + 0.05, show=[4.4, 99], noCollide=True, carry=CARRY)
-P([1.55, 0.05, 1.16], [NB2[0], TH + 0.165, NB2[1]], None, image="/shorts/homework-intro/homework.png", rotY=PI / 2 + 0.05, show=[4.4, 99],
+# the kid's own homework and pencil: carried in from his room (left hand), then, still below the table, he tosses both up onto
+# it before he hops up into the chair
+NB2 = [KIDX + 0.55, -1.0]
+CARRY = {"char": "noob", "joint": "lsh", "grip": [0, -1.7, 0], "phases": [{"from": 4.4, "at": [0.42, -0.5, 0], "roll": PI / 2}]}
+NBR = [NB2[0], TH + 0.1, NB2[1]]
+NTH = {"t0": 7.45, "t1": 8.0, "from": [KIDX + 0.4, 0.3, -2.4], "h": 2.8, "spin": [2 * PI, 0.6, 0.3], "pivot": NBR, "bounce": 0.12}
+P([1.62, 0.08, 1.24], [NB2[0], TH + 5, NB2[1]], "#E04A3A", show=[4.4, 7.45], noCollide=True, carry=CARRY)   # (pos unused: the hand places it)
+P([1.55, 0.05, 1.16], [NB2[0], TH + 5.1, NB2[1]], None, image="/shorts/homework-intro/homework.png", rotY=PI / 2 + 0.15, show=[4.4, 7.45],
   noCollide=True, carry=CARRY, carryLocal=[0, 0.065, 0])
+P([1.62, 0.08, 1.24], NBR, "#E04A3A", rotY=PI / 2 + 0.15, show=[7.45, 99], noCollide=True, throw=NTH)
+P([1.55, 0.05, 1.16], [NB2[0], TH + 0.165, NB2[1]], None, image="/shorts/homework-intro/homework.png", rotY=PI / 2 + 0.15, show=[7.45, 99],
+  noCollide=True, throw=NTH)
+# his pencil, tossed just after, lands on the table beside it
+PCP = [KIDX - 0.35, TH + 0.06 + 0.065, -1.2]
+PTH = {"t0": 7.5, "t1": 8.08, "from": [KIDX - 0.3, 0.3, -2.4], "h": 3.0, "spin": [3 * PI, 2.0, 0], "pivot": PCP, "bounce": 0.15}
+for size, z, col in (([0.13, 0.62, 0.13], 0.0, "#F2C230"), ([0.1, 0.16, 0.1], -0.39, "#F3D5A8"), ([0.04, 0.05, 0.04], -0.49, "#333333"),
+                     ([0.135, 0.07, 0.135], 0.345, "#C8C8C8"), ([0.13, 0.16, 0.13], 0.455, "#F49AB4")):
+    # lying along z, then turned 0.5 rad: place each part along that direction
+    P(size, [PCP[0] + z * math.sin(0.5), PCP[1], PCP[2] + z * math.cos(0.5)], col, shape="cylinder", rotX=PI / 2, rotY=0.5,
+      show=[7.5, 99], noCollide=True, throw=PTH)
 bad = zfight_check(PROPS)
 for ia, ib, d, where in bad:
     print(f"[z-fight] {ia} {PROPS[ia]['size']}@{PROPS[ia]['pos']} vs {ib} {PROPS[ib]['size']}@{PROPS[ib]['pos']} gap {d} near {where}")
@@ -213,7 +224,7 @@ print(f"[z-fight] {len(bad)} coplanar face pairs, {len(bedroom)} bedroom + {len(
 subprocess.run([sys.executable, os.path.join(HERE, "make_page.py")], check=True)
 subprocess.run([sys.executable, os.path.join(HERE, "make_extra_pages.py")], check=True)
 
-T_PEEK, T_PAGE, T_REACT = 9.6, 10.1, 11.8   # he leans over to look / his brother's page (1.7 s) / his reaction
+T_PEEK, T_PAGE, T_REACT = 9.2, 10.1, 11.8   # he leans over to look / his brother's page (1.7 s) / his reaction
 T_BRO = 17.7                    # his brother turns to him: cool face through the tilt, smiles 1.4 s, then a flat, unimpressed look
 T_UNA = T_BRO + 0.7 + 1.4
 T_WAVE = T_UNA + 0.8            # the kid, still frozen
@@ -227,7 +238,7 @@ script = {
         # kid noob: small body, near-normal head; sitting on the chair seat (thigh underside 0.36 below the root offset)
         "noob": {"position": [CX - 0.15, SEAT - 0.36, CZ], "rotationY": -PI / 2, "scale": 0.72, "headScale": 1.3,
                  "outfit": False, "faceY": 0.12, "armDrag": 1,
-                 "pencil": {"hand": "r", "show": [[-1, 1.2], [2.8, 99]], "hold": [[4.4, 99]], "lean": -0.35, "rotX": 1.04, "length": 1.1, "surface": DTOP + 0.13}},   # held upright at the end of his fist, tip on the page
+                 "pencil": {"hand": "r", "show": [[-1, 1.2], [2.8, 7.45]], "hold": [[4.4, 7.45]], "lean": -0.35, "rotX": 1.04, "length": 1.1, "surface": DTOP + 0.13}},   # held upright at the end of his fist, tip on the page
         # his brother: a bit older, student uniform, black spiky hair; sits writing at the dining table
         "bro": {"position": [BRX, 2.175 - 0.5, BRZ], "rotationY": 0,   # normal-size body
                 "outfit": "maleStudent", "accessories": ["coolHair"], "faceY": 0.1,
@@ -241,8 +252,8 @@ script = {
         {"char": "noob", "t": 5.9, "pos": [OX - 3.6, 0, 8.4]},
         {"char": "noob", "t": 7.4, "pos": [OX - 1.6, 0, 6.6], "ease": "linear"},        # slow walk, constant speed (~1.8 studs/s), feet planted
         {"char": "noob", "t": 7.45, "pos": [KIDX, -2.8, SEATZ], "yaw": 0, "ease": "step"},
-        {"char": "noob", "t": 7.75, "pos": [KIDX, -2.8, SEATZ], "faceDir": False},
-        {"char": "noob", "t": 8.65, "pos": [KIDX, 2.175 - 0.36, SEATZ], "faceDir": False, "ease": "bouncy"},   # hops up into the chair: overshoot, bounce, settle
+        {"char": "noob", "t": 8.1, "pos": [KIDX, -2.8, SEATZ], "faceDir": False},   # waits for them to land
+        {"char": "noob", "t": 9.0, "pos": [KIDX, 2.175 - 0.36, SEATZ], "faceDir": False, "ease": "bouncy"},   # hops up into the chair: overshoot, bounce, settle
         {"char": "bro", "t": T_SWING, "pos": [BRX, 2.175 - 0.5, BRZ], "yaw": 0, "faceDir": False, "ease": "step"},
         {"char": "bro", "t": T_SWING + 0.35, "pos": [BRX + 0.65, 2.175 - 0.5 + 0.7, BRZ], "faceDir": False}   # half rises off the seat so the arm comes in level,          # shifts over in his chair to reach the kid
     ],
@@ -253,11 +264,10 @@ script = {
                 {"char": "noob", "face": "confused", "start": 2.8, "end": 4.4},
                 {"char": "noob", "face": "sleepy", "start": 4.4, "end": 7.45},                       # walks in with the first shot's face
                 {"char": "noob", "anim": "sit", "start": 7.45, "end": DUR + 1, "fade": 0.0},
-                {"char": "noob", "anim": "sitArmsOut", "start": 7.6, "end": 8.9, "fade": 0.25, "lUp": True},   # homework held up high, clear of the table
-                {"char": "noob", "anim": "sitPlaceL", "start": 8.55, "end": T_PEEK + 0.1, "fade": 0.2, "down": 1.48, "from": 2.9, "delay": 0.3},   # puts his homework down on the table     # arms out to the sides as he comes up (they drag)
+                {"char": "noob", "anim": "sitArmsOut", "start": 7.95, "end": 9.35, "fade": 0.25},     # arms out to the sides as he comes up (they drag)
                 {"char": "noob", "face": "cat", "start": 7.45, "end": T_REACT},                       # :3 from the moment he pops up
                 {"char": "noob", "anim": "sitPeek", "start": T_PEEK, "end": T_REACT, "fade": 0.35, "look": -1.0, "down": 0.38,
-                 "tilt": 0.12, "lift": 0.25, "liftAt": 0.1},                                       # rises a bit and leans over to look at his brother's page
+                 "tilt": 0.12, "lift": 0.25, "liftAt": 0.45},                                       # rises a bit and leans over to look at his brother's page
                 {"char": "noob", "anim": "sitStunned", "start": T_REACT, "end": DUR + 1, "fade": 0.0},   # frozen by what he saw
                 {"char": "noob", "face": "stunned", "start": T_REACT, "end": DUR + 1},
                 {"char": "bro", "face": "cool", "start": -1, "end": T_BRO + 0.7},       # still cool while he turns and tilts                           # his calm, cool face

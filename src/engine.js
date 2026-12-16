@@ -1085,6 +1085,20 @@ function carriedPose(p, t) {
   }
   return { pos: pos.add(rotV(p.carryLocal, q)), q };
 }
+// "throw": { t0, t1, from: [x, y, z], h, spin: [x, y, z] (rad turned in flight), pivot: [x, y, z], bounce } - tossed from
+// "from" at t0 in an arc (peak h above the straight line), turning rigidly about "pivot" (give every part of a multi-part
+// prop the same throw), landing on its own pos / rotation at t1 with a small bounce
+function placeThrown(p, t) {
+  const th = p.throw, t0 = parseT(th.t0), t1 = parseT(th.t1), u = Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
+  const pv = new Vector3(...(th.pivot || p.pos)), fr = new Vector3(...th.from);
+  const c = Vector3.Lerp(fr, pv, u); c.y += 4 * (th.h ?? 2) * u * (1 - u);
+  const db = t - t1; if (db > 0 && db < 0.4) c.y += (th.bounce ?? 0.12) * Math.abs(Math.sin(db / 0.4 * 2 * PI)) * (1 - db / 0.4);   // two small hops as it lands
+  const sp = th.spin || [0, 0, 0], ur = smooth(Math.min(1, u / 0.8)) * 0.5 + Math.min(1, u / 0.8) * 0.5;   // spin done just before touchdown: lands flat
+  const R = Quaternion.FromEulerAngles(sp[0] * (ur - 1), sp[1] * (ur - 1), sp[2] * (ur - 1));
+  const rest = Quaternion.FromEulerAngles(p.rotX || 0, p.rotY || 0, p.rotZ || 0);
+  const off = new Vector3(...p.pos).subtract(new Vector3(...(th.pivot || p.pos))).rotateByQuaternionToRef(R, new Vector3());
+  p.m.position.copyFrom(c.add(off)); p.m.rotationQuaternion = R.multiply(rest);
+}
 function placeCarried(p, t) {
   const c = p.carry, rel = c.release !== undefined ? parseT(c.release) : Infinity;
   for (const ph of c.phases) if (ph.rest && !ph._L) { // phase "rest": [x, y, z], "yaw": fixed to the hand so that at "release" it sits exactly there, flat
@@ -1252,6 +1266,7 @@ function poseAt(t) {
     const vis = !p.show || (t >= p.show[0] && t < p.show[1]);
     p.m.setEnabled(vis);
     if (vis && p.carry) { placeCarried(p, t); continue; }
+    if (vis && p.throw) { placeThrown(p, t); continue; }
     if (vis && (p.keys || p.fall)) { const q = propState(p, t); p.m.position.set(...q.pos); p.m.rotation.set(q.rx + (p.rotX || 0), q.rotY, q.rz + (p.rotZ || 0)); }
     else if (vis && !p._placed && !p.child) { p.m.position.set(...p.pos); p.m.rotation.y = p.rotY || 0; p._placed = true; }
   }
