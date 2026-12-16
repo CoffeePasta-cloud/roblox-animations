@@ -4,6 +4,11 @@
  "captions": false,
  "lighting": "gneef",
  "transitions": false,
+ "transitionBlur": {
+  "win": 0.15,
+  "samples": 10,
+  "shutter": 0.018
+ },
  "charFlat": 0.2,
  "charGlow": 0.03,
  "autoFrame": false,
@@ -74,9 +79,15 @@
   {
    "char": "noob",
    "anim": "sleep",
-   "start": 0,
+   "start": -1,
    "end": 6.5,
    "fade": 0.0
+  },
+  {
+   "char": "noob",
+   "face": "sleepy",
+   "start": -1,
+   "end": 9.6
   },
   {
    "char": "noob",
@@ -2041,12 +2052,24 @@
     2.6,
     -0.75
    ],
-   "endFov": 48
+   "endFov": 48,
+   "move": "static",
+   "moveEase": "linear",
+   "orbit": 10,
+   "orbitEase": "linear",
+   "intro": {
+    "back": 1.4,
+    "up": 0.3,
+    "dur": 1.1
+   }
   },
   {
    "start": 4.6,
    "type": "close",
    "focus": "phone",
+   "in": "down",
+   "move": "static",
+   "follow": false,
    "pos": [
     4.0,
     4.4,

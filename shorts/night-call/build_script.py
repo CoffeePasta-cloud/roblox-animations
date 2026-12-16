@@ -75,7 +75,7 @@ for a, b in BURSTS:  # the screen flashes brighter on each buzz
 
 script = {
     "fps": FPS, "duration": DUR, "captions": False, "lighting": "gneef",
-    "transitions": False, "charFlat": 0.2, "charGlow": 0.03, "autoFrame": False,
+    "transitions": False, "transitionBlur": {"win": 0.15, "samples": 10, "shutter": 0.018}, "charFlat": 0.2, "charGlow": 0.03, "autoFrame": False,
     "lightingOverrides": {
         "fog": [40, 120], "particles": {"count": 25, "color": "#8FA6FF", "area": [14, 8, 14], "size": 0.04},
         "key": 0.6, "keyColor": "#7F95FF", "keyDir": [-1, -0.75, -0.25],
@@ -86,7 +86,8 @@ script = {
     "characters": {"noob": {"position": [0, 2.0, 1.0], "rotationY": 0, "outfit": False, "accessories": [], "bob": False}},
     "dialogue": [],
     "actions": [
-        {"char": "noob", "anim": "sleep", "start": 0, "end": RING + 1.9, "fade": 0.0},
+        {"char": "noob", "anim": "sleep", "start": -1, "end": RING + 1.9, "fade": 0.0},
+        {"char": "noob", "face": "sleepy", "start": -1, "end": DUR + 1},
         {"char": "noob", "anim": "sleepStir", "start": RING + 1.9, "end": DUR, "fade": 0.4},
     ],
     "lights": [],
@@ -95,9 +96,10 @@ script = {
         # shot 1: slow push-in on the sleeping noob, from the foot of the bed, looking down the bed to his face
         {"start": 0, "type": "medium", "focus": "noob",
          "pos": [3.6, 7.2, 9.5], "target": [0, 2.6, -0.2], "fov": 58,
-         "endPos": [1.2, 4.7, 2.1], "endTarget": [0, 2.6, -0.75], "endFov": 48},
+         "endPos": [1.2, 4.7, 2.1], "endTarget": [0, 2.6, -0.75], "endFov": 48,
+         "move": "static", "moveEase": "linear", "orbit": 10, "orbitEase": "linear", "intro": {"back": 1.4, "up": 0.3, "dur": 1.1}},
         # shot 2: low on the mattress next to the phone, the noob's head behind it out of focus
-        {"start": RING, "type": "close", "focus": "phone",
+        {"start": RING, "type": "close", "focus": "phone", "in": "down", "move": "static", "follow": False,
          "pos": [4.0, 4.4, -3.6], "target": [1.55, 2.2, -1.05], "fov": 50,
          "endPos": [3.9, 4.35, -3.5], "endTarget": [1.55, 2.2, -1.05], "endFov": 47},
     ],
