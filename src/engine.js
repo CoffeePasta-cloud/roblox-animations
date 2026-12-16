@@ -58,6 +58,7 @@ async function loadAccessory(url) {
 // fit: centre x/z on the joint, put the model's top at "top" (y) and offset by "offset".
 const ACCESSORIES = {
   redCap: { file: '/assets/accessories/red_cap.glb', joint: 'neck', top: 5.52, offset: [0, 0, -0.25], rotY: Math.PI },
+  coolHair: { file: '/assets/accessories/cool_hair.glb', joint: 'neck', top: 5.51, offset: [0, 0, -0.025], scale: 1.1, rotY: Math.PI },   // black spiky hair (the brother): 1.1x round the head centre, lowered 0.08, 0.025 forward of the original fit
   shortHair: { file: '/assets/accessories/short_neat_hair.glb', joint: 'neck', top: 5.34, offset: [0, 0, -0.03], rotY: Math.PI },
   topHat: { file: '/assets/accessories/top_hat.glb', joint: 'neck', top: 6.05, offset: [0, 0, -0.05], rotY: 0 },
   bunHair: { file: '/assets/accessories/bun_hair.glb', joint: 'neck', top: 5.9, offset: [0, 0, -0.15], rotY: 0 },
@@ -262,7 +263,9 @@ class Character {
     const of = outfitOf(id, cfg), outfitUrl = of ? (OUTFITS[of] || of) : null, outfitImg = outfitUrl && OUTFIT_IMG[outfitUrl];
     let outfitMat = null;
     if (outfitImg) { // one texture per character: the character's skin colour (colors.skin, else the head colour) with the clothing drawn over it
-      const skin = colors.skin || colors.head; // bare skin wherever the clothes don't cover
+      // bare skin wherever the clothes don't cover; the atlas texture is read as sRGB (linearised once more than a plain
+      // colour), so the fill is pre-brightened to come out the same colour as the head
+      const sk0 = Color3.FromHexString(colors.skin || colors.head), skin = new Color3(...[sk0.r, sk0.g, sk0.b].map(v => Math.pow(v, 1 / 2.2))).toHexString();
       const draw = (name) => {
         const dt = new B.DynamicTexture(id + name, { width: 864, height: 720 }, scene, true), cx = dt.getContext();
         cx.fillStyle = skin; cx.fillRect(0, 0, 864, 720); cx.drawImage(outfitImg, 0, 0); dt.update(false);
@@ -301,7 +304,7 @@ class Character {
       if ((hn[i + 2] + hn[i + 5] + hn[i + 8]) / 3 < 0.05) continue;
       for (let k = 0; k < 9; k += 3) {
         fp.push(hp[i + k], hp[i + k + 1], hp[i + k + 2]); fnm.push(hn[i + k], hn[i + k + 1], hn[i + k + 2]);
-        fu.push(0.5 + ((hp[i + k] - mn[0]) / (mx[0] - mn[0]) - 0.5) / FACE_SCALE, 0.5 + ((hp[i + k + 1] - mn[1]) / (mx[1] - mn[1]) - 0.5) / FACE_SCALE);
+        fu.push(0.5 + ((hp[i + k] - mn[0]) / (mx[0] - mn[0]) - 0.5) / FACE_SCALE, 0.5 + ((hp[i + k + 1] - mn[1]) / (mx[1] - mn[1]) - 0.5 - (cfg.faceY || 0)) / FACE_SCALE); // faceY: raise the face (fraction of head height), e.g. above a scarf
       }
     }
     const face = meshFromSoup(id + 'face', Float32Array.from(fp), Float32Array.from(fnm), scene, fu);
@@ -328,6 +331,33 @@ class Character {
       const rm = new B.StandardMaterial(id + 'btnRingMat', scene); rm.diffuseColor = Color3.FromHexString('#2B2B30'); ring.material = rm;
       this.btnKeys = [{ t: -1e9, color: b.color || '#E3171B' }, ...(b.changes || []).map(c => ({ t: parseT(c.t), color: c.color }))].sort((a, b) => a.t - b.t);
     }
+    // "pencil": { hand: "r"|"l", show: [t0, t1], rotX, rotZ, surface, length }: a pencil held at the end of the fist,
+    // standing upright (rotX ≈ arm pitch - lean), its tip kept on the paper at world height "surface" (else it hangs
+    // its length below the hand)
+    this.pencils = [];
+    for (const pc of [].concat(cfg.pencil || [])) {
+      const jn = this.j[pc.hand === 'l' ? 'lsh' : 'rsh'], g = new B.TransformNode(id + 'pencil', scene); g.parent = jn;
+      g.position = new Vector3(...(pc.pos || [0, -1.78, 0.0])); g.rotation.x = pc.rotX ?? 1.0; g.rotation.z = pc.rotZ ?? 0;
+      const inner = new B.TransformNode(id + 'pencilIn', scene); inner.parent = g;
+      const pm = (c) => { const m = new B.StandardMaterial(id + 'pcm' + c, scene); m.diffuseColor = Color3.FromHexString(c); m.specularColor = new Color3(0.1, 0.1, 0.1); return m; };
+      const L = pc.length ?? 1.5, add = (mesh, y, c) => { mesh.parent = inner; mesh.position.y = y; mesh.material = pm(c); shadow.addShadowCaster(mesh); };
+      // built with the lead tip at y = 0 (the inner node's origin)
+      if (pc.pen) {   // a ballpoint pen: metal tip, dark grip, coloured barrel and cap end ("color", default blue)
+        const pcol = pc.color || '#2457C5', dark = Color3.FromHexString(pcol).scale(0.55).toHexString();
+        add(B.MeshBuilder.CreateCylinder(id + 'pnt', { diameterTop: 0.05, diameterBottom: 0.0, height: 0.08, tessellation: 10 }, scene), 0.04, '#C9CCD2');
+        add(B.MeshBuilder.CreateCylinder(id + 'png', { diameterTop: 0.11, diameterBottom: 0.05, height: 0.25, tessellation: 12 }, scene), 0.205, dark);
+        add(B.MeshBuilder.CreateCylinder(id + 'pnb', { diameter: 0.11, height: L, tessellation: 12 }, scene), 0.33 + L / 2, pcol);
+        add(B.MeshBuilder.CreateCylinder(id + 'pnc', { diameterTop: 0.08, diameterBottom: 0.12, height: 0.14, tessellation: 12 }, scene), 0.4 + L, dark);
+        add(B.MeshBuilder.CreateBox(id + 'pnk', { width: 0.03, height: 0.45, depth: 0.04 }, scene), 0.15 + L, dark); inner.getChildren().at(-1).position.x = 0.07;
+        this.pencils.push({ g, inner, L, surface: pc.surface, lean: pc.lean ?? 0, hold: (pc.hold || []).map(r => r.map(parseT)), show: pc.show ? (Array.isArray(pc.show[0]) ? pc.show : [pc.show]).map(r => r.map(parseT)) : null }); continue;
+      }
+      add(B.MeshBuilder.CreateCylinder(id + 'pcl', { diameterTop: 0.03, diameterBottom: 0.0, height: 0.05, tessellation: 6 }, scene), 0.025, '#333333');  // lead
+      add(B.MeshBuilder.CreateCylinder(id + 'pcw', { diameterTop: 0.13, diameterBottom: 0.03, height: 0.2, tessellation: 6 }, scene), 0.15, '#F3D5A8');   // sharpened wood
+      add(B.MeshBuilder.CreateCylinder(id + 'pcb', { diameter: 0.13, height: L, tessellation: 6 }, scene), 0.25 + L / 2, '#F2C230');                     // hexagonal yellow body
+      add(B.MeshBuilder.CreateCylinder(id + 'pcf', { diameter: 0.14, height: 0.07, tessellation: 12 }, scene), 0.23 + L, '#C8C8C8');                     // ferrule
+      add(B.MeshBuilder.CreateCylinder(id + 'pce', { diameter: 0.135, height: 0.16, tessellation: 12 }, scene), 0.33 + L, '#F49AB4');                    // eraser
+      this.pencils.push({ g, inner, L, surface: pc.surface, lean: pc.lean ?? 0, hold: (pc.hold || []).map(r => r.map(parseT)), show: pc.show ? (Array.isArray(pc.show[0]) ? pc.show : [pc.show]).map(r => r.map(parseT)) : null });
+    }
     // accessories: names from ACCESSORIES or { file, joint, top, offset, scale, rotY }
     for (const a0 of this.accList()) {
       const a = typeof a0 === 'string' ? ACCESSORIES[a0] : { ...(ACCESSORIES[a0.preset] || {}), ...a0 }, A = ACC_CACHE[a?.file];
@@ -353,10 +383,26 @@ class Character {
       });
     }
     if (cfg.scale) this.root.scaling.setAll(cfg.scale);
+    if (cfg.headScale) this.j.neck.scaling.setAll(cfg.headScale); // kid look: small body (scale) with a near-normal head; grows up from the neck
   }
   accList() {
     const main = S_.mainCharacter ?? Object.keys(S_.characters || {})[0];
     return this.cfg.accessories ?? (this.id === main ? ['scarf'] : []);
+  }
+  setPencil(t) {
+    for (const p of this.pencils) {
+      const on = !p.show || p.show.some(r => t >= r[0] && t < r[1]); p.g.setEnabled(on); if (!on) continue;
+      const sc = this.cfg.scale || 1, chain = []; for (let q = p.g; q; q = q.parent) chain.unshift(q); chain.forEach(q => q.computeWorldMatrix(true));
+      // always upright in the world, whatever the arm does: undo the arm's world rotation
+      const pq = new Quaternion(); p.g.parent.getWorldMatrix().decompose(undefined, pq);
+      // "lean" (rad): the tip comes forward, the top back toward the writer, about the character's right axis
+      const ry = this.root.rotation.y, W = p.lean ? Quaternion.RotationAxis(new Vector3(Math.cos(ry), 0, -Math.sin(ry)), p.lean) : Quaternion.Identity();
+      p.g.rotationQuaternion = Quaternion.Inverse(pq).multiply(W); p.g.computeWorldMatrix(true);
+      const hy = p.g.getAbsolutePosition().y;   // the end of the fist
+      const held = p.hold.some(r => t >= r[0] && t < r[1]);   // "hold": time ranges where it is just carried (tip a little below the fist)
+      const drop = p.surface !== undefined && !held ? (hy - p.surface) / sc : 0.3;   // tip down to the paper, in the pencil's own units
+      p.inner.position.y = -Math.max(0.1, Math.min(p.L, drop / Math.cos(p.lean)));
+    }
   }
   setFace(t) { // expression faces: actions with "face": "<name>" swap the face decal while active
     let tex = this.faceDefault;
@@ -383,11 +429,15 @@ class Character {
     J.rsh.rotationQuaternion = qz(-p.rArmR).multiply(qx(-p.rArmP));
     J.lhip.rotationQuaternion = qz(p.lLegR).multiply(qx(-p.lLegP));
     J.rhip.rotationQuaternion = qz(-p.rLegR).multiply(qx(-p.rLegP));
+    // legs also move (walk: a lifted leg rises and comes forward, then goes back down to its socket)
+    const hb = this.hipBase || (this.hipBase = { l: J.lhip.position.clone(), r: J.rhip.position.clone() });
+    J.lhip.position.set(hb.l.x, hb.l.y + (p.lLegY || 0), hb.l.z + (p.lLegZ || 0));
+    J.rhip.position.set(hb.r.x, hb.r.y + (p.rLegY || 0), hb.r.z + (p.rLegZ || 0));
   }
 }
 
 // ---------- Animation presets ----------
-const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRoll', 'lArmP', 'lArmR', 'rArmP', 'rArmR', 'lLegP', 'lLegR', 'rLegP', 'rLegR'];
+const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRoll', 'lArmP', 'lArmR', 'rArmP', 'rArmR', 'lLegP', 'lLegR', 'rLegP', 'rLegR', 'lLegY', 'lLegZ', 'rLegY', 'rLegZ'];
 const pose = (o = {}) => Object.fromEntries(KEYS.map(k => [k, o[k] || 0]));
 const S = Math.sin, PI = Math.PI;
 
@@ -406,6 +456,36 @@ export const ANIMS = {
   scared: (t) => pose({ lArmP: 1.2, rArmP: 1.2, lArmR: -0.2, rArmR: -0.2, lean: -0.15, rootY: 0.02 * S(t * 40), headPitch: -0.1 }),
   laugh: (t) => pose({ lean: -0.15 + 0.08 * S(t * 16), headPitch: -0.3 + 0.1 * S(t * 16), lArmP: 0.3, rArmP: 0.3, rootY: 0.04 * S(t * 16) }),
   sit: () => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.6, rArmP: 0.6 }),
+  // seated, both arms raised out to the sides (hopping up onto a chair; add "armDrag" on the character for the swing)
+  sitArmsOut: (t, d, a = {}) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmR: a.lUp ? 0.15 : 0.85, rArmR: 0.85, lArmP: a.lUp ? 2.9 : 0.25, rArmP: 0.25, headPitch: -0.08 }),   // "lUp": left hand held up high (carrying something past a table edge)
+  // seated, hands on the table, leaning over toward a paper beside him: "look" yaw (+ = his left), "down" head pitch, "tilt"
+  // body lean to the side, "lift" rise (studs), all easing in from "liftAt" (s into the action) over 0.45 s
+  sitPeek: (t, d, a = {}) => { const k = quadIO(Math.min(1, Math.max(0, (t - (a.liftAt ?? 0)) / 0.45)));
+    return pose({ rootY: -1.0 + (a.lift || 0) * k, lLegP: PI / 2, rLegP: PI / 2, lArmP: 1.05, rArmP: 1.05, lArmR: 0.08, rArmR: 0.08,
+      lean: 0.1 + 0.16 * k, tilt: (a.tilt || 0) * k, headYaw: (a.look || 0) * k + 0.02 * S(t * 1.3), headPitch: (a.down || 0) * k + 0.02 * S(t * 1.7) }); },
+  // seated, frozen by what he just saw: upright, hands on the table, a faint tremble
+  sitStunned: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 1.05, rArmP: 1.05, lArmR: 0.08, rArmR: 0.08, lean: -0.04,
+    headPitch: -0.03 + 0.008 * S(t * 31), headRoll: 0.006 * S(t * 27) }),
+  // seated, turns to look at someone beside him and tilts his head (eased back in-out over "in" s): "look" yaw (+ = his
+  // left), "tilt" head roll, "twist" body turn; hands stay on the table. "back" (rad) leans him back from "backAt" s, eased back in-out
+  sitTurnTilt: (t, d, a = {}) => { const k = backIO(Math.min(1, Math.max(0, t / (a.in ?? 0.6))));
+    return pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 1.05, rArmP: 1.15, lArmR: 0.08, rArmR: -0.2, lean: 0.12 - 0.06 * k - (a.back || 0) * backIO(Math.min(1, Math.max(0, (t - (a.backAt ?? 0)) / (a.backIn ?? 0.6)))),
+      twist: (a.twist ?? 0.15) * k, headYaw: (a.look ?? 0.8) * k + 0.02 * S(t * 1.3), headRoll: (a.tilt ?? 0.3) * k, headPitch: 0.15 * (1 - k) + 0.02 * S(t * 1.7) }); },
+  // seated, reaches his left arm out sideways to wave a hand in front of the person next to him: "armP" pitch, "armR"
+  // roll out (rad), "tilt" body lean toward them, "look" head yaw, "wave" amplitude, "rate" waves/s; eases in over 0.35 s
+  sitReachWave: (t, d, a = {}) => { const k = quadIO(Math.min(1, t / 0.35)), ph = (t * (a.rate ?? 2.6)) % 1, tri = ph < 0.5 ? 2 * ph : 2 - 2 * ph,
+      w = (a.wave ?? 0.28) * (2 * easeIO(tri) - 1);   // up and down, easing into each turn
+    return pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, rArmP: 1.15, rArmR: -0.2, lean: 0.08,
+      lArmP: (a.armP ?? 0.5) * k + 0.12 * w * k, lArmR: (a.armR ?? 1.45) * k + w * k, tilt: (a.tilt ?? -0.25) * k, twist: (a.twist ?? 0) * k,
+      headYaw: (a.look ?? 0.8) * k, headRoll: 0.1 * k }); },
+  // seated, lifts something in his left hand up over the table (0-0.3 s, to "raise"), then lowers it onto the table
+  // (0.3-0.65 s, to "down"), all after "delay" s (holding "from"); pair with a carried prop whose "place" window matches the lowering
+  sitPlaceL: (t0, d, a = {}) => { const t = t0 - (a.delay || 0), up = quadIO(Math.min(1, Math.max(0, t / 0.3))), dn = easeIO(Math.min(1, Math.max(0, (t - 0.3) / 0.35)));
+    return pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, rArmP: 1.05, rArmR: 0.08, lean: 0.1 + 0.06 * dn, lArmR: 0.08 - 0.12 * up,
+      lArmP: ((a.from ?? 0.5) + ((a.raise ?? 1.75) - (a.from ?? 0.5)) * up) * (1 - dn) + (a.down ?? 1.15) * dn, headPitch: 0.1 + 0.15 * dn, headYaw: 0.08 * up }); },
+  // seated, both hands flat on the table in front, leaning in; "look": head yaw (rad, + = his left) to look at someone
+  sitHandsOnTable: (t, d, a = {}) => pose({ rootY: -1.0 + (a.lift || 0) * quadIO(Math.min(1, Math.max(0, (t - (a.liftAt ?? 0)) / 0.3))), lLegP: PI / 2, rLegP: PI / 2, lArmP: a.armP ?? 1.05, rArmP: a.armP ?? 1.05, lArmR: 0.08, rArmR: 0.08,
+    lean: 0.1, headYaw: (a.look || 0) * Math.min(1, t / 0.35) + 0.02 * S(t * 1.3), headPitch: 0.02 * S(t * 1.7) - (a.lookUp || 0) * quadIO(Math.min(1, Math.max(0, (t - (a.liftAt ?? 0)) / 0.3))), headRoll: (a.look ? 0.06 * Math.sign(a.look) : 0) * Math.min(1, t / 0.35) }),
   fall: (t) => { const u = Math.min(1, t / 0.35); return pose({ lean: -PI / 2 * u, rootY: -2.3 * u, lArmR: 1.2 * u, rArmR: 1.2 * u }); },
   // story poses
   press: (t) => pose({ lArmP: 1.0, lArmR: -0.35, rArmP: 1.15, rArmR: -0.75, headPitch: 0.3 + 0.05 * S(t * 20) }),      // right hand presses left wrist
@@ -423,6 +503,11 @@ export const ANIMS = {
   sleep: (t) => { const b = S(t * 1.6); return pose({ lean: -PI / 2, rootY: -2.5 + 0.03 * b, headPitch: -0.06 + 0.02 * b, headYaw: 0.18, lArmR: 0.12 + 0.02 * b, rArmR: 0.12 + 0.02 * b, lArmP: 0.05, rArmP: 0.05, lLegR: 0.04, rLegR: 0.04 }); },
   // sleeping, stirring at the noise: head rolls, one arm twitches
   sleepStir: (t) => { const s = S(t * 7); return pose({ lean: -PI / 2, rootY: -2.5, headPitch: -0.06, headYaw: 0.18 + 0.35 * Math.max(0, s), rArmR: 0.12 + 0.25 * Math.max(0, S(t * 5)), lArmR: 0.12, lLegR: 0.04, rLegR: 0.04 + 0.08 * Math.max(0, s) }); },
+  // "armP"/"armR": the writing arm's pitch / roll (reach further onto the page)
+  write: (t, d, a = {}) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lean: 0.16, headPitch: 0.3 + 0.03 * S(t * 1.7), headYaw: 0.06 * S(t * 0.9), // sitting at a desk, writing
+    rArmP: (a.armP ?? 1.2) + (a.still ? 0 : 0.04 * S(t * 9)), rArmR: (a.armR ?? -0.28) + (a.still ? 0 : 0.13 * S(t * 7.5)), twist: a.still ? 0 : 0.03 * S(t * 7.5), lArmP: 1.05, lArmR: -0.38 }),   // the writing hand rocks left and right
+  sitConfused: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lean: 0.05, headPitch: -0.12, headRoll: 0.16 + 0.03 * S(t * 2.2), headYaw: 0.05 * S(t * 1.3), // stuck: scratches his head
+    lArmP: 2.6 + 0.12 * S(t * 16), lArmR: 0.45 + 0.1 * S(t * 16 + 1), rArmP: 1.0, rArmR: -0.38 }),
   sitSlump: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.4, rArmP: 0.4, headPitch: 0.4, lean: 0.15 }),
   // skit gestures seen in the reference videos (continuous, so a held gesture still lives)
   talk: (t) => { const s = S(t * 5.5), c = S(t * 3.1); return pose({ rArmP: 0.75 + 0.3 * s, rArmR: 0.25 + 0.12 * c, lArmP: 0.35 + 0.15 * c, lArmR: 0.12, headRoll: 0.06 * s, headYaw: 0.08 * c, rootY: 0.02 * Math.abs(s) }); },
@@ -458,13 +543,20 @@ const lerp = (a, b, w) => a + (b - a) * w;
 const smooth = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 const easeIO = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 
-const EASE = { io: easeIO, linear: (x) => x, in: (x) => x * x, out: (x) => 1 - (1 - x) * (1 - x), step: (x) => x < 1 ? 0 : 1 };
-function samplePath(keys, t, fields) {
+// easing (skill rules): characters move and turn quad in-out; the camera eases back in-out (a small pull back before it goes, a small settle past the end)
+const quadIO = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+const BACK = 1.2; // gentler than the textbook 1.70158: about 6% overshoot
+const elasticOut = (x) => x <= 0 ? 0 : x >= 1 ? 1 : Math.pow(2, -10 * x) * Math.sin((x * 10 - 0.75) * (2 * Math.PI) / 3) + 1;
+const backIO = (x) => { const c = BACK * 1.525; return x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? (Math.pow(2 * x, 2) * ((c + 1) * 2 * x - c)) / 2 : (Math.pow(2 * x - 2, 2) * ((c + 1) * (x * 2 - 2) + c) + 2) / 2; };
+// bouncy: launches fast, overshoots ~20%, dips back ~3%, settles (a hop up onto something)
+const bouncy = (x) => 1 - (1 - x) * Math.exp(-3.5 * x) * Math.cos(3 * PI * x);
+const EASE = { bouncy, quad: quadIO, back: backIO, io: easeIO, linear: (x) => x, in: (x) => x * x, out: (x) => 1 - (1 - x) * (1 - x), step: (x) => x < 1 ? 0 : 1 };
+function samplePath(keys, t, fields, def = easeIO) {
   if (t <= keys[0].t) return keys[0];
   for (let i = 0; i < keys.length - 1; i++) {
     const a = keys[i], b = keys[i + 1];
     if (t <= b.t) {
-      const w = (EASE[b.ease] || easeIO)((t - a.t) / Math.max(1e-6, b.t - a.t)), out = { t };
+      const w = (b.ease === 'io' ? def : EASE[b.ease] || def)((t - a.t) / Math.max(1e-6, b.t - a.t)), out = { t };
       for (const f of fields) {
         if (Array.isArray(a[f])) out[f] = a[f].map((v, k) => lerp(v, (b[f] ?? a[f])[k], w));
         else if (a[f] !== undefined) out[f] = lerp(a[f], b[f] ?? a[f], w);
@@ -570,6 +662,28 @@ const SHOT_TYPES = {
 const WHOLE_BODY = new Set(['wide', 'low', 'high', 'establish', 'top']), UPPER_BODY = new Set(['medium', 'two', 'side', 'dutch']);
 const AUTO_CYCLE = ['medium', 'close', 'medium', 'wide', 'close', 'face', 'medium', 'low', 'close', 'two'];
 const TRANS_LEN = { zoom: [0.2, 0.25], white: [0.17, 0.17] }; // [end of the outgoing shot, start of the incoming one]
+// motion transitions (skill: every cut gets one): one continuous camera move across the cut, eased back in-out over
+// the whole window (a small wind-up before, a small overshoot after). left/right = whip pan, up/down = whip tilt,
+// zoomIn/zoomOut = zoom through the cut. Pans also roll the camera toward the side it turns to.
+const MOVE_TRANS = { left: { yaw: 1 }, right: { yaw: -1 }, up: { pitch: 1 }, down: { pitch: -1 }, zoomIn: { zoom: 1 }, zoomOut: { zoom: -1 } };
+const TRANS_ALIAS = { zoom: 'zoomIn', whipLeft: 'left', whipRight: 'right', whipUp: 'up', whipDown: 'down' };
+const TR = { len: 0.5, yaw: 1.1, pitch: 0.8, zoom: 1.7, roll: 0.16 }; // window (s), total swing (rad), zoom at the cut, peak roll (rad)
+const AUTO_TRANS = ['left', 'zoomIn', 'down', 'right', 'zoomOut', 'up'];
+function transAt(sh, nx, t) { // { yaw, pitch, zoom (log), roll } offsets for the camera at t, from this shot's incoming and the next shot's transition
+  const o = { yaw: 0, pitch: 0, zoom: 0, roll: 0 };
+  const add = (s, c, half, side) => {
+    const m = MOVE_TRANS[TRANS_ALIAS[s.in] || s.in]; if (!m) return;
+    const h = Math.max(1e-3, half), x = Math.min(1, Math.max(0, (t - (c - h)) / (2 * h)));
+    if (side < 0 ? x <= 0 : x >= 1) return;
+    const off = side < 0 ? backIO(x) : backIO(x) - 1, k = s.inAmount ?? 1;  // outgoing 0 -> +0.5, incoming -0.5 -> 0
+    if (m.yaw) { o.yaw += m.yaw * TR.yaw * k * off; o.roll += m.yaw * TR.roll * k * Math.sin(PI * x); }
+    if (m.pitch) o.pitch += m.pitch * TR.pitch * k * off;
+    if (m.zoom) o.zoom += m.zoom * Math.log(TR.zoom) * 2 * k * off;
+  };
+  if (nx) add(nx, nx.start, Math.min((nx.inLen ?? TR.len) / 2, 0.45 * (nx.start - sh.start)), -1);
+  add(sh, sh.start, Math.min((sh.inLen ?? TR.len) / 2, 0.45 * ((sh.end ?? 1e9) - sh.start)), 1);
+  return o;
+}
 const rand = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
 // where a focus is at time t: a character id (live position), a prop id, or an [x, y, z] point
@@ -608,7 +722,7 @@ function shotCam(shot, i) {
 }
 
 function planShots(script, tl) {
-  if (script.shots) return script.shots.map((s, i) => { const q = { ...s, start: parseT(s.start) }; return { ...q, ...shotCam(q, i) }; });
+  if (script.shots) { const shots = script.shots.map((s, i) => { const q = { ...s, start: parseT(s.start) }; return { ...q, ...shotCam(q, i) }; }); if (script.autoTransitions) autoTransitions(shots, script); return shots; }
   const minLen = script.shotMin ?? 0.6, maxLen = script.shotMax ?? 1.6;
   const cuts = [0], lineOf = [0];
   if (tl.beats?.length && script.beatCuts !== false) { // music: cut on the beat, 1-4 beats a shot (mostly 2), and on every line start
@@ -654,13 +768,11 @@ function planShots(script, tl) {
 // the story changes place (focus jumps > 60 studs; sets sit 110 apart). "transitions": false = plain cuts only.
 function autoTransitions(shots, script) {
   if (script.transitions === false) return;
-  let since = 0;
+  let k = 0; // skill: every cut gets a motion transition (pan / tilt / zoom, both ways), cycled
   shots.forEach((s, i) => {
     if (s.in || i === 0) return;
-    const a = focusPos(shots[i - 1].focus, s.start - 0.05), b = focusPos(s.focus, s.start + 0.05);
-    if (Math.hypot(a.x - b.x, a.z - b.z) > 60) { s.in = 'white'; since = 0; return; }
     if (s.type === 'wrist' || shots[i - 1].type === 'wrist') return;
-    if (s.type === 'face' || ++since >= 4) { s.in = 'zoom'; since = 0; }
+    s.in = s.type === 'face' ? 'zoomIn' : AUTO_TRANS[k++ % AUTO_TRANS.length];
   });
 }
 
@@ -727,7 +839,7 @@ export const LIGHTING = {
 };
 
 // ---------- Scene ----------
-let SUN, GLOW = null, PROPS = [], MOTES = [], SHOTS, PIPE, engine, scene, camera, glCanvas, out2d, outCanvas, chars = {}, S_, TL;
+let HEMI, RIM, LBASE, LCUR = null, SUN, GLOW = null, PROPS = [], MOTES = [], SHOTS, PIPE, engine, scene, camera, glCanvas, out2d, outCanvas, chars = {}, S_, TL;
 
 function studTexture(hex) {
   const t = new B.DynamicTexture('studs', { width: 128, height: 128 }, scene, true);
@@ -744,7 +856,7 @@ function studTexture(hex) {
 export async function setup(script, timeline, rigUrl, faceUrl) {
   S_ = script; TL = timeline;
   await loadRig(rigUrl);
-  await document.fonts.load('900 100px Montserrat'); await document.fonts.load('800 100px Montserrat');
+  await document.fonts.load('900 100px Montserrat'); await document.fonts.load('60px "Patrick Hand"'); await document.fonts.load('800 100px Montserrat');
 
   glCanvas = document.createElement('canvas'); glCanvas.width = W; glCanvas.height = H;
   glCanvas.style.width = W + 'px'; glCanvas.style.height = H + 'px';
@@ -769,7 +881,8 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   if (env.fog) { scene.fogMode = B.Scene.FOGMODE_LINEAR; scene.fogStart = L.fog[0]; scene.fogEnd = L.fog[1]; scene.fogColor = skyBot; }
 
   // ambient: sky colour from above, warm bounce from below
-  const hemi = new B.HemisphericLight('hemi', new Vector3(0, 1, 0), scene);
+  LBASE = L; LCUR = null;
+  const hemi = HEMI = new B.HemisphericLight('hemi', new Vector3(0, 1, 0), scene);
   hemi.intensity = L.ambient; hemi.diffuse = Color3.FromHexString(L.ambientSky); hemi.groundColor = Color3.FromHexString(L.ambientGround);
   hemi.specular = Color3.Black();
   // key: the shadow-casting sun
@@ -787,7 +900,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   // fill from the camera side, rim from behind for bright edges
   const fill = new B.DirectionalLight('fill', new Vector3(...L.fillDir).normalize(), scene);
   fill.intensity = L.fill; fill.diffuse = Color3.FromHexString(L.fillColor); FILL = fill; FILL_BASE = { i: L.fill, c: fill.diffuse.clone() }; fill.specular = Color3.Black();
-  const rim = new B.DirectionalLight('rim', new Vector3(...L.rimDir).normalize(), scene);
+  const rim = new B.DirectionalLight('rim', new Vector3(...L.rimDir).normalize(), scene); RIM = rim;
   rim.intensity = L.rim; rim.diffuse = Color3.FromHexString(L.rimColor); rim.specular = Color3.FromHexString(L.rimColor);
   // practical lights: preset ones sit relative to the first character; script "lights" are absolute
   const c0 = Object.values(script.characters || {})[0]?.position || [0, 0, 0];
@@ -827,8 +940,9 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     const m = sh === 'cylinder' ? B.MeshBuilder.CreateCylinder('prop' + i, { diameter: p.size[0], height: p.size[1], tessellation: 28 }, scene)
       : sh === 'sphere' ? B.MeshBuilder.CreateSphere('prop' + i, { diameterX: p.size[0], diameterY: p.size[1], diameterZ: p.size[2], segments: 16 }, scene)
       : sh === 'wedge' ? wedgeMesh('prop' + i, gs, scene)
-      : B.MeshBuilder.CreateBox('prop' + i, { width: gs[0], height: gs[1], depth: gs[2] }, scene);
-    const mk = [p.color, p.glow, p.alpha, p.flat].join('|');
+      : B.MeshBuilder.CreateBox('prop' + i, { width: gs[0], height: gs[1], depth: gs[2], ...(p.image ? { faceUV: [0, 1, 2, 3, 4, 5].map(k => k === 4 ? new B.Vector4(0, 0, 1, 1) : new B.Vector4(0.002, 0.002, 0.004, 0.004)) } : {}) }, scene);
+    // "image": a PNG drawn on the box's top face (+y): paper, book pages, screens; the other faces take its corner pixel
+    const mk = [p.color, p.glow, p.alpha, p.flat, p.image].join('|');
     let pm = matCache[mk];
     if (!pm) {
       pm = matCache[mk] = new B.StandardMaterial('propMat' + i, scene); pm.diffuseColor = Color3.FromHexString(p.color || '#A3A2A5');
@@ -836,6 +950,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       if (p.glow) { pm.emissiveColor = Color3.FromHexString(p.glow); pm.disableLighting = true; pm.diffuseColor = Color3.Black(); }
       if (p.flat) { pm.emissiveColor = Color3.FromHexString(p.color || '#A3A2A5'); pm.disableLighting = true; pm.diffuseColor = Color3.Black(); } // evenly lit, no bloom (ceilings)
       if (p.alpha !== undefined) { pm.alpha = p.alpha; pm.specularColor = new Color3(0.9, 0.9, 0.9); pm.specularPower = 64; }
+      if (p.image) { const tx = new B.Texture(p.image, scene, false, false); tx.anisotropicFilteringLevel = 8; pm.diffuseTexture = tx; pm.diffuseColor = Color3.White(); pm.specularColor = new Color3(0.04, 0.04, 0.04); }
     }
     m.material = pm; m.receiveShadows = !p.glow && !p.flat; if (p.flat && GLOW) GLOW.addExcludedMesh(m);
     if (!p.glow && !p.noShadow && p.alpha === undefined) shadow.addShadowCaster(m);
@@ -914,9 +1029,10 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   }
   if (L.bloom) { pipe.bloomEnabled = true; pipe.bloomThreshold = L.bloom.threshold; pipe.bloomWeight = L.bloom.weight; pipe.bloomKernel = 64; pipe.bloomScale = 0.5; }
   if (L.grain) { pipe.grainEnabled = true; pipe.grain.intensity = L.grain; pipe.grain.animated = false; }
-  if (L.dof && !script.draft) {
+  if ((L.dof || (script.shots || []).some(s => s.dof)) && !script.draft) {
     pipe.depthOfFieldEnabled = true; pipe.depthOfFieldBlurLevel = B.DepthOfFieldEffectBlurLevel.Medium;
-    pipe.depthOfField.fStop = L.dof.fStop; pipe.depthOfField.focalLength = L.dof.focalLength;
+    pipe.depthOfFieldBlurLevel = B.DepthOfFieldEffectBlurLevel.High; const D0 = L.dof || { fStop: 64, focalLength: 50 }; DOF_BASE = D0;
+    pipe.depthOfField.fStop = D0.fStop; pipe.depthOfField.focalLength = D0.focalLength;
   }
   PIPE = pipe;
   if (!script.draft && B.SSAO2RenderingPipeline.IsSupported) {
@@ -930,6 +1046,12 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   SUB = CAPTION_STYLES[script.captionStyle || 'gneef'];
   LABELS = (script.labels || []).map(l => ({ ...l, start: parseT(l.start), end: parseT(l.end) }));
   SHOTS = (script.camera && !script.shots) ? null : planShots(script, timeline);
+  SPACE = null;
+  { const sp = SHOTS?.find(x => x.space)?.space; // load the space picture now, so it's there on any frame
+    if (sp) { const m = B.MeshBuilder.CreatePlane('spaceBg', { width: 1, height: 1 }, scene), mt = new B.StandardMaterial('spaceMat', scene);
+      mt.diffuseTexture = new B.Texture(sp.image, scene); mt.emissiveTexture = mt.diffuseTexture; mt.disableLighting = true; mt.fogEnabled = false;
+      mt.backFaceCulling = false; m.material = mt; if (GLOW) GLOW.addExcludedMesh(m); m.setEnabled(false); SPACE = { m, url: sp.image };
+      await new Promise(r => mt.diffuseTexture.isReady() ? r() : mt.diffuseTexture.onLoadObservable.addOnce(r)); } }
   if (SHOTS && script.autoFrame !== false) autoFrame();
   outCanvas = document.createElement('canvas'); outCanvas.width = W; outCanvas.height = H;
   out2d = outCanvas.getContext('2d');
@@ -945,20 +1067,74 @@ function propState(p, t) {
   }
   return { pos, rotY, rx, rz };
 }
+// "carry": { char, joint ("lsh"|"rsh"), grip: [joint-local point], phases: [{ from, at: [offset, joint frame], pitch, yaw,
+// off: [offset in the hand's pitched frame], local: [offset in the prop's frame] }], release } - the prop is fixed to the hand
+// (switch phases only at a cut), and from "release" stays exactly where the hand left it. Never moved or turned on its own.
+function handFrame(c) {
+  const j = chars[c.char].j[c.joint || 'lsh'], chain = []; for (let q = j; q; q = q.parent) chain.unshift(q);
+  chain.forEach(q => q.computeWorldMatrix(true));
+  const wm = j.getWorldMatrix(), qj = new Quaternion(); wm.decompose(undefined, qj);
+  return { qj, grip: Vector3.TransformCoordinates(new Vector3(...(c.grip || [0, -1.7, 0])), wm) };
+}
+const rotV = (v, r) => (v instanceof Vector3 ? v : new Vector3(...(v || [0, 0, 0]))).rotateByQuaternionToRef(r, new Vector3());
+function carriedPose(p, t) {
+  const c = p.carry; let ph = c.phases[0]; for (const f of c.phases) if (t >= parseT(f.from)) ph = f;
+  const { qj, grip } = handFrame(c);
+  let q, pos;
+  if (ph._L) { q = qj.multiply(ph._L.q); pos = grip.add(rotV(ph._L.off, qj)); }   // "rest" phase: solved so it lands on its rest pose at release
+  else {
+    const qf = qj.multiply(Quaternion.RotationAxis(B.Axis.X, ph.pitch || 0));
+    q = qf.multiply(Quaternion.RotationAxis(B.Axis.Y, ph.yaw || 0)).multiply(Quaternion.RotationAxis(B.Axis.Z, ph.roll || 0));
+    pos = grip.add(rotV(ph.at, qj)).add(rotV(ph.off, qf));
+  }
+  return { pos: pos.add(rotV(p.carryLocal, q)), q };
+}
+// "throw": { t0, t1, from: [x, y, z], h, spin: [x, y, z] (rad turned in flight), pivot: [x, y, z], bounce } - tossed from
+// "from" at t0 in an arc (peak h above the straight line), turning rigidly about "pivot" (give every part of a multi-part
+// prop the same throw), landing on its own pos / rotation at t1 with a small bounce
+function placeThrown(p, t) {
+  const th = p.throw, t0 = parseT(th.t0), t1 = parseT(th.t1), u = Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
+  const pv = new Vector3(...(th.pivot || p.pos)), fr = new Vector3(...th.from);
+  const c = Vector3.Lerp(fr, pv, u); c.y += 4 * (th.h ?? 2) * u * (1 - u);
+  const db = t - t1; if (db > 0 && db < 0.4) c.y += (th.bounce ?? 0.12) * Math.abs(Math.sin(db / 0.4 * 2 * PI)) * (1 - db / 0.4);   // two small hops as it lands
+  const sp = th.spin || [0, 0, 0], ur = smooth(Math.min(1, u / 0.8)) * 0.5 + Math.min(1, u / 0.8) * 0.5;   // spin done just before touchdown: lands flat
+  const R = Quaternion.FromEulerAngles(sp[0] * (ur - 1), sp[1] * (ur - 1), sp[2] * (ur - 1));
+  const rest = Quaternion.FromEulerAngles(p.rotX || 0, p.rotY || 0, p.rotZ || 0);
+  const off = new Vector3(...p.pos).subtract(new Vector3(...(th.pivot || p.pos))).rotateByQuaternionToRef(R, new Vector3());
+  p.m.position.copyFrom(c.add(off)); p.m.rotationQuaternion = R.multiply(rest);
+}
+function placeCarried(p, t) {
+  const c = p.carry, rel = c.release !== undefined ? parseT(c.release) : Infinity;
+  for (const ph of c.phases) if (ph.rest && !ph._L) { // phase "rest": [x, y, z], "yaw": fixed to the hand so that at "release" it sits exactly there, flat
+    charState(c.char, rel); const { qj, grip } = handFrame(c), qi = Quaternion.Inverse(qj);
+    ph._L = { q: qi.multiply(Quaternion.RotationAxis(B.Axis.Y, ph.yaw || 0)), off: rotV(new Vector3(...ph.rest).subtract(grip), qi) };
+    charState(c.char, t);
+  }
+  let r;
+  if (t >= rel) { // frozen where the hand let go
+    if (!p._rel) { charState(c.char, rel); p._rel = carriedPose(p, rel); charState(c.char, t); }
+    r = p._rel;
+  } else r = carriedPose(p, t);
+  p.m.position.copyFrom(r.pos); p.m.rotationQuaternion = r.q;
+}
+function headAt(id, t) { // world position of a character's head at t (leaves the pose at t)
+  charState(id, t); const n = chars[id].j.neck, chain = []; for (let q = n; q; q = q.parent) chain.unshift(q);
+  chain.forEach(q => q.computeWorldMatrix(true)); return n.getAbsolutePosition().clone();
+}
 function charPos(id, t) {
   const cfg = chars[id].cfg;
   let x = cfg.position?.[0] || 0, y = cfg.position?.[1] || 0, z = cfg.position?.[2] || 0, yaw = cfg.rotationY || 0;
   const path = MOVES[id];
   if (path?.length) {
-    const s = samplePath(path, t, ['pos']); x = s.pos[0]; y = s.pos[1]; z = s.pos[2];
+    const s = samplePath(path, t, ['pos'], quadIO); x = s.pos[0]; y = s.pos[1]; z = s.pos[2];
   }
-  if (YAWS[id]) yaw = samplePath(YAWS[id], t, ['yaw']).yaw;
+  if (YAWS[id]) yaw = samplePath(YAWS[id], t, ['yaw'], quadIO).yaw;
   return { x, y: y + floorLift(x, y, z), z, yaw };
 }
 // moves: [{char, t, pos: [x, z] or [x, y, z], yaw, ease: io|linear|in|out|step}]
 let MOVES = {};
 function buildMoves() {
-  MOVES = {}; YAWS = {};
+  MOVES = {}; YAWS = {}; for (const k in WALK_D) delete WALK_D[k];
   for (const id in chars) {
     const cfg = chars[id].cfg;
     let last = [cfg.position?.[0] || 0, cfg.position?.[1] || 0, cfg.position?.[2] || 0], lastYaw = cfg.rotationY || 0;
@@ -996,10 +1172,42 @@ let FLOORS = [];
 function floorLift(x, y, z) {
   let lift = 0;
   for (const f of FLOORS) {
+    if (f.size[1] < 0.15) continue; // rugs and mats: walk over them at the same height
     const top = f.pos[1] + f.size[1] / 2;
     if (Math.abs(x - f.pos[0]) <= f.size[0] / 2 && Math.abs(z - f.pos[2]) <= f.size[2] / 2 && top > y && top - y < 0.7) lift = Math.max(lift, top - y);
   }
   return lift;
+}
+// Roblox-style walk with the feet planted: the cycle advances with the distance walked (not time), so a slow walk
+// takes slow steps and the feet don't slide. Legs swing ±0.55 rad, arms ±0.4 opposite; the leg that swings forward
+// is lifted (0.32 up, 0.18 forward at mid-swing) and set back down; the body stays at the same height.
+const WALK_AMP = 0.55;
+function strideWalk(dist, sc) {
+  const half = 2 * 2 * sc * Math.sin(WALK_AMP), ph = PI * dist / half, s = S(ph);
+  const c = Math.cos(ph), lUp = Math.max(0, c), rUp = Math.max(0, -c); // a leg is lifted while it swings forward
+  return pose({ lArmP: -0.4 * s, rArmP: 0.4 * s, lLegP: WALK_AMP * s, rLegP: -WALK_AMP * s,
+    lLegY: 0.32 * lUp, lLegZ: 0.18 * lUp, rLegY: 0.32 * rUp, rLegZ: 0.18 * rUp,   // the body stays level (no bob)
+    lArmR: 0.04, rArmR: 0.04, twist: 0.04 * s });
+}
+const WALK_D = {};
+function walkDist(id, t) { // ground distance walked up to t (teleports skipped)
+  let tb = WALK_D[id];
+  if (!tb) {
+    const dt = 1 / 120, n = Math.ceil(((TL?.duration || 30) + 2) / dt); tb = WALK_D[id] = new Float32Array(n + 1);
+    let prev = charPos(id, -1);
+    for (let i = 1; i <= n; i++) { const q = charPos(id, -1 + i * dt), dd = Math.hypot(q.x - prev.x, q.z - prev.z); tb[i] = tb[i - 1] + (dd < 0.5 ? dd : 0); prev = q; }
+  }
+  const f = Math.max(0, Math.min(tb.length - 1.001, (t + 1) * 120)), i = Math.floor(f);
+  return tb[i] + (tb[i + 1] - tb[i]) * (f - i);
+}
+// "armDrag": n on a character: the arms lag its vertical motion like a damped spring (they drop as he shoots up and
+// fly out as he stops), on top of whatever pose the arms are in
+function armDragAt(id, t) {
+  const g = chars[id].cfg.armDrag; if (!g) return 0;
+  const h = 1 / 120, y = (u) => charPos(id, u).y, om = 15, ze = 0.32;
+  let x = 0, v = 0;
+  for (let u = t - 1.2; u < t; u += h) { const a = (y(u + h) - 2 * y(u) + y(u - h)) / (h * h); const acc = -om * om * x - 2 * ze * om * v - 2.0 * g * Math.max(-80, Math.min(80, a)); v += acc * h; x += v * h; }
+  return Math.max(-0.9, Math.min(1.3, x));
 }
 function charState(id, t) {
   const c = chars[id], cfg = c.cfg;
@@ -1007,24 +1215,29 @@ function charState(id, t) {
   const p = ANIMS.idle(t);
   { // walk cycle whenever the character moves (no "walk" action needed), stride matched to speed; blends in and out
     const v = speedAt(id, t), hasLeg = ACTIONS.some(a => a.char === id && (a.anim === 'walk' || a.anim === 'run' || a.anim === 'sit' || a.anim === 'swim') && t >= a.start && t < a.end);
-    if (v > 0.3 && !hasLeg && cfg.autoWalk !== false) { const w = Math.min(1, (v - 0.3) / 1.2), q = ANIMS[v > 9 ? 'run' : 'walk'](t * Math.min(1.4, Math.max(0.7, v / 6))); for (const k of KEYS) p[k] = lerp(p[k], q[k], w); }
+    if (v > 0.3 && !hasLeg && cfg.autoWalk !== false) {
+      const w = Math.min(1, (v - 0.3) / 1.2);
+      const q = v > 9 ? ANIMS.run(t * Math.min(1.4, Math.max(0.7, v / 6))) : strideWalk(walkDist(id, t), cfg.scale || 1);
+      for (const k of KEYS) p[k] = lerp(p[k], q[k], w);
+    }
     if (YAWS[id]) { // the head leads a turn by ~0.1 s
-      const y0 = charPos(id, t).yaw, y1 = samplePath(YAWS[id], t + 0.1, ['yaw']).yaw; p.headYaw += Math.max(-0.6, Math.min(0.6, y1 - y0));
+      const y0 = charPos(id, t).yaw, y1 = samplePath(YAWS[id], t + 0.1, ['yaw'], quadIO).yaw; p.headYaw += Math.max(-0.6, Math.min(0.6, y1 - y0));
     }
   }
   for (const a of ACTIONS) {
     if (a.char !== id || !ANIMS[a.anim]) continue;
-    const fade = a.fade ?? 0.3, w = Math.min(smooth((t - a.start) / fade), smooth((a.end - t) / fade));
+    const fade = Math.max(a.fade ?? 0.3, 1e-3), qc = (x) => quadIO(Math.min(1, Math.max(0, x))), w = Math.min(qc((t - a.start) / fade), qc((a.end - t) / fade));
     if (w <= 0) continue;
-    const q = ANIMS[a.anim](t - a.start, a.end - a.start);
+    const q = ANIMS[a.anim](t - a.start, a.end - a.start, a);
     for (const k of KEYS) p[k] = lerp(p[k], q[k], w);
   }
   if (cfg.bob !== false) for (const ln of TL.lines) if (ln.char === id) for (const wd of ln.words) { // head bob per spoken word
     const u = (t - wd.start) / Math.max(0.12, wd.end - wd.start);
     if (u >= 0 && u <= 1) { p.headPitch += 0.07 * S(u * PI); p.headRoll += 0.03 * S(u * PI) * (wd.w.length % 2 ? 1 : -1); }
   }
+  if (cfg.armDrag) { const dx = armDragAt(id, t); p.lArmR += dx; p.rArmR += dx; }
   c.apply(p, x, y, z, yaw);
-  c.setButton(t); c.setFace(t);
+  c.setButton(t); c.setFace(t); c.setPencil(t);
 }
 let ACTIONS = [], FILL = null, FILL_BASE = null, WATERS = [], RIPPLE_INIT = () => {};
 const FACES = {};
@@ -1056,6 +1269,8 @@ function poseAt(t) {
   for (const p of PROPS) {
     const vis = !p.show || (t >= p.show[0] && t < p.show[1]);
     p.m.setEnabled(vis);
+    if (vis && p.carry) { placeCarried(p, t); continue; }
+    if (vis && p.throw) { placeThrown(p, t); continue; }
     if (vis && (p.keys || p.fall)) { const q = propState(p, t); p.m.position.set(...q.pos); p.m.rotation.set(q.rx + (p.rotX || 0), q.rotY, q.rz + (p.rotZ || 0)); }
     else if (vis && !p._placed && !p.child) { p.m.position.set(...p.pos); p.m.rotation.y = p.rotY || 0; p._placed = true; }
   }
@@ -1066,7 +1281,7 @@ function poseAt(t) {
     let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++;
     const sh = SHOTS[i], end = SHOTS[i + 1]?.start ?? TL.duration;
     const u = Math.min(1, Math.max(0, (t - sh.start) / Math.max(0.01, end - sh.start)));
-    const w = smooth(u);
+    const w = sh.moveEase === 'linear' ? u : backIO(u);
     cam = { pos: sh.from.pos.map((v, k) => lerp(v, sh.to.pos[k], w)), target: sh.from.target.map((v, k) => lerp(v, sh.to.target[k], w)), fov: lerp(sh.from.fov, sh.to.fov ?? sh.from.fov, w), roll: sh.from.roll, shake: sh.shake };
     // image zoom (as a narrower lens): crash moves, and zoom / white transitions on both sides of a cut
     let z = 1; const nx = SHOTS[i + 1], left = end - t, dt = t - sh.start;
@@ -1075,10 +1290,41 @@ function poseAt(t) {
     if (nx?.in === 'white' && left < TRANS_LEN.white[0]) z *= 1 + 0.25 * Math.pow(1 - left / TRANS_LEN.white[0], 2);
     if (sh.in === 'zoom' && dt < TRANS_LEN.zoom[1]) z *= 1 + 0.2 * Math.pow(1 - dt / TRANS_LEN.zoom[1], 2);          // lands zoomed in, eases out
     if (sh.in === 'white' && dt < TRANS_LEN.white[1]) z *= 1 + 0.08 * (1 - dt / TRANS_LEN.white[1]);
+    if (sh.orbit) { // slow orbit round the target (degrees over the shot), still looking at it
+      const a = sh.orbit * PI / 180 * (sh.orbitEase === 'linear' ? u : w), dx = cam.pos[0] - cam.target[0], dz = cam.pos[2] - cam.target[2];
+      cam.pos = [cam.target[0] + dx * Math.cos(a) - dz * Math.sin(a), cam.pos[1], cam.target[2] + dx * Math.sin(a) + dz * Math.cos(a)];
+    }
+    cam.handheld = sh.handheld;
+    if (sh.rollTo) cam.roll = (cam.roll || 0) + sh.rollTo * PI / 180 * u; // slow roll of the image over the shot (degrees by its end)
+    if (sh.intro) { // "intro": { back, up, dur }: the camera starts further back (and up) and settles into place, elastic out
+      const k = elasticOut(Math.min(1, (t - sh.start) / (sh.intro.dur ?? 1.1))), d = cam.target.map((v, q) => v - cam.pos[q]), dl = Math.hypot(...d) || 1;
+      cam.pos = cam.pos.map((v, q) => v - d[q] / dl * (sh.intro.back ?? 1.5) * (1 - k) + (q === 1 ? (sh.intro.up ?? 0) * (1 - k) : 0));
+    }
+    if (sh.aim) { // "aim": [dx, dy, dz]: the camera keeps looking at the focus character (head + offset), centred in frame
+      const fa = typeof sh.focus === 'string' ? sh.focus : null; if (fa && chars[fa]) { const h = headAt(fa, t); cam.target = [h.x + sh.aim[0], h.y + sh.aim[1], h.z + sh.aim[2]]; }
+    }
+    { // motion transitions across the cut
+      sh.end = end; const o = transAt(sh, nx, t);
+      if (o.yaw || o.pitch) {
+        const d = cam.target.map((v, k) => v - cam.pos[k]), dl = Math.hypot(...d) || 1;
+        let f = d.map(v => v / dl);
+        if (o.yaw) { const c = Math.cos(o.yaw), s2 = Math.sin(o.yaw); f = [f[0] * c + f[2] * s2, f[1], -f[0] * s2 + f[2] * c]; }
+        if (o.pitch) { const hz = Math.hypot(f[0], f[2]) || 1, el = Math.atan2(f[1], hz) + o.pitch; f = [f[0] / hz * Math.cos(el), Math.sin(el), f[2] / hz * Math.cos(el)]; }
+        cam.target = cam.pos.map((v, k) => v + f[k] * dl);
+      }
+      if (o.zoom) z *= Math.exp(o.zoom);
+      if (o.roll) cam.roll = (cam.roll || 0) + o.roll;
+    }
     if (z !== 1) cam.fov = 2 * Math.atan(Math.tan(cam.fov * PI / 360) / z) * 180 / PI;
     if (sh.track && !sh.pos) { // keep a moving focus character in frame
       const now = charPos(sh.track, t), d = [now.x - sh.base.x, now.y - sh.base.y, now.z - sh.base.z];
       cam.pos = cam.pos.map((v, k) => v + d[k]); cam.target = cam.target.map((v, k) => v + d[k]);
+    }
+    const fid = sh.follow ?? (typeof sh.focus === 'string' ? sh.focus : null);
+    if (sh.pos && fid && chars[fid] && sh.follow !== false) { // skill: a placed camera on a character follows their body (head) movement
+      const ref = sh.followRef !== undefined ? parseT(sh.followRef) : sh.start;
+      const a = headAt(fid, ref), b = headAt(fid, t), d = [b.x - a.x, b.y - a.y, b.z - a.z], fp = sh.followPos ?? 0.5, ft = sh.followAmt ?? 1;
+      cam.target = cam.target.map((v, k) => v + d[k] * ft); cam.pos = cam.pos.map((v, k) => v + d[k] * fp);
     }
     if (sh.type === 'wrist' && !sh.pos && chars[sh.track]?.btnMesh) { // follow the button itself, looking at its face
       const d = chars[sh.track].btnMesh, chain = []; for (let n = d; n; n = n.parent) chain.unshift(n);
@@ -1089,7 +1335,19 @@ function poseAt(t) {
       const cp = bp.add(nrm.scale(dist)).add(sideV.scale(sh.wSide ?? 0.9)).add(new Vector3(0, sh.wUp ?? 0.9, 0));
       cam.pos = [cp.x, cp.y, cp.z]; cam.target = [bp.x, bp.y, bp.z]; cam.fov = 26; cam.roll = 0;
     }
-  } else cam = samplePath(S_.camera || [{ t: 0, pos: [0, 4.5, 9], target: [0, 3.3, 0], fov: 40 }], t, ['pos', 'target', 'fov', 'shake']);
+  } else cam = samplePath(S_.camera || [{ t: 0, pos: [0, 4.5, 9], target: [0, 3.3, 0], fov: 40 }], t, ['pos', 'target', 'fov', 'shake'], backIO);
+  { // handheld: the camera is still but breathes, a slow small drift and roll like a held phone (skill: on by default, "handheld": 0 turns it off)
+    const hh = cam.handheld ?? S_.handheld ?? 1;
+    if (hh) {
+      const d = cam.target.map((v, k) => v - cam.pos[k]), dl = Math.hypot(...d) || 1, f = d.map(v => v / dl);
+      const r = [f[2], 0, -f[0]], rl = Math.hypot(...r) || 1, rt = r.map(v => v / rl);
+      const up = [f[1] * rt[2] - f[2] * rt[1], f[2] * rt[0] - f[0] * rt[2], f[0] * rt[1] - f[1] * rt[0]];
+      const n = (a, b, c, p) => a * S(t * 0.73 + p) + b * S(t * 1.31 + 2 * p) + c * S(t * 2.17 + 3 * p) + 0.12 * S(t * 5.3 + 4 * p) + 0.07 * S(t * 8.9 + 5 * p);
+      const yawJ = 0.024 * hh * n(0.6, 0.3, 0.1, 0.4), pitJ = 0.018 * hh * n(0.55, 0.35, 0.1, 1.7);
+      const bob = 0.09 * hh * n(0.5, 0.35, 0.15, 2.9);
+      cam = { ...cam, pos: cam.pos.map((v, k) => v + up[k] * bob), target: cam.target.map((v, k) => v + rt[k] * dl * yawJ + up[k] * dl * pitJ), roll: (cam.roll || 0) + 0.02 * hh * n(0.6, 0.3, 0.1, 5.1) };
+    }
+  }
   camera.position.set(...cam.pos);
   { // hide characters standing between the camera and what the shot looks at
     const P = cam.pos, Tg = cam.target, dv = Tg.map((v, k) => v - P[k]), dl = Math.hypot(...dv) || 1, u = dv.map(v => v / dl);
@@ -1113,8 +1371,71 @@ function poseAt(t) {
   return cam;
 }
 
-export function renderAt(t) {
+// shot "space": { image, from, to (s into the shot), dist (studs from the camera, behind the subject) }: the background
+// fades into a picture (space), a big plane facing the camera behind the subject, so the subject and the table stay
+// "mathFloat": { from, lines: [...] }: white math floating across the screen (the "calculating" meme look)
+let SPACE = null;
+function curShot(t) { if (!SHOTS) return null; let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++; return SHOTS[i]; }
+function spaceBg(t) {
+  const sh = curShot(t), sp = sh?.space;
+  if (!sp) { if (SPACE) { SPACE.m.setEnabled(false); if (SPACE.fade) { for (const q of SPACE.fade) q.m.visibility = 1; SPACE.fade = null; SPACE.shot = null; } } return; }
+  if (!SPACE || SPACE.url !== sp.image) {
+    const m = B.MeshBuilder.CreatePlane('spaceBg', { width: 1, height: 1 }, scene), mt = new B.StandardMaterial('spaceMat', scene);
+    mt.diffuseTexture = new B.Texture(sp.image, scene); mt.emissiveTexture = mt.diffuseTexture; mt.disableLighting = true; mt.fogEnabled = false;
+    mt.backFaceCulling = false; m.material = mt; if (GLOW) GLOW.addExcludedMesh(m); SPACE = { m, url: sp.image };
+  }
+  const P = new Vector3(...sh.from.pos), T = new Vector3(...sh.from.target), f = T.subtract(P).normalize(), d = sp.dist ?? 6;
+  const m = SPACE.m; m.setEnabled(true); m.position = P.add(f.scale(d));
+  m.lookAt(P.add(f.scale(2 * d))); // plane faces the camera
+  const fovMax = Math.max(sh.from.fov, sh.to.fov ?? sh.from.fov) * PI / 180, hh = 2 * d * Math.tan(fovMax / 2) * 1.6;
+  m.scaling.set(hh * 1.5, hh, 1);
+  const u = t - sh.start, a = Math.min(1, Math.max(0, (u - (sp.from ?? 0)) / Math.max(0.01, (sp.to ?? 2) - (sp.from ?? 0))));
+  m.material.alpha = smooth(a); m.visibility = 1;
+  // the room behind the subject fades out with it (props deeper than "behind" studs from the camera)
+  if (SPACE.shot !== sh) { SPACE.shot = sh; SPACE.fade = PROPS.filter(q => { if (q.m.parent) q.m.parent.computeWorldMatrix(true); q.m.computeWorldMatrix(true); const c = q.m.getAbsolutePosition(); return Vector3.Dot(c.subtract(P), f) > (sp.behind ?? d - 1); }); }
+  for (const q of SPACE.fade) q.m.visibility = 1 - smooth(a);
+}
+const MATH_LINES = ['x² + 5x + 6 = 0', 'x = (−b ± √(b² − 4ac)) / 2a', '(a + b)² = a² + 2ab + b²', 'sin²θ + cos²θ = 1', '∫ x dx = x²/2 + C',
+  'e^(iπ) + 1 = 0', 'A = πr²', 'Σ n = n(n + 1)/2', "f'(x) = 2x + 3", 'log₂ 8 = 3', 'y = mx + c', '√(x² + y²)', 'Δ = b² − 4ac', 'x⁴ − 5x² + 4 = 0',
+  '(x + 1)(x − 1) = x² − 1', 'a/b ÷ c/d = ad/bc', 'lim x→0 sin x / x = 1', 'c² = a² + b²'];
+function floatMath(g, t) {
+  const sh = curShot(t), mf = sh?.mathFloat; if (!mf) return;
+  const lines = mf.lines || MATH_LINES, u = t - sh.start - (mf.from ?? 0); if (u < 0) return;
+  const n = mf.count ?? 14, fade = Math.min(1, u / (mf.fadeIn ?? 1.2));
+  g.save(); g.textBaseline = 'middle'; g.fillStyle = '#FFFFFF';
+  for (let i = 0; i < n; i++) {
+    const r1 = rand(i * 5 + 1), r2 = rand(i * 5 + 2), r3 = rand(i * 5 + 3), r4 = rand(i * 5 + 4);
+    const size = 44 + 46 * r1, dir = i % 2 ? 1 : -1, sp = (80 + 120 * r2) * dir;                     // px/s, half drift left, half right
+    const y = H * (0.08 + 0.84 * ((i + r3 * 0.7) / n)), txt = lines[i % lines.length];
+    g.font = `${Math.round(size)}px "Patrick Hand", "DejaVu Sans", serif`;
+    const w = g.measureText(txt).width, span = W + w + 200, x0 = r4 * span;
+    const x = ((x0 + sp * u) % span + span) % span - w - 100;
+    g.globalAlpha = fade * (0.55 + 0.4 * r2); g.save(); g.translate(x + w / 2, y + 18 * S(t * 0.8 + i)); g.rotate((r1 - 0.5) * 0.25);
+    g.shadowColor = 'rgba(120,160,255,0.8)'; g.shadowBlur = 14; g.fillText(txt, -w / 2, 0); g.restore();
+  }
+  g.restore();
+}
+const shotIndex = (t) => { let i = 0; while (SHOTS && i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++; return i; };
+// motion blur across motion transitions: S_.transitionBlur = { win (s each side of the cut), samples, shutter (s) }
+function blurAt(t) {
+  const tb = S_.transitionBlur; if (!tb || !SHOTS) return null;
+  for (const s of SHOTS) if (s.start > 0 && MOVE_TRANS[TRANS_ALIAS[s.in] || s.in] && Math.abs(t - s.start) <= (tb.win ?? 0.15)) return tb;
+  return null;
+}
+function draw3d(t) {
   const cam = poseAt(t);
+  if (SHOTS && SHOTS.some(s => s.light)) { // per-shot "light": overrides that hold from that shot on (sun, ambient, exposure) - a different room after a cut
+    let lo = null; for (const s of SHOTS) { if (s.start > t) break; if (s.light) lo = s.light; }
+    if (lo !== LCUR) {
+      LCUR = lo; const L = { ...LBASE, ...(lo || {}) };
+      HEMI.intensity = L.ambient; HEMI.diffuse = Color3.FromHexString(L.ambientSky); HEMI.groundColor = Color3.FromHexString(L.ambientGround);
+      SUN.direction = new Vector3(...L.keyDir).normalize(); SUN.intensity = L.key; SUN.diffuse = Color3.FromHexString(L.keyColor); SUN.specular = SUN.diffuse.scale(0.6);
+      FILL_BASE = { i: L.fill, c: Color3.FromHexString(L.fillColor) }; FILL.intensity = L.fill; FILL.diffuse = FILL_BASE.c.clone();
+      RIM.direction = new Vector3(...L.rimDir).normalize(); RIM.intensity = L.rim;
+      if (PIPE) PIPE.imageProcessing.exposure = L.exposure;
+    }
+  }
+  spaceBg(t);
   if (SUN) SUN.position = new Vector3(...cam.target).subtract(SUN.direction.scale(80));
   if (FILL && S_.cameraFill !== false) { // fill from the camera: faces toward the lens never sit in deep shadow; stronger and warmer when the shot looks into the sun
     const fwd = new Vector3(...cam.target).subtract(camera.position).normalize();
@@ -1123,9 +1444,22 @@ export function renderAt(t) {
     FILL.intensity = FILL_BASE.i * (0.85 + 2.2 * back);
     FILL.diffuse = Color3.Lerp(FILL_BASE.c, Color3.FromHexString('#FFE6CC'), 0.6 * back);
   }
-  if (PIPE?.depthOfFieldEnabled) PIPE.depthOfField.focusDistance = Vector3.Distance(camera.position, new Vector3(...cam.target)) * 1000;
+  if (PIPE?.depthOfFieldEnabled) { // per-shot "dof": { fStop, focalLength, focus }: focus on the target, a near foreground blurs
+    const sd = SHOTS?.[shotIndex(t)]?.dof, D = sd ? { ...DOF_BASE, ...sd } : DOF_BASE;
+    PIPE.depthOfField.fStop = D.fStop; PIPE.depthOfField.focalLength = D.focalLength;
+    PIPE.depthOfField.focusDistance = (sd?.focus ?? Vector3.Distance(camera.position, new Vector3(...cam.target))) * 1000;   // "focus": studs from the lens
+  }
   scene.render();
-  out2d.clearRect(0, 0, W, H); out2d.drawImage(glCanvas, 0, 0, W, H);
+}
+export function renderAt(t) {
+  const tb = blurAt(t), n = tb ? (tb.samples ?? 8) : 1, sh = tb ? (tb.shutter ?? 1 / 30) : 0;
+  out2d.clearRect(0, 0, W, H);
+  for (let k = 0; k < n; k++) { // running average of sub-frames over the shutter
+    draw3d(n > 1 ? t + sh * (k / (n - 1) - 0.5) : t);
+    out2d.globalAlpha = 1 / (k + 1); out2d.drawImage(glCanvas, 0, 0, W, H);
+  }
+  out2d.globalAlpha = 1;
+
   if (SHOTS) { // white flash transition
     let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++;
     const sh = SHOTS[i], nx = SHOTS[i + 1], [a, b] = TRANS_LEN.white; let wh = 0;
@@ -1133,6 +1467,7 @@ export function renderAt(t) {
     if (sh.in === 'white' && t - sh.start < b) wh = Math.max(wh, 1 - smooth((t - sh.start) / b));
     if (wh > 0) { out2d.fillStyle = `rgba(250,250,250,${wh * 0.95})`; out2d.fillRect(0, 0, W, H); }
   }
+  floatMath(out2d, t);
   drawSkitText(out2d, t);
   const aw = activeWord(TL.lines, t);
   if (S_.captions !== false) drawSubtitle(out2d, aw, t, aw ? (S_.characters?.[aw.char]?.subtitleColor || '#FFFFFF') : '#fff');
@@ -1336,7 +1671,7 @@ function autoFrame() {
     AUTOFRAME_LOG.push({ shot: i, t: +orig.start.toFixed(2), was: orig.type, now: best.type + (best.focus !== orig.focus ? ' on ' + best.focus : ''), ok: bestS === 0, left: Math.round(bestS / 100) });
   }
 }
-let AUTOFRAME_LOG = [], SHOWN = {};
+let AUTOFRAME_LOG = [], SHOWN = {}, DOF_BASE = null;
 // things each line mentions (dialogue "show": [ids]): how many of the line's frames show them clearly
 export const shownLog = () => Object.values(SHOWN);
 export const autoFrameLog = () => AUTOFRAME_LOG;
