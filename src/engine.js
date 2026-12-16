@@ -419,6 +419,10 @@ export const ANIMS = {
   angry: (t) => pose({ lArmP: 0.35, rArmP: 0.35, lArmR: -0.25, rArmR: -0.25, lean: 0.12, rootY: 0.03 * S(t * 25) }),
   brag: (t) => pose({ lArmP: 1.4, lArmR: 0.2, headPitch: -0.2, headRoll: 0.1, rootY: 0.04 * Math.abs(S(t * 4)) }),
   swim: (t) => { const s = S(t * 6); return pose({ lArmP: 2.6 + 0.6 * s, rArmP: 2.6 - 0.6 * s, lean: 1.2, headPitch: -1.05, rootY: -2.2, lLegP: 0.3 * s, rLegP: -0.3 * s }); },
+  // lying on the back, head toward -z (place the character at the mattress top), slow breathing
+  sleep: (t) => { const b = S(t * 1.6); return pose({ lean: -PI / 2, rootY: -2.5 + 0.03 * b, headPitch: -0.06 + 0.02 * b, headYaw: 0.18, lArmR: 0.12 + 0.02 * b, rArmR: 0.12 + 0.02 * b, lArmP: 0.05, rArmP: 0.05, lLegR: 0.04, rLegR: 0.04 }); },
+  // sleeping, stirring at the noise: head rolls, one arm twitches
+  sleepStir: (t) => { const s = S(t * 7); return pose({ lean: -PI / 2, rootY: -2.5, headPitch: -0.06, headYaw: 0.18 + 0.35 * Math.max(0, s), rArmR: 0.12 + 0.25 * Math.max(0, S(t * 5)), lArmR: 0.12, lLegR: 0.04, rLegR: 0.04 + 0.08 * Math.max(0, s) }); },
   sitSlump: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.4, rArmP: 0.4, headPitch: 0.4, lean: 0.15 }),
   // skit gestures seen in the reference videos (continuous, so a held gesture still lives)
   talk: (t) => { const s = S(t * 5.5), c = S(t * 3.1); return pose({ rArmP: 0.75 + 0.3 * s, rArmR: 0.25 + 0.12 * c, lArmP: 0.35 + 0.15 * c, lArmR: 0.12, headRoll: 0.06 * s, headYaw: 0.08 * c, rootY: 0.02 * Math.abs(s) }); },
