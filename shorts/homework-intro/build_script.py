@@ -247,7 +247,7 @@ script = {
         {"char": "noob", "t": 7.75, "pos": [KIDX, -2.8, SEATZ], "faceDir": False},
         {"char": "noob", "t": 8.65, "pos": [KIDX, 2.175 - 0.36, SEATZ], "faceDir": False, "ease": "bouncy"},   # hops up into the chair: overshoot, bounce, settle
         {"char": "bro", "t": T_SWING, "pos": [BRX, 2.175 - 0.5, BRZ], "yaw": 0, "faceDir": False, "ease": "step"},
-        {"char": "bro", "t": T_SWING + 0.35, "pos": [BRX + 0.3, 2.175 - 0.5, BRZ], "faceDir": False},          # shifts over in his chair to reach the kid
+        {"char": "bro", "t": T_SWING + 0.35, "pos": [BRX + 0.65, 2.175 - 0.5, BRZ], "faceDir": False},          # shifts over in his chair to reach the kid
     ],
     "actions": [{"char": "noob", "anim": "write", "start": -1, "end": 1.2, "fade": 0.25, "armP": 1.5},   # arm up and out so the hand is over his page
                 {"char": "noob", "anim": "write", "start": 1.2, "end": 2.8, "fade": 0.0, "armP": 1.4, "still": True},   # stops: pencil put down
