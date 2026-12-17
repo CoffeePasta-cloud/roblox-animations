@@ -1,6 +1,7 @@
 """Convert a multi-material Roblox OBJ (+ MTL + textures) to a GLB with one primitive per material.
 
-Usage: python3 tools/obj-to-glb-multi.py in.obj out.glb [--max-tex 1024]
+Usage: python3 tools/obj-to-glb-multi.py in.obj out.glb [--max-tex 1024] [--plain Mat=#RRGGBB ...] [--save-tex Mat=out.png]
+--plain drops a material's texture and gives it a flat colour; --save-tex also writes a material's baked texture.
 Roblox material maps are greyscale detail tinted by the part colour, so each map_Kd is normalised to mean 1 and
 multiplied by the material's Kd (linear -> sRGB) and baked into a PNG. A material without map_Kd is a flat colour.
 rbx_doublesided materials are marked doubleSided. Faces are rewound outward (Roblox exports wind inward).
@@ -24,6 +25,8 @@ def main():
     src, dst = sys.argv[1], sys.argv[2]
     maxt = int(sys.argv[sys.argv.index("--max-tex") + 1]) if "--max-tex" in sys.argv else 1024
     base = os.path.dirname(src)
+    plain = dict(a.split("=") for i, a in enumerate(sys.argv) if i and sys.argv[i - 1] == "--plain")
+    save = dict(a.split("=") for i, a in enumerate(sys.argv) if i and sys.argv[i - 1] == "--save-tex")
     V, VT, VN, groups, cur, mtl_file = [], [], [], {}, None, None
     for line in open(src, encoding="utf-8", errors="ignore"):
         p = line.split()
@@ -81,6 +84,10 @@ def main():
         accs.append({"bufferView": add_view(N.tobytes()), "componentType": 5126, "count": len(P), "type": "VEC3"})
         accs.append({"bufferView": add_view(T.tobytes()), "componentType": 5126, "count": len(P), "type": "VEC2"})
         col = srgb(mt["kd"])
+        if name in plain:
+            h = plain[name]
+            col = np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])
+            mt = {**mt, "tex": None}
         gm = {"pbrMetallicRoughness": {"baseColorFactor": col.tolist() + [1], "metallicFactor": 0, "roughnessFactor": 0.85},
               "doubleSided": mt["ds"]}
         if mt["tex"] and os.path.exists(mt["tex"]):
@@ -90,6 +97,8 @@ def main():
             a = np.asarray(im).astype(np.float32) / 255
             a = a / max(a.mean(), 1e-3)
             a = np.clip(a * col, 0, 1)
+            if name in save:
+                Image.fromarray((a * 255).astype(np.uint8)).save(save[name])
             buf = io.BytesIO()
             Image.fromarray((a * 255).astype(np.uint8)).save(buf, "PNG", optimize=True)
             images.append({"bufferView": add_view(buf.getvalue()), "mimeType": "image/png"})

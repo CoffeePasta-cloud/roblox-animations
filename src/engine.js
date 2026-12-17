@@ -489,24 +489,58 @@ export const ANIMS = {
   // lying on his back asleep: slow breathing (chest rise, head nod), arms resting at the sides; "lie" (studs) = root drop
   sleep: (t, d, a = {}) => { const b = S(t * 1.6); return pose({ lean: -PI / 2, rootY: -(a.lie ?? 2.3) + 0.03 * b, lArmR: 0.12, rArmR: 0.12,
     lArmP: 0.05 * b, rArmP: 0.05 * b, headPitch: -0.08 + 0.04 * b, headRoll: (a.roll ?? 0.18) + 0.02 * S(t * 0.7) }); },
-  // asleep on his back with the right arm and right leg hanging over the side of the bed; params tune the hang
-  sleepDangle: (t, d, a = {}) => { t += a.phase || 0; const b = S(t * 1.6), sw = 0.04 * S(t * 0.9); return pose({ lean: -PI / 2, rootY: -(a.lie ?? 2.3) + 0.03 * b,
-    lArmR: 0.12, lArmP: 0.05 * b, rArmP: (a.ap ?? -1.2) + sw, rArmR: (a.ar ?? 1.5), rLegP: (a.lp ?? -1.2) + 0.6 * sw, rLegR: (a.lr ?? 1.5),
-    headPitch: -0.08 + 0.04 * b, headRoll: (a.roll ?? 0.18) + 0.02 * S(t * 0.7) }); },
-  // twitch awake from the sleepDangle pose: a sharp jump of the body and limbs that settles (~0.3 s)
-  jolt: (t, d, a = {}) => { const k = S(PI * Math.min(1, t / 0.28)) * Math.exp(-t * 2); return pose({ lean: -PI / 2 + 0.25 * k, rootY: -(a.lie ?? 2.3) + 0.55 * k,
-    lArmR: 0.12 + 0.9 * k, lArmP: 0.6 * k, rArmP: (a.ap ?? -1.2) + 0.9 * k, rArmR: 1.5 - 0.4 * k, rLegP: (a.lp ?? -1.2) + 0.5 * k, rLegR: (a.lr ?? 1.5) - 0.3 * k,
-    lLegP: 0.35 * k, headPitch: -0.08 - 0.35 * k, headRoll: 0.18 * (1 - k) }); },
+  // asleep on his back, head raised on a pillow ("incline" body, "headUp" chin in). "side": 'l' / 'r' hangs that arm
+  // and leg over the edge of the bed ("dangle" 0..1, 0 = lying straight); the hanging limbs sway a little, each at its own pace
+  sleepDangle: (t, d, a = {}) => { t += a.phase || 0; const b = S(t * 1.6), dg = a.dangle ?? 1, L = (a.side ?? 'r') === 'l';
+    const p = pose({ lean: -PI / 2 + (a.incline ?? 0.15), rootY: -(a.lie ?? 2.3) + 0.03 * b, headPitch: (a.headUp ?? 0.3) + 0.03 * b,
+      headRoll: (a.roll ?? 0.12) + 0.02 * S(t * 0.7) });
+    const ap = (a.ap ?? -1.2) + 0.09 * S(t * 1.15) + 0.04 * S(t * 2.3 + 1), ar = (a.ar ?? 1.5) + 0.06 * S(t * 0.83 + 1);
+    const lp = (a.lp ?? -0.75) + 0.06 * S(t * 0.97 + 2) + 0.03 * S(t * 1.9), lr = (a.lr ?? 1.55) + 0.04 * S(t * 0.71 + 0.5);
+    const [dA, dL, oA, oL] = L ? ['lArm', 'lLeg', 'rArm', 'rLeg'] : ['rArm', 'rLeg', 'lArm', 'lLeg'];
+    p[dA + 'P'] = ap * dg + 0.05 * b * (1 - dg); p[dA + 'R'] = ar * dg + 0.1 * (1 - dg); p[dL + 'P'] = lp * dg; p[dL + 'R'] = lr * dg + 0.03 * (1 - dg);
+    p[oA + 'P'] = 0.05 * b; p[oA + 'R'] = 0.1; p[oL + 'R'] = 0.03;
+    return p; },
   // sitting up in bed, legs straight out along the mattress, hands on the bed, panting and looking round
   sitBed: (t, d, a = {}) => { const b = S(t * 5.5) * Math.exp(-t * 0.35), lk = (a.look ?? 0.55) * S(t * 1.1) * Math.min(1, t / 0.6);
     return pose({ lean: 0.05 + 0.03 * b, rootY: -(a.sit ?? 1.45) + 0.02 * b, lLegP: PI / 2, rLegP: PI / 2, lLegR: 0.06, rLegR: 0.06,
       lArmP: 0.35, rArmP: 0.35, lArmR: 0.28, rArmR: 0.28, headYaw: lk, headPitch: -0.05 + 0.04 * b, headRoll: 0.05 * S(t * 0.8) }); },
-  // ragdoll tumble while falling: rolls off toward its right ("side": -1 left), slowly turning over, limbs floppy and flailing
-  ragdoll: (t, d, a = {}) => { const sd = a.side ?? 1, k = Math.min(1, t / 0.7), r = (a.spin ?? 1);
-    return pose({ lean: -PI / 2 - 0.55 * r * t, tilt: -sd * (1.4 * quadIO(k) + 0.45 * r * t), twist: 0.35 * S(t * 0.8), rootY: -(a.lie ?? 2.3),
-      lArmR: 1.5 + 0.7 * S(t * 3.1), rArmR: 1.8 + 0.6 * S(t * 2.7 + 1), lArmP: 0.9 * S(t * 2.3), rArmP: 0.8 * S(t * 2.9 + 2),
-      lLegR: 0.45 + 0.35 * S(t * 2.5), rLegR: 0.55 + 0.35 * S(t * 2.2 + 1), lLegP: 0.55 * S(t * 1.9), rLegP: -0.5 * S(t * 2.4 + 1),
-      headPitch: 0.25 * S(t * 2.1), headRoll: 0.3 * S(t * 1.7 + 1), headYaw: 0.2 * S(t * 1.3) }); },
+  // staggered move from one pose to another: "from"/"to" anims (+ "fromArgs"/"toArgs", "fromOff"/"toOff" time offsets so a
+  // looping pose stays continuous), every limb starts at its own time ("delays", s), eased ("ease": backOut / quad) over "dur";
+  // the head is dragged by the torso ("headDrag") and catches up; "jolt": a sharp twitch first; "roll": body roll bump (rad)
+  trans: (t, d, a = {}) => {
+    const F = ANIMS[a.from](t + (a.fromOff || 0), d, a.fromArgs || {}), T = ANIMS[a.to](t + (a.toOff || 0), d, a.toArgs || {});
+    const dl = { torso: 0.05, head: 0.17, lArm: 0.1, rArm: 0.05, lLeg: 0.13, rLeg: 0.08, ...(a.delays || {}) }, dur = a.dur ?? 0.8;
+    const ez = a.ease === 'quad' ? quadIO : backOut, u = (g) => ez(Math.min(1, Math.max(0, (t - dl[g]) / dur)));
+    const G = { torso: ['rootY', 'lean', 'twist', 'tilt'], head: ['headPitch', 'headYaw', 'headRoll'], lArm: ['lArmP', 'lArmR'], rArm: ['rArmP', 'rArmR'],
+      lLeg: ['lLegP', 'lLegR', 'lLegY', 'lLegZ'], rLeg: ['rLegP', 'rLegR', 'rLegY', 'rLegZ'] };
+    const p = pose({});
+    for (const g in G) { const w = u(g); for (const k of G[g]) p[k] = F[k] + (T[k] - F[k]) * w; }
+    const ut = u('torso'), uh = ez(Math.min(1, Math.max(0, (t - dl.torso - (a.headLag ?? 0.16)) / dur)));
+    p.headPitch += (a.headDrag ?? 0) * (uh - ut) * Math.sign(T.lean - F.lean);
+    if (a.roll) p.twist += a.roll * S(PI * Math.min(1, Math.max(0, (t - dl.torso) / dur)));
+    if (a.jolt) { const k = S(PI * Math.min(1, t / 0.22)) * Math.exp(-t * 3) * a.jolt;
+      p.rootY += 0.55 * k; p.lean += 0.2 * k; p.lArmR += 0.9 * k; p.rArmR += 0.9 * k; p.lArmP += 0.5 * k; p.rArmP += 0.5 * k; p.lLegP += 0.35 * k; p.rLegP += 0.25 * k; p.headPitch -= 0.3 * k; }
+    return p; },
+  // rolling off the bed's edge and falling: "side" ('l' = toward +x). Until "tip" s the body slowly rolls over (dragged by
+  // the hanging arm and leg), the free limbs lifting as it goes; then it falls, still turning, the limbs flailing in the air
+  fallOff: (t, d, a = {}) => {
+    const T1 = a.tip ?? 1.8, sd = (a.side ?? 'r') === 'l' ? 1 : -1, L = sd > 0, th1 = a.leave ?? 1.25, w1 = 2 * th1 / T1;
+    const base = ANIMS.sleepDangle(t, d, { side: a.side, incline: a.incline, headUp: a.headUp, lie: a.lie });
+    let roll, lean = base.lean, fl = 0;
+    if (t < T1) roll = th1 * (t / T1) ** 2;
+    else { const u = t - T1; roll = th1 + w1 * u - 0.12 * u * u; lean += -0.55 * u; fl = Math.min(1, u / 0.5); }
+    const p = { ...base, twist: sd * roll };
+    const k = Math.min(1, t / T1), lift = quadIO(k);
+    const [dA, dL, oA, oL] = L ? ['lArm', 'lLeg', 'rArm', 'rLeg'] : ['rArm', 'rLeg', 'lArm', 'lLeg'];
+    p[oA + 'R'] += 0.9 * lift; p[oA + 'P'] += 0.6 * lift; p[oL + 'R'] += 0.35 * lift; p[oL + 'P'] += 0.25 * lift;   // free side gets pulled up and over
+    p.headPitch += -0.4 * lift; p.headRoll += sd * 0.25 * lift;
+    const fA = (ph, f) => S(t * f + ph);   // in the air: limbs pushed up by the wind and flailing, each on its own rhythm
+    const air = { lArmR: 2.0 + 0.5 * fA(0, 3.1), rArmR: 2.1 + 0.5 * fA(1, 2.7), lArmP: 0.6 * fA(2, 2.3), rArmP: 0.7 * fA(0.5, 2.9),
+      lLegR: 0.55 + 0.35 * fA(1.3, 2.5), rLegR: 0.6 + 0.35 * fA(2.2, 2.2), lLegP: 0.5 * fA(0.7, 1.9), rLegP: -0.5 * fA(1.9, 2.4),
+      headPitch: -0.3 + 0.25 * fA(0.2, 2.1), headRoll: 0.3 * fA(1, 1.7), headYaw: 0.25 * fA(2, 1.3) };
+    const stag = { lArmR: 0, lArmP: 0, rArmR: 0.08, rArmP: 0.08, lLegR: 0.05, lLegP: 0.05, rLegR: 0.12, rLegP: 0.12, headPitch: 0.15, headRoll: 0.15, headYaw: 0.15 };
+    for (const key in air) { const w = Math.min(1, Math.max(0, (t - T1 - stag[key]) / 0.5)); p[key] = p[key] + (air[key] - p[key]) * quadIO(w); }
+    return p; },
   fall: (t) => { const u = Math.min(1, t / 0.35); return pose({ lean: -PI / 2 * u, rootY: -2.3 * u, lArmR: 1.2 * u, rArmR: 1.2 * u }); },
   // story poses
   press: (t) => pose({ lArmP: 1.0, lArmR: -0.35, rArmP: 1.15, rArmR: -0.75, headPitch: 0.3 + 0.05 * S(t * 20) }),      // right hand presses left wrist
@@ -564,6 +598,7 @@ const easeIO = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 const quadIO = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
 const BACK = 1.2; // gentler than the textbook 1.70158: about 6% overshoot
 const elasticOut = (x) => x <= 0 ? 0 : x >= 1 ? 1 : Math.pow(2, -10 * x) * Math.sin((x * 10 - 0.75) * (2 * Math.PI) / 3) + 1;
+const backOut = (x) => { const c = 1.4; return x <= 0 ? 0 : x >= 1 ? 1 : 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 const backIO = (x) => { const c = BACK * 1.525; return x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? (Math.pow(2 * x, 2) * ((c + 1) * 2 * x - c)) / 2 : (Math.pow(2 * x - 2, 2) * ((c + 1) * (x * 2 - 2) + c) + 2) / 2; };
 // bouncy: launches fast, overshoots ~20%, dips back ~3%, settles (a hop up onto something)
 const bouncy = (x) => 1 - (1 - x) * Math.exp(-3.5 * x) * Math.cos(3 * PI * x);
@@ -978,7 +1013,8 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       : sh === 'wedge' ? wedgeMesh('prop' + i, gs, scene)
       : B.MeshBuilder.CreateBox('prop' + i, { width: gs[0], height: gs[1], depth: gs[2], ...(p.image ? { faceUV: [0, 1, 2, 3, 4, 5].map(k => k === 4 ? new B.Vector4(0, 0, 1, 1) : new B.Vector4(0.002, 0.002, 0.004, 0.004)) } : {}) }, scene);
     // "image": a PNG drawn on the box's top face (+y): paper, book pages, screens; the other faces take its corner pixel
-    const mk = [p.color, p.glow, p.alpha, p.flat, p.image].join('|');
+    // "texture": an image wrapped round every face, tiled "texScale": [u, v] times (wood on long legs)
+    const mk = [p.color, p.glow, p.alpha, p.flat, p.image, p.texture, p.texScale].join('|');
     let pm = matCache[mk];
     if (!pm) {
       pm = matCache[mk] = new B.StandardMaterial('propMat' + i, scene); pm.diffuseColor = Color3.FromHexString(p.color || '#A3A2A5');
@@ -986,6 +1022,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       if (p.glow) { pm.emissiveColor = Color3.FromHexString(p.glow); pm.disableLighting = true; pm.diffuseColor = Color3.Black(); }
       if (p.flat) { pm.emissiveColor = Color3.FromHexString(p.color || '#A3A2A5'); pm.disableLighting = true; pm.diffuseColor = Color3.Black(); } // evenly lit, no bloom (ceilings)
       if (p.alpha !== undefined) { pm.alpha = p.alpha; pm.specularColor = new Color3(0.9, 0.9, 0.9); pm.specularPower = 64; }
+      if (p.texture) { const tx = new B.Texture(p.texture, scene, false, false); tx.uScale = p.texScale?.[0] ?? 1; tx.vScale = p.texScale?.[1] ?? 1; tx.anisotropicFilteringLevel = 8; pm.diffuseTexture = tx; pm.diffuseColor = Color3.White(); pm.specularColor = new Color3(0.05, 0.05, 0.05); }
       if (p.image) { const tx = new B.Texture(p.image, scene, false, false); tx.anisotropicFilteringLevel = 8; pm.diffuseTexture = tx; pm.diffuseColor = Color3.White(); pm.specularColor = new Color3(0.04, 0.04, 0.04); }
     }
     m.material = pm; m.receiveShadows = !p.glow && !p.flat; if (p.flat && GLOW) GLOW.addExcludedMesh(m);
