@@ -1074,7 +1074,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       const mt = new B.StandardMaterial('modelMat' + mi + '_' + k, scene);
       if (pr.img) { const tx = new B.Texture(pr.img, scene, false, false); mt.diffuseTexture = tx; }
       else if (pr.color) mt.diffuseColor = new Color3(...pr.color.slice(0, 3));
-      mt.specularColor = new Color3(0.06, 0.06, 0.06); mt.backFaceCulling = !pr.doubleSided;
+      mt.specularColor = new Color3(0.06, 0.06, 0.06); mt.backFaceCulling = !pr.doubleSided; mt.twoSidedLighting = !!pr.doubleSided;   // back faces lit like the front (no black undersides)
       m.material = mt; m.receiveShadows = true; shadow.addShadowCaster(m);
     });
   }
