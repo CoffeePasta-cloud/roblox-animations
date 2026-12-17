@@ -1280,6 +1280,10 @@
    },
    "fromOff": 1.0600000000000005,
    "to": "sitBed",
+   "toArgs": {
+    "sit": 1.35
+   },
+   "legsLevel": true,
    "jolt": 1,
    "dur": 0.75,
    "headDrag": 0.9,
@@ -1300,7 +1304,11 @@
    "end": 16.85,
    "fade": 0.001,
    "from": "sitBed",
+   "fromArgs": {
+    "sit": 1.35
+   },
    "fromOff": 2.74,
+   "legsLevel": true,
    "to": "sleepDangle",
    "toArgs": {
     "side": "r",

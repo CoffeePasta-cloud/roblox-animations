@@ -515,6 +515,7 @@ export const ANIMS = {
       lLeg: ['lLegP', 'lLegR', 'lLegY', 'lLegZ'], rLeg: ['rLegP', 'rLegR', 'rLegY', 'rLegZ'] };
     const p = pose({});
     for (const g in G) { const w = u(g); for (const k of G[g]) p[k] = F[k] + (T[k] - F[k]) * w; }
+    if (a.legsLevel) for (const k of ['lLegP', 'rLegP']) p[k] = F[k] + (T[k] - F[k]) * u('torso');   // legs keep level on the bed while the torso pivots
     const ut = u('torso'), uh = ez(Math.min(1, Math.max(0, (t - dl.torso - (a.headLag ?? 0.16)) / dur)));
     p.headPitch += (a.headDrag ?? 0) * (uh - ut) * Math.sign(T.lean - F.lean);
     if (a.roll) p.twist += a.roll * S(PI * Math.min(1, Math.max(0, (t - dl.torso) / dur)));

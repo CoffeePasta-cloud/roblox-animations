@@ -189,10 +189,10 @@ script = {
         {"char": "noob", "anim": "sleepDangle", "start": T_C - 1, "end": TW + 0.5, "fade": 0.001, **flat},
         # jolts, then sits up: torso first, each limb a little later, the head dragged back then catching up (back-out ease)
         {"char": "noob", "anim": "trans", "start": TW, "end": TL + 0.05, "fade": 0.001, "from": "sleepDangle", "fromArgs": flat,
-         "fromOff": TW - (T_C - 1), "to": "sitBed", "jolt": 1, "dur": 0.75, "headDrag": 0.9, "headLag": 0.16,
+         "fromOff": TW - (T_C - 1), "to": "sitBed", "toArgs": {"sit": 1.35}, "legsLevel": True, "jolt": 1, "dur": 0.75, "headDrag": 0.9, "headLag": 0.16,
          "delays": {"torso": 0.12, "rArm": 0.17, "lArm": 0.22, "rLeg": 0.2, "lLeg": 0.26, "head": 0.3}},
         # lies back down (gentler), the head lagging forward
-        {"char": "noob", "anim": "trans", "start": TL, "end": TR + 0.05, "fade": 0.001, "from": "sitBed", "fromOff": TL - TW,
+        {"char": "noob", "anim": "trans", "start": TL, "end": TR + 0.05, "fade": 0.001, "from": "sitBed", "fromArgs": {"sit": 1.35}, "fromOff": TL - TW, "legsLevel": True,
          "to": "sleepDangle", "toArgs": flat, "ease": "quad", "dur": 1.0, "headDrag": 0.5, "headLag": 0.18,
          "delays": {"torso": 0.0, "rArm": 0.06, "lArm": 0.1, "rLeg": 0.08, "lLeg": 0.12, "head": 0.18}},
         # rolls back to the edge, arm and leg flopping over; phased so the last frame matches the first (loop)
