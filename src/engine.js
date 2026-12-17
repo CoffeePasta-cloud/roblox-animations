@@ -311,6 +311,7 @@ class Character {
     const fm = new B.StandardMaterial(id + 'faceMat', scene);
     fm.diffuseTexture = faceTex; fm.useAlphaFromDiffuseTexture = true;
     fm.specularColor = new Color3(0.1, 0.1, 0.1); fm.zOffset = -2; fm.backFaceCulling = false;
+    if (S_.faceLit !== true) { fm.disableLighting = true; fm.specularColor = Color3.Black(); } // the face image shows as drawn: no shade or shadow on it ("faceLit": true for the old lit look)
     face.material = fm; face.parent = this.j.neck; face.position = head.position.clone(); this.faceMesh = face;
     this.faceMat = fm; this.faceDefault = faceTex;
     for (const k of ['lsh', 'rsh', 'lhip', 'rhip']) {
@@ -519,7 +520,7 @@ export const ANIMS = {
   fallBack: (t, d, a = {}) => { const T = a.fall ?? 0.55, lk = a.look ?? 0;
     let ang, hop = 0, fly = 0;
     if (t < T) { const u = t / T; ang = PI / 2 * u * u; fly = 0.35 * u; }
-    else { const s = t - T, e = Math.exp(-3.0 * s), b = Math.abs(S(s * 7.5)) * e; ang = PI / 2 - 0.38 * b; hop = 0.6 * b; fly = 0.35 * e + 0.55 * b; }
+    else { const s = t - T, e = Math.exp(-5.0 * s), b = Math.abs(S(s * 11)) * e; ang = PI / 2 - (a.bounce ?? 0.12) * b; hop = (a.hop ?? 0) * b; fly = 0.2 * e + 0.2 * b; } // small bounce: the torso rocks up off the bed (rotation only unless a.hop)
     const k = Math.max(0, 1 - t / T);
     return pose({ lean: -ang, rootY: -2 + Math.cos(ang) + hop, lLegP: PI / 2 - ang, rLegP: PI / 2 - ang, lArmP: 0.13 * k + 0.05, rArmP: 0.13 * k + 0.05, lArmR: 0.12 + fly, rArmR: 0.12 + fly, headYaw: lk * k, headPitch: 0.26 * (1 - k) - 0.25 * k + 0.12 * hop }); },
   sitSlump: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.4, rArmP: 0.4, headPitch: 0.4, lean: 0.15 }),
