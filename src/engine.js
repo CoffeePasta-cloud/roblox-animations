@@ -486,6 +486,9 @@ export const ANIMS = {
   // seated, both hands flat on the table in front, leaning in; "look": head yaw (rad, + = his left) to look at someone
   sitHandsOnTable: (t, d, a = {}) => pose({ rootY: -1.0 + (a.lift || 0) * quadIO(Math.min(1, Math.max(0, (t - (a.liftAt ?? 0)) / 0.3))), lLegP: PI / 2, rLegP: PI / 2, lArmP: a.armP ?? 1.05, rArmP: a.armP ?? 1.05, lArmR: 0.08, rArmR: 0.08,
     lean: 0.1, headYaw: (a.look || 0) * Math.min(1, t / 0.35) + 0.02 * S(t * 1.3), headPitch: 0.02 * S(t * 1.7) - (a.lookUp || 0) * quadIO(Math.min(1, Math.max(0, (t - (a.liftAt ?? 0)) / 0.3))), headRoll: (a.look ? 0.06 * Math.sign(a.look) : 0) * Math.min(1, t / 0.35) }),
+  // lying on his back asleep: slow breathing (chest rise, head nod), arms resting at the sides; "lie" (studs) = root drop
+  sleep: (t, d, a = {}) => { const b = S(t * 1.6); return pose({ lean: -PI / 2, rootY: -(a.lie ?? 2.3) + 0.03 * b, lArmR: 0.12, rArmR: 0.12,
+    lArmP: 0.05 * b, rArmP: 0.05 * b, headPitch: -0.08 + 0.04 * b, headRoll: (a.roll ?? 0.18) + 0.02 * S(t * 0.7) }); },
   fall: (t) => { const u = Math.min(1, t / 0.35); return pose({ lean: -PI / 2 * u, rootY: -2.3 * u, lArmR: 1.2 * u, rArmR: 1.2 * u }); },
   // story poses
   press: (t) => pose({ lArmP: 1.0, lArmR: -0.35, rArmP: 1.15, rArmR: -0.75, headPitch: 0.3 + 0.05 * S(t * 20) }),      // right hand presses left wrist
@@ -874,7 +877,26 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   const skyMat = new B.StandardMaterial('skyMat', scene);
   skyMat.disableLighting = true; skyMat.emissiveColor = Color3.White(); skyMat.fogEnabled = false; skyMat.backFaceCulling = false;
   sky.material = skyMat; sky.infiniteDistance = true;
-  if (env.fog) { scene.fogMode = B.Scene.FOGMODE_LINEAR; scene.fogStart = L.fog[0]; scene.fogEnd = L.fog[1]; scene.fogColor = skyBot; }
+  // "skyImage": an equirectangular panorama (2:1) drawn on the dome; "skyYaw" (rad) turns it, "fogColor" / "fogRange" set the fog
+  if (env.skyImage) {
+    B.Effect.ShadersStore.skyPanoVertexShader = `precision highp float; attribute vec3 position; uniform mat4 worldViewProjection; varying vec3 vDir;
+      void main(){ vDir = position; gl_Position = worldViewProjection * vec4(position, 1.0); }`;
+    B.Effect.ShadersStore.skyPanoFragmentShader = `precision highp float; varying vec3 vDir; uniform sampler2D pano; uniform float yaw, bright;
+      void main(){ vec3 d = normalize(vDir); float a = atan(-d.x, d.z) + yaw; float u = fract(a / 6.2831853);
+        float v = acos(clamp(d.y, -1.0, 1.0)) / 3.14159265; vec3 c = texture2D(pano, vec2(u, v)).rgb;
+        gl_FragColor = vec4(c * bright, 1.0); }`;
+    const pm = new B.ShaderMaterial('skyPano', scene, { vertex: 'skyPano', fragment: 'skyPano' },
+      { attributes: ['position'], uniforms: ['worldViewProjection', 'yaw', 'bright'], samplers: ['pano'] });
+    const tex = new B.Texture(env.skyImage, scene, true, false, B.Texture.BILINEAR_SAMPLINGMODE);
+    tex.wrapU = B.Texture.WRAP_ADDRESSMODE; tex.wrapV = B.Texture.CLAMP_ADDRESSMODE;
+    pm.setTexture('pano', tex); pm.setFloat('yaw', env.skyYaw || 0); pm.setFloat('bright', env.skyBright ?? 1);
+    pm.backFaceCulling = false; pm.fogEnabled = false; sky.material = pm;
+  }
+  if (env.fog) {
+    const fr = env.fogRange || L.fog, fc = env.fogColor ? Color3.FromHexString(env.fogColor) : skyBot;
+    scene.fogMode = B.Scene.FOGMODE_LINEAR; scene.fogStart = fr[0]; scene.fogEnd = fr[1]; scene.fogColor = fc;
+    if (env.fogColor) scene.clearColor = Color4.FromColor3(fc);
+  }
 
   // ambient: sky colour from above, warm bounce from below
   LBASE = L; LCUR = null;
