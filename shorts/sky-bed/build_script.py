@@ -219,8 +219,8 @@ script = {
     "camShake": [[T_B, 0.0], [T_B + 0.6, 0.12], [T_B + TIP, 0.3], [T_C - 0.01, 1.0], [T_C, 1.0], [T_C + 0.12, 0.65],
                  [T_C + 0.3, 0.3], [T_C + 0.5, 0.1], [T_C + 0.7, 0.0]],
     # relief: a little puff of breath from his mouth as he tips forward (unlit, fading in over 0.85 s)
-    "sprites": [{"image": "/assets/props/puff.png", "char": "noob", "start": TF + 0.08, "end": TF + 1.9, "size": 1.1, "aspect": 640 / 579,
-                 "fadeIn": 0.85, "fadeOut": 0.4, "off": [0, -0.2, 1.05], "drift": [0, 0.05, 0.45], "grow": 0.25}],
+    "sprites": [{"image": "/assets/props/puff.png", "char": "noob", "start": TF + 0.08, "end": TF + 1.9, "size": 0.7, "aspect": 640 / 579,
+                 "fadeIn": 0.85, "fadeOut": 0.4, "off": [0, -0.25, 0.85], "drift": [0, 0.05, 0.45], "grow": 0.15}],
     "props": PROPS,
 }
 
