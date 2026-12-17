@@ -508,6 +508,20 @@ export const ANIMS = {
     rArmP: (a.armP ?? 1.2) + (a.still ? 0 : 0.04 * S(t * 9)), rArmR: (a.armR ?? -0.28) + (a.still ? 0 : 0.13 * S(t * 7.5)), twist: a.still ? 0 : 0.03 * S(t * 7.5), lArmP: 1.05, lArmR: -0.38 }),   // the writing hand rocks left and right
   sitConfused: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lean: 0.05, headPitch: -0.12, headRoll: 0.16 + 0.03 * S(t * 2.2), headYaw: 0.05 * S(t * 1.3), // stuck: scratches his head
     lArmP: 2.6 + 0.12 * S(t * 16), lArmR: 0.45 + 0.1 * S(t * 16 + 1), rArmP: 1.0, rArmR: -0.38 }),
+  // night wake-up set (y = surface top - 0.5, yaw so the head points at the pillow): lying, sitting up, looking, falling back
+  sleepLie: (t) => { const b = S(t * 1.6); return pose({ lean: -PI / 2, rootY: -2 + 0.012 * b, headPitch: 0.26 + 0.015 * b, headYaw: 0.12, lArmR: 0.12 + 0.015 * b, rArmR: 0.12 + 0.015 * b, lArmP: 0.05, rArmP: 0.05 }); },
+  // bolts upright in ~0.3 s (ease-out back: overshoots forward a little), arms flung out, then settles sitting
+  sitUp: (t) => { const x = Math.min(1, t / 0.3), c1 = 1.9, u = 1 + (c1 + 1) * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2), a = PI / 2 * (1 - u), fl = Math.sin(PI * Math.min(1, t / 0.6));
+    return pose({ lean: -a, rootY: -2 + Math.cos(a), lLegP: PI / 2 - a, rLegP: PI / 2 - a, lArmP: 0.18 * u + 0.5 * fl, rArmP: 0.18 * u + 0.5 * fl, lArmR: 0.15 + 0.5 * fl, rArmR: 0.15 + 0.5 * fl, headPitch: -0.12 * fl + 0.02 * S(t * 30) * fl }); },
+  // sitting, head turned to the clock: a.look (+ = his left), a.up (+ = up); the turn eases in over 0.35 s
+  sitLookAt: (t, d, a = {}) => { const k = quadIO(Math.min(1, t / 0.35)); return pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.18, rArmP: 0.18, lArmR: 0.1, rArmR: 0.1, headYaw: (a.look ?? 0.4) * k, headPitch: -(a.up ?? 0.25) * k + 0.01 * S(t * 2), twist: 0.08 * (a.look ?? 0.4) * k }); },
+  // falls back onto the bed: tips back under gravity in a.fall s, lands, bounces twice (body and arms) and lies still
+  fallBack: (t, d, a = {}) => { const T = a.fall ?? 0.55, lk = a.look ?? 0;
+    let ang, hop = 0, fly = 0;
+    if (t < T) { const u = t / T; ang = PI / 2 * u * u; fly = 0.35 * u; }
+    else { const s = t - T, e = Math.exp(-3.0 * s), b = Math.abs(S(s * 7.5)) * e; ang = PI / 2 - 0.38 * b; hop = 0.6 * b; fly = 0.35 * e + 0.55 * b; }
+    const k = Math.max(0, 1 - t / T);
+    return pose({ lean: -ang, rootY: -2 + Math.cos(ang) + hop, lLegP: PI / 2 - ang, rLegP: PI / 2 - ang, lArmP: 0.13 * k + 0.05, rArmP: 0.13 * k + 0.05, lArmR: 0.12 + fly, rArmR: 0.12 + fly, headYaw: lk * k, headPitch: 0.26 * (1 - k) - 0.25 * k + 0.12 * hop }); },
   sitSlump: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.4, rArmP: 0.4, headPitch: 0.4, lean: 0.15 }),
   // skit gestures seen in the reference videos (continuous, so a held gesture still lives)
   talk: (t) => { const s = S(t * 5.5), c = S(t * 3.1); return pose({ rArmP: 0.75 + 0.3 * s, rArmR: 0.25 + 0.12 * c, lArmP: 0.35 + 0.15 * c, lArmR: 0.12, headRoll: 0.06 * s, headYaw: 0.08 * c, rootY: 0.02 * Math.abs(s) }); },
@@ -942,7 +956,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       : sh === 'wedge' ? wedgeMesh('prop' + i, gs, scene)
       : B.MeshBuilder.CreateBox('prop' + i, { width: gs[0], height: gs[1], depth: gs[2], ...(p.image ? { faceUV: [0, 1, 2, 3, 4, 5].map(k => k === 4 ? new B.Vector4(0, 0, 1, 1) : new B.Vector4(0.002, 0.002, 0.004, 0.004)) } : {}) }, scene);
     // "image": a PNG drawn on the box's top face (+y): paper, book pages, screens; the other faces take its corner pixel
-    const mk = [p.color, p.glow, p.alpha, p.flat, p.image].join('|');
+    const mk = [p.color, p.glow, p.alpha, p.flat, p.image, p.imageGlow].join('|');
     let pm = matCache[mk];
     if (!pm) {
       pm = matCache[mk] = new B.StandardMaterial('propMat' + i, scene); pm.diffuseColor = Color3.FromHexString(p.color || '#A3A2A5');
@@ -951,6 +965,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       if (p.flat) { pm.emissiveColor = Color3.FromHexString(p.color || '#A3A2A5'); pm.disableLighting = true; pm.diffuseColor = Color3.Black(); } // evenly lit, no bloom (ceilings)
       if (p.alpha !== undefined) { pm.alpha = p.alpha; pm.specularColor = new Color3(0.9, 0.9, 0.9); pm.specularPower = 64; }
       if (p.image) { const tx = new B.Texture(p.image, scene, false, false); tx.anisotropicFilteringLevel = 8; pm.diffuseTexture = tx; pm.diffuseColor = Color3.White(); pm.specularColor = new Color3(0.04, 0.04, 0.04); }
+      if (p.image && p.imageGlow) { pm.emissiveTexture = pm.diffuseTexture; pm.disableLighting = true; pm.diffuseColor = Color3.Black(); } // a screen: lit by itself
     }
     m.material = pm; m.receiveShadows = !p.glow && !p.flat; if (p.flat && GLOW) GLOW.addExcludedMesh(m);
     if (!p.glow && !p.noShadow && p.alpha === undefined) shadow.addShadowCaster(m);
@@ -1417,6 +1432,18 @@ function floatMath(g, t) {
 }
 const shotIndex = (t) => { let i = 0; while (SHOTS && i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++; return i; };
 // motion blur across motion transitions: S_.transitionBlur = { win (s each side of the cut), samples, shutter (s) }
+// "slowmo": [{ from, to, rate }] (scene seconds): output time runs at rate x scene speed inside each window (0.33 = 3x slower).
+// Every time in the script stays in scene time; the video gets longer by (to - from) * (1 / rate - 1) per window.
+export function sceneTime(t) {
+  let off = 0; // output - scene, before the current window
+  for (const w of (S_.slowmo || []).slice().sort((a, b) => a.from - b.from)) {
+    const o0 = w.from + off, o1 = o0 + (w.to - w.from) / w.rate;
+    if (t < o0) return t - off;
+    if (t < o1) return w.from + (t - o0) * w.rate;
+    off += (w.to - w.from) * (1 / w.rate - 1);
+  }
+  return t - off;
+}
 function blurAt(t) {
   const tb = S_.transitionBlur; if (!tb || !SHOTS) return null;
   for (const s of SHOTS) if (s.start > 0 && MOVE_TRANS[TRANS_ALIAS[s.in] || s.in] && Math.abs(t - s.start) <= (tb.win ?? 0.15)) return tb;
@@ -1452,6 +1479,7 @@ function draw3d(t) {
   scene.render();
 }
 export function renderAt(t) {
+  t = sceneTime(t);
   const tb = blurAt(t), n = tb ? (tb.samples ?? 8) : 1, sh = tb ? (tb.shutter ?? 1 / 30) : 0;
   out2d.clearRect(0, 0, W, H);
   for (let k = 0; k < n; k++) { // running average of sub-frames over the shutter

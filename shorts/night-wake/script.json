@@ -1,0 +1,6607 @@
+{
+ "fps": 30,
+ "duration": 12.606,
+ "captions": false,
+ "lighting": "skit",
+ "slowmo": [
+  {
+   "from": 6.4,
+   "to": 8.25,
+   "rate": 0.33
+  }
+ ],
+ "transitionBlur": {
+  "win": 0.15,
+  "samples": 10,
+  "shutter": 0.018
+ },
+ "handheld": 0.8,
+ "lightingOverrides": {
+  "sky": [
+   "#0B1030",
+   "#1A2452"
+  ],
+  "ground": "#1A1F33",
+  "fog": [
+   60,
+   160
+  ],
+  "ambient": 0.42,
+  "ambientSky": "#6D7DB8",
+  "ambientGround": "#2C2A40",
+  "key": 1.0,
+  "keyColor": "#9FB4FF",
+  "keyDir": [
+   0.25,
+   -0.55,
+   1.0
+  ],
+  "fill": 0.18,
+  "fillColor": "#7C8CD0",
+  "rim": 0.35,
+  "rimColor": "#8FA2FF",
+  "shadowDarkness": 0.35,
+  "exposure": 0.95,
+  "contrast": 1.2,
+  "vignette": 2.6,
+  "bloom": {
+   "threshold": 0.7,
+   "weight": 0.35
+  },
+  "glow": 0.7,
+  "grade": {
+   "globalSaturation": -8,
+   "shadowsHue": 235,
+   "shadowsDensity": 30,
+   "shadowsSaturation": 12,
+   "highlightsHue": 220,
+   "highlightsDensity": 10
+  }
+ },
+ "lights": [
+  {
+   "pos": [
+    -1.0,
+    6.2,
+    -7.0
+   ],
+   "color": "#7F97FF",
+   "intensity": 0.55,
+   "range": 14
+  },
+  {
+   "pos": [
+    -6.3,
+    4.1,
+    1.15
+   ],
+   "color": "#FFB46A",
+   "intensity": 0.55,
+   "range": 9
+  },
+  {
+   "pos": [
+    3.6,
+    6.3,
+    -7.07
+   ],
+   "color": "#FF4030",
+   "intensity": 0.25,
+   "range": 3.5
+  }
+ ],
+ "characters": {
+  "noob": {
+   "position": [
+    -2.4,
+    2.04,
+    -5.65
+   ],
+   "rotationY": 1.5707963267948966,
+   "outfit": false,
+   "accessories": [],
+   "bob": false,
+   "autoWalk": false
+  }
+ },
+ "dialogue": [],
+ "actions": [
+  {
+   "char": "noob",
+   "anim": "sleepLie",
+   "start": -1,
+   "end": 3.0,
+   "fadeIn": 0.01,
+   "fade": 0.01
+  },
+  {
+   "char": "noob",
+   "anim": "sitUp",
+   "start": 3.0,
+   "end": 4.05,
+   "fade": 0.01
+  },
+  {
+   "char": "noob",
+   "anim": "sitLookAt",
+   "start": 4.0,
+   "end": 6.5,
+   "fade": 0.05,
+   "look": 0.42,
+   "up": 0.28
+  },
+  {
+   "char": "noob",
+   "anim": "fallBack",
+   "start": 6.5,
+   "end": 9.85,
+   "fade": 0.04,
+   "fall": 0.55,
+   "look": 0.42
+  },
+  {
+   "char": "noob",
+   "face": "sleepy",
+   "start": -1,
+   "end": 3.0
+  },
+  {
+   "char": "noob",
+   "face": "shocked",
+   "start": 3.0,
+   "end": 6.1
+  },
+  {
+   "char": "noob",
+   "face": "unamused",
+   "start": 6.1,
+   "end": 7.05
+  },
+  {
+   "char": "noob",
+   "face": "sleepy",
+   "start": 7.05,
+   "end": 9.85
+  }
+ ],
+ "props": [
+  {
+   "size": [
+    14.0,
+    0.44,
+    16.0
+   ],
+   "pos": [
+    0.0,
+    -0.18,
+    0.0
+   ],
+   "color": "#3E4640",
+   "name": "floor",
+   "floor": true,
+   "noShadow": true
+  },
+  {
+   "size": [
+    15.0,
+    0.5,
+    17.0
+   ],
+   "pos": [
+    0.0,
+    9.75,
+    0.0
+   ],
+   "color": "#F4F0E6",
+   "name": "ceiling"
+  },
+  {
+   "size": [
+    14.0,
+    3.2,
+    0.5
+   ],
+   "pos": [
+    0.0,
+    1.6,
+    -8.25
+   ],
+   "color": "#EADCBA",
+   "name": "back wall low"
+  },
+  {
+   "size": [
+    14.0,
+    2.5,
+    0.5
+   ],
+   "pos": [
+    0.0,
+    8.25,
+    -8.25
+   ],
+   "color": "#EADCBA",
+   "name": "back wall high"
+  },
+  {
+   "size": [
+    4.3,
+    3.8,
+    0.5
+   ],
+   "pos": [
+    -4.85,
+    5.1,
+    -8.25
+   ],
+   "color": "#EADCBA",
+   "name": "back wall left"
+  },
+  {
+   "size": [
+    6.3,
+    3.8,
+    0.5
+   ],
+   "pos": [
+    3.85,
+    5.1,
+    -8.25
+   ],
+   "color": "#EADCBA",
+   "name": "back wall right"
+  },
+  {
+   "size": [
+    0.5,
+    9.5,
+    17.0
+   ],
+   "pos": [
+    -7.25,
+    4.75,
+    0.0
+   ],
+   "color": "#EADCBA",
+   "name": "left wall"
+  },
+  {
+   "size": [
+    0.5,
+    9.5,
+    17.0
+   ],
+   "pos": [
+    7.25,
+    4.75,
+    0.0
+   ],
+   "color": "#A7B191",
+   "name": "right wall"
+  },
+  {
+   "size": [
+    8.0,
+    9.5,
+    0.5
+   ],
+   "pos": [
+    -3.0,
+    4.75,
+    8.25
+   ],
+   "color": "#EADCBA",
+   "name": "front wall left"
+  },
+  {
+   "size": [
+    3.2,
+    9.5,
+    0.5
+   ],
+   "pos": [
+    5.4,
+    4.75,
+    8.25
+   ],
+   "color": "#EADCBA",
+   "name": "front wall right"
+  },
+  {
+   "size": [
+    2.8,
+    2.7,
+    0.5
+   ],
+   "pos": [
+    2.4,
+    8.15,
+    8.25
+   ],
+   "color": "#EADCBA",
+   "name": "front wall over door"
+  },
+  {
+   "size": [
+    0.12,
+    0.45,
+    16.0
+   ],
+   "pos": [
+    -6.94,
+    0.265,
+    0.0
+   ],
+   "color": "#E9E1CC",
+   "name": "skirting L"
+  },
+  {
+   "size": [
+    0.12,
+    0.45,
+    16.0
+   ],
+   "pos": [
+    6.94,
+    0.265,
+    0.0
+   ],
+   "color": "#E9E1CC",
+   "name": "skirting R"
+  },
+  {
+   "size": [
+    13.76,
+    0.45,
+    0.12
+   ],
+   "pos": [
+    0.0,
+    0.265,
+    -7.94
+   ],
+   "color": "#E9E1CC",
+   "name": "skirting back"
+  },
+  {
+   "size": [
+    7.7,
+    0.45,
+    0.12
+   ],
+   "pos": [
+    -3.03,
+    0.265,
+    7.94
+   ],
+   "color": "#E9E1CC",
+   "name": "skirting front L"
+  },
+  {
+   "size": [
+    2.9,
+    0.45,
+    0.12
+   ],
+   "pos": [
+    5.43,
+    0.265,
+    7.94
+   ],
+   "color": "#E9E1CC",
+   "name": "skirting front R"
+  },
+  {
+   "size": [
+    0.22,
+    0.22,
+    16.0
+   ],
+   "pos": [
+    -6.89,
+    9.39,
+    0.0
+   ],
+   "color": "#F3EFE6",
+   "name": "coving L"
+  },
+  {
+   "size": [
+    0.22,
+    0.22,
+    16.0
+   ],
+   "pos": [
+    6.89,
+    9.39,
+    0.0
+   ],
+   "color": "#F3EFE6",
+   "name": "coving R"
+  },
+  {
+   "size": [
+    13.56,
+    0.22,
+    0.22
+   ],
+   "pos": [
+    0.0,
+    9.39,
+    -7.89
+   ],
+   "color": "#F3EFE6",
+   "name": "coving back"
+  },
+  {
+   "size": [
+    13.56,
+    0.22,
+    0.22
+   ],
+   "pos": [
+    0.0,
+    9.39,
+    7.89
+   ],
+   "color": "#F3EFE6",
+   "name": "coving front"
+  },
+  {
+   "size": [
+    4.1,
+    0.14,
+    0.5
+   ],
+   "pos": [
+    -1.0,
+    3.27,
+    -8.15
+   ],
+   "color": "#F3EFE6",
+   "name": "window board"
+  },
+  {
+   "size": [
+    4.0,
+    0.22,
+    0.06
+   ],
+   "pos": [
+    -1.0,
+    3.09,
+    -7.97
+   ],
+   "color": "#F3EFE6",
+   "name": "sill apron"
+  },
+  {
+   "size": [
+    3.4,
+    0.24,
+    0.26
+   ],
+   "pos": [
+    -1.0,
+    6.88,
+    -8.25
+   ],
+   "color": "#74472A",
+   "name": "frame head"
+  },
+  {
+   "size": [
+    3.4,
+    0.3,
+    0.26
+   ],
+   "pos": [
+    -1.0,
+    3.49,
+    -8.25
+   ],
+   "color": "#74472A",
+   "name": "frame bottom"
+  },
+  {
+   "size": [
+    0.24,
+    3.12,
+    0.26
+   ],
+   "pos": [
+    -2.58,
+    5.2,
+    -8.25
+   ],
+   "color": "#74472A",
+   "name": "frame jamb L"
+  },
+  {
+   "size": [
+    0.24,
+    3.12,
+    0.26
+   ],
+   "pos": [
+    0.58,
+    5.2,
+    -8.25
+   ],
+   "color": "#74472A",
+   "name": "frame jamb R"
+  },
+  {
+   "size": [
+    2.92,
+    0.18,
+    0.22
+   ],
+   "pos": [
+    -1.0,
+    6.0,
+    -8.25
+   ],
+   "color": "#74472A",
+   "name": "transom"
+  },
+  {
+   "size": [
+    2.92,
+    0.18,
+    0.26
+   ],
+   "pos": [
+    -1.0,
+    3.73,
+    -8.19
+   ],
+   "color": "#74472A",
+   "name": "sash bottom"
+  },
+  {
+   "size": [
+    2.92,
+    0.16,
+    0.26
+   ],
+   "pos": [
+    -1.0,
+    5.83,
+    -8.19
+   ],
+   "color": "#74472A",
+   "name": "sash top"
+  },
+  {
+   "size": [
+    0.16,
+    1.93,
+    0.26
+   ],
+   "pos": [
+    -2.38,
+    4.785,
+    -8.19
+   ],
+   "color": "#74472A",
+   "name": "sash L"
+  },
+  {
+   "size": [
+    0.16,
+    1.93,
+    0.26
+   ],
+   "pos": [
+    0.38,
+    4.785,
+    -8.19
+   ],
+   "color": "#74472A",
+   "name": "sash R"
+  },
+  {
+   "size": [
+    0.1,
+    0.12,
+    0.08
+   ],
+   "pos": [
+    0.38,
+    4.775,
+    -8.02
+   ],
+   "color": "#C8C3B8",
+   "name": "handle base"
+  },
+  {
+   "size": [
+    0.08,
+    0.5,
+    0.08
+   ],
+   "pos": [
+    0.38,
+    4.575,
+    -7.94
+   ],
+   "color": "#C8C3B8",
+   "name": "handle lever"
+  },
+  {
+   "size": [
+    2.9,
+    3.4,
+    0.04
+   ],
+   "pos": [
+    -1.0,
+    5.1,
+    -8.25
+   ],
+   "color": "#DDEBF2",
+   "name": "glass",
+   "alpha": 0.18
+  },
+  {
+   "size": [
+    0.13,
+    7.2,
+    0.13
+   ],
+   "pos": [
+    -1.0,
+    7.6,
+    -7.55
+   ],
+   "color": "#6E4A2C",
+   "name": "pole",
+   "shape": "cylinder",
+   "rotZ": 1.5707963267948966
+  },
+  {
+   "size": [
+    0.26,
+    0.26,
+    0.26
+   ],
+   "pos": [
+    -4.72,
+    7.6,
+    -7.55
+   ],
+   "color": "#6E4A2C",
+   "name": "finial",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.26,
+    0.26,
+    0.26
+   ],
+   "pos": [
+    2.72,
+    7.6,
+    -7.55
+   ],
+   "color": "#6E4A2C",
+   "name": "finial",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.12,
+    0.12,
+    0.42
+   ],
+   "pos": [
+    -4.35,
+    7.6,
+    -7.79
+   ],
+   "color": "#6E4A2C",
+   "name": "bracket"
+  },
+  {
+   "size": [
+    0.3,
+    0.4,
+    0.06
+   ],
+   "pos": [
+    -4.35,
+    7.6,
+    -7.97
+   ],
+   "color": "#6E4A2C",
+   "name": "bracket plate"
+  },
+  {
+   "size": [
+    0.12,
+    0.12,
+    0.42
+   ],
+   "pos": [
+    2.35,
+    7.6,
+    -7.79
+   ],
+   "color": "#6E4A2C",
+   "name": "bracket"
+  },
+  {
+   "size": [
+    0.3,
+    0.4,
+    0.06
+   ],
+   "pos": [
+    2.35,
+    7.6,
+    -7.97
+   ],
+   "color": "#6E4A2C",
+   "name": "bracket plate"
+  },
+  {
+   "size": [
+    0.36,
+    3.38,
+    0.36
+   ],
+   "pos": [
+    -4.35,
+    5.79,
+    -7.6
+   ],
+   "color": "#E3D8BF",
+   "name": "pleat",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "pos": [
+    -4.35,
+    7.62,
+    -7.55
+   ],
+   "color": "#5E3F25",
+   "name": "ring",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.36,
+    3.37,
+    0.36
+   ],
+   "pos": [
+    -4.08,
+    5.83,
+    -7.49
+   ],
+   "color": "#D9CCB0",
+   "name": "pleat",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "pos": [
+    -4.08,
+    7.62,
+    -7.55
+   ],
+   "color": "#5E3F25",
+   "name": "ring",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.36,
+    3.36,
+    0.36
+   ],
+   "pos": [
+    -3.81,
+    5.87,
+    -7.6
+   ],
+   "color": "#E3D8BF",
+   "name": "pleat",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "pos": [
+    -3.81,
+    7.62,
+    -7.55
+   ],
+   "color": "#5E3F25",
+   "name": "ring",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.36,
+    3.245,
+    0.36
+   ],
+   "pos": [
+    -3.54,
+    5.8575,
+    -7.49
+   ],
+   "color": "#D9CCB0",
+   "name": "pleat",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "pos": [
+    -3.54,
+    7.62,
+    -7.55
+   ],
+   "color": "#5E3F25",
+   "name": "ring",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.36,
+    3.415,
+    0.36
+   ],
+   "pos": [
+    -3.27,
+    5.8075,
+    -7.6
+   ],
+   "color": "#E3D8BF",
+   "name": "pleat",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "pos": [
+    -3.27,
+    7.62,
+    -7.55
+   ],
+   "color": "#5E3F25",
+   "name": "ring",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.36,
+    3.405,
+    0.36
+   ],
+   "pos": [
+    -3.0,
+    5.8475,
+    -7.49
+   ],
+   "color": "#D9CCB0",
+   "name": "pleat",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "pos": [
+    -3.0,
+    7.62,
+    -7.55
+   ],
+   "color": "#5E3F25",
+   "name": "ring",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.36,
+    3.29,
+    0.36
+   ],
+   "pos": [
+    -2.73,
+    5.835,
+    -7.6
+   ],
+   "color": "#E3D8BF",
+   "name": "pleat",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "pos": [
+    -2.73,
+    7.62,
+    -7.55
+   ],
+   "color": "#5E3F25",
+   "name": "ring",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    2.06,
+    0.2,
+    0.6
+   ],
+   "pos": [
+    -3.54,
+    4.75,
+    -7.54
+   ],
+   "color": "#CDBD9C",
+   "name": "tie-back"
+  },
+  {
+   "size": [
+    0.36,
+    3.38,
+    0.36
+   ],
+   "pos": [
+    2.35,
+    5.79,
+    -7.6
+   ],
+   "color": "#E3D8BF",
+   "name": "pleat",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "pos": [
+    2.35,
+    7.62,
+    -7.55
+   ],
+   "color": "#5E3F25",
+   "name": "ring",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.36,
+    3.37,
+    0.36
+   ],
+   "pos": [
+    2.08,
+    5.83,
+    -7.49
+   ],
+   "color": "#D9CCB0",
+   "name": "pleat",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "pos": [
+    2.08,
+    7.62,
+    -7.55
+   ],
+   "color": "#5E3F25",
+   "name": "ring",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.36,
+    3.36,
+    0.36
+   ],
+   "pos": [
+    1.81,
+    5.87,
+    -7.6
+   ],
+   "color": "#E3D8BF",
+   "name": "pleat",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "pos": [
+    1.81,
+    7.62,
+    -7.55
+   ],
+   "color": "#5E3F25",
+   "name": "ring",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.36,
+    3.245,
+    0.36
+   ],
+   "pos": [
+    1.54,
+    5.8575,
+    -7.49
+   ],
+   "color": "#D9CCB0",
+   "name": "pleat",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "pos": [
+    1.54,
+    7.62,
+    -7.55
+   ],
+   "color": "#5E3F25",
+   "name": "ring",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.36,
+    3.415,
+    0.36
+   ],
+   "pos": [
+    1.27,
+    5.8075,
+    -7.6
+   ],
+   "color": "#E3D8BF",
+   "name": "pleat",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "pos": [
+    1.27,
+    7.62,
+    -7.55
+   ],
+   "color": "#5E3F25",
+   "name": "ring",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.36,
+    3.405,
+    0.36
+   ],
+   "pos": [
+    1.0,
+    5.8475,
+    -7.49
+   ],
+   "color": "#D9CCB0",
+   "name": "pleat",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "pos": [
+    1.0,
+    7.62,
+    -7.55
+   ],
+   "color": "#5E3F25",
+   "name": "ring",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.36,
+    3.29,
+    0.36
+   ],
+   "pos": [
+    0.73,
+    5.835,
+    -7.6
+   ],
+   "color": "#E3D8BF",
+   "name": "pleat",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "pos": [
+    0.73,
+    7.62,
+    -7.55
+   ],
+   "color": "#5E3F25",
+   "name": "ring",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    2.06,
+    0.2,
+    0.6
+   ],
+   "pos": [
+    1.54,
+    4.75,
+    -7.54
+   ],
+   "color": "#CDBD9C",
+   "name": "tie-back"
+  },
+  {
+   "size": [
+    40,
+    0.9,
+    18.0
+   ],
+   "pos": [
+    0.0,
+    -0.15,
+    -17.5
+   ],
+   "color": "#222E20",
+   "name": "lawn",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    -13.3,
+    2.1,
+    -14.0
+   ],
+   "color": "#362C28",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    -12.35,
+    2.1,
+    -13.93
+   ],
+   "color": "#312723",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    -11.4,
+    2.1,
+    -14.0
+   ],
+   "color": "#362C28",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    -10.45,
+    2.1,
+    -13.93
+   ],
+   "color": "#312723",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    -9.5,
+    2.1,
+    -14.0
+   ],
+   "color": "#362C28",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    -8.55,
+    2.1,
+    -13.93
+   ],
+   "color": "#312723",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    -7.6,
+    2.1,
+    -14.0
+   ],
+   "color": "#362C28",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    -6.65,
+    2.1,
+    -13.93
+   ],
+   "color": "#312723",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    -5.7,
+    2.1,
+    -14.0
+   ],
+   "color": "#362C28",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    -4.75,
+    2.1,
+    -13.93
+   ],
+   "color": "#312723",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    -3.8,
+    2.1,
+    -14.0
+   ],
+   "color": "#362C28",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    -2.85,
+    2.1,
+    -13.93
+   ],
+   "color": "#312723",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    -1.9,
+    2.1,
+    -14.0
+   ],
+   "color": "#362C28",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    -0.95,
+    2.1,
+    -13.93
+   ],
+   "color": "#312723",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    0.0,
+    2.1,
+    -14.0
+   ],
+   "color": "#362C28",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    0.95,
+    2.1,
+    -13.93
+   ],
+   "color": "#312723",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    1.9,
+    2.1,
+    -14.0
+   ],
+   "color": "#362C28",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    2.85,
+    2.1,
+    -13.93
+   ],
+   "color": "#312723",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    3.8,
+    2.1,
+    -14.0
+   ],
+   "color": "#362C28",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    4.75,
+    2.1,
+    -13.93
+   ],
+   "color": "#312723",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    5.7,
+    2.1,
+    -14.0
+   ],
+   "color": "#362C28",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    6.65,
+    2.1,
+    -13.93
+   ],
+   "color": "#312723",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    7.6,
+    2.1,
+    -14.0
+   ],
+   "color": "#362C28",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    8.55,
+    2.1,
+    -13.93
+   ],
+   "color": "#312723",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    9.5,
+    2.1,
+    -14.0
+   ],
+   "color": "#362C28",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    10.45,
+    2.1,
+    -13.93
+   ],
+   "color": "#312723",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    11.4,
+    2.1,
+    -14.0
+   ],
+   "color": "#362C28",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    12.35,
+    2.1,
+    -13.93
+   ],
+   "color": "#312723",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.9,
+    3.6,
+    0.12
+   ],
+   "pos": [
+    13.3,
+    2.1,
+    -14.0
+   ],
+   "color": "#362C28",
+   "name": "fence board",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.35,
+    3.9,
+    0.35
+   ],
+   "pos": [
+    -12,
+    2.25,
+    -13.7
+   ],
+   "color": "#271E1A",
+   "name": "fence post",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.35,
+    3.9,
+    0.35
+   ],
+   "pos": [
+    -6,
+    2.25,
+    -13.7
+   ],
+   "color": "#271E1A",
+   "name": "fence post",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.35,
+    3.9,
+    0.35
+   ],
+   "pos": [
+    0,
+    2.25,
+    -13.7
+   ],
+   "color": "#271E1A",
+   "name": "fence post",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.35,
+    3.9,
+    0.35
+   ],
+   "pos": [
+    6,
+    2.25,
+    -13.7
+   ],
+   "color": "#271E1A",
+   "name": "fence post",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    0.35,
+    3.9,
+    0.35
+   ],
+   "pos": [
+    12,
+    2.25,
+    -13.7
+   ],
+   "color": "#271E1A",
+   "name": "fence post",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    28,
+    0.25,
+    0.3
+   ],
+   "pos": [
+    0.0,
+    3.025,
+    -13.72
+   ],
+   "color": "#271E1A",
+   "name": "fence rail",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    5.0,
+    4.1,
+    2.5
+   ],
+   "pos": [
+    -4.0,
+    2.35,
+    -16.25
+   ],
+   "color": "#3A373B",
+   "name": "shed",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    5.6,
+    0.3,
+    3.2
+   ],
+   "pos": [
+    -4.0,
+    4.6,
+    -16.25
+   ],
+   "color": "#1D1B1F",
+   "name": "shed roof",
+   "noShadow": true,
+   "rotX": 0.18,
+   "flat": true
+  },
+  {
+   "size": [
+    7,
+    6.3,
+    7
+   ],
+   "pos": [
+    -6,
+    8.5,
+    -19
+   ],
+   "color": "#182317",
+   "name": "tree",
+   "shape": "sphere",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    9,
+    8.1,
+    9
+   ],
+   "pos": [
+    -1,
+    10,
+    -21
+   ],
+   "color": "#1C281A",
+   "name": "tree",
+   "shape": "sphere",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    6.5,
+    5.85,
+    6.5
+   ],
+   "pos": [
+    4,
+    8,
+    -18.5
+   ],
+   "color": "#162219",
+   "name": "tree",
+   "shape": "sphere",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    8,
+    7.2,
+    8
+   ],
+   "pos": [
+    8.5,
+    9.5,
+    -21
+   ],
+   "color": "#1B2718",
+   "name": "tree",
+   "shape": "sphere",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    8,
+    7.2,
+    8
+   ],
+   "pos": [
+    -10,
+    9,
+    -21.5
+   ],
+   "color": "#182316",
+   "name": "tree",
+   "shape": "sphere",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    3.6,
+    3.24,
+    3.6
+   ],
+   "pos": [
+    1.5,
+    6.6,
+    -16
+   ],
+   "color": "#212E1F",
+   "name": "tree",
+   "shape": "sphere",
+   "noShadow": true,
+   "flat": true
+  },
+  {
+   "size": [
+    60,
+    30,
+    0.2
+   ],
+   "pos": [
+    0,
+    10,
+    -26
+   ],
+   "name": "sky glow",
+   "glow": "#1A2452"
+  },
+  {
+   "size": [
+    0.36,
+    4.3,
+    0.36
+   ],
+   "pos": [
+    -5.67,
+    2.19,
+    -7.67
+   ],
+   "color": "#C9965A",
+   "name": "bed post"
+  },
+  {
+   "size": [
+    0.44,
+    0.12,
+    0.44
+   ],
+   "pos": [
+    -5.67,
+    4.4,
+    -7.67
+   ],
+   "color": "#A97A45",
+   "name": "post cap"
+  },
+  {
+   "size": [
+    0.36,
+    4.3,
+    0.36
+   ],
+   "pos": [
+    -5.67,
+    2.19,
+    -3.63
+   ],
+   "color": "#C9965A",
+   "name": "bed post"
+  },
+  {
+   "size": [
+    0.44,
+    0.12,
+    0.44
+   ],
+   "pos": [
+    -5.67,
+    4.4,
+    -3.63
+   ],
+   "color": "#A97A45",
+   "name": "post cap"
+  },
+  {
+   "size": [
+    0.36,
+    2.5,
+    0.36
+   ],
+   "pos": [
+    0.57,
+    1.29,
+    -7.67
+   ],
+   "color": "#C9965A",
+   "name": "bed post"
+  },
+  {
+   "size": [
+    0.44,
+    0.12,
+    0.44
+   ],
+   "pos": [
+    0.57,
+    2.6,
+    -7.67
+   ],
+   "color": "#A97A45",
+   "name": "post cap"
+  },
+  {
+   "size": [
+    0.36,
+    2.5,
+    0.36
+   ],
+   "pos": [
+    0.57,
+    1.29,
+    -3.63
+   ],
+   "color": "#C9965A",
+   "name": "bed post"
+  },
+  {
+   "size": [
+    0.44,
+    0.12,
+    0.44
+   ],
+   "pos": [
+    0.57,
+    2.6,
+    -3.63
+   ],
+   "color": "#A97A45",
+   "name": "post cap"
+  },
+  {
+   "size": [
+    0.3,
+    0.4,
+    3.68
+   ],
+   "pos": [
+    -5.67,
+    3.95,
+    -5.65
+   ],
+   "color": "#C9965A",
+   "name": "head top rail"
+  },
+  {
+   "size": [
+    0.28,
+    0.3,
+    3.68
+   ],
+   "pos": [
+    -5.67,
+    2.35,
+    -5.65
+   ],
+   "color": "#C9965A",
+   "name": "head low rail"
+  },
+  {
+   "size": [
+    0.18,
+    1.25,
+    0.28
+   ],
+   "pos": [
+    -5.67,
+    3.125,
+    -6.8767
+   ],
+   "color": "#D8A86A",
+   "name": "head slat"
+  },
+  {
+   "size": [
+    0.18,
+    1.25,
+    0.28
+   ],
+   "pos": [
+    -5.67,
+    3.125,
+    -6.2633
+   ],
+   "color": "#D8A86A",
+   "name": "head slat"
+  },
+  {
+   "size": [
+    0.18,
+    1.25,
+    0.28
+   ],
+   "pos": [
+    -5.67,
+    3.125,
+    -5.65
+   ],
+   "color": "#D8A86A",
+   "name": "head slat"
+  },
+  {
+   "size": [
+    0.18,
+    1.25,
+    0.28
+   ],
+   "pos": [
+    -5.67,
+    3.125,
+    -5.0367
+   ],
+   "color": "#D8A86A",
+   "name": "head slat"
+  },
+  {
+   "size": [
+    0.18,
+    1.25,
+    0.28
+   ],
+   "pos": [
+    -5.67,
+    3.125,
+    -4.4233
+   ],
+   "color": "#D8A86A",
+   "name": "head slat"
+  },
+  {
+   "size": [
+    0.3,
+    0.4,
+    3.68
+   ],
+   "pos": [
+    0.57,
+    1.95,
+    -5.65
+   ],
+   "color": "#C9965A",
+   "name": "foot rail"
+  },
+  {
+   "size": [
+    0.24,
+    0.3,
+    3.68
+   ],
+   "pos": [
+    0.57,
+    1.15,
+    -5.65
+   ],
+   "color": "#C9965A",
+   "name": "foot low rail"
+  },
+  {
+   "size": [
+    5.88,
+    0.6,
+    0.2
+   ],
+   "pos": [
+    -2.55,
+    1.05,
+    -7.75
+   ],
+   "color": "#C9965A",
+   "name": "side rail"
+  },
+  {
+   "size": [
+    5.88,
+    0.6,
+    0.2
+   ],
+   "pos": [
+    -2.55,
+    1.05,
+    -3.55
+   ],
+   "color": "#C9965A",
+   "name": "side rail"
+  },
+  {
+   "size": [
+    5.66,
+    0.97,
+    4.1
+   ],
+   "pos": [
+    -2.64,
+    1.835,
+    -5.65
+   ],
+   "color": "#F5F2EA",
+   "name": "mattress",
+   "noCollide": true
+  },
+  {
+   "size": [
+    3.49,
+    0.16,
+    4.3
+   ],
+   "pos": [
+    -1.555,
+    2.4,
+    -5.65
+   ],
+   "color": "#DCCB9F",
+   "name": "blanket top",
+   "noCollide": true
+  },
+  {
+   "size": [
+    3.49,
+    0.99,
+    0.1
+   ],
+   "pos": [
+    -1.555,
+    1.945,
+    -7.85
+   ],
+   "color": "#DCCB9F",
+   "name": "blanket drape",
+   "noCollide": true
+  },
+  {
+   "size": [
+    3.49,
+    0.99,
+    0.1
+   ],
+   "pos": [
+    -1.555,
+    1.945,
+    -3.45
+   ],
+   "color": "#DCCB9F",
+   "name": "blanket drape",
+   "noCollide": true
+  },
+  {
+   "size": [
+    0.1,
+    0.99,
+    4.5
+   ],
+   "pos": [
+    0.24,
+    1.945,
+    -5.65
+   ],
+   "color": "#DCCB9F",
+   "name": "blanket foot drape",
+   "noCollide": true
+  },
+  {
+   "size": [
+    0.85,
+    0.14,
+    4.36
+   ],
+   "pos": [
+    -2.875,
+    2.55,
+    -5.65
+   ],
+   "color": "#EDE3C6",
+   "name": "blanket fold",
+   "noCollide": true
+  },
+  {
+   "size": [
+    0.05,
+    0.04,
+    4.2
+   ],
+   "pos": [
+    -2.425,
+    2.5,
+    -5.65
+   ],
+   "color": "#D2C5A2",
+   "name": "fold shadow line",
+   "noCollide": true
+  },
+  {
+   "size": [
+    2.17,
+    0.08,
+    4.16
+   ],
+   "pos": [
+    -4.385,
+    2.36,
+    -5.65
+   ],
+   "color": "#FBF9F4",
+   "name": "sheet",
+   "noCollide": true
+  },
+  {
+   "size": [
+    2.17,
+    0.75,
+    0.07
+   ],
+   "pos": [
+    -4.385,
+    1.975,
+    -7.75
+   ],
+   "color": "#FBF9F4",
+   "name": "sheet tuck",
+   "noCollide": true
+  },
+  {
+   "size": [
+    2.17,
+    0.75,
+    0.07
+   ],
+   "pos": [
+    -4.385,
+    1.975,
+    -3.55
+   ],
+   "color": "#FBF9F4",
+   "name": "sheet tuck",
+   "noCollide": true
+  },
+  {
+   "size": [
+    1.6,
+    0.55,
+    2.6
+   ],
+   "pos": [
+    -4.52,
+    2.62,
+    -5.8
+   ],
+   "color": "#FBF9F4",
+   "name": "pillow white",
+   "shape": "sphere",
+   "noCollide": true
+  },
+  {
+   "size": [
+    0.75,
+    1.55,
+    1.3
+   ],
+   "pos": [
+    -4.77,
+    3.27,
+    -7.05
+   ],
+   "color": "#7C8D66",
+   "name": "pillow green",
+   "shape": "sphere",
+   "rotZ": 0.42,
+   "rotY": -0.12,
+   "noCollide": true
+  },
+  {
+   "size": [
+    1.8,
+    0.7,
+    1.45
+   ],
+   "pos": [
+    -2.5,
+    0.39,
+    -4.425
+   ],
+   "color": "#9E7B4C",
+   "name": "basket"
+  },
+  {
+   "size": [
+    1.72,
+    0.06,
+    1.37
+   ],
+   "pos": [
+    -2.5,
+    0.77,
+    -4.425
+   ],
+   "color": "#86663D",
+   "name": "basket rim"
+  },
+  {
+   "size": [
+    1.86,
+    0.05,
+    1.55
+   ],
+   "pos": [
+    -2.5,
+    0.185,
+    -4.425
+   ],
+   "color": "#8A6A40",
+   "name": "basket weave"
+  },
+  {
+   "size": [
+    1.86,
+    0.05,
+    1.55
+   ],
+   "pos": [
+    -2.5,
+    0.335,
+    -4.425
+   ],
+   "color": "#8A6A40",
+   "name": "basket weave"
+  },
+  {
+   "size": [
+    1.86,
+    0.05,
+    1.55
+   ],
+   "pos": [
+    -2.5,
+    0.485,
+    -4.425
+   ],
+   "color": "#8A6A40",
+   "name": "basket weave"
+  },
+  {
+   "size": [
+    1.86,
+    0.05,
+    1.55
+   ],
+   "pos": [
+    -2.5,
+    0.635,
+    -4.425
+   ],
+   "color": "#8A6A40",
+   "name": "basket weave"
+  },
+  {
+   "size": [
+    0.95,
+    0.12,
+    0.38
+   ],
+   "pos": [
+    -1.0,
+    0.16,
+    -2.65
+   ],
+   "color": "#6F7C86",
+   "name": "slipper sole",
+   "rotY": -0.075
+  },
+  {
+   "size": [
+    0.6,
+    0.22,
+    0.4
+   ],
+   "pos": [
+    -0.8,
+    0.34,
+    -2.65
+   ],
+   "color": "#8794A0",
+   "name": "slipper top",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.95,
+    0.12,
+    0.38
+   ],
+   "pos": [
+    -0.9,
+    0.16,
+    -2.15
+   ],
+   "color": "#6F7C86",
+   "name": "slipper sole",
+   "rotY": 0.075
+  },
+  {
+   "size": [
+    0.6,
+    0.22,
+    0.4
+   ],
+   "pos": [
+    -0.7,
+    0.34,
+    -2.15
+   ],
+   "color": "#8794A0",
+   "name": "slipper top",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    7.8,
+    0.06,
+    6.2
+   ],
+   "pos": [
+    -0.2,
+    0.07,
+    0.2
+   ],
+   "color": "#C7AC7E",
+   "name": "rug",
+   "floor": true,
+   "noShadow": true
+  },
+  {
+   "size": [
+    8.4,
+    0.1,
+    0.3
+   ],
+   "pos": [
+    -0.2,
+    0.09,
+    -3.05
+   ],
+   "color": "#A88E63",
+   "name": "rug border",
+   "noShadow": true
+  },
+  {
+   "size": [
+    8.4,
+    0.1,
+    0.3
+   ],
+   "pos": [
+    -0.2,
+    0.09,
+    3.45
+   ],
+   "color": "#A88E63",
+   "name": "rug border",
+   "noShadow": true
+  },
+  {
+   "size": [
+    0.3,
+    0.1,
+    6.2
+   ],
+   "pos": [
+    -4.25,
+    0.09,
+    0.2
+   ],
+   "color": "#A88E63",
+   "name": "rug border",
+   "noShadow": true
+  },
+  {
+   "size": [
+    0.3,
+    0.1,
+    6.2
+   ],
+   "pos": [
+    3.85,
+    0.09,
+    0.2
+   ],
+   "color": "#A88E63",
+   "name": "rug border",
+   "noShadow": true
+  },
+  {
+   "size": [
+    7.8,
+    0.1,
+    0.1
+   ],
+   "pos": [
+    -0.2,
+    0.09,
+    -2.65
+   ],
+   "color": "#BBA073",
+   "name": "rug rib",
+   "noShadow": true
+  },
+  {
+   "size": [
+    7.8,
+    0.1,
+    0.1
+   ],
+   "pos": [
+    -0.2,
+    0.09,
+    -2.33
+   ],
+   "color": "#BBA073",
+   "name": "rug rib",
+   "noShadow": true
+  },
+  {
+   "size": [
+    7.8,
+    0.1,
+    0.1
+   ],
+   "pos": [
+    -0.2,
+    0.09,
+    -2.01
+   ],
+   "color": "#BBA073",
+   "name": "rug rib",
+   "noShadow": true
+  },
+  {
+   "size": [
+    7.8,
+    0.1,
+    0.1
+   ],
+   "pos": [
+    -0.2,
+    0.09,
+    -1.69
+   ],
+   "color": "#BBA073",
+   "name": "rug rib",
+   "noShadow": true
+  },
+  {
+   "size": [
+    7.8,
+    0.1,
+    0.1
+   ],
+   "pos": [
+    -0.2,
+    0.09,
+    -1.37
+   ],
+   "color": "#BBA073",
+   "name": "rug rib",
+   "noShadow": true
+  },
+  {
+   "size": [
+    7.8,
+    0.1,
+    0.1
+   ],
+   "pos": [
+    -0.2,
+    0.09,
+    -1.05
+   ],
+   "color": "#BBA073",
+   "name": "rug rib",
+   "noShadow": true
+  },
+  {
+   "size": [
+    7.8,
+    0.1,
+    0.1
+   ],
+   "pos": [
+    -0.2,
+    0.09,
+    -0.73
+   ],
+   "color": "#BBA073",
+   "name": "rug rib",
+   "noShadow": true
+  },
+  {
+   "size": [
+    7.8,
+    0.1,
+    0.1
+   ],
+   "pos": [
+    -0.2,
+    0.09,
+    -0.41
+   ],
+   "color": "#BBA073",
+   "name": "rug rib",
+   "noShadow": true
+  },
+  {
+   "size": [
+    7.8,
+    0.1,
+    0.1
+   ],
+   "pos": [
+    -0.2,
+    0.09,
+    -0.09
+   ],
+   "color": "#BBA073",
+   "name": "rug rib",
+   "noShadow": true
+  },
+  {
+   "size": [
+    7.8,
+    0.1,
+    0.1
+   ],
+   "pos": [
+    -0.2,
+    0.09,
+    0.23
+   ],
+   "color": "#BBA073",
+   "name": "rug rib",
+   "noShadow": true
+  },
+  {
+   "size": [
+    7.8,
+    0.1,
+    0.1
+   ],
+   "pos": [
+    -0.2,
+    0.09,
+    0.55
+   ],
+   "color": "#BBA073",
+   "name": "rug rib",
+   "noShadow": true
+  },
+  {
+   "size": [
+    7.8,
+    0.1,
+    0.1
+   ],
+   "pos": [
+    -0.2,
+    0.09,
+    0.87
+   ],
+   "color": "#BBA073",
+   "name": "rug rib",
+   "noShadow": true
+  },
+  {
+   "size": [
+    7.8,
+    0.1,
+    0.1
+   ],
+   "pos": [
+    -0.2,
+    0.09,
+    1.19
+   ],
+   "color": "#BBA073",
+   "name": "rug rib",
+   "noShadow": true
+  },
+  {
+   "size": [
+    7.8,
+    0.1,
+    0.1
+   ],
+   "pos": [
+    -0.2,
+    0.09,
+    1.51
+   ],
+   "color": "#BBA073",
+   "name": "rug rib",
+   "noShadow": true
+  },
+  {
+   "size": [
+    7.8,
+    0.1,
+    0.1
+   ],
+   "pos": [
+    -0.2,
+    0.09,
+    1.83
+   ],
+   "color": "#BBA073",
+   "name": "rug rib",
+   "noShadow": true
+  },
+  {
+   "size": [
+    7.8,
+    0.1,
+    0.1
+   ],
+   "pos": [
+    -0.2,
+    0.09,
+    2.15
+   ],
+   "color": "#BBA073",
+   "name": "rug rib",
+   "noShadow": true
+  },
+  {
+   "size": [
+    7.8,
+    0.1,
+    0.1
+   ],
+   "pos": [
+    -0.2,
+    0.09,
+    2.47
+   ],
+   "color": "#BBA073",
+   "name": "rug rib",
+   "noShadow": true
+  },
+  {
+   "size": [
+    7.8,
+    0.1,
+    0.1
+   ],
+   "pos": [
+    -0.2,
+    0.09,
+    2.79
+   ],
+   "color": "#BBA073",
+   "name": "rug rib",
+   "noShadow": true
+  },
+  {
+   "size": [
+    2.1,
+    0.18,
+    5.0
+   ],
+   "pos": [
+    -5.9,
+    2.51,
+    -0.9
+   ],
+   "color": "#B98B55",
+   "name": "desk top"
+  },
+  {
+   "size": [
+    1.98,
+    0.04,
+    4.88
+   ],
+   "pos": [
+    -5.9,
+    2.4,
+    -0.9
+   ],
+   "color": "#A27645",
+   "name": "desk top underside"
+  },
+  {
+   "size": [
+    0.28,
+    2.34,
+    0.28
+   ],
+   "pos": [
+    -6.71,
+    1.21,
+    -3.16
+   ],
+   "color": "#B98B55",
+   "name": "desk leg"
+  },
+  {
+   "size": [
+    0.28,
+    2.34,
+    0.28
+   ],
+   "pos": [
+    -6.71,
+    1.21,
+    1.36
+   ],
+   "color": "#B98B55",
+   "name": "desk leg"
+  },
+  {
+   "size": [
+    0.28,
+    2.34,
+    0.28
+   ],
+   "pos": [
+    -5.09,
+    1.21,
+    -3.16
+   ],
+   "color": "#B98B55",
+   "name": "desk leg"
+  },
+  {
+   "size": [
+    0.28,
+    2.34,
+    0.28
+   ],
+   "pos": [
+    -5.09,
+    1.21,
+    1.36
+   ],
+   "color": "#B98B55",
+   "name": "desk leg"
+  },
+  {
+   "size": [
+    0.08,
+    0.5,
+    4.24
+   ],
+   "pos": [
+    -5.01,
+    2.13,
+    -0.9
+   ],
+   "color": "#B98B55",
+   "name": "apron front"
+  },
+  {
+   "size": [
+    0.08,
+    0.5,
+    4.24
+   ],
+   "pos": [
+    -6.79,
+    2.13,
+    -0.9
+   ],
+   "color": "#B98B55",
+   "name": "apron back"
+  },
+  {
+   "size": [
+    1.34,
+    0.5,
+    0.08
+   ],
+   "pos": [
+    -5.9,
+    2.13,
+    -3.22
+   ],
+   "color": "#B98B55",
+   "name": "apron side"
+  },
+  {
+   "size": [
+    1.34,
+    0.5,
+    0.08
+   ],
+   "pos": [
+    -5.9,
+    2.13,
+    1.42
+   ],
+   "color": "#B98B55",
+   "name": "apron side"
+  },
+  {
+   "size": [
+    0.06,
+    0.38,
+    1.8
+   ],
+   "pos": [
+    -4.94,
+    2.13,
+    -1.3
+   ],
+   "color": "#C39461",
+   "name": "drawer front"
+  },
+  {
+   "size": [
+    0.14,
+    0.14,
+    0.14
+   ],
+   "pos": [
+    -4.85,
+    2.13,
+    -1.3
+   ],
+   "color": "#4A3A2A",
+   "name": "drawer knob",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    1.9,
+    0.15,
+    4.24
+   ],
+   "pos": [
+    -5.9,
+    0.525,
+    -0.9
+   ],
+   "color": "#A27645",
+   "name": "foot stretcher"
+  },
+  {
+   "size": [
+    1.35,
+    0.04,
+    1.75
+   ],
+   "pos": [
+    -5.95,
+    2.62,
+    -2.55
+   ],
+   "color": "#4F6B5A",
+   "name": "book cover",
+   "id": "bk1",
+   "rotY": 0.08
+  },
+  {
+   "size": [
+    1.35,
+    0.04,
+    1.75
+   ],
+   "pos": [
+    0,
+    0.22,
+    0
+   ],
+   "color": "#4F6B5A",
+   "name": "book cover",
+   "parent": "bk1"
+  },
+  {
+   "size": [
+    0.06,
+    0.18,
+    1.75
+   ],
+   "pos": [
+    -0.645,
+    0.11,
+    0
+   ],
+   "color": "#4F6B5A",
+   "name": "book spine",
+   "parent": "bk1"
+  },
+  {
+   "size": [
+    1.23,
+    0.18,
+    1.65
+   ],
+   "pos": [
+    0.01,
+    0.11,
+    0
+   ],
+   "color": "#F4EEDC",
+   "name": "pages",
+   "parent": "bk1"
+  },
+  {
+   "size": [
+    1.25,
+    0.04,
+    1.6
+   ],
+   "pos": [
+    -5.95,
+    2.88,
+    -2.5
+   ],
+   "color": "#C7B48E",
+   "name": "book cover",
+   "id": "bk2",
+   "rotY": -0.06
+  },
+  {
+   "size": [
+    1.25,
+    0.04,
+    1.6
+   ],
+   "pos": [
+    0,
+    0.18,
+    0
+   ],
+   "color": "#C7B48E",
+   "name": "book cover",
+   "parent": "bk2"
+  },
+  {
+   "size": [
+    0.06,
+    0.14,
+    1.6
+   ],
+   "pos": [
+    -0.595,
+    0.09,
+    0
+   ],
+   "color": "#C7B48E",
+   "name": "book spine",
+   "parent": "bk2"
+  },
+  {
+   "size": [
+    1.13,
+    0.14,
+    1.5
+   ],
+   "pos": [
+    0.01,
+    0.09,
+    0
+   ],
+   "color": "#F4EEDC",
+   "name": "pages",
+   "parent": "bk2"
+  },
+  {
+   "size": [
+    1.15,
+    0.04,
+    1.5
+   ],
+   "pos": [
+    -5.95,
+    3.1,
+    -2.55
+   ],
+   "color": "#8A4B3A",
+   "name": "book cover",
+   "id": "bk3",
+   "rotY": 0.12
+  },
+  {
+   "size": [
+    1.15,
+    0.04,
+    1.5
+   ],
+   "pos": [
+    0,
+    0.16,
+    0
+   ],
+   "color": "#8A4B3A",
+   "name": "book cover",
+   "parent": "bk3"
+  },
+  {
+   "size": [
+    0.06,
+    0.12,
+    1.5
+   ],
+   "pos": [
+    -0.545,
+    0.08,
+    0
+   ],
+   "color": "#8A4B3A",
+   "name": "book spine",
+   "parent": "bk3"
+  },
+  {
+   "size": [
+    1.03,
+    0.12,
+    1.4
+   ],
+   "pos": [
+    0.01,
+    0.08,
+    0
+   ],
+   "color": "#F4EEDC",
+   "name": "pages",
+   "parent": "bk3"
+  },
+  {
+   "size": [
+    0.78,
+    0.05,
+    0.78
+   ],
+   "pos": [
+    -5.75,
+    2.625,
+    -1.25
+   ],
+   "color": "#5E4634",
+   "name": "coaster",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.5,
+    0.56,
+    0.5
+   ],
+   "pos": [
+    -5.75,
+    2.93,
+    -1.25
+   ],
+   "color": "#BDB3A0",
+   "name": "mug",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.42,
+    0.08,
+    0.42
+   ],
+   "pos": [
+    -5.75,
+    3.21,
+    -1.25
+   ],
+   "color": "#4A2E1E",
+   "name": "coffee",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.07,
+    0.28,
+    0.11
+   ],
+   "pos": [
+    -5.39,
+    2.98,
+    -1.25
+   ],
+   "color": "#BDB3A0",
+   "name": "mug handle"
+  },
+  {
+   "size": [
+    0.14,
+    0.07,
+    0.04
+   ],
+   "pos": [
+    -5.46,
+    3.05,
+    -1.25
+   ],
+   "color": "#BDB3A0",
+   "name": "mug handle"
+  },
+  {
+   "size": [
+    0.14,
+    0.07,
+    0.04
+   ],
+   "pos": [
+    -5.46,
+    2.91,
+    -1.25
+   ],
+   "color": "#BDB3A0",
+   "name": "mug handle"
+  },
+  {
+   "size": [
+    1.05,
+    0.04,
+    1.45
+   ],
+   "pos": [
+    -5.55,
+    2.62,
+    -0.05
+   ],
+   "color": "#55614A",
+   "name": "book cover",
+   "id": "nb",
+   "rotY": -0.1
+  },
+  {
+   "size": [
+    1.05,
+    0.04,
+    1.45
+   ],
+   "pos": [
+    0,
+    0.08,
+    0
+   ],
+   "color": "#55614A",
+   "name": "book cover",
+   "parent": "nb"
+  },
+  {
+   "size": [
+    0.06,
+    0.04,
+    1.45
+   ],
+   "pos": [
+    -0.495,
+    0.04,
+    0
+   ],
+   "color": "#55614A",
+   "name": "book spine",
+   "parent": "nb"
+  },
+  {
+   "size": [
+    0.93,
+    0.04,
+    1.35
+   ],
+   "pos": [
+    0.01,
+    0.04,
+    0
+   ],
+   "color": "#F4EEDC",
+   "name": "pages",
+   "parent": "nb"
+  },
+  {
+   "size": [
+    0.05,
+    0.2,
+    1.53
+   ],
+   "pos": [
+    0.375,
+    0.04,
+    0
+   ],
+   "color": "#2F2F2F",
+   "name": "elastic",
+   "parent": "nb"
+  },
+  {
+   "size": [
+    0.07,
+    1.05,
+    0.07
+   ],
+   "pos": [
+    -5.6,
+    2.77,
+    -0.05
+   ],
+   "color": "#2B2B33",
+   "name": "pen",
+   "shape": "cylinder",
+   "rotX": 1.5707963267948966,
+   "rotY": 0.35
+  },
+  {
+   "size": [
+    0.75,
+    0.1,
+    0.75
+   ],
+   "pos": [
+    -6.3,
+    2.65,
+    1.15
+   ],
+   "color": "#D8CDB8",
+   "name": "lamp foot",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.62,
+    0.75,
+    0.62
+   ],
+   "pos": [
+    -6.3,
+    3.05,
+    1.15
+   ],
+   "color": "#E4DAC6",
+   "name": "lamp base",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.08,
+    0.7,
+    0.08
+   ],
+   "pos": [
+    -6.3,
+    3.7,
+    1.15
+   ],
+   "color": "#B9A985",
+   "name": "lamp stem",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    1.1,
+    0.85,
+    1.1
+   ],
+   "pos": [
+    -6.3,
+    4.25,
+    1.15
+   ],
+   "name": "lamp shade",
+   "shape": "cylinder",
+   "glow": "#E9A65A"
+  },
+  {
+   "size": [
+    1.14,
+    0.06,
+    1.14
+   ],
+   "pos": [
+    -6.3,
+    4.61,
+    1.15
+   ],
+   "color": "#D7C7A2",
+   "name": "shade trim",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    1.14,
+    0.06,
+    1.14
+   ],
+   "pos": [
+    -6.3,
+    3.89,
+    1.15
+   ],
+   "color": "#D7C7A2",
+   "name": "shade trim",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.06,
+    0.06,
+    1.8
+   ],
+   "pos": [
+    -6.92,
+    2.3,
+    0.6
+   ],
+   "color": "#E8E3D8",
+   "name": "lamp cord",
+   "rotX": 0.0
+  },
+  {
+   "size": [
+    0.07,
+    0.45,
+    0.7
+   ],
+   "pos": [
+    -6.965,
+    1.225,
+    0.95
+   ],
+   "color": "#F3EFE6",
+   "name": "socket"
+  },
+  {
+   "size": [
+    1.6,
+    0.16,
+    1.6
+   ],
+   "pos": [
+    -3.95,
+    1.5,
+    -1.0
+   ],
+   "color": "#C9965A",
+   "name": "chair seat",
+   "id": "chair",
+   "rotY": 1.6907963267948967
+  },
+  {
+   "size": [
+    1.2,
+    0.2,
+    1.23
+   ],
+   "pos": [
+    0,
+    0.18,
+    -0.065
+   ],
+   "color": "#7C8D66",
+   "name": "cushion",
+   "parent": "chair",
+   "noCollide": true
+  },
+  {
+   "size": [
+    0.15,
+    1.38,
+    0.15
+   ],
+   "pos": [
+    -0.66,
+    -0.77,
+    -0.66
+   ],
+   "color": "#C9965A",
+   "name": "chair",
+   "parent": "chair",
+   "noCollide": true
+  },
+  {
+   "size": [
+    0.15,
+    3.43,
+    0.15
+   ],
+   "pos": [
+    -0.66,
+    0.255,
+    0.66
+   ],
+   "color": "#C9965A",
+   "name": "chair",
+   "parent": "chair",
+   "noCollide": true
+  },
+  {
+   "size": [
+    0.15,
+    1.38,
+    0.15
+   ],
+   "pos": [
+    0.66,
+    -0.77,
+    -0.66
+   ],
+   "color": "#C9965A",
+   "name": "chair",
+   "parent": "chair",
+   "noCollide": true
+  },
+  {
+   "size": [
+    0.15,
+    3.43,
+    0.15
+   ],
+   "pos": [
+    0.66,
+    0.255,
+    0.66
+   ],
+   "color": "#C9965A",
+   "name": "chair",
+   "parent": "chair",
+   "noCollide": true
+  },
+  {
+   "size": [
+    1.17,
+    0.3,
+    0.12
+   ],
+   "pos": [
+    0,
+    1.82,
+    0.66
+   ],
+   "color": "#C9965A",
+   "name": "back top rail",
+   "parent": "chair",
+   "noCollide": true
+  },
+  {
+   "size": [
+    1.17,
+    0.16,
+    0.11
+   ],
+   "pos": [
+    0,
+    0.72,
+    0.66
+   ],
+   "color": "#C9965A",
+   "name": "back low rail",
+   "parent": "chair",
+   "noCollide": true
+  },
+  {
+   "size": [
+    0.14,
+    0.87,
+    0.08
+   ],
+   "pos": [
+    -0.33,
+    1.235,
+    0.66
+   ],
+   "color": "#D8A86A",
+   "name": "back slat",
+   "parent": "chair",
+   "noCollide": true
+  },
+  {
+   "size": [
+    0.14,
+    0.87,
+    0.08
+   ],
+   "pos": [
+    0,
+    1.235,
+    0.66
+   ],
+   "color": "#D8A86A",
+   "name": "back slat",
+   "parent": "chair",
+   "noCollide": true
+  },
+  {
+   "size": [
+    0.14,
+    0.87,
+    0.08
+   ],
+   "pos": [
+    0.33,
+    1.235,
+    0.66
+   ],
+   "color": "#D8A86A",
+   "name": "back slat",
+   "parent": "chair",
+   "noCollide": true
+  },
+  {
+   "size": [
+    1.17,
+    0.08,
+    0.08
+   ],
+   "pos": [
+    0,
+    -0.95,
+    -0.66
+   ],
+   "color": "#C9965A",
+   "name": "stretcher",
+   "parent": "chair",
+   "noCollide": true
+  },
+  {
+   "size": [
+    1.17,
+    0.08,
+    0.08
+   ],
+   "pos": [
+    0,
+    -0.95,
+    0.66
+   ],
+   "color": "#C9965A",
+   "name": "stretcher",
+   "parent": "chair",
+   "noCollide": true
+  },
+  {
+   "size": [
+    0.08,
+    0.08,
+    1.17
+   ],
+   "pos": [
+    -0.66,
+    -1.1,
+    0
+   ],
+   "color": "#C9965A",
+   "name": "stretcher",
+   "parent": "chair",
+   "noCollide": true
+  },
+  {
+   "size": [
+    0.08,
+    0.08,
+    1.17
+   ],
+   "pos": [
+    0.66,
+    -1.1,
+    0
+   ],
+   "color": "#C9965A",
+   "name": "stretcher",
+   "parent": "chair",
+   "noCollide": true
+  },
+  {
+   "size": [
+    1.15,
+    0.14,
+    3.22
+   ],
+   "pos": [
+    -6.425,
+    5.37,
+    -0.85
+   ],
+   "color": "#C9965A",
+   "name": "shelf board"
+  },
+  {
+   "size": [
+    1.15,
+    0.14,
+    3.22
+   ],
+   "pos": [
+    -6.425,
+    7.02,
+    -0.85
+   ],
+   "color": "#C9965A",
+   "name": "shelf board"
+  },
+  {
+   "size": [
+    1.2,
+    0.14,
+    3.6
+   ],
+   "pos": [
+    -6.4,
+    8.52,
+    -0.85
+   ],
+   "color": "#C9965A",
+   "name": "shelf top"
+  },
+  {
+   "size": [
+    1.15,
+    3.45,
+    0.14
+   ],
+   "pos": [
+    -6.425,
+    6.725,
+    -2.53
+   ],
+   "color": "#C9965A",
+   "name": "shelf side"
+  },
+  {
+   "size": [
+    1.15,
+    3.45,
+    0.14
+   ],
+   "pos": [
+    -6.425,
+    6.725,
+    0.83
+   ],
+   "color": "#C9965A",
+   "name": "shelf side"
+  },
+  {
+   "size": [
+    0.06,
+    3.45,
+    3.22
+   ],
+   "pos": [
+    -6.97,
+    6.725,
+    -0.85
+   ],
+   "color": "#A97A45",
+   "name": "shelf back"
+  },
+  {
+   "size": [
+    0.7,
+    0.62,
+    0.7
+   ],
+   "pos": [
+    -6.4,
+    5.75,
+    -1.85
+   ],
+   "color": "#B5603A",
+   "name": "pot",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.82,
+    0.16,
+    0.82
+   ],
+   "pos": [
+    -6.4,
+    6.02,
+    -1.85
+   ],
+   "color": "#A5532F",
+   "name": "pot rim",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.66,
+    0.05,
+    0.66
+   ],
+   "pos": [
+    -6.4,
+    6.13,
+    -1.85
+   ],
+   "color": "#3C2C20",
+   "name": "soil",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.9,
+    0.05,
+    0.9
+   ],
+   "pos": [
+    -6.4,
+    5.465,
+    -1.85
+   ],
+   "color": "#9A4E2E",
+   "name": "saucer",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.8,
+    0.03,
+    0.22
+   ],
+   "pos": [
+    -6.0658,
+    6.3491,
+    -1.9177
+   ],
+   "color": "#5E8C3E",
+   "name": "frond",
+   "rotZ": 0.55,
+   "rotY": 0.2
+  },
+  {
+   "size": [
+    0.75,
+    0.03,
+    0.14
+   ],
+   "pos": [
+    -5.3863,
+    6.4296,
+    -2.0555
+   ],
+   "color": "#57843B",
+   "name": "frond tip",
+   "rotZ": -0.35,
+   "rotY": 0.2
+  },
+  {
+   "size": [
+    0.9,
+    0.03,
+    0.22
+   ],
+   "pos": [
+    -6.1831,
+    6.4925,
+    -2.0266
+   ],
+   "color": "#4F7A35",
+   "name": "frond",
+   "rotZ": 0.9,
+   "rotY": 0.683321946706122
+  },
+  {
+   "size": [
+    0.75,
+    0.03,
+    0.14
+   ],
+   "pos": [
+    -5.711,
+    6.6652,
+    -2.411
+   ],
+   "color": "#6A9A45",
+   "name": "frond tip",
+   "rotZ": -0.5,
+   "rotY": 0.683321946706122
+  },
+  {
+   "size": [
+    1.0,
+    0.03,
+    0.22
+   ],
+   "pos": [
+    -6.2528,
+    6.4716,
+    -2.1941
+   ],
+   "color": "#5E8C3E",
+   "name": "frond",
+   "rotZ": 0.7250000000000001,
+   "rotY": 1.166643893412244
+  },
+  {
+   "size": [
+    0.75,
+    0.03,
+    0.14
+   ],
+   "pos": [
+    -5.9883,
+    6.5762,
+    -2.8127
+   ],
+   "color": "#57843B",
+   "name": "frond tip",
+   "rotZ": -0.6499999999999999,
+   "rotY": 1.166643893412244
+  },
+  {
+   "size": [
+    0.8,
+    0.03,
+    0.22
+   ],
+   "pos": [
+    -6.427,
+    6.3491,
+    -2.1899
+   ],
+   "color": "#4F7A35",
+   "name": "frond",
+   "rotZ": 0.55,
+   "rotY": 1.6499658401183661
+  },
+  {
+   "size": [
+    0.75,
+    0.03,
+    0.14
+   ],
+   "pos": [
+    -6.4818,
+    6.4296,
+    -2.881
+   ],
+   "color": "#6A9A45",
+   "name": "frond tip",
+   "rotZ": -0.35,
+   "rotY": 1.6499658401183661
+  },
+  {
+   "size": [
+    0.9,
+    0.03,
+    0.22
+   ],
+   "pos": [
+    -6.5492,
+    6.4925,
+    -2.0866
+   ],
+   "color": "#5E8C3E",
+   "name": "frond",
+   "rotZ": 0.9,
+   "rotY": 2.133287786824488
+  },
+  {
+   "size": [
+    0.75,
+    0.03,
+    0.14
+   ],
+   "pos": [
+    -6.8739,
+    6.6652,
+    -2.6016
+   ],
+   "color": "#57843B",
+   "name": "frond tip",
+   "rotZ": -0.5,
+   "rotY": 2.133287786824488
+  },
+  {
+   "size": [
+    1.0,
+    0.03,
+    0.22
+   ],
+   "pos": [
+    -6.7239,
+    6.4716,
+    -2.0376
+   ],
+   "color": "#4F7A35",
+   "name": "frond",
+   "rotZ": 0.7250000000000001,
+   "rotY": 2.6166097335306104
+  },
+  {
+   "size": [
+    0.75,
+    0.03,
+    0.14
+   ],
+   "pos": [
+    -7.306,
+    6.5762,
+    -2.3748
+   ],
+   "color": "#6A9A45",
+   "name": "frond tip",
+   "rotZ": -0.6499999999999999,
+   "rotY": 2.6166097335306104
+  },
+  {
+   "size": [
+    0.8,
+    0.03,
+    0.22
+   ],
+   "pos": [
+    -6.7407,
+    6.3491,
+    -1.8642
+   ],
+   "color": "#5E8C3E",
+   "name": "frond",
+   "rotZ": 0.55,
+   "rotY": 3.0999316802367325
+  },
+  {
+   "size": [
+    0.75,
+    0.03,
+    0.14
+   ],
+   "pos": [
+    -7.4334,
+    6.4296,
+    -1.8931
+   ],
+   "color": "#57843B",
+   "name": "frond tip",
+   "rotZ": -0.35,
+   "rotY": 3.0999316802367325
+  },
+  {
+   "size": [
+    0.9,
+    0.03,
+    0.22
+   ],
+   "pos": [
+    -6.6529,
+    6.4925,
+    -1.7304
+   ],
+   "color": "#4F7A35",
+   "name": "frond",
+   "rotZ": 0.9,
+   "rotY": 3.583253626942854
+  },
+  {
+   "size": [
+    0.75,
+    0.03,
+    0.14
+   ],
+   "pos": [
+    -7.2033,
+    6.6652,
+    -1.4702
+   ],
+   "color": "#6A9A45",
+   "name": "frond tip",
+   "rotZ": -0.5,
+   "rotY": 3.583253626942854
+  },
+  {
+   "size": [
+    1.0,
+    0.03,
+    0.22
+   ],
+   "pos": [
+    -6.6252,
+    6.4716,
+    -1.5511
+   ],
+   "color": "#5E8C3E",
+   "name": "frond",
+   "rotZ": 0.7250000000000001,
+   "rotY": 4.066575573648976
+  },
+  {
+   "size": [
+    0.75,
+    0.03,
+    0.14
+   ],
+   "pos": [
+    -7.0302,
+    6.5762,
+    -1.0138
+   ],
+   "color": "#57843B",
+   "name": "frond tip",
+   "rotZ": -0.6499999999999999,
+   "rotY": 4.066575573648976
+  },
+  {
+   "size": [
+    0.8,
+    0.03,
+    0.22
+   ],
+   "pos": [
+    -6.4552,
+    6.3491,
+    -1.5135
+   ],
+   "color": "#4F7A35",
+   "name": "frond",
+   "rotZ": 0.55,
+   "rotY": 4.549897520355098
+  },
+  {
+   "size": [
+    0.75,
+    0.03,
+    0.14
+   ],
+   "pos": [
+    -6.5673,
+    6.4296,
+    -0.8293
+   ],
+   "color": "#6A9A45",
+   "name": "frond tip",
+   "rotZ": -0.35,
+   "rotY": 4.549897520355098
+  },
+  {
+   "size": [
+    0.9,
+    0.03,
+    0.22
+   ],
+   "pos": [
+    -6.3118,
+    6.4925,
+    -1.5845
+   ],
+   "color": "#5E8C3E",
+   "name": "frond",
+   "rotZ": 0.9,
+   "rotY": 5.033219467061221
+  },
+  {
+   "size": [
+    0.75,
+    0.03,
+    0.14
+   ],
+   "pos": [
+    -6.1198,
+    6.6652,
+    -1.0068
+   ],
+   "color": "#57843B",
+   "name": "frond tip",
+   "rotZ": -0.5,
+   "rotY": 5.033219467061221
+  },
+  {
+   "size": [
+    1.0,
+    0.03,
+    0.22
+   ],
+   "pos": [
+    -6.1304,
+    6.4716,
+    -1.5904
+   ],
+   "color": "#4F7A35",
+   "name": "frond",
+   "rotZ": 0.7250000000000001,
+   "rotY": 5.516541413767341
+  },
+  {
+   "size": [
+    0.75,
+    0.03,
+    0.14
+   ],
+   "pos": [
+    -5.6459,
+    6.5762,
+    -1.1237
+   ],
+   "color": "#6A9A45",
+   "name": "frond tip",
+   "rotZ": -0.6499999999999999,
+   "rotY": 5.516541413767341
+  },
+  {
+   "size": [
+    0.8,
+    0.03,
+    0.22
+   ],
+   "pos": [
+    -6.0726,
+    6.3491,
+    -1.7547
+   ],
+   "color": "#5E8C3E",
+   "name": "frond",
+   "rotZ": 0.55,
+   "rotY": 5.999863360473465
+  },
+  {
+   "size": [
+    0.75,
+    0.03,
+    0.14
+   ],
+   "pos": [
+    -5.407,
+    6.4296,
+    -1.5609
+   ],
+   "color": "#57843B",
+   "name": "frond tip",
+   "rotZ": -0.35,
+   "rotY": 5.999863360473465
+  },
+  {
+   "size": [
+    0.95,
+    1.25,
+    0.24
+   ],
+   "pos": [
+    -6.405,
+    6.065,
+    -0.93
+   ],
+   "color": "#7A2E2E",
+   "name": "book"
+  },
+  {
+   "size": [
+    0.04,
+    0.1875,
+    0.18
+   ],
+   "pos": [
+    -5.91,
+    6.2212,
+    -0.93
+   ],
+   "color": "#E2C46A",
+   "name": "spine label"
+  },
+  {
+   "size": [
+    0.95,
+    1.4,
+    0.3
+   ],
+   "pos": [
+    -6.405,
+    6.14,
+    -0.65
+   ],
+   "color": "#C9B58E",
+   "name": "book"
+  },
+  {
+   "size": [
+    0.95,
+    1.15,
+    0.2
+   ],
+   "pos": [
+    -6.405,
+    6.015,
+    -0.39
+   ],
+   "color": "#3D5A73",
+   "name": "book"
+  },
+  {
+   "size": [
+    0.04,
+    0.1725,
+    0.14
+   ],
+   "pos": [
+    -5.91,
+    6.1587,
+    -0.39
+   ],
+   "color": "#E9E1D0",
+   "name": "spine label"
+  },
+  {
+   "size": [
+    0.95,
+    1.32,
+    0.26
+   ],
+   "pos": [
+    -6.405,
+    6.1,
+    -0.15
+   ],
+   "color": "#E8DFC9",
+   "name": "book"
+  },
+  {
+   "size": [
+    0.04,
+    0.198,
+    0.2
+   ],
+   "pos": [
+    -5.91,
+    6.265,
+    -0.15
+   ],
+   "color": "#6D5038",
+   "name": "spine label"
+  },
+  {
+   "size": [
+    0.95,
+    1.2,
+    0.22
+   ],
+   "pos": [
+    -6.405,
+    6.04,
+    0.1
+   ],
+   "color": "#5B6B4A",
+   "name": "book"
+  },
+  {
+   "size": [
+    0.95,
+    1.45,
+    0.34
+   ],
+   "pos": [
+    -6.405,
+    6.165,
+    0.39
+   ],
+   "color": "#B9874D",
+   "name": "book"
+  },
+  {
+   "size": [
+    0.04,
+    0.2175,
+    0.28
+   ],
+   "pos": [
+    -5.91,
+    6.3462,
+    0.39
+   ],
+   "color": "#3B2B1E",
+   "name": "spine label"
+  },
+  {
+   "size": [
+    0.95,
+    1.1,
+    0.2
+   ],
+   "pos": [
+    -6.405,
+    5.99,
+    0.67
+   ],
+   "color": "#8C4A6A",
+   "name": "book"
+  },
+  {
+   "size": [
+    0.9,
+    0.06,
+    0.25
+   ],
+   "pos": [
+    -6.45,
+    5.59,
+    1.03
+   ],
+   "color": "#8A8A86",
+   "name": "bookend base"
+  },
+  {
+   "size": [
+    0.83,
+    0.88,
+    0.06
+   ],
+   "pos": [
+    -6.465,
+    6.0,
+    0.83
+   ],
+   "color": "#8A8A86",
+   "name": "bookend"
+  },
+  {
+   "size": [
+    0.95,
+    0.04,
+    1.25
+   ],
+   "pos": [
+    -6.4,
+    7.11,
+    -1.9
+   ],
+   "color": "#2F4F4F",
+   "name": "book cover",
+   "id": "bk4",
+   "rotY": 0.1
+  },
+  {
+   "size": [
+    0.95,
+    0.04,
+    1.25
+   ],
+   "pos": [
+    0,
+    0.16,
+    0
+   ],
+   "color": "#2F4F4F",
+   "name": "book cover",
+   "parent": "bk4"
+  },
+  {
+   "size": [
+    0.06,
+    0.12,
+    1.25
+   ],
+   "pos": [
+    -0.445,
+    0.08,
+    0
+   ],
+   "color": "#2F4F4F",
+   "name": "book spine",
+   "parent": "bk4"
+  },
+  {
+   "size": [
+    0.83,
+    0.12,
+    1.15
+   ],
+   "pos": [
+    0.01,
+    0.08,
+    0
+   ],
+   "color": "#F4EEDC",
+   "name": "pages",
+   "parent": "bk4"
+  },
+  {
+   "size": [
+    0.9,
+    0.04,
+    1.15
+   ],
+   "pos": [
+    -6.4,
+    7.31,
+    -1.88
+   ],
+   "color": "#D2B48C",
+   "name": "book cover",
+   "id": "bk5",
+   "rotY": -0.08
+  },
+  {
+   "size": [
+    0.9,
+    0.04,
+    1.15
+   ],
+   "pos": [
+    0,
+    0.14,
+    0
+   ],
+   "color": "#D2B48C",
+   "name": "book cover",
+   "parent": "bk5"
+  },
+  {
+   "size": [
+    0.06,
+    0.1,
+    1.15
+   ],
+   "pos": [
+    -0.42,
+    0.07,
+    0
+   ],
+   "color": "#D2B48C",
+   "name": "book spine",
+   "parent": "bk5"
+  },
+  {
+   "size": [
+    0.78,
+    0.1,
+    1.05
+   ],
+   "pos": [
+    0.01,
+    0.07,
+    0
+   ],
+   "color": "#F4EEDC",
+   "name": "pages",
+   "parent": "bk5"
+  },
+  {
+   "size": [
+    0.46,
+    0.7,
+    0.46
+   ],
+   "pos": [
+    -6.45,
+    7.44,
+    -0.75
+   ],
+   "color": "#C08B3E",
+   "name": "jar",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.5,
+    0.16,
+    0.5
+   ],
+   "pos": [
+    -6.45,
+    7.87,
+    -0.75
+   ],
+   "color": "#6B4A2B",
+   "name": "jar lid",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.08,
+    0.9,
+    0.75
+   ],
+   "pos": [
+    -6.6,
+    7.54,
+    0.2
+   ],
+   "color": "#3A2C20",
+   "name": "photo frame",
+   "id": "pf",
+   "rotZ": 0.15
+  },
+  {
+   "size": [
+    0.06,
+    0.66,
+    0.51
+   ],
+   "pos": [
+    0.06,
+    0,
+    0
+   ],
+   "color": "#9CB3C4",
+   "name": "photo",
+   "parent": "pf"
+  },
+  {
+   "size": [
+    0.55,
+    0.45,
+    0.12
+   ],
+   "pos": [
+    -6.725,
+    5.075,
+    -1.9
+   ],
+   "color": "#2E2E2E",
+   "name": "bracket"
+  },
+  {
+   "size": [
+    0.55,
+    0.45,
+    0.12
+   ],
+   "pos": [
+    -6.725,
+    6.725,
+    -1.9
+   ],
+   "color": "#2E2E2E",
+   "name": "bracket"
+  },
+  {
+   "size": [
+    0.55,
+    0.45,
+    0.12
+   ],
+   "pos": [
+    -6.725,
+    5.075,
+    0.2
+   ],
+   "color": "#2E2E2E",
+   "name": "bracket"
+  },
+  {
+   "size": [
+    0.55,
+    0.45,
+    0.12
+   ],
+   "pos": [
+    -6.725,
+    6.725,
+    0.2
+   ],
+   "color": "#2E2E2E",
+   "name": "bracket"
+  },
+  {
+   "size": [
+    1.85,
+    0.3,
+    2.8
+   ],
+   "pos": [
+    6.025,
+    0.19,
+    3.5
+   ],
+   "color": "#A97A45",
+   "name": "chest plinth"
+  },
+  {
+   "size": [
+    1.95,
+    4.36,
+    3.0
+   ],
+   "pos": [
+    5.975,
+    2.52,
+    3.5
+   ],
+   "color": "#A97A45",
+   "name": "chest carcass"
+  },
+  {
+   "size": [
+    2.05,
+    0.18,
+    3.2
+   ],
+   "pos": [
+    5.925,
+    4.79,
+    3.5
+   ],
+   "color": "#C9965A",
+   "name": "chest top"
+  },
+  {
+   "size": [
+    0.12,
+    1.0,
+    2.8
+   ],
+   "pos": [
+    4.94,
+    0.94,
+    3.5
+   ],
+   "color": "#C9965A",
+   "name": "drawer"
+  },
+  {
+   "size": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "pos": [
+    4.8,
+    0.94,
+    2.75
+   ],
+   "color": "#5A4330",
+   "name": "knob",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.08,
+    0.06,
+    0.08
+   ],
+   "pos": [
+    4.85,
+    0.94,
+    2.75
+   ],
+   "color": "#5A4330",
+   "name": "knob stem",
+   "shape": "cylinder",
+   "rotZ": 1.5707963267948966
+  },
+  {
+   "size": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "pos": [
+    4.8,
+    0.94,
+    4.25
+   ],
+   "color": "#5A4330",
+   "name": "knob",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.08,
+    0.06,
+    0.08
+   ],
+   "pos": [
+    4.85,
+    0.94,
+    4.25
+   ],
+   "color": "#5A4330",
+   "name": "knob stem",
+   "shape": "cylinder",
+   "rotZ": 1.5707963267948966
+  },
+  {
+   "size": [
+    0.12,
+    1.0,
+    2.8
+   ],
+   "pos": [
+    4.94,
+    2.04,
+    3.5
+   ],
+   "color": "#C9965A",
+   "name": "drawer"
+  },
+  {
+   "size": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "pos": [
+    4.8,
+    2.04,
+    2.75
+   ],
+   "color": "#5A4330",
+   "name": "knob",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.08,
+    0.06,
+    0.08
+   ],
+   "pos": [
+    4.85,
+    2.04,
+    2.75
+   ],
+   "color": "#5A4330",
+   "name": "knob stem",
+   "shape": "cylinder",
+   "rotZ": 1.5707963267948966
+  },
+  {
+   "size": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "pos": [
+    4.8,
+    2.04,
+    4.25
+   ],
+   "color": "#5A4330",
+   "name": "knob",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.08,
+    0.06,
+    0.08
+   ],
+   "pos": [
+    4.85,
+    2.04,
+    4.25
+   ],
+   "color": "#5A4330",
+   "name": "knob stem",
+   "shape": "cylinder",
+   "rotZ": 1.5707963267948966
+  },
+  {
+   "size": [
+    0.12,
+    0.95,
+    2.8
+   ],
+   "pos": [
+    4.94,
+    3.115,
+    3.5
+   ],
+   "color": "#C9965A",
+   "name": "drawer"
+  },
+  {
+   "size": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "pos": [
+    4.8,
+    3.115,
+    2.75
+   ],
+   "color": "#5A4330",
+   "name": "knob",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.08,
+    0.06,
+    0.08
+   ],
+   "pos": [
+    4.85,
+    3.115,
+    2.75
+   ],
+   "color": "#5A4330",
+   "name": "knob stem",
+   "shape": "cylinder",
+   "rotZ": 1.5707963267948966
+  },
+  {
+   "size": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "pos": [
+    4.8,
+    3.115,
+    4.25
+   ],
+   "color": "#5A4330",
+   "name": "knob",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.08,
+    0.06,
+    0.08
+   ],
+   "pos": [
+    4.85,
+    3.115,
+    4.25
+   ],
+   "color": "#5A4330",
+   "name": "knob stem",
+   "shape": "cylinder",
+   "rotZ": 1.5707963267948966
+  },
+  {
+   "size": [
+    0.12,
+    0.9,
+    1.35
+   ],
+   "pos": [
+    4.94,
+    4.14,
+    2.775
+   ],
+   "color": "#C9965A",
+   "name": "drawer"
+  },
+  {
+   "size": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "pos": [
+    4.8,
+    4.14,
+    2.775
+   ],
+   "color": "#5A4330",
+   "name": "knob",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.08,
+    0.06,
+    0.08
+   ],
+   "pos": [
+    4.85,
+    4.14,
+    2.775
+   ],
+   "color": "#5A4330",
+   "name": "knob stem",
+   "shape": "cylinder",
+   "rotZ": 1.5707963267948966
+  },
+  {
+   "size": [
+    0.12,
+    0.9,
+    1.35
+   ],
+   "pos": [
+    4.94,
+    4.14,
+    4.225
+   ],
+   "color": "#C9965A",
+   "name": "drawer"
+  },
+  {
+   "size": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "pos": [
+    4.8,
+    4.14,
+    4.225
+   ],
+   "color": "#5A4330",
+   "name": "knob",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.08,
+    0.06,
+    0.08
+   ],
+   "pos": [
+    4.85,
+    4.14,
+    4.225
+   ],
+   "color": "#5A4330",
+   "name": "knob stem",
+   "shape": "cylinder",
+   "rotZ": 1.5707963267948966
+  },
+  {
+   "size": [
+    0.5,
+    0.45,
+    0.5
+   ],
+   "pos": [
+    5.9,
+    5.105,
+    2.6
+   ],
+   "color": "#E4DED0",
+   "name": "planter",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.32,
+    0.22,
+    0.14
+   ],
+   "pos": [
+    6.0,
+    5.38,
+    2.6
+   ],
+   "color": "#7FA27A",
+   "name": "succulent",
+   "shape": "sphere",
+   "rotY": 0.0
+  },
+  {
+   "size": [
+    0.32,
+    0.22,
+    0.14
+   ],
+   "pos": [
+    5.95,
+    5.38,
+    2.5134
+   ],
+   "color": "#7FA27A",
+   "name": "succulent",
+   "shape": "sphere",
+   "rotY": 1.0471975511965976
+  },
+  {
+   "size": [
+    0.32,
+    0.22,
+    0.14
+   ],
+   "pos": [
+    5.85,
+    5.38,
+    2.5134
+   ],
+   "color": "#7FA27A",
+   "name": "succulent",
+   "shape": "sphere",
+   "rotY": 2.0943951023931953
+  },
+  {
+   "size": [
+    0.32,
+    0.22,
+    0.14
+   ],
+   "pos": [
+    5.8,
+    5.38,
+    2.6
+   ],
+   "color": "#7FA27A",
+   "name": "succulent",
+   "shape": "sphere",
+   "rotY": 3.141592653589793
+  },
+  {
+   "size": [
+    0.32,
+    0.22,
+    0.14
+   ],
+   "pos": [
+    5.85,
+    5.38,
+    2.6866
+   ],
+   "color": "#7FA27A",
+   "name": "succulent",
+   "shape": "sphere",
+   "rotY": 4.1887902047863905
+  },
+  {
+   "size": [
+    0.32,
+    0.22,
+    0.14
+   ],
+   "pos": [
+    5.95,
+    5.38,
+    2.6866
+   ],
+   "color": "#7FA27A",
+   "name": "succulent",
+   "shape": "sphere",
+   "rotY": 5.235987755982989
+  },
+  {
+   "size": [
+    0.08,
+    1.1,
+    0.85
+   ],
+   "pos": [
+    6.6,
+    5.43,
+    3.8
+   ],
+   "color": "#E9E3D4",
+   "name": "frame",
+   "rotZ": 0.12
+  },
+  {
+   "size": [
+    0.08,
+    0.8,
+    0.6
+   ],
+   "pos": [
+    6.56,
+    5.43,
+    3.8
+   ],
+   "color": "#C7A27C",
+   "name": "print",
+   "rotZ": 0.12
+  },
+  {
+   "size": [
+    0.7,
+    0.08,
+    0.7
+   ],
+   "pos": [
+    5.8,
+    4.92,
+    4.3
+   ],
+   "color": "#C9D3CF",
+   "name": "dish",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.14,
+    2.3,
+    0.14
+   ],
+   "pos": [
+    6.93,
+    6.9,
+    2.62
+   ],
+   "color": "#E8E0CE",
+   "name": "frame bar"
+  },
+  {
+   "size": [
+    0.14,
+    2.3,
+    0.14
+   ],
+   "pos": [
+    6.93,
+    6.9,
+    4.38
+   ],
+   "color": "#E8E0CE",
+   "name": "frame bar"
+  },
+  {
+   "size": [
+    0.14,
+    0.14,
+    1.62
+   ],
+   "pos": [
+    6.93,
+    5.82,
+    3.5
+   ],
+   "color": "#E8E0CE",
+   "name": "frame bar"
+  },
+  {
+   "size": [
+    0.14,
+    0.14,
+    1.62
+   ],
+   "pos": [
+    6.93,
+    7.98,
+    3.5
+   ],
+   "color": "#E8E0CE",
+   "name": "frame bar"
+  },
+  {
+   "size": [
+    0.08,
+    2.02,
+    1.62
+   ],
+   "pos": [
+    6.96,
+    6.9,
+    3.5
+   ],
+   "color": "#F3EEE2",
+   "name": "mount"
+  },
+  {
+   "size": [
+    0.09,
+    1.1,
+    0.9
+   ],
+   "pos": [
+    6.935,
+    6.9,
+    3.5
+   ],
+   "color": "#7E9AA6",
+   "name": "print art"
+  },
+  {
+   "size": [
+    0.12,
+    0.4,
+    0.52
+   ],
+   "pos": [
+    6.91,
+    6.6,
+    3.34
+   ],
+   "color": "#6C8A5A",
+   "name": "print hill"
+  },
+  {
+   "size": [
+    2.05,
+    0.3,
+    3.15
+   ],
+   "pos": [
+    -5.825,
+    0.19,
+    6.225
+   ],
+   "color": "#A97A45",
+   "name": "wardrobe plinth"
+  },
+  {
+   "size": [
+    2.25,
+    7.26,
+    3.35
+   ],
+   "pos": [
+    -5.825,
+    3.97,
+    6.225
+   ],
+   "color": "#A97A45",
+   "name": "wardrobe carcass"
+  },
+  {
+   "size": [
+    2.4,
+    0.25,
+    3.52
+   ],
+   "pos": [
+    -5.75,
+    7.725,
+    6.19
+   ],
+   "color": "#C9965A",
+   "name": "wardrobe cornice"
+  },
+  {
+   "size": [
+    0.1,
+    7.06,
+    1.585
+   ],
+   "pos": [
+    -4.65,
+    3.97,
+    5.4025
+   ],
+   "color": "#C9965A",
+   "name": "wardrobe door"
+  },
+  {
+   "size": [
+    0.05,
+    2.5,
+    1.085
+   ],
+   "pos": [
+    -4.575,
+    2.09,
+    5.4025
+   ],
+   "color": "#D8A86A",
+   "name": "door panel"
+  },
+  {
+   "size": [
+    0.05,
+    3.36,
+    1.085
+   ],
+   "pos": [
+    -4.575,
+    5.42,
+    5.4025
+   ],
+   "color": "#D8A86A",
+   "name": "door panel"
+  },
+  {
+   "size": [
+    0.18,
+    0.18,
+    0.18
+   ],
+   "pos": [
+    -4.48,
+    3.9,
+    6.015
+   ],
+   "color": "#5A4330",
+   "name": "knob",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    0.1,
+    7.06,
+    1.585
+   ],
+   "pos": [
+    -4.65,
+    3.97,
+    7.0475
+   ],
+   "color": "#C9965A",
+   "name": "wardrobe door"
+  },
+  {
+   "size": [
+    0.05,
+    2.5,
+    1.085
+   ],
+   "pos": [
+    -4.575,
+    2.09,
+    7.0475
+   ],
+   "color": "#D8A86A",
+   "name": "door panel"
+  },
+  {
+   "size": [
+    0.05,
+    3.36,
+    1.085
+   ],
+   "pos": [
+    -4.575,
+    5.42,
+    7.0475
+   ],
+   "color": "#D8A86A",
+   "name": "door panel"
+  },
+  {
+   "size": [
+    0.18,
+    0.18,
+    0.18
+   ],
+   "pos": [
+    -4.48,
+    3.9,
+    6.435
+   ],
+   "color": "#5A4330",
+   "name": "knob",
+   "shape": "sphere"
+  },
+  {
+   "size": [
+    1.6,
+    0.9,
+    1.3
+   ],
+   "pos": [
+    -5.85,
+    8.3,
+    6.225
+   ],
+   "color": "#C9B48E",
+   "name": "storage box"
+  },
+  {
+   "size": [
+    1.66,
+    0.12,
+    1.36
+   ],
+   "pos": [
+    -5.85,
+    8.81,
+    6.225
+   ],
+   "color": "#B8A27A",
+   "name": "box lid"
+  },
+  {
+   "size": [
+    0.25,
+    7.01,
+    0.18
+   ],
+   "pos": [
+    0.875,
+    3.545,
+    7.91
+   ],
+   "color": "#F3EFE6",
+   "name": "architrave"
+  },
+  {
+   "size": [
+    0.25,
+    7.01,
+    0.18
+   ],
+   "pos": [
+    3.925,
+    3.545,
+    7.91
+   ],
+   "color": "#F3EFE6",
+   "name": "architrave"
+  },
+  {
+   "size": [
+    2.8,
+    0.25,
+    0.18
+   ],
+   "pos": [
+    2.4,
+    6.925,
+    7.91
+   ],
+   "color": "#F3EFE6",
+   "name": "architrave head"
+  },
+  {
+   "size": [
+    0.1,
+    6.76,
+    0.5
+   ],
+   "pos": [
+    1.05,
+    3.42,
+    8.25
+   ],
+   "color": "#F3EFE6",
+   "name": "door lining"
+  },
+  {
+   "size": [
+    0.1,
+    6.76,
+    0.5
+   ],
+   "pos": [
+    3.75,
+    3.42,
+    8.25
+   ],
+   "color": "#F3EFE6",
+   "name": "door lining"
+  },
+  {
+   "size": [
+    2.6,
+    0.1,
+    0.5
+   ],
+   "pos": [
+    2.4,
+    6.75,
+    8.25
+   ],
+   "color": "#F3EFE6",
+   "name": "door lining"
+  },
+  {
+   "size": [
+    0.07,
+    6.2,
+    0.07
+   ],
+   "pos": [
+    1.12,
+    3.42,
+    8.1
+   ],
+   "color": "#9A958C",
+   "name": "hinge pin",
+   "shape": "cylinder",
+   "id": "door"
+  },
+  {
+   "size": [
+    2.56,
+    6.52,
+    0.15
+   ],
+   "pos": [
+    1.28,
+    0.0,
+    0.075
+   ],
+   "color": "#D6C7A6",
+   "name": "door leaf",
+   "parent": "door"
+  },
+  {
+   "size": [
+    0.8,
+    2.36,
+    0.06
+   ],
+   "pos": [
+    0.73,
+    -1.6,
+    -0.03
+   ],
+   "color": "#E0D3B5",
+   "name": "door panel",
+   "parent": "door"
+  },
+  {
+   "size": [
+    0.8,
+    2.36,
+    0.06
+   ],
+   "pos": [
+    0.73,
+    -1.6,
+    0.18
+   ],
+   "color": "#E0D3B5",
+   "name": "door panel (hall side)",
+   "parent": "door"
+  },
+  {
+   "size": [
+    0.8,
+    2.36,
+    0.06
+   ],
+   "pos": [
+    1.83,
+    -1.6,
+    -0.03
+   ],
+   "color": "#E0D3B5",
+   "name": "door panel",
+   "parent": "door"
+  },
+  {
+   "size": [
+    0.8,
+    2.36,
+    0.06
+   ],
+   "pos": [
+    1.83,
+    -1.6,
+    0.18
+   ],
+   "color": "#E0D3B5",
+   "name": "door panel (hall side)",
+   "parent": "door"
+  },
+  {
+   "size": [
+    0.8,
+    2.7,
+    0.06
+   ],
+   "pos": [
+    0.73,
+    1.43,
+    -0.03
+   ],
+   "color": "#E0D3B5",
+   "name": "door panel",
+   "parent": "door"
+  },
+  {
+   "size": [
+    0.8,
+    2.7,
+    0.06
+   ],
+   "pos": [
+    0.73,
+    1.43,
+    0.18
+   ],
+   "color": "#E0D3B5",
+   "name": "door panel (hall side)",
+   "parent": "door"
+  },
+  {
+   "size": [
+    0.8,
+    2.7,
+    0.06
+   ],
+   "pos": [
+    1.83,
+    1.43,
+    -0.03
+   ],
+   "color": "#E0D3B5",
+   "name": "door panel",
+   "parent": "door"
+  },
+  {
+   "size": [
+    0.8,
+    2.7,
+    0.06
+   ],
+   "pos": [
+    1.83,
+    1.43,
+    0.18
+   ],
+   "color": "#E0D3B5",
+   "name": "door panel (hall side)",
+   "parent": "door"
+  },
+  {
+   "size": [
+    0.3,
+    0.06,
+    0.3
+   ],
+   "pos": [
+    2.23,
+    -0.22,
+    -0.03
+   ],
+   "color": "#B7B2A8",
+   "name": "rose",
+   "shape": "cylinder",
+   "rotX": 1.5707963267948966,
+   "parent": "door"
+  },
+  {
+   "size": [
+    0.5,
+    0.08,
+    0.1
+   ],
+   "pos": [
+    2.03,
+    -0.22,
+    -0.18
+   ],
+   "color": "#B7B2A8",
+   "name": "lever",
+   "parent": "door"
+  },
+  {
+   "size": [
+    0.06,
+    0.14,
+    0.06
+   ],
+   "pos": [
+    2.23,
+    -0.22,
+    -0.11
+   ],
+   "color": "#B7B2A8",
+   "name": "lever neck",
+   "shape": "cylinder",
+   "rotX": 1.5707963267948966,
+   "parent": "door"
+  },
+  {
+   "size": [
+    0.3,
+    0.06,
+    0.3
+   ],
+   "pos": [
+    2.23,
+    -0.22,
+    0.18
+   ],
+   "color": "#B7B2A8",
+   "name": "rose",
+   "shape": "cylinder",
+   "rotX": 1.5707963267948966,
+   "parent": "door"
+  },
+  {
+   "size": [
+    0.5,
+    0.08,
+    0.1
+   ],
+   "pos": [
+    2.03,
+    -0.22,
+    0.33
+   ],
+   "color": "#B7B2A8",
+   "name": "lever",
+   "parent": "door"
+  },
+  {
+   "size": [
+    0.06,
+    0.14,
+    0.06
+   ],
+   "pos": [
+    2.23,
+    -0.22,
+    0.26
+   ],
+   "color": "#B7B2A8",
+   "name": "lever neck",
+   "shape": "cylinder",
+   "rotX": 1.5707963267948966,
+   "parent": "door"
+  },
+  {
+   "size": [
+    2.6,
+    0.48,
+    0.5
+   ],
+   "pos": [
+    2.4,
+    -0.16,
+    8.25
+   ],
+   "color": "#B98B55",
+   "name": "threshold",
+   "floor": true,
+   "noShadow": true
+  },
+  {
+   "size": [
+    8.0,
+    0.44,
+    5.5
+   ],
+   "pos": [
+    2.4,
+    -0.18,
+    11.25
+   ],
+   "color": "#9C7B55",
+   "name": "hall floor",
+   "floor": true,
+   "noShadow": true
+  },
+  {
+   "size": [
+    0.04,
+    0.085,
+    5.5
+   ],
+   "pos": [
+    -0.58,
+    0.0325,
+    11.25
+   ],
+   "color": "#86683F",
+   "name": "board seam",
+   "noShadow": true
+  },
+  {
+   "size": [
+    0.04,
+    0.085,
+    5.5
+   ],
+   "pos": [
+    0.42,
+    0.0325,
+    11.25
+   ],
+   "color": "#86683F",
+   "name": "board seam",
+   "noShadow": true
+  },
+  {
+   "size": [
+    0.04,
+    0.085,
+    5.5
+   ],
+   "pos": [
+    1.42,
+    0.0325,
+    11.25
+   ],
+   "color": "#86683F",
+   "name": "board seam",
+   "noShadow": true
+  },
+  {
+   "size": [
+    0.04,
+    0.085,
+    5.5
+   ],
+   "pos": [
+    2.42,
+    0.0325,
+    11.25
+   ],
+   "color": "#86683F",
+   "name": "board seam",
+   "noShadow": true
+  },
+  {
+   "size": [
+    0.04,
+    0.085,
+    5.5
+   ],
+   "pos": [
+    3.42,
+    0.0325,
+    11.25
+   ],
+   "color": "#86683F",
+   "name": "board seam",
+   "noShadow": true
+  },
+  {
+   "size": [
+    0.04,
+    0.085,
+    5.5
+   ],
+   "pos": [
+    4.42,
+    0.0325,
+    11.25
+   ],
+   "color": "#86683F",
+   "name": "board seam",
+   "noShadow": true
+  },
+  {
+   "size": [
+    0.04,
+    0.085,
+    5.5
+   ],
+   "pos": [
+    5.42,
+    0.0325,
+    11.25
+   ],
+   "color": "#86683F",
+   "name": "board seam",
+   "noShadow": true
+  },
+  {
+   "size": [
+    0.5,
+    9.5,
+    5.5
+   ],
+   "pos": [
+    -1.85,
+    4.75,
+    11.25
+   ],
+   "color": "#DCD5C5",
+   "name": "hall wall L"
+  },
+  {
+   "size": [
+    0.5,
+    9.5,
+    5.5
+   ],
+   "pos": [
+    6.65,
+    4.75,
+    11.25
+   ],
+   "color": "#DCD5C5",
+   "name": "hall wall R"
+  },
+  {
+   "size": [
+    9.0,
+    9.5,
+    0.5
+   ],
+   "pos": [
+    2.4,
+    4.75,
+    14.25
+   ],
+   "color": "#DCD5C5",
+   "name": "hall back wall"
+  },
+  {
+   "size": [
+    9.0,
+    0.5,
+    6.0
+   ],
+   "pos": [
+    2.4,
+    9.75,
+    11.5
+   ],
+   "color": "#F4F0E6",
+   "name": "hall ceiling"
+  },
+  {
+   "size": [
+    0.12,
+    0.45,
+    5.5
+   ],
+   "pos": [
+    -1.54,
+    0.265,
+    11.25
+   ],
+   "color": "#E9E1CC",
+   "name": "hall skirting L"
+  },
+  {
+   "size": [
+    0.12,
+    0.45,
+    5.5
+   ],
+   "pos": [
+    6.34,
+    0.265,
+    11.25
+   ],
+   "color": "#E9E1CC",
+   "name": "hall skirting R"
+  },
+  {
+   "size": [
+    7.76,
+    0.45,
+    0.12
+   ],
+   "pos": [
+    2.4,
+    0.265,
+    13.94
+   ],
+   "color": "#E9E1CC",
+   "name": "hall skirting back"
+  },
+  {
+   "size": [
+    3.6,
+    2.8,
+    0.1
+   ],
+   "pos": [
+    2.4,
+    5.0,
+    13.95
+   ],
+   "color": "#5B4632",
+   "name": "hall picture frame"
+  },
+  {
+   "size": [
+    3.2,
+    2.4,
+    0.04
+   ],
+   "pos": [
+    2.4,
+    5.0,
+    13.88
+   ],
+   "color": "#8FB2C9",
+   "name": "hall picture sky"
+  },
+  {
+   "size": [
+    3.2,
+    1.0,
+    0.04
+   ],
+   "pos": [
+    2.4,
+    4.3,
+    13.84
+   ],
+   "color": "#7E9A62",
+   "name": "hall picture hills"
+  },
+  {
+   "size": [
+    1.48,
+    3.0,
+    1.28
+   ],
+   "pos": [
+    5.54,
+    1.54,
+    13.24
+   ],
+   "color": "#B98B55",
+   "name": "hall console"
+  },
+  {
+   "size": [
+    0.5,
+    0.9,
+    0.5
+   ],
+   "pos": [
+    5.54,
+    3.49,
+    13.24
+   ],
+   "color": "#4E6B48",
+   "name": "hall vase",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    1.2,
+    0.1,
+    1.2
+   ],
+   "pos": [
+    2.4,
+    9.45,
+    11.2
+   ],
+   "color": "#F3EFE6",
+   "name": "hall light base",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    1.0,
+    0.3,
+    1.0
+   ],
+   "pos": [
+    2.4,
+    9.25,
+    11.2
+   ],
+   "name": "hall light",
+   "shape": "cylinder",
+   "color": "#8A857C"
+  },
+  {
+   "size": [
+    0.4,
+    0.6,
+    0.06
+   ],
+   "pos": [
+    4.55,
+    4.2,
+    7.97
+   ],
+   "color": "#F3EFE6",
+   "name": "switch plate"
+  },
+  {
+   "size": [
+    0.16,
+    0.24,
+    0.04
+   ],
+   "pos": [
+    4.55,
+    4.2,
+    7.92
+   ],
+   "color": "#E6E1D6",
+   "name": "switch rocker"
+  },
+  {
+   "size": [
+    2.8,
+    0.3,
+    0.12
+   ],
+   "pos": [
+    -2.5,
+    5.75,
+    7.94
+   ],
+   "color": "#C9965A",
+   "name": "hook rail"
+  },
+  {
+   "size": [
+    0.1,
+    0.2,
+    0.26
+   ],
+   "pos": [
+    -3.5,
+    5.75,
+    7.75
+   ],
+   "color": "#3A3A3A",
+   "name": "hook"
+  },
+  {
+   "size": [
+    0.1,
+    0.25,
+    0.1
+   ],
+   "pos": [
+    -3.5,
+    5.875,
+    7.57
+   ],
+   "color": "#3A3A3A",
+   "name": "hook tip"
+  },
+  {
+   "size": [
+    0.1,
+    0.2,
+    0.26
+   ],
+   "pos": [
+    -2.5,
+    5.75,
+    7.75
+   ],
+   "color": "#3A3A3A",
+   "name": "hook"
+  },
+  {
+   "size": [
+    0.1,
+    0.25,
+    0.1
+   ],
+   "pos": [
+    -2.5,
+    5.875,
+    7.57
+   ],
+   "color": "#3A3A3A",
+   "name": "hook tip"
+  },
+  {
+   "size": [
+    0.1,
+    0.2,
+    0.26
+   ],
+   "pos": [
+    -1.5,
+    5.75,
+    7.75
+   ],
+   "color": "#3A3A3A",
+   "name": "hook"
+  },
+  {
+   "size": [
+    0.1,
+    0.25,
+    0.1
+   ],
+   "pos": [
+    -1.5,
+    5.875,
+    7.57
+   ],
+   "color": "#3A3A3A",
+   "name": "hook tip"
+  },
+  {
+   "size": [
+    0.7,
+    1.2,
+    0.3
+   ],
+   "pos": [
+    -3.5,
+    4.3,
+    7.6
+   ],
+   "color": "#C9B58E",
+   "name": "tote bag"
+  },
+  {
+   "size": [
+    0.03,
+    0.9,
+    0.03
+   ],
+   "pos": [
+    -3.5,
+    5.35,
+    7.57
+   ],
+   "color": "#B19D77",
+   "name": "tote strap"
+  },
+  {
+   "size": [
+    0.2,
+    2.15,
+    0.2
+   ],
+   "pos": [
+    -2.5,
+    4.675,
+    7.6
+   ],
+   "color": "#8C3B32",
+   "name": "scarf"
+  },
+  {
+   "size": [
+    0.28,
+    0.15,
+    0.24
+   ],
+   "pos": [
+    -2.5,
+    3.525,
+    7.6
+   ],
+   "color": "#7A3029",
+   "name": "scarf fringe"
+  },
+  {
+   "size": [
+    0.55,
+    0.08,
+    0.55
+   ],
+   "pos": [
+    0.0,
+    9.46,
+    -0.5
+   ],
+   "color": "#F3EFE6",
+   "name": "ceiling rose",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    0.04,
+    1.7,
+    0.04
+   ],
+   "pos": [
+    0.0,
+    8.57,
+    -0.5
+   ],
+   "color": "#EDE8DC",
+   "name": "flex",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    1.7,
+    0.95,
+    1.7
+   ],
+   "pos": [
+    0.0,
+    7.345,
+    -0.5
+   ],
+   "color": "#E3D6B9",
+   "name": "drum shade",
+   "shape": "cylinder"
+  },
+  {
+   "size": [
+    1.5,
+    0.04,
+    1.5
+   ],
+   "pos": [
+    0.0,
+    6.82,
+    -0.5
+   ],
+   "name": "diffuser",
+   "shape": "cylinder",
+   "color": "#CFC6B2"
+  },
+  {
+   "id": "clock",
+   "size": [
+    2.6,
+    0.22,
+    1.3
+   ],
+   "pos": [
+    3.6,
+    6.3,
+    -7.87
+   ],
+   "rotX": 1.5707963267948966,
+   "color": "#1C1C22",
+   "name": "clock body"
+  },
+  {
+   "id": "clockFace",
+   "size": [
+    2.3,
+    0.04,
+    1.05
+   ],
+   "pos": [
+    3.6,
+    6.3,
+    -7.74
+   ],
+   "rotX": 1.5707963267948966,
+   "image": "/shorts/night-wake/clock.png",
+   "imageGlow": true,
+   "noShadow": true,
+   "name": "clock screen"
+  }
+ ],
+ "autoFrame": false,
+ "shots": [
+  {
+   "start": 0,
+   "type": "medium",
+   "focus": "noob",
+   "move": "static",
+   "follow": false,
+   "pos": [
+    3.6,
+    6.6,
+    -1.0
+   ],
+   "target": [
+    -3.0,
+    2.9,
+    -5.6
+   ],
+   "fov": 56,
+   "endPos": [
+    0.2,
+    5.0,
+    -3.2
+   ],
+   "endTarget": [
+    -3.6,
+    3.0,
+    -5.65
+   ],
+   "endFov": 46,
+   "moveEase": "linear",
+   "handheld": 0.5
+  },
+  {
+   "start": 3.0,
+   "in": "cut",
+   "type": "medium",
+   "focus": "noob",
+   "move": "static",
+   "follow": false,
+   "pos": [
+    4.6,
+    5.1,
+    -4.5
+   ],
+   "target": [
+    -2.3,
+    4.5,
+    -5.75
+   ],
+   "fov": 52
+  },
+  {
+   "start": 4.45,
+   "in": "up",
+   "type": "close",
+   "focus": "clock",
+   "move": "static",
+   "follow": false,
+   "pos": [
+    2.3,
+    5.3,
+    -2.0
+   ],
+   "target": [
+    3.6,
+    6.25,
+    -7.8
+   ],
+   "fov": 52,
+   "endPos": [
+    2.5,
+    5.35,
+    -2.6
+   ],
+   "endTarget": [
+    3.6,
+    6.25,
+    -7.8
+   ],
+   "endFov": 48,
+   "moveEase": "linear"
+  },
+  {
+   "start": 5.85,
+   "in": "down",
+   "type": "medium",
+   "focus": "noob",
+   "move": "static",
+   "follow": false,
+   "pos": [
+    3.7,
+    5.0,
+    -1.4
+   ],
+   "target": [
+    -2.7,
+    3.8,
+    -5.8
+   ],
+   "fov": 50,
+   "endPos": [
+    2.8,
+    5.0,
+    -2.0
+   ],
+   "endTarget": [
+    -3.1,
+    3.3,
+    -5.8
+   ],
+   "endFov": 48,
+   "moveEase": "linear"
+  }
+ ]
+}
