@@ -1,0 +1,91 @@
+newmtl Pillow1Mtl
+Material Color
+Ka 0.940601 0.940601 0.940601
+Kd 0.940601 0.940601 0.940601
+Ks 0.372552 0.372552 0.372552 
+
+d 1
+
+Ns 0
+
+map_Ka Pillow1_diff.png
+map_Kd Pillow1_diff.png
+map_d Pillow1_diff.png
+
+map_Bump Pillow1_nmap.png
+
+newmtl Pillow2Mtl
+Material Color
+Ka 0.74453 0.74453 0.737205
+Kd 0.74453 0.74453 0.737205
+Ks 0.294892 0.294892 0.291991 
+
+d 1
+
+Ns 0
+
+map_Ka Pillow1_diff.png
+map_Kd Pillow1_diff.png
+map_d Pillow1_diff.png
+
+map_Bump Pillow1_nmap.png
+
+newmtl Matress1Mtl
+Material Color
+Ka 0.529523 0.529523 0.529523
+Kd 0.529523 0.529523 0.529523
+Ks 0.209733 0.209733 0.209733 
+
+d 1
+
+Ns 0
+
+map_Ka Pillow1_diff.png
+map_Kd Pillow1_diff.png
+map_d Pillow1_diff.png
+
+map_Bump Pillow1_nmap.png
+
+rbx_doublesided 1
+
+newmtl Wood1Mtl
+Material Color
+Ka 0.124741 0.0717615 0.0399472
+Kd 0.124741 0.0717615 0.0399472
+Ks 0.00684852 0.00393984 0.00219318 
+
+d 1
+
+Ns 0
+
+map_Ka Wood1_diff.png
+map_Kd Wood1_diff.png
+map_d Wood1_diff.png
+
+map_Bump Wood1_nmap.png
+
+map_Ns Wood1_spec.png
+
+rbx_doublesided 1
+
+newmtl Cloth1Mtl
+Material Color
+Ka 0.0528416 0.0528416 0.0528416
+Kd 0.0528416 0.0528416 0.0528416
+Ke 1 1 1
+Ks 0.00455889 0.00455889 0.00455889 
+
+d 1
+
+Ns 255
+
+map_Bump Cloth1_nmap.png
+
+map_Ns Cloth1_spec.png
+
+map_Ke Cloth1_emap.png
+
+rbx_doublesided 1
+
+rbx_alphamode overlay
+

@@ -489,6 +489,24 @@ export const ANIMS = {
   // lying on his back asleep: slow breathing (chest rise, head nod), arms resting at the sides; "lie" (studs) = root drop
   sleep: (t, d, a = {}) => { const b = S(t * 1.6); return pose({ lean: -PI / 2, rootY: -(a.lie ?? 2.3) + 0.03 * b, lArmR: 0.12, rArmR: 0.12,
     lArmP: 0.05 * b, rArmP: 0.05 * b, headPitch: -0.08 + 0.04 * b, headRoll: (a.roll ?? 0.18) + 0.02 * S(t * 0.7) }); },
+  // asleep on his back with the right arm and right leg hanging over the side of the bed; params tune the hang
+  sleepDangle: (t, d, a = {}) => { t += a.phase || 0; const b = S(t * 1.6), sw = 0.04 * S(t * 0.9); return pose({ lean: -PI / 2, rootY: -(a.lie ?? 2.3) + 0.03 * b,
+    lArmR: 0.12, lArmP: 0.05 * b, rArmP: (a.ap ?? -1.2) + sw, rArmR: (a.ar ?? 1.5), rLegP: (a.lp ?? -1.2) + 0.6 * sw, rLegR: (a.lr ?? 1.5),
+    headPitch: -0.08 + 0.04 * b, headRoll: (a.roll ?? 0.18) + 0.02 * S(t * 0.7) }); },
+  // twitch awake from the sleepDangle pose: a sharp jump of the body and limbs that settles (~0.3 s)
+  jolt: (t, d, a = {}) => { const k = S(PI * Math.min(1, t / 0.28)) * Math.exp(-t * 2); return pose({ lean: -PI / 2 + 0.25 * k, rootY: -(a.lie ?? 2.3) + 0.55 * k,
+    lArmR: 0.12 + 0.9 * k, lArmP: 0.6 * k, rArmP: (a.ap ?? -1.2) + 0.9 * k, rArmR: 1.5 - 0.4 * k, rLegP: (a.lp ?? -1.2) + 0.5 * k, rLegR: (a.lr ?? 1.5) - 0.3 * k,
+    lLegP: 0.35 * k, headPitch: -0.08 - 0.35 * k, headRoll: 0.18 * (1 - k) }); },
+  // sitting up in bed, legs straight out along the mattress, hands on the bed, panting and looking round
+  sitBed: (t, d, a = {}) => { const b = S(t * 5.5) * Math.exp(-t * 0.35), lk = (a.look ?? 0.55) * S(t * 1.1) * Math.min(1, t / 0.6);
+    return pose({ lean: 0.05 + 0.03 * b, rootY: -(a.sit ?? 1.45) + 0.02 * b, lLegP: PI / 2, rLegP: PI / 2, lLegR: 0.06, rLegR: 0.06,
+      lArmP: 0.35, rArmP: 0.35, lArmR: 0.28, rArmR: 0.28, headYaw: lk, headPitch: -0.05 + 0.04 * b, headRoll: 0.05 * S(t * 0.8) }); },
+  // ragdoll tumble while falling: rolls off toward its right ("side": -1 left), slowly turning over, limbs floppy and flailing
+  ragdoll: (t, d, a = {}) => { const sd = a.side ?? 1, k = Math.min(1, t / 0.7), r = (a.spin ?? 1);
+    return pose({ lean: -PI / 2 - 0.55 * r * t, tilt: -sd * (1.4 * quadIO(k) + 0.45 * r * t), twist: 0.35 * S(t * 0.8), rootY: -(a.lie ?? 2.3),
+      lArmR: 1.5 + 0.7 * S(t * 3.1), rArmR: 1.8 + 0.6 * S(t * 2.7 + 1), lArmP: 0.9 * S(t * 2.3), rArmP: 0.8 * S(t * 2.9 + 2),
+      lLegR: 0.45 + 0.35 * S(t * 2.5), rLegR: 0.55 + 0.35 * S(t * 2.2 + 1), lLegP: 0.55 * S(t * 1.9), rLegP: -0.5 * S(t * 2.4 + 1),
+      headPitch: 0.25 * S(t * 2.1), headRoll: 0.3 * S(t * 1.7 + 1), headYaw: 0.2 * S(t * 1.3) }); },
   fall: (t) => { const u = Math.min(1, t / 0.35); return pose({ lean: -PI / 2 * u, rootY: -2.3 * u, lArmR: 1.2 * u, rArmR: 1.2 * u }); },
   // story poses
   press: (t) => pose({ lArmP: 1.0, lArmR: -0.35, rArmP: 1.15, rArmR: -0.75, headPitch: 0.3 + 0.05 * S(t * 20) }),      // right hand presses left wrist
@@ -999,6 +1017,29 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       r.material = rm.clone('ringMat'); r.setEnabled(false); r.isPickable = false; w.rings.push({ ...src, k, m: r });
     }
   } };
+  // "models": GLB models placed in the world ({ file, pos: [x, y, z], rotY, scale }); the model is centred on x/z with its
+  // bottom at y. Multi-material models come from tools/obj-to-glb-multi.py.
+  for (const [mi, md] of (script.models || []).entries()) {
+    const A = await loadAccessory(md.file), sc = md.scale ?? 1, ry = md.rotY || 0, cs = Math.cos(ry), sn = Math.sin(ry);
+    const cx = (A.min[0] + A.max[0]) / 2, cz = (A.min[2] + A.max[2]) / 2, o = md.pos || [0, 0, 0];
+    A.prims.forEach((pr, k) => {
+      const P = new Float32Array(pr.P.length), N = pr.N ? new Float32Array(pr.N.length) : null;
+      for (let i = 0; i < P.length; i += 3) {
+        const x = (pr.P[i] - cx) * sc, y = (pr.P[i + 1] - A.min[1]) * sc, z = (pr.P[i + 2] - cz) * sc;
+        P[i] = cs * x + sn * z + o[0]; P[i + 1] = y + o[1]; P[i + 2] = -sn * x + cs * z + o[2];
+        if (N) { const nx = pr.N[i], nz = pr.N[i + 2]; N[i] = cs * nx + sn * nz; N[i + 1] = pr.N[i + 1]; N[i + 2] = -sn * nx + cs * nz; }
+      }
+      const m = new B.Mesh('model' + mi + '_' + k, scene), vd = new B.VertexData();
+      vd.positions = P; vd.indices = pr.I || [...Array(P.length / 3).keys()]; if (pr.UV) vd.uvs = pr.UV;
+      if (N) vd.normals = N; else { const nn = []; B.VertexData.ComputeNormals(P, vd.indices, nn); vd.normals = nn; }
+      vd.applyToMesh(m);
+      const mt = new B.StandardMaterial('modelMat' + mi + '_' + k, scene);
+      if (pr.img) { const tx = new B.Texture(pr.img, scene, false, false); mt.diffuseTexture = tx; }
+      else if (pr.color) mt.diffuseColor = new Color3(...pr.color.slice(0, 3));
+      mt.specularColor = new Color3(0.06, 0.06, 0.06); mt.backFaceCulling = !pr.doubleSided;
+      m.material = mt; m.receiveShadows = true; shadow.addShadowCaster(m);
+    });
+  }
   FLOORS = PROPS.filter(p => p.floor && !p.keys && !p.fall);
   // "parent": another prop's id; pos/rot are then relative to it (build a car from parts and move only the body)
   for (const p of PROPS) if (p.parent) {
@@ -1299,7 +1340,7 @@ function poseAt(t) {
     let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++;
     const sh = SHOTS[i], end = SHOTS[i + 1]?.start ?? TL.duration;
     const u = Math.min(1, Math.max(0, (t - sh.start) / Math.max(0.01, end - sh.start)));
-    const w = sh.moveEase === 'linear' ? u : backIO(u);
+    const w = sh.moveEase === 'linear' ? u : sh.moveEase === 'quad' ? quadIO(u) : backIO(u);
     cam = { pos: sh.from.pos.map((v, k) => lerp(v, sh.to.pos[k], w)), target: sh.from.target.map((v, k) => lerp(v, sh.to.target[k], w)), fov: lerp(sh.from.fov, sh.to.fov ?? sh.from.fov, w), roll: sh.from.roll, shake: sh.shake };
     // image zoom (as a narrower lens): crash moves, and zoom / white transitions on both sides of a cut
     let z = 1; const nx = SHOTS[i + 1], left = end - t, dt = t - sh.start;
