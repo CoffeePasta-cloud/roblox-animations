@@ -29,14 +29,14 @@ REL = [-1.15, 2.0, -1.45]     # noob relative to a bed: near its right edge (-x)
 MID = [0.0, 2.0, -1.45]       # the middle of the bed (where he wakes up)
 
 # timeline
-T_B = 7.5                  # hard cut: rolling off and falling
-TIP = 1.8                  # the slow roll to the edge (dragged by the hanging limbs), then free fall
-T_C = 12.6                 # hard cut: bedroom
+T_B = 7.5                  # hard cut: sliding off and falling
+SLIDE = 1.8                # creeps toward the edge, dragged by the hanging arm and leg
+TIP = 3.1                  # ... slips, rolling over faster, and leaves the bed here; then free fall
+T_C = 13.8                 # hard cut: bedroom
 TW = T_C + 0.06            # jolts awake straight away and sits up
-TL = 15.4                  # lies back down
-TR = TL + 1.4              # rolls over to the edge again, arm and leg flopping off
-T_C2 = 16.5                # push in to the opening close-up
-DUR = 20.0
+TL = T_C + 2.8             # lies back down (in the middle of the bed)
+T_C2 = TL + 1.5            # hard cut: asleep at the bed's edge again; slow push in to the opening close-up (loop)
+DUR = T_C2 + 3.3
 G = 27.0                   # gravity in studs/s^2 (9.8 m/s^2 at Roblox scale)
 
 PROPS = []
@@ -127,7 +127,7 @@ room_cu = (rel(ROOM, CU_POS), rel(ROOM, CU_TGT))
 shots = [
     # 1: one shot: close on the face, then a slow crane out to the bed over the void, the legs lost in the fog
     {"start": 0, "type": "close", "focus": "noob", "pos": sky_cu[0], "target": sky_cu[1], "fov": CU_FOV,
-     "endPos": [-24.0, BY + 12.0, 26.0], "endTarget": [0.0, BY - 10.0, 0.0], "endFov": 60, "moveEase": "quad",
+     "endPos": [-24.0, BY + 16.0, 26.0], "endTarget": [0.0, BY + 1.0, 0.0], "endFov": 60, "moveEase": "quad",
      "handheld": 0, "follow": False},
     # 2: hard cut: from beside the bed, looking down as he rolls off and drops away into the fog
     {"start": T_B, "type": "wide", "focus": "noob", "pos": [-9.0, BY + 9.0, 6.5], "target": rel(SKY, [-3.0, 1.5, -0.5]),
@@ -137,37 +137,48 @@ shots = [
      "fov": 52, "in": "cut", "follow": False},
     # 4: he's asleep again: slow push in to the opening close-up (the loop point)
     {"start": T_C2, "type": "close", "focus": "noob", "pos": rel(ROOM, CU_BACK), "target": room_cu[1], "fov": 42,
-     "endPos": room_cu[0], "endTarget": room_cu[1], "endFov": CU_FOV, "moveEase": "quad", "in": "zoomIn",
+     "endPos": room_cu[0], "endTarget": room_cu[1], "endFov": CU_FOV, "moveEase": "quad", "in": "cut",
      "handheld": 0, "follow": False},
 ]
 
-# ---------------------------------------------------------------- the fall: a slow roll to his right (-x), then gravity
+# ---------------------------------------------------------------- the fall: creeps to his right (-x), slips, then gravity
 start = rel(SKY, REL)
 moves = [{"char": "noob", "t": 0, "pos": start, "faceDir": False}, {"char": "noob", "t": T_B, "pos": start, "faceDir": False}]
-SHIFT, RISE = 1.45, 0.35
+CREEP, SLIP, RISE = 0.35, 1.15, 0.3
+
+
+def on_bed(tt):                  # sideways shift and lift while still on the bed (0 .. TIP)
+    if tt <= SLIDE:
+        x = -CREEP * (tt / SLIDE) ** 2
+        y = 0.0
+    else:
+        v = (tt - SLIDE) / (TIP - SLIDE)
+        x = -CREEP - 2 * CREEP / SLIDE * (tt - SLIDE) - SLIP * v * v
+        y = RISE * math.sin(math.pi * v)
+    return x, y
+
+
+xT, yT = on_bed(TIP)
+x0, y0 = on_bed(TIP - 0.001)
+vx, vy = (xT - x0) / 0.001, (yT - y0) / 0.001
 n = 1
-while True:                      # sampled every 0.05 s, linear between samples
+while T_B + 0.05 * n < T_C - 0.01:   # sampled every 0.05 s, linear between samples
     tt = 0.05 * n
-    if T_B + tt >= T_C - 0.01:
-        break
-    if tt <= TIP:                # rolling over the edge: accelerating sideways, the body rising a little as it rolls
-        x = start[0] - SHIFT * (tt / TIP) ** 2
-        y = start[1] + RISE * math.sin(math.pi * tt / TIP)
-    else:                        # free fall, carrying the roll's speed
+    if tt <= TIP:
+        x, y = on_bed(tt)
+    else:
         u = tt - TIP
-        vx, vy = -2 * SHIFT / TIP, -RISE * math.pi / TIP
-        x = start[0] - SHIFT + vx * u
-        y = start[1] + vy * u - 0.5 * G * u * u
-    moves.append({"char": "noob", "t": round(T_B + tt, 3), "pos": [round(x, 3), round(y, 3), start[2]], "faceDir": False, "ease": "linear"})
+        x, y = xT + vx * u, yT + vy * u - 0.5 * G * u * u
+    moves.append({"char": "noob", "t": round(T_B + tt, 3), "pos": [round(start[0] + x, 3), round(start[1] + y, 3), start[2]],
+                  "faceDir": False, "ease": "linear"})
     n += 1
 moves.append({"char": "noob", "t": T_C, "pos": rel(ROOM, MID), "faceDir": False, "ease": "step"})
-moves.append({"char": "noob", "t": TR + 0.1, "pos": rel(ROOM, MID), "faceDir": False})
-moves.append({"char": "noob", "t": TR + 1.2, "pos": rel(ROOM, REL), "faceDir": False})          # rolls back over to the edge
+moves.append({"char": "noob", "t": T_C2, "pos": rel(ROOM, REL), "faceDir": False, "ease": "step"})   # (off camera, at the cut)
 
 flat = {"side": "r", "dangle": 0}
 hang = {"side": "r"}
 script = {
-    "fps": 30, "duration": DUR, "captions": False, "autoFrame": False, "title": "",
+    "fps": 60, "duration": DUR, "captions": False, "autoFrame": False, "title": "",
     "transitionBlur": {"win": 0.15, "samples": 8, "shutter": 0.018},
     "lighting": "day",
     "environment": {"skyImage": "/assets/backgrounds/sky_129.jpg", "fog": True, "fogColor": FOG, "fogRange": [45, 135],
@@ -177,28 +188,26 @@ script = {
                           "rim": 0.4, "rimColor": "#FFB27A",
                           "bloom": {"threshold": 0.88, "weight": 0.12}, "glow": 0.35},
     "characters": {
-        # normal noob: no outfit, no scarf (it would hide the drooling mouth)
-        "noob": {"position": start, "rotationY": 0, "outfit": False, "accessories": [], "autoWalk": False},
+        # normal noob: no outfit, with his red scarf
+        "noob": {"position": start, "rotationY": 0, "outfit": False, "accessories": ["scarf"], "faceY": 0.12, "autoWalk": False},
     },
     "models": [{"file": "/assets/props/bed.glb", "pos": SKY, "scale": SC, "rotY": PI},
                {"file": "/assets/props/bed.glb", "pos": ROOM, "scale": SC, "rotY": PI}],
     "moves": moves,
     "actions": [
         {"char": "noob", "anim": "sleepDangle", "start": -1, "end": T_B + 0.2, "fade": 0.001, **hang},
-        {"char": "noob", "anim": "fallOff", "start": T_B, "end": T_C + 1, "fade": 0.001, "side": "r", "tip": TIP},
-        {"char": "noob", "anim": "sleepDangle", "start": T_C - 1, "end": TW + 0.5, "fade": 0.001, **flat},
+        {"char": "noob", "anim": "fallOff", "start": T_B, "end": T_C + 1, "fade": 0.001, "side": "r", "slide": SLIDE, "tip": TIP},
+        {"char": "noob", "anim": "sleepDangle", "start": T_C, "end": TW + 0.5, "fade": 0.001, **flat},
         # jolts, then sits up: torso first, each limb a little later, the head dragged back then catching up (back-out ease)
         {"char": "noob", "anim": "trans", "start": TW, "end": TL + 0.05, "fade": 0.001, "from": "sleepDangle", "fromArgs": flat,
-         "fromOff": TW - (T_C - 1), "to": "sitBed", "toArgs": {"sit": 1.35}, "legsLevel": True, "jolt": 1, "dur": 0.75, "headDrag": 0.9, "headLag": 0.16,
+         "fromOff": TW - T_C, "to": "sitBed", "toArgs": {"sit": 1.35}, "legsLevel": True, "jolt": 1, "dur": 0.75, "headDrag": 0.9, "headLag": 0.16,
          "delays": {"torso": 0.12, "rArm": 0.17, "lArm": 0.22, "rLeg": 0.2, "lLeg": 0.26, "head": 0.3}},
         # lies back down (gentler), the head lagging forward
-        {"char": "noob", "anim": "trans", "start": TL, "end": TR + 0.05, "fade": 0.001, "from": "sitBed", "fromArgs": {"sit": 1.35}, "fromOff": TL - TW, "legsLevel": True,
+        {"char": "noob", "anim": "trans", "start": TL, "end": T_C2, "fade": 0.001, "from": "sitBed", "fromArgs": {"sit": 1.35}, "fromOff": TL - TW, "legsLevel": True,
          "to": "sleepDangle", "toArgs": flat, "ease": "quad", "dur": 1.0, "headDrag": 0.5, "headLag": 0.18,
          "delays": {"torso": 0.0, "rArm": 0.06, "lArm": 0.1, "rLeg": 0.08, "lLeg": 0.12, "head": 0.18}},
-        # rolls back to the edge, arm and leg flopping over; phased so the last frame matches the first (loop)
-        {"char": "noob", "anim": "trans", "start": TR, "end": DUR + 2, "fade": 0.001, "from": "sleepDangle", "fromArgs": flat,
-         "fromOff": TR - TL, "to": "sleepDangle", "toArgs": hang, "toOff": 1 - (DUR - TR), "ease": "quad", "dur": 1.1, "roll": -0.3,
-         "delays": {"torso": 0.1, "rArm": 0.25, "lArm": 0.3, "rLeg": 0.4, "lLeg": 0.35, "head": 0.2}},
+        # cut: asleep at the edge, arm and leg hanging; phased so the last frame matches the first (loop)
+        {"char": "noob", "anim": "sleepDangle", "start": T_C2, "end": DUR + 2, "fade": 0.001, "phase": 1 - (DUR - T_C2), **hang},
         {"char": "noob", "face": "drool", "start": -1, "end": T_B + 1.1},
         {"char": "noob", "face": "shocked", "start": T_B + 1.1, "end": T_C},
         {"char": "noob", "face": "drool", "start": T_C, "end": TW},

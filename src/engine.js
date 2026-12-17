@@ -495,7 +495,7 @@ export const ANIMS = {
     const p = pose({ lean: -PI / 2 + (a.incline ?? 0.15), rootY: -(a.lie ?? 2.3) + 0.03 * b, headPitch: (a.headUp ?? 0.3) + 0.03 * b,
       headRoll: (a.roll ?? 0.12) + 0.02 * S(t * 0.7) });
     const ap = (a.ap ?? -1.2) + 0.09 * S(t * 1.15) + 0.04 * S(t * 2.3 + 1), ar = (a.ar ?? 1.5) + 0.06 * S(t * 0.83 + 1);
-    const lp = (a.lp ?? -0.75) + 0.06 * S(t * 0.97 + 2) + 0.03 * S(t * 1.9), lr = (a.lr ?? 1.55) + 0.04 * S(t * 0.71 + 0.5);
+    const lp = (a.lp ?? -0.42) + 0.06 * S(t * 0.97 + 2) + 0.03 * S(t * 1.9), lr = (a.lr ?? 0.72) + 0.04 * S(t * 0.71 + 0.5);
     const [dA, dL, oA, oL] = L ? ['lArm', 'lLeg', 'rArm', 'rLeg'] : ['rArm', 'rLeg', 'lArm', 'lLeg'];
     p[dA + 'P'] = ap * dg + 0.05 * b * (1 - dg); p[dA + 'R'] = ar * dg + 0.1 * (1 - dg); p[dL + 'P'] = lp * dg; p[dL + 'R'] = lr * dg + 0.03 * (1 - dg);
     p[oA + 'P'] = 0.05 * b; p[oA + 'R'] = 0.1; p[oL + 'R'] = 0.03;
@@ -522,25 +522,29 @@ export const ANIMS = {
     if (a.jolt) { const k = S(PI * Math.min(1, t / 0.22)) * Math.exp(-t * 3) * a.jolt;
       p.rootY += 0.55 * k; p.lean += 0.2 * k; p.lArmR += 0.9 * k; p.rArmR += 0.9 * k; p.lArmP += 0.5 * k; p.rArmP += 0.5 * k; p.lLegP += 0.35 * k; p.rLegP += 0.25 * k; p.headPitch -= 0.3 * k; }
     return p; },
-  // rolling off the bed's edge and falling: "side" ('l' = toward +x). Until "tip" s the body slowly rolls over (dragged by
-  // the hanging arm and leg), the free limbs lifting as it goes; then it falls, still turning, the limbs flailing in the air
+  // rolling off the bed's edge and falling: "side" ('l' = toward +x). For "slide" s the body creeps toward the edge,
+  // dragged by the hanging arm and leg, barely turning; then it slips, rolling over faster and faster until "tip" s, when
+  // it leaves the bed and falls, still turning, the limbs flailing in the air (each on its own rhythm, starting in turn)
   fallOff: (t, d, a = {}) => {
-    const T1 = a.tip ?? 1.8, sd = (a.side ?? 'r') === 'l' ? 1 : -1, L = sd > 0, th1 = a.leave ?? 1.25, w1 = 2 * th1 / T1;
+    const TS = a.slide ?? 1.8, T1 = a.tip ?? 3.1, sd = (a.side ?? 'r') === 'l' ? 1 : -1, L = sd > 0, r0 = a.creep ?? 0.12, th1 = a.leave ?? 1.25;
     const base = ANIMS.sleepDangle(t, d, { side: a.side, incline: a.incline, headUp: a.headUp, lie: a.lie });
-    let roll, lean = base.lean, fl = 0;
-    if (t < T1) roll = th1 * (t / T1) ** 2;
-    else { const u = t - T1; roll = th1 + w1 * u - 0.12 * u * u; lean += -0.55 * u; fl = Math.min(1, u / 0.5); }
+    const w1 = 2 * (th1 - r0) / (T1 - TS);
+    let roll, lean = base.lean;
+    if (t < TS) roll = r0 * (t / TS) ** 2;
+    else if (t < T1) roll = r0 + (th1 - r0) * ((t - TS) / (T1 - TS)) ** 2;
+    else { const u = t - T1; roll = th1 + w1 * u - 0.15 * u * u; lean += -0.5 * u * u / (1 + u); }
     const p = { ...base, twist: sd * roll };
-    const k = Math.min(1, t / T1), lift = quadIO(k);
+    const sl = quadIO(Math.min(1, Math.max(0, (t - TS * 0.6) / (T1 - TS * 0.6))));   // the free side gets pulled up and over as he slips
     const [dA, dL, oA, oL] = L ? ['lArm', 'lLeg', 'rArm', 'rLeg'] : ['rArm', 'rLeg', 'lArm', 'lLeg'];
-    p[oA + 'R'] += 0.9 * lift; p[oA + 'P'] += 0.6 * lift; p[oL + 'R'] += 0.35 * lift; p[oL + 'P'] += 0.25 * lift;   // free side gets pulled up and over
-    p.headPitch += -0.4 * lift; p.headRoll += sd * 0.25 * lift;
-    const fA = (ph, f) => S(t * f + ph);   // in the air: limbs pushed up by the wind and flailing, each on its own rhythm
+    p[dA + 'R'] += 0.25 * quadIO(Math.min(1, t / T1)); p[dL + 'R'] += 0.15 * quadIO(Math.min(1, t / T1));   // hanging limbs drag him over
+    p[oA + 'R'] += 0.9 * sl; p[oA + 'P'] += 0.6 * sl; p[oL + 'R'] += 0.35 * sl; p[oL + 'P'] += 0.25 * sl;
+    p.headPitch += -0.4 * sl; p.headRoll += sd * 0.25 * sl;
+    const fA = (ph, f) => S(t * f + ph);
     const air = { lArmR: 2.0 + 0.5 * fA(0, 3.1), rArmR: 2.1 + 0.5 * fA(1, 2.7), lArmP: 0.6 * fA(2, 2.3), rArmP: 0.7 * fA(0.5, 2.9),
       lLegR: 0.55 + 0.35 * fA(1.3, 2.5), rLegR: 0.6 + 0.35 * fA(2.2, 2.2), lLegP: 0.5 * fA(0.7, 1.9), rLegP: -0.5 * fA(1.9, 2.4),
       headPitch: -0.3 + 0.25 * fA(0.2, 2.1), headRoll: 0.3 * fA(1, 1.7), headYaw: 0.25 * fA(2, 1.3) };
     const stag = { lArmR: 0, lArmP: 0, rArmR: 0.08, rArmP: 0.08, lLegR: 0.05, lLegP: 0.05, rLegR: 0.12, rLegP: 0.12, headPitch: 0.15, headRoll: 0.15, headYaw: 0.15 };
-    for (const key in air) { const w = Math.min(1, Math.max(0, (t - T1 - stag[key]) / 0.5)); p[key] = p[key] + (air[key] - p[key]) * quadIO(w); }
+    for (const key in air) { const w = Math.min(1, Math.max(0, (t - T1 + 0.2 - stag[key]) / 0.6)); p[key] = p[key] + (air[key] - p[key]) * quadIO(w); }
     return p; },
   fall: (t) => { const u = Math.min(1, t / 0.35); return pose({ lean: -PI / 2 * u, rootY: -2.3 * u, lArmR: 1.2 * u, rArmR: 1.2 * u }); },
   // story poses
