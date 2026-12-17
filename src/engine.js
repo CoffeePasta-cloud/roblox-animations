@@ -546,7 +546,7 @@ export const ANIMS = {
     stage(SIT, tw, a.sitDur ?? 0.75, bo(1.4), { torso: 0.12, rArm: 0.17, lArm: 0.22, head: 0.3 }, 0.9, 0.16);
     stage(BACK, tr, 0.6, quadIO, { torso: 0, head: 0.06, lArm: 0.05, rArm: 0.09 }, 0.3, 0.1);
     stage(FWD, tf, 0.55, bo(1.3), { torso: 0, head: 0.1, rArm: 0.06, lArm: 0.13 }, 0.5, 0.12);
-    stage(LIE, tl, a.lieDur ?? 0.85, bo(1.1), { torso: 0, head: 0.12, lArm: 0.08, rArm: 0.17 }, 0.6, 0.14);
+    stage(LIE, tl, a.lieDur ?? 0.85, bo(a.lieBack ?? 1.1), { torso: 0, head: 0.12, lArm: 0.08 * (a.lieDur ?? 0.85) / 0.85, rArm: 0.17 * (a.lieDur ?? 0.85) / 0.85 }, a.lieDrag ?? 0.6, 0.14);
     if (t >= tw) { const k = S(PI * Math.min(1, (t - tw) / 0.22)) * Math.exp(-(t - tw) * 3) * (a.jolt ?? 1);
       p.lean += 0.22 * k; p.lArmR += 0.9 * k; p.rArmR += 0.75 * k; p.lArmP += 0.5 * k; p.rArmP += 0.4 * k; p.headPitch -= 0.3 * k; }
     // legs stay where they lie: same world angle, hips anchored on the mattress

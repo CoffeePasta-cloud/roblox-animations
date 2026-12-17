@@ -35,10 +35,11 @@ SLIDE = 1.8                # creeps toward the edge, dragged by the hanging arm 
 TIP = 3.1                  # ... slips, rolling over faster, and leaves the bed here; then free fall
 T_C = 13.8                 # hard cut: bedroom
 W_TW, W_TR, W_TF, W_TL = 0.06, 2.4, 3.15, 5.0   # (s after T_C) jolts awake and sits up; leans back relieved; tips forward
-TW, TR, TF, TL = (T_C + v for v in (W_TW, W_TR, W_TF, W_TL))  # hands on his legs, puff of breath; lies back down
+TW, TR, TF, TL = (round(T_C + v, 3) for v in (W_TW, W_TR, W_TF, W_TL))  # hands on his legs, puff of breath; lies back down
 ZOOM = 0.9                 # the wake-up shot opens close on his face and pulls quickly out
-T_C2 = TL + 2.0            # hard cut: asleep at the bed's edge again; slow push in to the opening close-up (loop)
-DUR = T_C2 + 3.3
+EPS = 0.005                # switch the pose a hair before the cut, so no frame shows the old pose in the new shot
+T_C2 = round(TL + 2.6, 3)           # hard cut: asleep at the bed's edge again; slow push in to the opening close-up (loop)
+DUR = round(T_C2 + 3.3, 3)
 G = 27.0                   # gravity in studs/s^2 (9.8 m/s^2 at Roblox scale)
 
 PROPS = []
@@ -179,7 +180,7 @@ while T_B + 0.05 * n < T_C - 0.01:   # sampled every 0.05 s, linear between samp
                   "faceDir": False, "ease": "linear"})
     n += 1
 moves.append({"char": "noob", "t": T_C, "pos": rel(ROOM, MID), "faceDir": False, "ease": "step"})
-moves.append({"char": "noob", "t": T_C2, "pos": rel(ROOM, REL), "faceDir": False, "ease": "step"})   # (off camera, at the cut)
+moves.append({"char": "noob", "t": T_C2 - EPS, "pos": rel(ROOM, REL), "faceDir": False, "ease": "step"})   # (off camera, at the cut)
 
 flat = {"side": "r", "dangle": 0}
 hang = {"side": "r"}
@@ -204,11 +205,12 @@ script = {
         {"char": "noob", "anim": "sleepDangle", "start": -1, "end": T_B + 0.2, "fade": 0.001, **hang},
         {"char": "noob", "anim": "fallOff", "start": T_B, "end": T_C + 1, "fade": 0.001, "side": "r", "slide": SLIDE, "tip": TIP},
         # bedroom: jolts awake, sits up, relieved (leans back, then forward, hands on legs), lies back down; hips and legs stay put
-        {"char": "noob", "anim": "wakeUp", "start": T_C, "end": T_C2, "fade": 0.001, "tw": W_TW, "tr": W_TR, "tf": W_TF, "tl": W_TL},
+        {"char": "noob", "anim": "wakeUp", "start": T_C, "end": T_C2 - EPS, "fade": 0.001, "tw": W_TW, "tr": W_TR, "tf": W_TF, "tl": W_TL,
+         "lieDur": 2.0, "lieBack": 0.35, "lieDrag": 0.35},
         # cut: asleep at the edge, arm and leg hanging; phased so the last frame matches the first (loop)
-        {"char": "noob", "anim": "sleepDangle", "start": T_C2, "end": DUR + 2, "fade": 0.001, "phase": 1 - (DUR - T_C2), **hang},
-        {"char": "noob", "face": "drool", "start": -1, "end": T_B + 1.1},
-        {"char": "noob", "face": "shocked", "start": T_B + 1.1, "end": T_C},
+        {"char": "noob", "anim": "sleepDangle", "start": T_C2 - EPS, "end": DUR + 2, "fade": 0.001, "phase": 1 - (DUR - (T_C2 - EPS)), **hang},
+        {"char": "noob", "face": "drool", "start": -1, "end": T_B + 1.8},
+        {"char": "noob", "face": "shocked", "start": T_B + 1.8, "end": T_C},
         {"char": "noob", "face": "drool", "start": T_C, "end": TW},
         {"char": "noob", "face": "startled", "start": TW, "end": TR},
         {"char": "noob", "face": "relief", "start": TR, "end": TL + 0.6},
@@ -216,11 +218,11 @@ script = {
     ],
     "shots": shots,
     # the fall: barely a tremor at first, stronger the deeper he drops; after the cut it dies away fast (not at once)
-    "camShake": [[T_B, 0.0], [T_B + 0.6, 0.12], [T_B + TIP, 0.3], [T_C - 0.01, 1.0], [T_C, 1.0], [T_C + 0.12, 0.65],
-                 [T_C + 0.3, 0.3], [T_C + 0.5, 0.1], [T_C + 0.7, 0.0]],
+    "camShake": [[T_B + 1.0, 0.0], [T_B + 1.8, 0.03], [T_B + TIP, 0.08], [T_C - 0.01, 0.35], [T_C, 0.35], [T_C + 0.12, 0.23],
+                 [T_C + 0.3, 0.1], [T_C + 0.5, 0.035], [T_C + 0.7, 0.0]],
     # relief: a little puff of breath from his mouth as he tips forward (unlit, fading in over 0.85 s)
-    "sprites": [{"image": "/assets/props/puff.png", "char": "noob", "start": TF + 0.08, "end": TF + 1.9, "size": 0.7, "aspect": 640 / 579,
-                 "fadeIn": 0.85, "fadeOut": 0.4, "off": [0, -0.25, 0.85], "drift": [0, 0.05, 0.45], "grow": 0.15}],
+    "sprites": [{"image": "/assets/props/puff.png", "char": "noob", "start": TF + 0.08, "end": TF + 1.9, "size": 0.55, "aspect": 640 / 579,
+                 "fadeIn": 0.85, "fadeOut": 0.4, "off": [0, -0.25, 0.85], "drift": [0, -0.2, 0.25], "grow": 0.08}],
     "props": PROPS,
 }
 
