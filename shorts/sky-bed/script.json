@@ -1,6 +1,6 @@
 {
  "fps": 60,
- "duration": 21.400000000000002,
+ "duration": 24.1,
  "captions": false,
  "autoFrame": false,
  "title": "",
@@ -1488,7 +1488,7 @@
   },
   {
    "char": "noob",
-   "t": 18.1,
+   "t": 20.8,
    "pos": [
     598.85,
     2.0,
@@ -1519,78 +1519,20 @@
   },
   {
    "char": "noob",
-   "anim": "sleepDangle",
+   "anim": "wakeUp",
    "start": 13.8,
-   "end": 14.360000000000001,
+   "end": 20.8,
    "fade": 0.001,
-   "side": "r",
-   "dangle": 0
-  },
-  {
-   "char": "noob",
-   "anim": "trans",
-   "start": 13.860000000000001,
-   "end": 16.650000000000002,
-   "fade": 0.001,
-   "from": "sleepDangle",
-   "fromArgs": {
-    "side": "r",
-    "dangle": 0
-   },
-   "fromOff": 0.0600000000000005,
-   "to": "sitBed",
-   "toArgs": {
-    "sit": 1.35
-   },
-   "legsLevel": true,
-   "jolt": 1,
-   "dur": 0.75,
-   "headDrag": 0.9,
-   "headLag": 0.16,
-   "delays": {
-    "torso": 0.12,
-    "rArm": 0.17,
-    "lArm": 0.22,
-    "rLeg": 0.2,
-    "lLeg": 0.26,
-    "head": 0.3
-   }
-  },
-  {
-   "char": "noob",
-   "anim": "trans",
-   "start": 16.6,
-   "end": 18.1,
-   "fade": 0.001,
-   "from": "sitBed",
-   "fromArgs": {
-    "sit": 1.35
-   },
-   "fromOff": 2.74,
-   "legsLevel": true,
-   "to": "sleepDangle",
-   "toArgs": {
-    "side": "r",
-    "dangle": 0
-   },
-   "ease": "quad",
-   "dur": 1.0,
-   "headDrag": 0.5,
-   "headLag": 0.18,
-   "delays": {
-    "torso": 0.0,
-    "rArm": 0.06,
-    "lArm": 0.1,
-    "rLeg": 0.08,
-    "lLeg": 0.12,
-    "head": 0.18
-   }
+   "tw": 0.06,
+   "tr": 2.4,
+   "tf": 3.15,
+   "tl": 5.0
   },
   {
    "char": "noob",
    "anim": "sleepDangle",
-   "start": 18.1,
-   "end": 23.400000000000002,
+   "start": 20.8,
+   "end": 26.1,
    "fade": 0.001,
    "phase": -2.3000000000000007,
    "side": "r"
@@ -1617,13 +1559,19 @@
    "char": "noob",
    "face": "startled",
    "start": 13.860000000000001,
-   "end": 17.3
+   "end": 16.2
+  },
+  {
+   "char": "noob",
+   "face": "relief",
+   "start": 16.2,
+   "end": 19.400000000000002
   },
   {
    "char": "noob",
    "face": "drool",
-   "start": 17.3,
-   "end": 23.400000000000002
+   "start": 19.400000000000002,
+   "end": 26.1
   }
  ],
  "shots": [
@@ -1683,6 +1631,36 @@
   },
   {
    "start": 13.8,
+   "type": "close",
+   "focus": "noob",
+   "pos": [
+    601.6,
+    7.2,
+    0.2
+   ],
+   "target": [
+    600.0,
+    3.1,
+    -3.0
+   ],
+   "fov": 34,
+   "endPos": [
+    606.5,
+    5.4,
+    9.0
+   ],
+   "endTarget": [
+    599.7,
+    3.0,
+    -1.6
+   ],
+   "endFov": 52,
+   "moveEase": "quadOut",
+   "in": "cut",
+   "follow": false
+  },
+  {
+   "start": 14.700000000000001,
    "type": "wide",
    "focus": "noob",
    "pos": [
@@ -1696,11 +1674,10 @@
     -1.6
    ],
    "fov": 52,
-   "in": "cut",
    "follow": false
   },
   {
-   "start": 18.1,
+   "start": 20.8,
    "type": "close",
    "focus": "noob",
    "pos": [
@@ -1729,6 +1706,67 @@
    "in": "cut",
    "handheld": 0,
    "follow": false
+  }
+ ],
+ "camShake": [
+  [
+   7.5,
+   0.0
+  ],
+  [
+   8.1,
+   0.12
+  ],
+  [
+   10.6,
+   0.3
+  ],
+  [
+   13.790000000000001,
+   1.0
+  ],
+  [
+   13.8,
+   1.0
+  ],
+  [
+   13.92,
+   0.65
+  ],
+  [
+   14.100000000000001,
+   0.3
+  ],
+  [
+   14.3,
+   0.1
+  ],
+  [
+   14.5,
+   0.0
+  ]
+ ],
+ "sprites": [
+  {
+   "image": "/assets/props/puff.png",
+   "char": "noob",
+   "start": 17.029999999999998,
+   "end": 18.849999999999998,
+   "size": 1.1,
+   "aspect": 1.1053540587219344,
+   "fadeIn": 0.85,
+   "fadeOut": 0.4,
+   "off": [
+    0,
+    -0.2,
+    1.05
+   ],
+   "drift": [
+    0,
+    0.05,
+    0.45
+   ],
+   "grow": 0.25
   }
  ],
  "props": [

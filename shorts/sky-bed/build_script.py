@@ -1,8 +1,9 @@
 """Sky bed (loop): the noob sleeps on a bed high in the sky, its legs dropping into a dark blue fog (the colour of
 the skybox's bottom). One shot pulls slowly out from his drooling face to the whole bed over the void; hard cut: he
-slowly rolls off (dragged by his hanging arm and leg) and falls into the fog; hard cut: he jolts awake in the middle of
-his bed at home and sits up, then lies back down, rolls back to the edge, and the camera pushes in to the exact opening
-close-up, so the video loops.
+slowly rolls off (dragged by his hanging arm and leg) and falls into the fog, the camera shaking harder the deeper he
+drops; hard cut: close on his face as he jolts awake in the middle of his bed at home, pulling out fast; he sits up (hips
+and legs stay put), leans back relieved, tips forward with a puff of breath, lies back down; hard cut: asleep at the
+bed's edge, the camera pushing in to the exact opening close-up, so the video loops.
 
 Run: python3 shorts/sky-bed/build_script.py   (writes script.json, build/timeline.json + silent build/voice.wav)
 Both beds are the user's bed model (assets/props/bed.glb, from assets/props/src/bed), scale 0.75, rotated so the
@@ -33,9 +34,10 @@ T_B = 7.5                  # hard cut: sliding off and falling
 SLIDE = 1.8                # creeps toward the edge, dragged by the hanging arm and leg
 TIP = 3.1                  # ... slips, rolling over faster, and leaves the bed here; then free fall
 T_C = 13.8                 # hard cut: bedroom
-TW = T_C + 0.06            # jolts awake straight away and sits up
-TL = T_C + 2.8             # lies back down (in the middle of the bed)
-T_C2 = TL + 1.5            # hard cut: asleep at the bed's edge again; slow push in to the opening close-up (loop)
+W_TW, W_TR, W_TF, W_TL = 0.06, 2.4, 3.15, 5.0   # (s after T_C) jolts awake and sits up; leans back relieved; tips forward
+TW, TR, TF, TL = (T_C + v for v in (W_TW, W_TR, W_TF, W_TL))  # hands on his legs, puff of breath; lies back down
+ZOOM = 0.9                 # the wake-up shot opens close on his face and pulls quickly out
+T_C2 = TL + 2.0            # hard cut: asleep at the bed's edge again; slow push in to the opening close-up (loop)
 DUR = T_C2 + 3.3
 G = 27.0                   # gravity in studs/s^2 (9.8 m/s^2 at Roblox scale)
 
@@ -124,6 +126,8 @@ CU_BACK = [-1.15, 10.8, -2.05]     # the same view pulled back (start of the fin
 sky_cu = (rel(SKY, CU_POS), rel(SKY, CU_TGT))
 room_cu = (rel(ROOM, CU_POS), rel(ROOM, CU_TGT))
 
+WIDE = ([6.5, 5.4, 9.0], [-0.3, 3.0, -1.6])
+WAKE_CU = ([1.6, 7.2, 0.2], [0.0, 3.1, -3.0])    # above his face (lying in the middle of the bed), from the foot side
 shots = [
     # 1: one shot: close on the face, then a slow crane out to the bed over the void, the legs lost in the fog
     {"start": 0, "type": "close", "focus": "noob", "pos": sky_cu[0], "target": sky_cu[1], "fov": CU_FOV,
@@ -132,9 +136,11 @@ shots = [
     # 2: hard cut: from beside the bed, looking down as he rolls off and drops away into the fog
     {"start": T_B, "type": "wide", "focus": "noob", "pos": [-9.0, BY + 9.0, 6.5], "target": rel(SKY, [-3.0, 1.5, -0.5]),
      "fov": 56, "in": "cut", "aim": [0, -0.6, 0], "followAmt": 0, "follow": False},
-    # 3: hard cut: the bedroom, he jolts awake and sits up
-    {"start": T_C, "type": "wide", "focus": "noob", "pos": rel(ROOM, [6.5, 5.4, 9.0]), "target": rel(ROOM, [-0.3, 3.0, -1.6]),
-     "fov": 52, "in": "cut", "follow": False},
+    # 3: hard cut: the bedroom, close on his face as he jolts awake, pulling quickly out (quad out) to the room
+    {"start": T_C, "type": "close", "focus": "noob", "pos": rel(ROOM, WAKE_CU[0]), "target": rel(ROOM, WAKE_CU[1]), "fov": 34,
+     "endPos": rel(ROOM, WIDE[0]), "endTarget": rel(ROOM, WIDE[1]), "endFov": 52, "moveEase": "quadOut", "in": "cut", "follow": False},
+    {"start": T_C + ZOOM, "type": "wide", "focus": "noob", "pos": rel(ROOM, WIDE[0]), "target": rel(ROOM, WIDE[1]),
+     "fov": 52, "follow": False},
     # 4: he's asleep again: slow push in to the opening close-up (the loop point)
     {"start": T_C2, "type": "close", "focus": "noob", "pos": rel(ROOM, CU_BACK), "target": room_cu[1], "fov": 42,
      "endPos": room_cu[0], "endTarget": room_cu[1], "endFov": CU_FOV, "moveEase": "quad", "in": "cut",
@@ -197,24 +203,24 @@ script = {
     "actions": [
         {"char": "noob", "anim": "sleepDangle", "start": -1, "end": T_B + 0.2, "fade": 0.001, **hang},
         {"char": "noob", "anim": "fallOff", "start": T_B, "end": T_C + 1, "fade": 0.001, "side": "r", "slide": SLIDE, "tip": TIP},
-        {"char": "noob", "anim": "sleepDangle", "start": T_C, "end": TW + 0.5, "fade": 0.001, **flat},
-        # jolts, then sits up: torso first, each limb a little later, the head dragged back then catching up (back-out ease)
-        {"char": "noob", "anim": "trans", "start": TW, "end": TL + 0.05, "fade": 0.001, "from": "sleepDangle", "fromArgs": flat,
-         "fromOff": TW - T_C, "to": "sitBed", "toArgs": {"sit": 1.35}, "legsLevel": True, "jolt": 1, "dur": 0.75, "headDrag": 0.9, "headLag": 0.16,
-         "delays": {"torso": 0.12, "rArm": 0.17, "lArm": 0.22, "rLeg": 0.2, "lLeg": 0.26, "head": 0.3}},
-        # lies back down (gentler), the head lagging forward
-        {"char": "noob", "anim": "trans", "start": TL, "end": T_C2, "fade": 0.001, "from": "sitBed", "fromArgs": {"sit": 1.35}, "fromOff": TL - TW, "legsLevel": True,
-         "to": "sleepDangle", "toArgs": flat, "ease": "quad", "dur": 1.0, "headDrag": 0.5, "headLag": 0.18,
-         "delays": {"torso": 0.0, "rArm": 0.06, "lArm": 0.1, "rLeg": 0.08, "lLeg": 0.12, "head": 0.18}},
+        # bedroom: jolts awake, sits up, relieved (leans back, then forward, hands on legs), lies back down; hips and legs stay put
+        {"char": "noob", "anim": "wakeUp", "start": T_C, "end": T_C2, "fade": 0.001, "tw": W_TW, "tr": W_TR, "tf": W_TF, "tl": W_TL},
         # cut: asleep at the edge, arm and leg hanging; phased so the last frame matches the first (loop)
         {"char": "noob", "anim": "sleepDangle", "start": T_C2, "end": DUR + 2, "fade": 0.001, "phase": 1 - (DUR - T_C2), **hang},
         {"char": "noob", "face": "drool", "start": -1, "end": T_B + 1.1},
         {"char": "noob", "face": "shocked", "start": T_B + 1.1, "end": T_C},
         {"char": "noob", "face": "drool", "start": T_C, "end": TW},
-        {"char": "noob", "face": "startled", "start": TW, "end": TL + 0.7},
-        {"char": "noob", "face": "drool", "start": TL + 0.7, "end": DUR + 2},
+        {"char": "noob", "face": "startled", "start": TW, "end": TR},
+        {"char": "noob", "face": "relief", "start": TR, "end": TL + 0.6},
+        {"char": "noob", "face": "drool", "start": TL + 0.6, "end": DUR + 2},
     ],
     "shots": shots,
+    # the fall: barely a tremor at first, stronger the deeper he drops; after the cut it dies away fast (not at once)
+    "camShake": [[T_B, 0.0], [T_B + 0.6, 0.12], [T_B + TIP, 0.3], [T_C - 0.01, 1.0], [T_C, 1.0], [T_C + 0.12, 0.65],
+                 [T_C + 0.3, 0.3], [T_C + 0.5, 0.1], [T_C + 0.7, 0.0]],
+    # relief: a little puff of breath from his mouth as he tips forward (unlit, fading in over 0.85 s)
+    "sprites": [{"image": "/assets/props/puff.png", "char": "noob", "start": TF + 0.08, "end": TF + 1.9, "size": 1.1, "aspect": 640 / 579,
+                 "fadeIn": 0.85, "fadeOut": 0.4, "off": [0, -0.2, 1.05], "drift": [0, 0.05, 0.45], "grow": 0.25}],
     "props": PROPS,
 }
 

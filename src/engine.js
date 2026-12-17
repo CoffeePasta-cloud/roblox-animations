@@ -421,7 +421,7 @@ class Character {
     const J = this.j, ax = (axis, a) => Quaternion.RotationAxis(axis, a);
     const qx = (a) => ax(B.Axis.X, a), qy = (a) => ax(B.Axis.Y, a), qz = (a) => ax(B.Axis.Z, a);
     this.root.position.set(x, y, z); this.root.rotation.y = yaw;
-    J.root.position.y = PIVOT.root[1] + p.rootY;
+    J.root.position.y = PIVOT.root[1] + p.rootY; J.root.position.z = PIVOT.root[2] + (p.rootZ || 0);
     J.root.rotationQuaternion = qx(p.lean).multiply(qy(p.twist)).multiply(qz(p.tilt));
     J.neck.rotationQuaternion = qy(p.headYaw).multiply(qx(p.headPitch)).multiply(qz(p.headRoll));
     // limbs: pitch (forward > 0) then roll outward (> 0)
@@ -437,7 +437,7 @@ class Character {
 }
 
 // ---------- Animation presets ----------
-const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRoll', 'lArmP', 'lArmR', 'rArmP', 'rArmR', 'lLegP', 'lLegR', 'rLegP', 'rLegR', 'lLegY', 'lLegZ', 'rLegY', 'rLegZ'];
+const KEYS = ['rootY', 'rootZ', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRoll', 'lArmP', 'lArmR', 'rArmP', 'rArmR', 'lLegP', 'lLegR', 'rLegP', 'rLegR', 'lLegY', 'lLegZ', 'rLegY', 'rLegZ'];
 const pose = (o = {}) => Object.fromEntries(KEYS.map(k => [k, o[k] || 0]));
 const S = Math.sin, PI = Math.PI;
 
@@ -522,6 +522,41 @@ export const ANIMS = {
     if (a.jolt) { const k = S(PI * Math.min(1, t / 0.22)) * Math.exp(-t * 3) * a.jolt;
       p.rootY += 0.55 * k; p.lean += 0.2 * k; p.lArmR += 0.9 * k; p.rArmR += 0.9 * k; p.lArmP += 0.5 * k; p.rArmP += 0.5 * k; p.lLegP += 0.35 * k; p.rLegP += 0.25 * k; p.headPitch -= 0.3 * k; }
     return p; },
+  // woken in bed (bedroom sequence, all times s into the action): lying flat ("sleepDangle" flat), jolts at "tw" and sits
+  // up (back out, each part on its own delay, the head dragged), pants and looks round; at "tr" leans back, relieved
+  // (quad in-out); at "tf" tips forward with both hands onto his legs (back out); at "tl" lies back down (back out),
+  // the arms dragged after the torso. Only the upper body moves: the hips stay put on the mattress and the legs keep still.
+  wakeUp: (t, d, a = {}) => {
+    const flat = { side: 'r', dangle: 0 }, sit = a.sit ?? 1.35, tw = a.tw ?? 0.06, tr = a.tr ?? 2.4, tf = a.tf ?? 3.15, tl = a.tl ?? 5.0;
+    const LIE = ANIMS.sleepDangle(t, d, flat), L0 = ANIMS.sleepDangle(0, d, flat);
+    const SIT = ANIMS.sitBed(t - tw, d, { sit, look: a.look ?? 0.5 });
+    const ph = Math.max(0, t - tr), calm = S(t * 2.2);
+    const BACK = { ...SIT, lean: -0.2 + 0.015 * calm, headPitch: -0.22, headYaw: 0, headRoll: 0.04, lArmP: 0.3, rArmP: 0.34, lArmR: 0.3, rArmR: 0.26 };
+    const FWD = { ...SIT, lean: 0.3 + 0.015 * calm, headPitch: 0.08 + 0.02 * calm, headYaw: 0.04, headRoll: -0.04,
+      lArmP: a.fwdArmP ?? 0.95, rArmP: (a.fwdArmP ?? 0.95) - 0.07, lArmR: -0.06, rArmR: -0.12 };
+    const G = { torso: ['lean', 'twist', 'tilt'], head: ['headPitch', 'headYaw', 'headRoll'], lArm: ['lArmP', 'lArmR'], rArm: ['rArmP', 'rArmR'] };
+    const p = { ...LIE };
+    const stage = (X, t0, dur, ez, dl, drag, lag) => {
+      const u = (g) => ez(Math.min(1, Math.max(0, (t - t0 - (dl[g] || 0)) / dur)));
+      const l0 = p.lean;
+      for (const g in G) { const w = u(g); for (const k of G[g]) p[k] = p[k] + (X[k] - p[k]) * w; }
+      if (drag) { const ut = u('torso'), uh = ez(Math.min(1, Math.max(0, (t - t0 - (dl.torso || 0) - lag) / dur))); p.headPitch += drag * (uh - ut) * Math.sign(X.lean - l0); }
+    };
+    const bo = (c) => (x) => backOutC(x, c);
+    stage(SIT, tw, a.sitDur ?? 0.75, bo(1.4), { torso: 0.12, rArm: 0.17, lArm: 0.22, head: 0.3 }, 0.9, 0.16);
+    stage(BACK, tr, 0.6, quadIO, { torso: 0, head: 0.06, lArm: 0.05, rArm: 0.09 }, 0.3, 0.1);
+    stage(FWD, tf, 0.55, bo(1.3), { torso: 0, head: 0.1, rArm: 0.06, lArm: 0.13 }, 0.5, 0.12);
+    stage(LIE, tl, a.lieDur ?? 0.85, bo(1.1), { torso: 0, head: 0.12, lArm: 0.08, rArm: 0.17 }, 0.6, 0.14);
+    if (t >= tw) { const k = S(PI * Math.min(1, (t - tw) / 0.22)) * Math.exp(-(t - tw) * 3) * (a.jolt ?? 1);
+      p.lean += 0.22 * k; p.lArmR += 0.9 * k; p.rArmR += 0.75 * k; p.lArmP += 0.5 * k; p.rArmP += 0.4 * k; p.headPitch -= 0.3 * k; }
+    // legs stay where they lie: same world angle, hips anchored on the mattress
+    for (const s of ['l', 'r']) { p[s + 'LegP'] = L0[s + 'LegP'] + (p.lean - L0.lean); p[s + 'LegR'] = L0[s + 'LegR']; }
+    const hip = (lean, tw2, tl2) => { const q = Quaternion.RotationAxis(B.Axis.X, lean).multiply(Quaternion.RotationAxis(B.Axis.Y, tw2)).multiply(Quaternion.RotationAxis(B.Axis.Z, tl2));
+      const v = new Vector3(0, -1, 0), o = Vector3.Zero(); v.rotateByQuaternionToRef(q, o); return o; };
+    const h0 = hip(L0.lean, 0, 0), h = hip(p.lean, p.twist, p.tilt);
+    const lieW = Math.max(0, Math.min(1, (L0.lean + 0.25 - p.lean) / 0.25));   // breathing shows only while lying
+    p.rootY = -(a.lie ?? 2.3) + h0.y - h.y + 0.03 * S(t * 1.6) * lieW; p.rootZ = h0.z - h.z;
+    return p; },
   // rolling off the bed's edge and falling: "side" ('l' = toward +x). For "slide" s the body creeps toward the edge,
   // dragged by the hanging arm and leg, barely turning; then it slips, rolling over faster and faster until "tip" s, when
   // it leaves the bed and falls, still turning, the limbs flailing in the air (each on its own rhythm, starting in turn)
@@ -603,6 +638,7 @@ const easeIO = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 const quadIO = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
 const BACK = 1.2; // gentler than the textbook 1.70158: about 6% overshoot
 const elasticOut = (x) => x <= 0 ? 0 : x >= 1 ? 1 : Math.pow(2, -10 * x) * Math.sin((x * 10 - 0.75) * (2 * Math.PI) / 3) + 1;
+const backOutC = (x, c) => x <= 0 ? 0 : x >= 1 ? 1 : 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2);
 const backOut = (x) => { const c = 1.4; return x <= 0 ? 0 : x >= 1 ? 1 : 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 const backIO = (x) => { const c = BACK * 1.525; return x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? (Math.pow(2 * x, 2) * ((c + 1) * 2 * x - c)) / 2 : (Math.pow(2 * x - 2, 2) * ((c + 1) * (x * 2 - 2) + c) + 2) / 2; };
 // bouncy: launches fast, overshoots ~20%, dips back ~3%, settles (a hop up onto something)
@@ -1365,6 +1401,28 @@ function animateWater(w, t) {
     r.m.position.set(x, w.top + 0.06, z); r.m.scaling.set(R, 1, R); r.m.material.alpha = 0.7 * (1 - age) * Math.min(1, age * 5);
   }
 }
+// "sprites": [{ image, char, start, end, size, fadeIn, fadeOut, off: [right, up, forward] from the face, drift: [r, u, f]
+// studs/s, grow (size/s), flipX }]: an unlit picture facing the camera at a character's face (e.g. a puff of breath)
+let SPRITES = [];
+function spritesAt(t) {
+  if (!SPRITES.length && S_.sprites && !S_._spr) { S_._spr = 1;
+    SPRITES = S_.sprites.map((sp, i) => { const m = B.MeshBuilder.CreatePlane('sprite' + i, { size: 1 }, scene); m.billboardMode = B.Mesh.BILLBOARDMODE_ALL;
+      const mt = new B.StandardMaterial('spriteMat' + i, scene), tx = new B.Texture(sp.image, scene); tx.hasAlpha = true; if (sp.flipX) { tx.uScale = -1; tx.uOffset = 1; }
+      mt.diffuseTexture = tx; mt.emissiveTexture = tx; mt.useAlphaFromDiffuseTexture = true; mt.disableLighting = true; mt.fogEnabled = false; mt.backFaceCulling = false;
+      mt.emissiveColor = new Color3(1, 1, 1).scale(sp.bright ?? 0.92); m.material = mt; if (GLOW) GLOW.addExcludedMesh(m); m.setEnabled(false);
+      return { sp: { ...sp, start: parseT(sp.start), end: parseT(sp.end) }, m }; }); }
+  for (const { sp, m } of SPRITES) {
+    if (t < sp.start || t >= sp.end || !chars[sp.char]) { m.setEnabled(false); continue; }
+    const c = chars[sp.char], chain = []; for (let n = c.faceMesh; n; n = n.parent) chain.unshift(n); chain.forEach(n => n.computeWorldMatrix(true));
+    const wm = c.j.neck.getWorldMatrix(), fc = c.faceMesh.getBoundingInfo().boundingBox.centerWorld;
+    const ax = [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1)].map(v => Vector3.TransformNormal(v, wm).normalize());
+    const u = t - sp.start, o = sp.off || [0, 0, 0.5], dr = sp.drift || [0, 0, 0];
+    const pos = fc.clone(); for (let k = 0; k < 3; k++) pos.addInPlace(ax[k].scale(o[k] + dr[k] * u));
+    m.position.copyFrom(pos); const s = (sp.size ?? 1) + (sp.grow || 0) * u; m.scaling.set(s * (sp.aspect ?? 1), s, 1);
+    const fi = Math.min(1, u / (sp.fadeIn ?? 0.3)), fo = Math.min(1, (sp.end - t) / (sp.fadeOut ?? 0.3));
+    m.visibility = Math.max(0, Math.min(fi, fo)); m.setEnabled(true);
+  }
+}
 function poseAt(t) {
   for (const id in chars) charState(id, t);
   for (const p of PROPS) {
@@ -1382,7 +1440,7 @@ function poseAt(t) {
     let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++;
     const sh = SHOTS[i], end = SHOTS[i + 1]?.start ?? TL.duration;
     const u = Math.min(1, Math.max(0, (t - sh.start) / Math.max(0.01, end - sh.start)));
-    const w = sh.moveEase === 'linear' ? u : sh.moveEase === 'quad' ? quadIO(u) : backIO(u);
+    const w = sh.moveEase === 'linear' ? u : sh.moveEase === 'quad' ? quadIO(u) : sh.moveEase === 'quadOut' ? 1 - (1 - u) * (1 - u) : backIO(u);
     cam = { pos: sh.from.pos.map((v, k) => lerp(v, sh.to.pos[k], w)), target: sh.from.target.map((v, k) => lerp(v, sh.to.target[k], w)), fov: lerp(sh.from.fov, sh.to.fov ?? sh.from.fov, w), roll: sh.from.roll, shake: sh.shake };
     // image zoom (as a narrower lens): crash moves, and zoom / white transitions on both sides of a cut
     let z = 1; const nx = SHOTS[i + 1], left = end - t, dt = t - sh.start;
@@ -1449,6 +1507,18 @@ function poseAt(t) {
       cam = { ...cam, pos: cam.pos.map((v, k) => v + up[k] * bob), target: cam.target.map((v, k) => v + rt[k] * dl * yawJ + up[k] * dl * pitJ), roll: (cam.roll || 0) + 0.02 * hh * n(0.6, 0.3, 0.1, 5.1) };
     }
   }
+  if (S_.camShake) { // "camShake": [[t, amp], ...]: a fast jitter of the view, amp linear between keys (1 = about 0.7 deg)
+    const ks = S_.camShake; let amp = 0;
+    if (t >= ks[0][0] && t <= ks[ks.length - 1][0]) for (let k = 0; k + 1 < ks.length; k++) if (t >= ks[k][0] && t <= ks[k + 1][0]) { const f = (t - ks[k][0]) / Math.max(1e-6, ks[k + 1][0] - ks[k][0]); amp = ks[k][1] + (ks[k + 1][1] - ks[k][1]) * f; break; }
+    if (amp) {
+      const d = cam.target.map((v, k) => v - cam.pos[k]), dl = Math.hypot(...d) || 1, f = d.map(v => v / dl);
+      const r = [f[2], 0, -f[0]], rl = Math.hypot(...r) || 1, rt = r.map(v => v / rl);
+      const up = [f[1] * rt[2] - f[2] * rt[1], f[2] * rt[0] - f[0] * rt[2], f[0] * rt[1] - f[1] * rt[0]];
+      const n = (p) => 0.5 * S(t * 23.3 + p) + 0.3 * S(t * 37.9 + 2 * p) + 0.2 * S(t * 13.1 + 3 * p);
+      const yj = 0.012 * amp * n(0.3), pj = 0.012 * amp * n(1.9);
+      cam = { ...cam, target: cam.target.map((v, k) => v + rt[k] * dl * yj + up[k] * dl * pj), roll: (cam.roll || 0) + 0.008 * amp * n(4.1) };
+    }
+  }
   camera.position.set(...cam.pos);
   { // hide characters standing between the camera and what the shot looks at
     const P = cam.pos, Tg = cam.target, dv = Tg.map((v, k) => v - P[k]), dl = Math.hypot(...dv) || 1, u = dv.map(v => v / dl);
@@ -1469,6 +1539,7 @@ function poseAt(t) {
   camera.setTarget(new Vector3(...cam.target));
   if (cam.roll) camera.rotation.z += cam.roll;
   if (cam.shake) camera.rotation.z += 0.01 * cam.shake * S(t * 37);
+  spritesAt(t);
   return cam;
 }
 
