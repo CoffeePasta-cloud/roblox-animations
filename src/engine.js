@@ -64,6 +64,7 @@ const ACCESSORIES = {
   bunHair: { file: '/assets/accessories/bun_hair.glb', joint: 'neck', top: 5.9, offset: [0, 0, -0.15], rotY: 0 },
   longHair: { file: '/assets/accessories/long_brown_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.25], rotY: Math.PI },
   blondeHair: { file: '/assets/accessories/blonde_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.2], rotY: Math.PI },     // long blonde (female characters)
+  blackHair: { file: '/assets/accessories/black_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.2], rotY: Math.PI },       // the long blonde hair recoloured black (the sister)
   blondeHair2: { file: '/assets/accessories/blonde_hair2.glb', joint: 'neck', top: 5.55, offset: [-0.14, 0, -0.12], scale: 1.14, rotY: 0 },
   glasses: { file: '/assets/accessories/glasses.glb', joint: 'neck', top: 4.85, offset: [0, 0, 0.3], rotY: Math.PI , faceWear: true },
   roundGlasses: { file: '/assets/accessories/round_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.35], rotY: Math.PI , faceWear: true },
@@ -518,6 +519,21 @@ export const ANIMS = {
   waveBig: (t) => pose({ rArmP: 0.1, rArmR: 2.6 + 0.45 * S(t * 7.5), headRoll: 0.12 * S(t * 7.5), lArmR: 0.1, rootY: 0.03 * Math.abs(S(t * 7.5)) }), // arm swings ~1.2 per s
   game: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 1.15 + 0.04 * S(t * 13), rArmP: 1.15 + 0.04 * S(t * 11 + 1), lArmR: -0.3, rArmR: -0.3, headPitch: 0.15, lean: 0.08 }), // sitting with a controller
   stomp: (t) => { const s = S(t * 8); return pose({ lLegP: 0.4 * Math.max(0, s), rLegP: 0.4 * Math.max(0, -s), lArmP: 0.3, rArmP: 0.3, lArmR: -0.3, rArmR: -0.3, lean: 0.1, rootY: 0.04 * Math.abs(s) }); },
+  // sneeze: "inhales" (count) breaths in, each one tilting the head and body back a bit more (eased quad in-out over
+  // "inhaleLen" s, with a tremble while holding), then at "at" (s into the action) the sneeze snaps forward (0.07 s),
+  // holds "hold" s and settles back over 0.6 s. "sit": seated legs. "power" scales the whole thing (dad: big).
+  sneeze: (t, d, a = {}) => {
+    const n = a.inhales || 2, at = a.at ?? 1.4, il = a.inhaleLen ?? 0.45, pw = a.power ?? 1, sp = a.snap ?? pw, hold = a.hold ?? 0.3;
+    let k = 0; for (let i = 0; i < n; i++) k += quadIO(Math.min(1, Math.max(0, (t - i * at / n) / il))) / n;
+    const pre = t < at ? 1 : 0, trem = 0.012 * S(t * 37) * k;
+    const snap = t < at ? 0 : t < at + 0.07 ? (t - at) / 0.07 : t < at + 0.07 + hold ? 1 : Math.max(0, 1 - quadIO((t - at - 0.07 - hold) / 0.6));
+    const back = pre ? k : k * (1 - Math.min(1, (t - at) / 0.07));
+    const base = a.sit ? 0.6 : 0.1, armUp = (a.armP ?? 0.35) * k * pre;
+    return pose({ ...(a.sit ? { lLegP: PI / 2, rLegP: PI / 2 } : {}), rootY: (a.sit ? -1.0 : 0) + 0.06 * back * pw,
+      headPitch: -0.55 * pw * back + trem + 0.5 * sp * snap, lean: -0.18 * pw * back + 0.3 * sp * snap,
+      lArmP: base + armUp + 0.35 * snap, rArmP: base + armUp + 0.35 * snap,
+      lArmR: 0.06 + 0.1 * back, rArmR: 0.06 + 0.1 * back });
+  },
   shocked: (t) => pose({ lArmP: 0.6, rArmP: 0.6, lArmR: 0.5, rArmR: 0.5, lean: -0.12, headPitch: -0.15, rootY: 0.02 * S(t * 30) }),
 };
 
