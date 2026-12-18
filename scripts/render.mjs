@@ -46,7 +46,9 @@ await boot();
 const frame = async (t) => Buffer.from((await page.evaluate((t) => window.renderAt(t), t)).split(',')[1], 'base64');
 const build = path.join(dir, 'build');
 
-if (opt('--debug')) {
+if (opt('--parts')) {
+  for (const t of opt('--parts').split(',').map(Number)) console.log(t, JSON.stringify(await page.evaluate((t) => window.debugParts(t), t)));
+} else if (opt('--debug')) {
   for (const t of opt('--debug').split(',').map(Number)) console.log(t, JSON.stringify(await page.evaluate((t) => window.debugFrame(t), t)));
 } else if (args.includes('--check-view')) {
   const rows = await page.evaluate((f) => window.checkView(f), fps);
@@ -57,6 +59,10 @@ if (opt('--debug')) {
     const sec = r.clear / fps, ok = sec >= 0.8 || r.clear >= r.frames * 0.4;
     console.log(`[shown] L${r.line} ${r.id}: clear ${sec.toFixed(1)}s of ${(r.frames / fps).toFixed(1)}s ${ok ? 'OK' : 'NOT CLEAR ' + JSON.stringify(r.why)}`);
   }
+} else if (args.includes('--contacts')) { // body parts going into props (depth in studs)
+  const rows = await page.evaluate((s) => window.checkContacts(1 / s), Number(opt('--rate') || 15));
+  for (const r of rows) console.log(`${r.t0.toFixed(2)}-${r.t1.toFixed(2)}s  max ${r.depth.toFixed(3)} last ${r.last.toFixed(3)}  ${r.what}`);
+  console.log(`[contacts] ${rows.length} overlap(s) deeper than 0.05`);
 } else if (args.includes('--check')) {
   const issues = await page.evaluate(() => window.checkScene());
   for (const r of issues) console.log(`${r.t0.toFixed(1)}-${r.t1.toFixed(1)}s  ${r.what}`);
@@ -65,14 +71,16 @@ if (opt('--debug')) {
   for (const t of stills) { const f = path.join(build, `still_${t}.jpg`); fs.writeFileSync(f, await frame(t)); console.log(f); }
 } else {
   // --from F: render frames F.. into <name>.part.mp4 (video only), to redo the end of a broken render
-  const from = Number(opt('--from') || 0);
-  const outFile = path.join(dir, `${path.basename(dir)}${from ? '.part' : ''}.mp4`);
-  const audio = from ? [] : ['-i', path.join(build, 'voice.wav')];
+  // --to F (with --from): stop before frame F and write <name>.part<from>.mp4, so chunks can render in parallel and be joined (scripts/render-parallel.sh)
+  const from = Number(opt('--from') || 0), to = opt('--to') ? Number(opt('--to')) : null;
+  const outFile = path.join(dir, `${path.basename(dir)}${from || to ? '.part' + (to ? from : '') : ''}.mp4`);
+  const part = from || to != null;
+  const audio = part ? [] : ['-i', path.join(build, 'voice.wav')];
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
-    ...audio, '-map', '0:v', ...(from ? [] : ['-map', '1:a']), '-t', String(seconds - from / fps),
+    ...audio, '-map', '0:v', ...(part ? [] : ['-map', '1:a']), '-t', String(((to ?? Math.round(seconds * fps)) - from) / fps),
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-r', String(fps),
-    ...(from ? [] : ['-c:a', 'aac', '-b:a', '192k', '-ar', '48000']), '-movflags', '+faststart', outFile], { stdio: ['pipe', 'inherit', 'inherit'] });
-  const n = Math.round(seconds * fps);
+    ...(part ? [] : ['-c:a', 'aac', '-b:a', '192k', '-ar', '48000']), '-movflags', '+faststart', outFile], { stdio: ['pipe', 'inherit', 'inherit'] });
+  const n = Math.min(to ?? Infinity, Math.round(seconds * fps));
   const t0 = Date.now(), sizes = [];
   for (let i = from; i < n; i++) {
     let buf = await frame(i / fps);
