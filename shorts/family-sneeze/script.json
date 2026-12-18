@@ -38,12 +38,10 @@
   "noob": {
    "position": [
     2.2,
-    1.815,
+    1.6749999999999998,
     -2.75
    ],
    "rotationY": 0,
-   "scale": 0.72,
-   "headScale": 1.3,
    "outfit": false,
    "faceY": 0.12
   },
@@ -55,9 +53,6 @@
    ],
    "rotationY": 0,
    "outfit": "femaleStudent",
-   "accessories": [
-    "blackHair"
-   ],
    "faceY": 0.1,
    "colors": {
     "head": "#CC8E69",
@@ -66,19 +61,16 @@
     "torso": "#C2477A",
     "legs": "#2B2B30"
    },
-   "pencil": {
-    "hand": "r",
-    "lean": -0.35,
-    "rotX": 1.04,
-    "length": 0.9,
-    "surface": 3.39,
-    "show": [
-     [
+   "accessories": [
+    "blackHair",
+    {
+     "preset": "phone",
+     "show": [
       -1,
-      1.0
+      1.1
      ]
-    ]
-   }
+    }
+   ]
   },
   "mom": {
    "outfit": "mom",
@@ -188,7 +180,7 @@
    "t": 4.8,
    "pos": [
     8.0,
-    2.24,
+    2.1,
     -7.6
    ],
    "yaw": 1.13,
@@ -247,7 +239,7 @@
    "t": 9.6,
    "pos": [
     -7.85,
-    1.815,
+    1.6749999999999998,
     0.5
    ],
    "yaw": 1.5707963267948966,
@@ -283,7 +275,7 @@
    "t": 14.4,
    "pos": [
     111.55,
-    1.7400000000000002,
+    1.6,
     4.0
    ],
    "yaw": 1.5707963267948966,
@@ -294,11 +286,10 @@
  "actions": [
   {
    "char": "sister",
-   "anim": "write",
+   "anim": "sitPhone",
    "start": -1,
    "end": 1.2000000000000002,
-   "fade": 0.0,
-   "armP": 1.32
+   "fade": 0.0
   },
   {
    "char": "sister",
@@ -309,7 +300,8 @@
    "sit": true,
    "inhales": 2,
    "at": 1.5,
-   "power": 0.8
+   "power": 0.8,
+   "cover": "hands"
   },
   {
    "char": "sister",
@@ -350,7 +342,7 @@
   },
   {
    "char": "noob",
-   "face": "shocked",
+   "face": "cat",
    "start": 2.65,
    "end": 4.8
   },
@@ -376,7 +368,8 @@
    "fade": 0.35,
    "inhales": 2,
    "at": 1.5,
-   "power": 1.0
+   "power": 1.0,
+   "cover": "hands"
   },
   {
    "char": "mom",
@@ -417,7 +410,7 @@
   },
   {
    "char": "noob",
-   "face": "scared",
+   "face": "cat",
    "start": 7.6499999999999995,
    "end": 9.6
   },
@@ -445,7 +438,8 @@
    "sit": true,
    "inhales": 2,
    "at": 1.5,
-   "power": 0.9
+   "power": 0.9,
+   "cover": "arm"
   },
   {
    "char": "brother",
@@ -486,7 +480,7 @@
   },
   {
    "char": "noob",
-   "face": "confused",
+   "face": "cat",
    "start": 12.25,
    "end": 14.4
   },
@@ -514,19 +508,19 @@
   },
   {
    "char": "dad",
-   "face": "happy",
+   "face": "dad",
    "start": 14.4,
    "end": 15.8
   },
   {
    "char": "dad",
-   "face": "scared",
+   "face": "dad_scared",
    "start": 15.8,
    "end": 20.6
   },
   {
    "char": "dad",
-   "face": "laugh",
+   "face": "dad_laugh",
    "start": 20.6,
    "end": 24.6
   },
@@ -630,12 +624,12 @@
    "focus": "noob",
    "pos": [
     2.2,
-    4.55,
+    5.45,
     0.9
    ],
    "target": [
     2.2,
-    4.3,
+    5.2,
     -2.75
    ],
    "fov": 46,
@@ -702,12 +696,12 @@
    "focus": "noob",
    "pos": [
     10.4,
-    4.9,
+    5.75,
     -6.4
    ],
    "target": [
     8.0,
-    4.7,
+    5.55,
     -7.6
    ],
    "fov": 44,
@@ -755,16 +749,16 @@
    "type": "close",
    "focus": "brother",
    "pos": [
-    -4.0,
-    4.6,
-    0.9
+    -0.6000000000000001,
+    5.6,
+    1.6
    ],
    "target": [
     -4.2,
-    4.8,
+    4.7,
     -2.75
    ],
-   "fov": 44,
+   "fov": 50,
    "move": "static",
    "in": "cut"
   },
@@ -774,12 +768,12 @@
    "focus": "noob",
    "pos": [
     -4.9,
-    4.4,
+    5.3,
     0.8
    ],
    "target": [
     -7.85,
-    4.3,
+    5.2,
     0.5
    ],
    "fov": 46,
@@ -842,12 +836,12 @@
    "focus": "noob",
    "pos": [
     114.8,
-    4.2,
+    5.05,
     3.6
    ],
    "target": [
     111.6,
-    4.15,
+    5.0,
     4.0
    ],
    "fov": 46,
@@ -10911,36 +10905,6 @@
    ],
    "shape": "cylinder",
    "glow": "#FFF1D8"
-  },
-  {
-   "size": [
-    1.24,
-    0.08,
-    1.62
-   ],
-   "pos": [
-    -2.1,
-    3.3,
-    -1.15
-   ],
-   "color": "#C2477A",
-   "rotY": -0.08,
-   "noCollide": true
-  },
-  {
-   "size": [
-    1.64,
-    0.05,
-    1.16
-   ],
-   "pos": [
-    -2.1,
-    3.365,
-    -1.15
-   ],
-   "image": "/shorts/homework-intro/lined_page.png",
-   "rotY": 1.4907963267948965,
-   "noCollide": true
   },
   {
    "size": [

@@ -70,6 +70,7 @@ const ACCESSORIES = {
   roundGlasses: { file: '/assets/accessories/round_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.35], rotY: Math.PI , faceWear: true },
   dadHair: { file: '/assets/accessories/dad_hair.glb', joint: 'neck', top: 5.54, offset: [0, 0, 0.03], rotY: Math.PI },        // from assets/clothing/src/dad.obj (Handle2)
   dadGlasses: { file: '/assets/accessories/dad_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.15], rotY: Math.PI, faceWear: true }, // (Handle1)
+  phone: { file: '/assets/accessories/phone.glb', joint: 'rsh', top: 2.35, offset: [-1.5, 0, 0.12] }, // a smartphone in the right fist, extending past it (screen up when the arm points ahead: sitPhone); give it "show"
   thumbsUpHand: { file: '/assets/accessories/thumbs_up_hand.glb', joint: 'rsh', top: 2.6, offset: [-1.5, 0, 0.53] }, // user's thumbs-up fist over the end of the right arm (thumb forward at rest, up when the arm points ahead); give it "show": [t0, t1] and "color"
   scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI + 51 * Math.PI / 180 , faceWear: true },   // R faces forward, turned 51° so the long end sits on the noob's left
 };
@@ -447,6 +448,7 @@ const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRol
 const pose = (o = {}) => Object.fromEntries(KEYS.map(k => [k, o[k] || 0]));
 const S = Math.sin, PI = Math.PI;
 
+const COVER = { P: 2.67, R: 1.05 };   // both hands over the mouth (sneeze "cover": "hands")
 const OH_NO = { lArmP: 2.75, rArmP: 2.75, lArmR: 0.5, rArmR: 0.5, lLegP: PI / 2, rLegP: PI / 2, headPitch: -0.08, lean: -0.04 };   // both hands on the head
 const SMACK = { lo: 0.2, hi: 1.25, rR: -0.3, lP: 0.72, lR: -0.55 };   // slipperSmack: right arm pitch range and roll, left arm pitch and roll
 const PEEK_FACE = (t) => ({ tilt: 0.45, lLegR: -0.62, rLegR: 0.45, rootY: 0.16, rArmP: -0.3, rArmR: 1.55, lArmR: 0.1, headYaw: -1.2, headRoll: -0.15, headPitch: 0.03 + 0.015 * S(t * 1.7) });
@@ -583,11 +585,24 @@ export const ANIMS = {
     const snap = t < at ? 0 : t < at + 0.07 ? (t - at) / 0.07 : t < at + 0.07 + hold ? 1 : Math.max(0, 1 - quadIO((t - at - 0.07 - hold) / 0.6));
     const back = pre ? k : k * (1 - Math.min(1, (t - at) / 0.07));
     const base = a.sit ? 0.6 : 0.1, armUp = (a.armP ?? 0.35) * k * pre;
-    return pose({ ...(a.sit ? { lLegP: PI / 2, rLegP: PI / 2 } : {}), rootY: (a.sit ? -1.0 : 0) + 0.06 * back * pw,
+    const q = pose({ ...(a.sit ? { lLegP: PI / 2, rLegP: PI / 2 } : {}), rootY: (a.sit ? -1.0 : 0) + 0.06 * back * pw,
       headPitch: -0.55 * pw * back + trem + 0.5 * sp * snap, lean: -0.18 * pw * back + 0.3 * sp * snap,
       lArmP: base + armUp + 0.35 * snap, rArmP: base + armUp + 0.35 * snap,
       lArmR: 0.06 + 0.1 * back, rArmR: 0.06 + 0.1 * back });
+    // "cover": "hands" (both hands over the mouth) or "arm" (the right forearm across the mouth, sneezing into the elbow):
+    // comes up 0.35 s before the sneeze, stays through it, goes down as the body settles
+    if (a.cover) {
+      const c0 = at - 0.35, c1 = at + 0.07 + hold + 0.25, cw = Math.min(quadIO(Math.min(1, Math.max(0, (t - c0) / 0.25))), 1 - quadIO(Math.min(1, Math.max(0, (t - c1) / 0.4))));
+      const C = a.cover === 'arm' ? { rArmP: 0.05, rArmR: -PI / 2, rArmX: 0.85, rArmY: 0.72, rArmZ: 1.05, lArmP: base }
+        : { lArmP: COVER.P, rArmP: COVER.P, lArmR: COVER.R, rArmR: COVER.R };
+      for (const k in C) q[k] = lerp(q[k], C[k], cw);
+      q.headPitch -= 0.25 * sp * snap * cw;   // the head stays in the hands instead of dropping out of them
+    }
+    return q;
   },
+  // sitting, looking down at a phone held in both hands in front of the chest (thumb scrolling); pair with the "phone" accessory
+  sitPhone: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, rArmP: 1.2, rArmR: -0.42, lArmP: 1.15 + 0.03 * S(t * 6), lArmR: -0.55, lean: 0.06,
+    headPitch: 0.42 + 0.03 * S(t * 1.3), headYaw: 0.04 * S(t * 0.7), headRoll: 0.04 }),
   shocked: (t) => pose({ lArmP: 0.6, rArmP: 0.6, lArmR: 0.5, rArmR: 0.5, lean: -0.12, headPitch: -0.15, rootY: 0.02 * S(t * 30) }),
 };
 
