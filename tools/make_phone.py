@@ -1,6 +1,8 @@
-"""Smartphone accessory: python3 tools/make_phone.py -> assets/accessories/phone.glb
+"""Smartphone accessory: python3 tools/make_phone.py -> assets/accessories/phone.glb and phone_hand.glb
 A rounded-looking slab 0.55 x 1.0 x 0.07 studs (x, y, z): a pink case, a black bezel and a lit screen (a chat/feed app) on +z,
-camera bump on -z. Held in the right hand (joint rsh), it extends past the fist; with the arm pitched forward the screen faces up."""
+camera bump on -z. Held in the right hand (joint rsh), it extends past the fist; with the arm pitched forward the screen faces up.
+phone_hand.glb is the same phone laid in the hand's rest frame so that, with the arm pitched forward ~1.3 rad, it stands up
+in front of the chest leaning away ~20 degrees, screen toward the holder's face (the "phoneHand" preset, pose sitPhone)."""
 import io
 import os
 import sys
@@ -51,17 +53,32 @@ def box(p, x0, x1, y0, y1, z0, z1):
         p.quad(v[0], v[3], v[2], v[1])
 
 
-def main():
+def build(sign):
+    """sign +1: screen on +z (phone.glb); -1: screen on -z, texture mirrored so it reads right from that side."""
     case, bezel, scr = Part(), Part(), Part()
-    box(case, -W / 2, W / 2, -H / 2, H / 2, -D / 2, D / 2 - 0.01)
-    box(case, -W / 2 + 0.06, -W / 2 + 0.2, H / 2 - 0.2, H / 2 - 0.06, -D / 2 - 0.03, -D / 2)   # camera bump
-    box(bezel, -W / 2 + 0.01, W / 2 - 0.01, -H / 2 + 0.01, H / 2 - 0.01, D / 2 - 0.01, D / 2)
-    box(scr, -W / 2 + 0.04, W / 2 - 0.04, -H / 2 + 0.05, H / 2 - 0.05, D / 2, D / 2 + 0.004)
+    z0, z1 = (-D / 2, D / 2 - 0.01) if sign > 0 else (-D / 2 + 0.01, D / 2)
+    box(case, -W / 2, W / 2, -H / 2, H / 2, z0, z1)
+    bz = (-D / 2 - 0.03, -D / 2) if sign > 0 else (D / 2, D / 2 + 0.03)
+    box(case, -W / 2 + 0.06, -W / 2 + 0.2, H / 2 - 0.2, H / 2 - 0.06, *bz)                         # camera bump
+    f = D / 2 * sign
+    box(bezel, -W / 2 + 0.01, W / 2 - 0.01, -H / 2 + 0.01, H / 2 - 0.01, *sorted((f - 0.01 * sign, f)))
+    box(scr, -W / 2 + 0.04, W / 2 - 0.04, -H / 2 + 0.05, H / 2 - 0.05, *sorted((f, f + 0.004 * sign)))
+    st = screen_tex() if sign > 0 else png(Image.open(io.BytesIO(screen_tex())).transpose(Image.FLIP_LEFT_RIGHT))
+    return [(case, flat("#F28DB2")), (bezel, flat("#121214")), (scr, st)]
+
+
+def main():
+    here = os.path.join(os.path.dirname(__file__), "..", "assets", "accessories")
+    parts = [(p, t, p.P, p.normals()) for p, t in build(1)]
+    write_glb(os.path.join(here, "phone.glb"), parts); print("wrote phone.glb")
+    th = np.radians(94.3); c, s_ = np.cos(th), np.sin(th)
+    R = np.array([[1, 0, 0], [0, c, -s_], [0, s_, c]])          # long axis y -> (0, -0.075, 0.997), screen -z -> (0, 0.997, 0.075)
     parts = []
-    for part, tex in ((case, flat("#F28DB2")), (bezel, flat("#121214")), (scr, screen_tex())):
-        parts.append((part, tex, part.P, part.normals()))
-    out = os.path.join(os.path.dirname(__file__), "..", "assets", "accessories", "phone.glb")
-    write_glb(out, parts); print("wrote", os.path.normpath(out))
+    for p, t in build(-1):
+        P = np.array(p.P) @ R.T
+        p.P = P.tolist()
+        parts.append((p, t, P, p.normals()))
+    write_glb(os.path.join(here, "phone_hand.glb"), parts); print("wrote phone_hand.glb")
 
 
 if __name__ == "__main__":

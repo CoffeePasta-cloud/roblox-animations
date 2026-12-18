@@ -70,6 +70,7 @@ const ACCESSORIES = {
   roundGlasses: { file: '/assets/accessories/round_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.35], rotY: Math.PI , faceWear: true },
   dadHair: { file: '/assets/accessories/dad_hair.glb', joint: 'neck', top: 5.54, offset: [0, 0, 0.03], rotY: Math.PI },        // from assets/clothing/src/dad.obj (Handle2)
   dadGlasses: { file: '/assets/accessories/dad_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.15], rotY: Math.PI, faceWear: true }, // (Handle1)
+  phoneHand: { file: '/assets/accessories/phone_hand.glb', joint: 'rsh', top: 2.02, offset: [-0.9, 0, 0.3] }, // the phone held upright between both fists, screen to the face, with sitPhone
   phone: { file: '/assets/accessories/phone.glb', joint: 'rsh', top: 2.35, offset: [-1.5, 0, 0.12] }, // a smartphone in the right fist, extending past it (screen up when the arm points ahead: sitPhone); give it "show"
   thumbsUpHand: { file: '/assets/accessories/thumbs_up_hand.glb', joint: 'rsh', top: 2.6, offset: [-1.5, 0, 0.53] }, // user's thumbs-up fist over the end of the right arm (thumb forward at rest, up when the arm points ahead); give it "show": [t0, t1] and "color"
   scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI + 51 * Math.PI / 180 , faceWear: true },   // R faces forward, turned 51° so the long end sits on the noob's left
@@ -431,6 +432,7 @@ class Character {
     J.root.rotationQuaternion = qx(p.lean).multiply(qy(p.twist)).multiply(qz(p.tilt));
     J.neck.rotationQuaternion = qy(p.headYaw).multiply(qx(p.headPitch)).multiply(qz(p.headRoll));
     // limbs: pitch (forward > 0) then roll outward (> 0)
+    J.lsh.position.set(PIVOT.lsh[0] - PIVOT.root[0] + (p.lArmX || 0), PIVOT.lsh[1] - PIVOT.root[1] + (p.lArmY || 0), PIVOT.lsh[2] - PIVOT.root[2] + (p.lArmZ || 0));
     J.lsh.rotationQuaternion = qz(p.lArmR).multiply(qx(-p.lArmP)).multiply(qy(-(p.lArmT || 0)));   // T: twist about the arm's own length
     J.rsh.position.set(PIVOT.rsh[0] - PIVOT.root[0] + (p.rArmX || 0), PIVOT.rsh[1] - PIVOT.root[1] + (p.rArmY || 0), PIVOT.rsh[2] - PIVOT.root[2] + (p.rArmZ || 0)); // X/Y/Z: shoulder moved (studs), e.g. to bring the arm across the face
     J.rsh.rotationQuaternion = qz(-p.rArmR).multiply(qx(-p.rArmP)).multiply(qy(p.rArmT || 0));
@@ -444,7 +446,7 @@ class Character {
 }
 
 // ---------- Animation presets ----------
-const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRoll', 'lArmP', 'lArmR', 'rArmP', 'rArmR', 'lLegP', 'lLegR', 'rLegP', 'rLegR', 'lLegY', 'lLegZ', 'rLegY', 'rLegZ', 'lArmT', 'rArmT', 'rArmX', 'rArmY', 'rArmZ'];
+const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRoll', 'lArmP', 'lArmR', 'rArmP', 'rArmR', 'lLegP', 'lLegR', 'rLegP', 'rLegR', 'lLegY', 'lLegZ', 'rLegY', 'rLegZ', 'lArmT', 'rArmT', 'rArmX', 'rArmY', 'rArmZ', 'lArmX', 'lArmY', 'lArmZ'];
 const pose = (o = {}) => Object.fromEntries(KEYS.map(k => [k, o[k] || 0]));
 const S = Math.sin, PI = Math.PI;
 
@@ -601,8 +603,8 @@ export const ANIMS = {
     return q;
   },
   // sitting, looking down at a phone held in both hands in front of the chest (thumb scrolling); pair with the "phone" accessory
-  sitPhone: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, rArmP: 1.2, rArmR: -0.42, lArmP: 1.15 + 0.03 * S(t * 6), lArmR: -0.55, lean: 0.06,
-    headPitch: 0.42 + 0.03 * S(t * 1.3), headYaw: 0.04 * S(t * 0.7), headRoll: 0.04 }),
+  sitPhone: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, rArmP: 1.3, rArmR: 0.0, rArmX: 0.9, rArmZ: 0.2, lArmP: 1.3, lArmR: 0.0, lArmX: -0.9, lArmZ: 0.2, lean: 0.06,
+    rArmT: 0.03 * S(t * 6), headPitch: 0.4 + 0.03 * S(t * 1.3), headYaw: 0.04 * S(t * 0.7), headRoll: 0.04 }),   // both fists together in front of the chest (shoulders moved in), phone upright between them, screen to the face
   shocked: (t) => pose({ lArmP: 0.6, rArmP: 0.6, lArmR: 0.5, rArmR: 0.5, lean: -0.12, headPitch: -0.15, rootY: 0.02 * S(t * 30) }),
 };
 
@@ -1484,6 +1486,18 @@ function poseAt(t) {
       cam = { ...cam, pos: cam.pos.map((v, k) => v + a * (k === 1 ? 0.7 : 1) * n(k)), target: cam.target.map((v, k) => v + a * 1.8 * n(k + 3)), roll: (cam.roll || 0) + a * 0.09 * n(6) };
     }
   }
+  if (S_.shakes) { // "shakes": [{ t, amp, len }]: screen-shake hits (camera aim + roll jolt, dying away over len s); amp ~0.02-0.12
+    let ox = 0, oy = 0, rl = 0;
+    for (const k of S_.shakes) {
+      const u = t - parseT(k.t), L = k.len ?? 0.5; if (u < 0 || u > L) continue;
+      const e = k.amp * Math.pow(1 - u / L, 2), f = k.freq ?? 26;
+      ox += e * S(u * f * 6.28 + 1.3); oy += e * 0.8 * S(u * f * 5.1 + 0.4); rl += e * 0.35 * S(u * f * 4.3 + 2.1);
+    }
+    if (ox || oy) {
+      const d = cam.target.map((v, k) => v - cam.pos[k]), dl = Math.hypot(...d) || 1, f = d.map(v => v / dl), r = [f[2], 0, -f[0]], rlen = Math.hypot(...r) || 1;
+      cam = { ...cam, target: cam.target.map((v, k) => v + dl * (ox * r[k] / rlen + (k === 1 ? oy : 0))), roll: (cam.roll || 0) + rl };
+    }
+  }
   if (cam.whip?.a) { // turn the aim about the camera: yaw for left/right, pitch for up/down
     const d = cam.target.map((v, k) => v - cam.pos[k]), a = cam.whip.a, dir = cam.whip.dir || 'right';
     if (dir === 'right' || dir === 'left') { const r = dir === 'right' ? a : -a, c = Math.cos(r), s = Math.sin(r); cam.target = [cam.pos[0] + c * d[0] + s * d[2], cam.target[1], cam.pos[2] - s * d[0] + c * d[2]]; }
@@ -1594,7 +1608,49 @@ function draw3d(t) {
   }
   scene.render();
 }
+// "impact": { start, end, fps: 24, grow: [t0, t1], fade: [t0, t1], len: [px0, px1], dir: "right", edge: 40, dark: 24, line: 1.5 }: an impact frame. The image turns
+// two-tone: black outlines (edges) and dark marks (faces), everything else white; every black mark is dragged into a streak
+// along "dir" (away from the hit), growing from len[0] to len[1] px over "grow", then the streaks fade to pure white over
+// "fade". Drawn on its own clock ("fps", e.g. 24) with a fresh hand-drawn jitter each drawing.
+const impactOf = (t) => { const I = S_.impact; if (!I) return null; const a = parseT(I.start), b = parseT(I.end); return t >= a && t < b ? I : null; };
+function impactT(t) { const I = impactOf(t); if (!I) return t; const a = parseT(I.start), f = I.fps ?? 24; return a + Math.floor((t - a) * f + 1e-6) / f; }
+function drawImpact(t) {
+  const I = impactOf(t); if (!I) return;
+  const ti = impactT(t), step = Math.round((ti - parseT(I.start)) * (I.fps ?? 24));
+  const g = I.grow || [parseT(I.start), parseT(I.end)], fd = I.fade || [parseT(I.end), parseT(I.end)], ln = I.len || [24, 700];
+  const ug = Math.min(1, Math.max(0, (ti - parseT(g[0])) / Math.max(1e-3, parseT(g[1]) - parseT(g[0]))));
+  const uf = Math.min(1, Math.max(0, (ti - parseT(fd[0])) / Math.max(1e-3, parseT(fd[1]) - parseT(fd[0]))));
+  const id = out2d.getImageData(0, 0, W, H), px = id.data, N = W * H, Lm = new Float32Array(N);
+  for (let i = 0; i < N; i++) Lm[i] = 0.299 * px[4 * i] + 0.587 * px[4 * i + 1] + 0.114 * px[4 * i + 2];
+  const M = new Uint8Array(N), eT = I.edge ?? 40, dT = I.dark ?? 24;
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x;
+    const gx = Lm[i - W + 1] + 2 * Lm[i + 1] + Lm[i + W + 1] - Lm[i - W - 1] - 2 * Lm[i - 1] - Lm[i + W - 1];
+    const gy = Lm[i + W - 1] + 2 * Lm[i + W] + Lm[i + W + 1] - Lm[i - W - 1] - 2 * Lm[i - W] - Lm[i - W + 1];
+    if (Math.abs(gx) + Math.abs(gy) > eT * 4 || Lm[i] < dT) M[i] = 1;
+  }
+  const r = Math.max(1, Math.round(W / 540 * (I.line ?? 1.5)));   // bolder lines: grow every mark by r px
+  if (r > 0) { const M2 = new Uint8Array(N); for (let y = r; y < H - r; y++) for (let x = r; x < W - r; x++) { if (!M[y * W + x]) continue;
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) M2[(y + dy) * W + x + dx] = 1; } M.set(M2); }
+  const rnd = (k) => { const v = Math.sin(k * 12.9898 + step * 78.233) * 43758.5453; return v - Math.floor(v); };
+  const right = (I.dir ?? 'right') === 'right', L0 = ln[0] + (ln[1] - ln[0]) * ug * ug;
+  const keep = 1 - uf;   // fading: fewer, shorter streaks
+  const out = new Uint8Array(N);
+  for (let y = 0; y < H; y++) {
+    const rowL = L0 * (0.55 + 0.9 * rnd(y >> 1)) * (0.4 + 0.6 * keep), off = y * W;
+    if (uf > 0 && rnd(y * 3 + 7) > keep) continue;
+    let run = -1;
+    for (let q = 0; q < W; q++) {
+      const x = right ? q : W - 1 - q, i = off + x;
+      if (M[i]) { run = 0; out[i] = 1; continue; }
+      if (run >= 0) { run++; if (run < rowL) { const thin = run / rowL; if (rnd(y * 7 + (run >> 3)) > thin * thin) out[i] = 1; } else run = -1; }
+    }
+  }
+  for (let i = 0; i < N; i++) { const v = out[i] ? 0 : 255; px[4 * i] = px[4 * i + 1] = px[4 * i + 2] = v; px[4 * i + 3] = 255; }
+  out2d.putImageData(id, 0, 0);
+}
 export function renderAt(t) {
+  t = impactT(t);
   const tb = blurAt(t), n = tb ? (tb.samples ?? 8) : 1, sh = tb ? (tb.shutter ?? 1 / 30) : 0;
   out2d.clearRect(0, 0, W, H);
   for (let k = 0; k < n; k++) { // running average of sub-frames over the shutter
@@ -1625,6 +1681,7 @@ export function renderAt(t) {
   drawSkitText(out2d, t);
   const aw = activeWord(TL.lines, t);
   if (S_.captions !== false) drawSubtitle(out2d, aw, t, aw ? (S_.characters?.[aw.char]?.subtitleColor || '#FFFFFF') : '#fff');
+  drawImpact(t);   // last: the title and captions turn two-tone too (white text would vanish on the white)
   return outCanvas.toDataURL('image/jpeg', 0.93);
 }
 

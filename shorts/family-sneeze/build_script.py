@@ -187,7 +187,11 @@ AT = 1.5                      # sister/mom/brother: two inhales over 1.5 s, then
 SNZ = {"sister": S_SIS + 1.1 + AT, "mom": S_MOM + 1.3 + AT, "brother": S_BRO + 1.1 + AT}
 DAD_IN0, DAD_AT = S_DAD + 1.4, 4.8   # four inhales over 4.8 s
 SNZ["dad"] = DAD_IN0 + DAD_AT
-HOLD = 3.0                    # after dad's sneeze: room for the explosion video
+HOLD = 1.9                    # after dad's sneeze: the impact frame (black-and-white streaks, then pure white)
+# inhale starts (the sneeze animation breathes in "inhales" times over "at" s from its start); 2nd one = the kid's o_o
+INH = {w: [SNZ[w] - AT, SNZ[w] - AT / 2] for w in ("sister", "mom", "brother")}
+INH["dad"] = [DAD_IN0 + k * DAD_AT / 4 for k in range(4)]
+INH_LEN = {"sister": 0.45, "mom": 0.45, "brother": 0.45, "dad": 0.7}
 DUR = SNZ["dad"] + HOLD
 OFF = lambda i: [400.0 + 20 * i, 0, 400.0]   # off stage
 
@@ -197,7 +201,7 @@ chars = {
     "noob": {"position": [SISX + 3.2, KIDY_CHAIR, SITZ], "rotationY": 0, "outfit": False, "faceY": 0.12},   # normal size
     "sister": {"position": [SISX, SEAT - 0.5, SITZ], "rotationY": 0, "outfit": "femaleStudent",
                "faceY": 0.1, "colors": {"head": SKIN, "arms": SKIN, "skin": SKIN, "torso": "#C2477A", "legs": "#2B2B30"},
-               "accessories": ["blackHair", {"preset": "phone", "show": [-1, SNZ["sister"] - AT]}]},
+               "accessories": ["blackHair", {"preset": "phoneHand", "show": [-1, SNZ["sister"] - AT]}]},
     "mom": {**cast.mom(), "position": OFF(1), "rotationY": 0},   # the user's mom model (characters/cast.py)
     "brother": {"position": OFF(2), "rotationY": 0, "outfit": "maleStudent", "accessories": ["coolHair"], "faceY": 0.1,
                 "colors": {"head": SKIN, "arms": SKIN, "skin": SKIN, "torso": "#2B3A55", "legs": "#2B2B30"},
@@ -231,10 +235,10 @@ sit_kid = lambda s, e: act("noob", "sit", s, e, 0.0)
 # --- sister: on her phone, two inhales (ah... ah...), sneeze, kid shocked
 s, z = S_SIS, SNZ["sister"]
 act("sister", "sitPhone", -1, z - AT + 0.1, 0.0)
-act("sister", "sneeze", z - AT, S_MOM, 0.3, sit=True, inhales=2, at=AT, power=0.8, cover="hands")
+act("sister", "sneeze", z - AT, S_MOM, 0.3, sit=True, inhales=2, at=AT, power=0.5, cover="hands")   # holds it in: a small one
 face("sister", "cool", -1, z - AT); face("sister", "unamused", z - AT, z); face("sister", "smile", z, z + 0.7); face("sister", "cool", z + 0.7, S_MOM)
 sit_kid(-1, S_MOM)
-face("noob", "happy", -1, z); face("noob", "cat", z + 0.05, S_MOM)
+face("noob", "happy", -1, INH["sister"][1]); face("noob", "shocked", INH["sister"][1], z + 0.05); face("noob", "cat", z + 0.05, S_MOM)   # shocked = o_o
 act("noob", "sitStunned", z + 0.05, S_MOM, 0.15)
 
 # --- mom: chopping at the counter, turns round, sneezes at the kid
@@ -243,7 +247,7 @@ act("mom", "holdOut", s - 0.1, s + 1.0, 0.0)
 act("mom", "sneeze", z - AT, S_BRO, 0.35, inhales=2, at=AT, power=1.0, cover="hands")
 face("mom", "happy", s, z - AT); face("mom", "scared", z - AT, z); face("mom", "laugh", z, z + 0.7); face("mom", "happy", z + 0.7, S_BRO)
 sit_kid(s, S_BRO)
-face("noob", "happy", s, z); face("noob", "cat", z + 0.05, S_BRO)
+face("noob", "happy", s, INH["mom"][1]); face("noob", "shocked", INH["mom"][1], z + 0.05); face("noob", "cat", z + 0.05, S_BRO)
 act("noob", "sitStunned", z + 0.05, S_BRO, 0.15)
 
 # --- brother: writing, sneezes, kid unamused
@@ -252,7 +256,7 @@ act("brother", "write", s - 0.1, z - AT + 0.1, 0.0, armP=1.32)
 act("brother", "sneeze", z - AT, S_DAD, 0.3, sit=True, inhales=2, at=AT, power=0.9, cover="arm")
 face("brother", "cool", s, z - AT); face("brother", "unamused", z - AT, z); face("brother", "smile", z, z + 0.7); face("brother", "cool", z + 0.7, S_DAD)
 sit_kid(s, S_DAD)
-face("noob", "happy", s, z); face("noob", "cat", z + 0.05, S_DAD)
+face("noob", "happy", s, INH["brother"][1]); face("noob", "shocked", INH["brother"][1], z + 0.05); face("noob", "cat", z + 0.05, S_DAD)
 
 # --- dad: watching TV; four slow inhales, head further back each time; the big one
 s, z = S_DAD, SNZ["dad"]
@@ -260,7 +264,7 @@ act("dad", "sit", s - 0.1, DUR + 1, 0.0)
 act("dad", "sneeze", DAD_IN0, DUR + 1, 0.4, sit=True, inhales=4, at=DAD_AT, inhaleLen=0.7, power=1.15, snap=1.7, hold=1.5, armP=0.45)
 face("dad", "dad", s, DAD_IN0); face("dad", "dad_scared", DAD_IN0, z); face("dad", "dad_laugh", z, DUR + 1)   # bearded faces (tools/beard_faces.py)
 sit_kid(s, DUR + 1)
-face("noob", "happy", s, DAD_IN0 + 1.2); face("noob", "nervous", DAD_IN0 + 1.2, z); face("noob", "stunned", z, DUR + 1)
+face("noob", "happy", s, INH["dad"][1]); face("noob", "shocked", INH["dad"][1], z); face("noob", "stunned", z, DUR + 1)
 act("noob", "sitStunned", z, DUR + 1, 0.1)
 
 # ============================================================ shots
@@ -270,17 +274,20 @@ shots = [
     {"start": S_SIS, "type": "two", "focus": "sister", "pos": [SISX + 3.4, 5.1, 6.2], "target": [SISX + 1.2, 4.0, SITZ], "fov": 62, "move": "static",
      "orbit": -12, "orbitEase": "linear", "intro": {"back": 1.6, "up": 0.3, "dur": 1.1}},
     {"start": SNZ["sister"] - AT, "type": "close", "focus": "sister", "pos": [SISX + 0.3, 5.3, 2.2], "target": [SISX, 4.9, SITZ], "fov": 46, "move": "static", "in": "zoomIn"},
-    {"start": SNZ["sister"] - 0.6, "type": "close", "focus": "sister", "pos": [SISX + 0.2, 4.6, 0.9], "target": [SISX, 4.8, SITZ], "fov": 44, "move": "static", "in": "cut"},
+    {"start": INH["sister"][1] + 0.05, "type": "face", "focus": "noob", "pos": [SISX + 3.2, 5.45, 0.9], "target": [SISX + 3.2, 5.2, SITZ], "fov": 46, "move": "static", "in": "cut"},   # 2nd inhale: the noob goes o_o
+    {"start": SNZ["sister"] - 0.35, "type": "close", "focus": "sister", "pos": [SISX + 0.2, 4.6, 0.9], "target": [SISX, 4.8, SITZ], "fov": 44, "move": "static", "in": "cut"},
     {"start": SNZ["sister"] + 0.75, "type": "face", "focus": "noob", "pos": [SISX + 3.2, 5.45, 0.9], "target": [SISX + 3.2, 5.2, SITZ], "fov": 46, "move": "static", "in": "right"},
     # mom: at the counter (from the room), turns to the kid
     {"start": S_MOM, "type": "medium", "focus": "mom", "pos": [12.4, 5.0, 0.4], "target": [12.3, 4.1, -5.4], "fov": 54, "move": "static", "in": "left"},
     {"start": SNZ["mom"] - AT, "type": "close", "focus": "mom", "pos": [8.4, 4.9, -6.6], "target": [12.0, 4.6, -5.4], "fov": 46, "move": "static", "in": "zoomIn"},
-    {"start": SNZ["mom"] - 0.6, "type": "close", "focus": "mom", "pos": [8.4, 4.3, -7.0], "target": [12.0, 4.6, -5.4], "fov": 42, "move": "static", "in": "cut"},
+    {"start": INH["mom"][1] + 0.05, "type": "face", "focus": "noob", "pos": [10.4, 5.75, -6.4], "target": [STX, 5.55, STZ], "fov": 44, "move": "static", "in": "cut"},   # 2nd inhale: the noob goes o_o
+    {"start": SNZ["mom"] - 0.35, "type": "close", "focus": "mom", "pos": [8.4, 4.3, -7.0], "target": [12.0, 4.6, -5.4], "fov": 42, "move": "static", "in": "cut"},
     {"start": SNZ["mom"] + 0.75, "type": "face", "focus": "noob", "pos": [10.4, 5.75, -6.4], "target": [STX, 5.55, STZ], "fov": 44, "move": "static", "in": "right"},
     # brother: across the table, kid at the end
     {"start": S_BRO, "type": "two", "focus": "brother", "pos": [-1.0, 8.2, 7.4], "target": [-6.0, 3.6, -1.0], "fov": 56, "move": "static", "in": "down"},
     {"start": SNZ["brother"] - AT, "type": "close", "focus": "brother", "pos": [BROX + 0.3, 5.3, 2.2], "target": [BROX, 4.9, SITZ], "fov": 46, "move": "static", "in": "zoomIn"},
-    {"start": SNZ["brother"] - 0.6, "type": "close", "focus": "brother", "pos": [BROX + 3.6, 5.6, 1.6], "target": [BROX, 4.7, SITZ], "fov": 50, "move": "static", "in": "cut"},
+    {"start": INH["brother"][1] + 0.05, "type": "face", "focus": "noob", "pos": [-4.9, 5.3, 0.8], "target": [-7.85, 5.2, 0.5], "fov": 46, "move": "static", "in": "cut"},   # 2nd inhale: the noob goes o_o
+    {"start": SNZ["brother"] - 0.35, "type": "close", "focus": "brother", "pos": [BROX + 3.6, 5.6, 1.6], "target": [BROX, 4.7, SITZ], "fov": 50, "move": "static", "in": "cut"},
     {"start": SNZ["brother"] + 0.75, "type": "face", "focus": "noob", "pos": [-4.9, 5.3, 0.8], "target": [-7.85, 5.2, 0.5], "fov": 46, "move": "static", "in": "left"},
     # dad: living room, TV on; inhales one by one
     {"start": S_DAD, "type": "wide", "focus": "dad", "pos": D([9.5, 6.5, -6.5]), "target": D([-4.2, 2.8, 3.6]), "fov": 62, "move": "static", "in": "right",
@@ -289,18 +296,24 @@ shots = [
     {"start": DAD_IN0 + 1.2, "type": "face", "focus": "noob", "pos": D([AX + 3.2, 5.05, AZ - 0.4]), "target": D([AX, 5.0, AZ]), "fov": 46, "move": "static", "in": "left"},
     {"start": DAD_IN0 + 2.4, "type": "close", "focus": "dad", "pos": D([-0.6, 5.5, 1.6]), "target": D([0, 4.8, SZ + 0.25]), "fov": 46, "move": "static", "in": "right"},
     {"start": DAD_IN0 + 3.6, "type": "face", "focus": "dad", "pos": D([0.2, 5.6, 2.3]), "target": D([0, 4.9, SZ + 0.25]), "fov": 42, "move": "push", "in": "zoomIn"},
-    # the sneeze: hard cut wide, held for the explosion video
-    {"start": SNZ["dad"], "type": "wide", "focus": "dad", "pos": D([1.5, 5.0, -5.5]), "target": D([0, 3.6, SZ]), "fov": 58, "move": "static", "in": "cut"},
+    # the sneeze: hard cut to the kid, three-quarter front with dad off screen to the left; the impact frame draws over it
+    {"start": SNZ["dad"], "type": "close", "focus": "noob", "pos": D([AX + 3.3, 6.0, AZ - 3.4]), "target": D([AX - 0.6, 5.25, AZ + 0.2]), "fov": 50, "move": "static", "in": "cut", "handheld": 0},
 ]
 
 LBL = [(S_SIS, S_MOM, "Sister:"), (S_MOM, S_BRO, "Mom:"), (S_BRO, S_DAD, "Brother:"), (S_DAD, DUR, "Dad:")]
 script = {
-    "fps": 30, "duration": round(DUR, 3), "captions": False, "transitions": False, "autoFrame": False,
+    "fps": 60, "duration": round(DUR, 3), "captions": False, "transitions": False, "autoFrame": False,
     "transitionBlur": {"win": 0.15, "samples": 10, "shutter": 0.018},
     "title": "How everyone in my family sneezes",
     "labels": [{"start": a, "end": b, "text": t} for a, b, t in LBL],
     "lighting": "skit", "mainCharacter": "noob",
     "characters": chars, "moves": moves, "actions": A, "shots": shots,
+    # screen shake on every inhale, each one stronger (dad's four build to the biggest), and a jolt on each sneeze
+    "shakes": [{"t": round(t0 + INH_LEN[w] * 0.5, 3), "amp": round((0.012 if w != "dad" else 0.014) * (k + 1), 4), "len": 0.55}
+               for w in INH for k, t0 in enumerate(INH[w])] + [{"t": SNZ[w], "amp": a, "len": 0.5} for w, a in (("sister", 0.02), ("mom", 0.05), ("brother", 0.05))],
+    # dad's sneeze: impact frame, drawn at 24 fps: black outlines streaking left to right, longer and longer, fading to white
+    "impact": {"start": SNZ["dad"], "end": DUR + 1, "fps": 24, "grow": [SNZ["dad"], SNZ["dad"] + 1.2], "fade": [SNZ["dad"] + 1.15, SNZ["dad"] + 1.6],
+               "len": [20, 900], "dir": "right"},
     "lightingOverrides": {"ambient": 0.58, "ambientSky": "#B9A58C", "ambientGround": "#6E5A46",
                           "key": 2.2, "keyColor": "#FFB066", "keyDir": [0.35, -0.34, 1.0],
                           "fill": 0.3, "fillColor": "#8C96B8", "fillDir": [0.7, -0.3, 0.6],
@@ -327,19 +340,22 @@ json.dump({"duration": DUR, "lines": []}, open(os.path.join(build, "timeline.jso
 SR = 48000
 mix = np.zeros(int((DUR + 0.5) * SR), np.float32)
 used = []
-for who, tz in SNZ.items():
+GAIN = {"sister": 0.35, "mom": 0.75, "brother": 0.75, "dad": 1.0, "inhale": 0.45}   # peak levels (the sister holds hers in)
+cues = [(w, tz, w) for w, tz in SNZ.items()] + [("inhale", t0 + INH_LEN[w] * 0.6, w) for w in INH for t0 in INH[w]]
+for who, tz, _ in cues:
     fs = sorted(glob.glob(os.path.join(HERE, "sounds", who + ".*")))
     if not fs:
         continue
     raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", fs[0], "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
                          capture_output=True, check=True).stdout
     x = np.frombuffer(raw, np.float32)
+    x = x / (np.max(np.abs(x)) + 1e-9) * GAIN.get(who, 0.8)
     env = np.convolve(np.abs(x), np.ones(480) / 480, "same")
     peak = int(np.argmax(env))
     i0 = int(tz * SR) - peak
     a, b = max(0, i0), min(len(mix), i0 + len(x))
     mix[a:b] += x[a - i0:b - i0]
-    used.append(f"{who} ({os.path.basename(fs[0])}, peak at {peak / SR:.2f}s)")
+    used.append(f"{who}@{tz:.2f}")
 mx = float(np.max(np.abs(mix))) if len(mix) else 0
 if mx > 0.98:
     mix *= 0.98 / mx
