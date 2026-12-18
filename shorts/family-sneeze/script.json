@@ -64,7 +64,7 @@
    "accessories": [
     "blackHair",
     {
-     "preset": "phone",
+     "preset": "phoneHandR",
      "show": [
       -1,
       4.8
@@ -303,8 +303,8 @@
    "power": 0.8,
    "cover": "lhand",
    "holdR": {
-    "P": 1.2,
-    "R": -0.42
+    "P": 1.3,
+    "R": -0.25
    }
   },
   {
@@ -539,18 +539,30 @@
    "char": "noob",
    "face": "happy",
    "start": 14.4,
-   "end": 17.0
+   "end": 16.5
+  },
+  {
+   "char": "noob",
+   "face": "nervous",
+   "start": 16.5,
+   "end": 17.7
   },
   {
    "char": "noob",
    "face": "shocked",
-   "start": 17.0,
+   "start": 17.7,
    "end": 20.6
   },
   {
    "char": "noob",
    "face": "stunned",
    "start": 20.6,
+   "end": 23.1
+  },
+  {
+   "char": "noob",
+   "face": "flat",
+   "start": 23.1,
    "end": 25.5
   },
   {
@@ -835,7 +847,7 @@
    "in": "zoomIn"
   },
   {
-   "start": 17.0,
+   "start": 16.55,
    "type": "face",
    "focus": "noob",
    "pos": [
@@ -851,6 +863,42 @@
    "fov": 46,
    "move": "static",
    "in": "left"
+  },
+  {
+   "start": 16.95,
+   "type": "close",
+   "focus": "dad",
+   "pos": [
+    120.6,
+    4.6,
+    -0.2
+   ],
+   "target": [
+    120.0,
+    4.4,
+    5.05
+   ],
+   "fov": 48,
+   "move": "static",
+   "in": "cut"
+  },
+  {
+   "start": 17.75,
+   "type": "face",
+   "focus": "noob",
+   "pos": [
+    114.8,
+    5.05,
+    3.6
+   ],
+   "target": [
+    111.6,
+    5.0,
+    4.0
+   ],
+   "fov": 44,
+   "move": "static",
+   "in": "cut"
   },
   {
    "start": 18.2,
@@ -926,63 +974,61 @@
    "handheld": 0
   }
  ],
- "impact": {
-  "start": 22.6,
-  "end": 25.5,
-  "fps": 24,
-  "grow": [
-   22.6,
-   23.8
-  ],
-  "fade": [
-   23.75,
-   24.200000000000003
-  ],
-  "len": [
-   25,
-   70
-  ],
-  "maxLen": 70,
-  "move": [
-   0,
-   520
-  ],
-  "solid": 3,
-  "focus": [
-   0.18,
-   0.47
-  ],
-  "focusAt": [
-   {
-    "t": 23.1,
-    "focus": [
-     -0.35,
-     0.8
-    ]
-   }
-  ]
- },
+ "impact": [
+  {
+   "start": 22.6,
+   "end": 23.1,
+   "fps": 24,
+   "grow": [
+    22.6,
+    23.1
+   ],
+   "len": [
+    25,
+    70
+   ],
+   "maxLen": 70,
+   "move": [
+    0,
+    160
+   ],
+   "moveEase": 3,
+   "solid": 3,
+   "focus": [
+    0.18,
+    0.47
+   ]
+  },
+  {
+   "start": 23.1,
+   "end": 25.5,
+   "fps": 24,
+   "grow": [
+    23.1,
+    24.1
+   ],
+   "fade": [
+    24.05,
+    24.5
+   ],
+   "len": [
+    25,
+    70
+   ],
+   "maxLen": 70,
+   "move": [
+    0,
+    420
+   ],
+   "moveEase": 3,
+   "solid": 3,
+   "focus": [
+    -0.35,
+    0.8
+   ]
+  }
+ ],
  "shakes": [
-  {
-   "t": 16.15,
-   "amp": 0.014,
-   "len": 0.55
-  },
-  {
-   "t": 17.35,
-   "amp": 0.028,
-   "len": 0.55
-  },
-  {
-   "t": 18.55,
-   "amp": 0.042,
-   "len": 0.55
-  },
-  {
-   "t": 19.75,
-   "amp": 0.056,
-   "len": 0.55
-  },
   {
    "t": 22.6,
    "amp": 0.004,

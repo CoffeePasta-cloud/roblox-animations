@@ -189,7 +189,8 @@ DAD_IN0, DAD_AT = S_DAD + 1.4, 4.8   # four inhales over 4.8 s
 SNZ["dad"] = DAD_IN0 + DAD_AT
 IMP = 2.0                     # dad sneezes on a high wide shot; the impact frame starts 2 s later
 HOLD = IMP + 1.9              # then the kid's close-up, streaks growing and fading to white
-INH_DAD = [DAD_IN0 + k * DAD_AT / 4 for k in range(4)]   # dad's inhale starts; the 2nd one = the kid's o_o
+INH_DAD = [DAD_IN0 + k * DAD_AT / 4 for k in range(4)]   # dad's inhale starts (head tilts back over 0.7 s each)
+CUT = None                    # set below: the hard cut to the kid's close-up
 DUR = SNZ["dad"] + HOLD
 OFF = lambda i: [400.0 + 20 * i, 0, 400.0]   # off stage
 
@@ -199,7 +200,7 @@ chars = {
     "noob": {"position": [SISX + 3.2, KIDY_CHAIR, SITZ], "rotationY": 0, "outfit": False, "faceY": 0.12},   # normal size
     "sister": {"position": [SISX, SEAT - 0.5, SITZ], "rotationY": 0, "outfit": "femaleStudent",
                "faceY": 0.1, "colors": {"head": SKIN, "arms": SKIN, "skin": SKIN, "torso": "#C2477A", "legs": "#2B2B30"},
-               "accessories": ["blackHair", {"preset": "phone", "show": [-1, S_MOM]}]},
+               "accessories": ["blackHair", {"preset": "phoneHandR", "show": [-1, S_MOM]}]},
     "mom": {**cast.mom(), "position": OFF(1), "rotationY": 0},   # the user's mom model (characters/cast.py)
     "brother": {"position": OFF(2), "rotationY": 0, "outfit": "maleStudent", "accessories": ["coolHair"], "faceY": 0.1,
                 "colors": {"head": SKIN, "arms": SKIN, "skin": SKIN, "torso": "#2B3A55", "legs": "#2B2B30"},
@@ -233,7 +234,7 @@ sit_kid = lambda s, e: act("noob", "sit", s, e, 0.0)
 # --- sister: on her phone, two inhales (ah... ah...), sneeze, kid shocked
 s, z = S_SIS, SNZ["sister"]
 act("sister", "sitScroll", -1, z - AT + 0.1, 0.0)
-act("sister", "sneeze", z - AT, S_MOM, 0.3, sit=True, inhales=2, at=AT, power=0.8, cover="lhand", holdR={"P": 1.2, "R": -0.42})
+act("sister", "sneeze", z - AT, S_MOM, 0.3, sit=True, inhales=2, at=AT, power=0.8, cover="lhand", holdR={"P": 1.3, "R": -0.25})
 face("sister", "cool", -1, z - AT); face("sister", "unamused", z - AT, z); face("sister", "smile", z, z + 0.7); face("sister", "cool", z + 0.7, S_MOM)
 sit_kid(-1, S_MOM)
 face("noob", "happy", -1, z); face("noob", "cat", z + 0.05, S_MOM)
@@ -262,7 +263,9 @@ act("dad", "sit", s - 0.1, DUR + 1, 0.0)
 act("dad", "sneeze", DAD_IN0, DUR + 1, 0.4, sit=True, inhales=4, at=DAD_AT, inhaleLen=0.7, power=1.15, snap=1.7, hold=1.5, armP=0.45)
 face("dad", "dad", s, DAD_IN0); face("dad", "dad_scared", DAD_IN0, z); face("dad", "dad_laugh", z, DUR + 1)   # bearded faces (tools/beard_faces.py)
 sit_kid(s, DUR + 1)
-face("noob", "happy", s, INH_DAD[1]); face("noob", "shocked", INH_DAD[1], z); face("noob", "stunned", z, DUR + 1)
+CUT = z + IMP + 0.5
+face("noob", "happy", s, INH_DAD[0] + 0.7); face("noob", "nervous", INH_DAD[0] + 0.7, INH_DAD[1] + 0.7)   # after the 1st tilt
+face("noob", "shocked", INH_DAD[1] + 0.7, z); face("noob", "stunned", z, CUT); face("noob", "flat", CUT, DUR + 1)   # o_o after the 2nd; -_- on the close-up
 act("noob", "sitStunned", z, DUR + 1, 0.1)
 
 # ============================================================ shots
@@ -288,10 +291,11 @@ shots = [
     {"start": S_DAD, "type": "wide", "focus": "dad", "pos": D([9.5, 6.5, -6.5]), "target": D([-4.2, 2.8, 3.6]), "fov": 62, "move": "static", "in": "right",
      "light": {"keyDir": [0.9, -0.34, 0.25], "rimDir": [0.9, -0.3, 0.3], "ambient": 0.8, "exposure": 1.1}},
     {"start": DAD_IN0, "type": "medium", "focus": "dad", "pos": D([0.6, 4.4, -1.0]), "target": D([0, 4.1, SZ + 0.25]), "fov": 52, "move": "static", "in": "zoomIn"},
-    {"start": DAD_IN0 + 1.2, "type": "face", "focus": "noob", "pos": D([AX + 3.2, 5.05, AZ - 0.4]), "target": D([AX, 5.0, AZ]), "fov": 46, "move": "static", "in": "left"},
+    {"start": INH_DAD[0] + 0.75, "type": "face", "focus": "noob", "pos": D([AX + 3.2, 5.05, AZ - 0.4]), "target": D([AX, 5.0, AZ]), "fov": 46, "move": "static", "in": "left"},   # 1st look: nervous
+    {"start": INH_DAD[1] - 0.05, "type": "close", "focus": "dad", "pos": D([0.6, 4.6, -0.2]), "target": D([0, 4.4, SZ + 0.25]), "fov": 48, "move": "static", "in": "cut"},
+    {"start": INH_DAD[1] + 0.75, "type": "face", "focus": "noob", "pos": D([AX + 3.2, 5.05, AZ - 0.4]), "target": D([AX, 5.0, AZ]), "fov": 44, "move": "static", "in": "cut"},   # 2nd look: o_o
     {"start": DAD_IN0 + 2.4, "type": "close", "focus": "dad", "pos": D([-0.6, 5.5, 1.6]), "target": D([0, 4.8, SZ + 0.25]), "fov": 46, "move": "static", "in": "right"},
     {"start": DAD_IN0 + 3.6, "type": "face", "focus": "dad", "pos": D([0.2, 5.6, 2.3]), "target": D([0, 4.9, SZ + 0.25]), "fov": 42, "move": "push", "in": "zoomIn"},
-    # the sneeze: hard cut wide, held for the explosion video
     # the sneeze: zoom out to a high angle with dad and the kid; 2 s later the impact frame, then a hard cut to the kid's face
     {"start": SNZ["dad"], "type": "high", "focus": "dad", "pos": D([4.5, 10.0, 1.0]), "target": D([-2.6, 3.2, 4.6]), "fov": 68, "move": "static", "in": "zoomOut"},
     {"start": SNZ["dad"] + IMP + 0.5, "type": "close", "focus": "noob", "pos": D([AX + 3.3, 6.0, AZ - 3.4]), "target": D([AX - 0.6, 5.25, AZ + 0.2]), "fov": 50, "move": "static", "in": "cut", "handheld": 0},
@@ -305,14 +309,15 @@ script = {
     "labels": [{"start": a, "end": b, "text": t} for a, b, t in LBL],
     "lighting": "skit", "mainCharacter": "noob",
     "characters": chars, "moves": moves, "actions": A, "shots": shots,
-    # screen shake on each of dad's inhales, each one stronger
-    # impact frame at 24 fps: two-tone, streaks pointing at a spot off screen left; solid for the first drawings, then interlaced
-    "impact": {"start": SNZ["dad"] + IMP, "end": DUR + 1, "fps": 24, "grow": [SNZ["dad"] + IMP, SNZ["dad"] + IMP + 1.2],
-               "fade": [SNZ["dad"] + IMP + 1.15, SNZ["dad"] + IMP + 1.6], "len": [25, 70], "maxLen": 70, "move": [0, 520], "solid": 3,
-               "focus": [0.18, 0.47], "focusAt": [{"t": SNZ["dad"] + IMP + 0.5, "focus": [-0.35, 0.8]}]},   # dad's head on the high shot, then off screen bottom left
-    # camera shake through the impact: small at first, stronger and stronger
-    "shakes": [{"t": round(t0 + 0.35, 3), "amp": round(0.014 * (k + 1), 4), "len": 0.55} for k, t0 in enumerate(INH_DAD)]
-              + [{"t": round(SNZ["dad"] + IMP + 0.12 * i, 3), "amp": round(0.004 + 0.05 * (i / 15) ** 2, 4), "len": 0.3} for i in range(16)],
+    # impact frames at 24 fps: two-tone streaks; the first set burst from dad's head on the high shot, then they restart on the cut
+    # to the kid (pointing off screen bottom left), very slow at first, faster and faster, then fade to white
+    "impact": [
+        {"start": SNZ["dad"] + IMP, "end": CUT, "fps": 24, "grow": [SNZ["dad"] + IMP, CUT], "len": [25, 70], "maxLen": 70,
+         "move": [0, 160], "moveEase": 3, "solid": 3, "focus": [0.18, 0.47]},
+        {"start": CUT, "end": DUR + 1, "fps": 24, "grow": [CUT, CUT + 1.0], "fade": [CUT + 0.95, CUT + 1.4], "len": [25, 70], "maxLen": 70,
+         "move": [0, 420], "moveEase": 3, "solid": 3, "focus": [-0.35, 0.8]}],
+    # camera shake through the impact: small at first, stronger and stronger (no shake on the inhales)
+    "shakes": [{"t": round(SNZ["dad"] + IMP + 0.12 * i, 3), "amp": round(0.004 + 0.05 * (i / 15) ** 2, 4), "len": 0.3} for i in range(16)],
     "lightingOverrides": {"ambient": 0.58, "ambientSky": "#B9A58C", "ambientGround": "#6E5A46",
                           "key": 2.2, "keyColor": "#FFB066", "keyDir": [0.35, -0.34, 1.0],
                           "fill": 0.3, "fillColor": "#8C96B8", "fillDir": [0.7, -0.3, 0.6],
@@ -339,15 +344,17 @@ json.dump({"duration": DUR, "lines": []}, open(os.path.join(build, "timeline.jso
 SR = 48000
 mix = np.zeros(int((DUR + 0.5) * SR), np.float32)
 used = []
-# sound: only dad's inhales (sounds/inhale.mp3), no sneeze sounds
-for who, tz in [("inhale", t0 + 0.42) for t0 in INH_DAD]:
+# sound: everyone's sneeze (sounds/<who>.mp3, the loudest moment on the sneeze) and dad's inhale on each head tilt back
+# (sounds/dad_inhale.mp3, its peak near the end of the tilt)
+GAIN = {"sister": 0.45, "mom": 0.75, "brother": 0.75, "dad": 1.0, "dad_inhale": 0.6}
+for who, tz in [(w, t) for w, t in SNZ.items()] + [("dad_inhale", t0 + 0.6) for t0 in INH_DAD]:
     fs = sorted(glob.glob(os.path.join(HERE, "sounds", who + ".*")))
     if not fs:
         continue
     raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", fs[0], "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
                          capture_output=True, check=True).stdout
     x = np.frombuffer(raw, np.float32)
-    x = x / (np.max(np.abs(x)) + 1e-9) * 0.6
+    x = x / (np.max(np.abs(x)) + 1e-9) * GAIN[who]
     env = np.convolve(np.abs(x), np.ones(480) / 480, "same")
     peak = int(np.argmax(env))
     i0 = int(tz * SR) - peak

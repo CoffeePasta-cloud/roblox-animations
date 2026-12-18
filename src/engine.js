@@ -70,6 +70,7 @@ const ACCESSORIES = {
   roundGlasses: { file: '/assets/accessories/round_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.35], rotY: Math.PI , faceWear: true },
   dadHair: { file: '/assets/accessories/dad_hair.glb', joint: 'neck', top: 5.54, offset: [0, 0, 0.03], rotY: Math.PI },        // from assets/clothing/src/dad.obj (Handle2)
   dadGlasses: { file: '/assets/accessories/dad_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.15], rotY: Math.PI, faceWear: true }, // (Handle1)
+  phoneHandR: { file: '/assets/accessories/phone_hand.glb', joint: 'rsh', top: 2.02, offset: [-1.5, 0, 0.3] }, // upright in the right fist alone, screen to the face (sitScroll)
   phoneHand: { file: '/assets/accessories/phone_hand.glb', joint: 'rsh', top: 2.02, offset: [-0.9, 0, 0.3] }, // the phone held upright between both fists, screen to the face, with sitPhone
   phone: { file: '/assets/accessories/phone.glb', joint: 'rsh', top: 2.35, offset: [-1.5, 0, 0.12] }, // a smartphone in the right fist, extending past it (screen up when the arm points ahead: sitPhone); give it "show"
   thumbsUpHand: { file: '/assets/accessories/thumbs_up_hand.glb', joint: 'rsh', top: 2.6, offset: [-1.5, 0, 0.53] }, // user's thumbs-up fist over the end of the right arm (thumb forward at rest, up when the arm points ahead); give it "show": [t0, t1] and "color"
@@ -606,8 +607,8 @@ export const ANIMS = {
     return q;
   },
   // sitting, looking down at a phone held in both hands in front of the chest (thumb scrolling); pair with the "phone" accessory
-  sitScroll: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, rArmP: 1.2, rArmR: -0.42, lArmP: 1.15 + 0.03 * S(t * 6), lArmR: -0.55, lean: 0.06,
-    headPitch: 0.42 + 0.03 * S(t * 1.3), headYaw: 0.04 * S(t * 0.7), headRoll: 0.04 }),   // sitting, phone low in the right hand (with the "phone" accessory)
+  sitScroll: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, rArmP: 1.3, rArmR: -0.25, rArmT: 0.03 * S(t * 6), lArmP: 0.75, lArmR: -0.1, lean: 0.06,
+    headPitch: 0.42 + 0.03 * S(t * 1.3), headYaw: 0.04 * S(t * 0.7), headRoll: 0.04 }),   // sitting, phone up in the right hand, screen to her face (with the "phoneHandR" accessory)
   sitPhone: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, rArmP: 1.3, rArmR: 0.0, rArmX: 0.9, rArmZ: 0.2, lArmP: 1.3, lArmR: 0.0, lArmX: -0.9, lArmZ: 0.2, lean: 0.06,
     rArmT: 0.03 * S(t * 6), headPitch: 0.4 + 0.03 * S(t * 1.3), headYaw: 0.04 * S(t * 0.7), headRoll: 0.04 }),   // both fists together in front of the chest (shoulders moved in), phone upright between them, screen to the face
   shocked: (t) => pose({ lArmP: 0.6, rArmP: 0.6, lArmR: 0.5, rArmR: 0.5, lean: -0.12, headPitch: -0.15, rootY: 0.02 * S(t * 30) }),
@@ -1617,7 +1618,9 @@ function draw3d(t) {
 // two-tone: black outlines (edges) and dark marks (faces), everything else white; every black mark is dragged into a streak
 // along "dir" (away from the hit), growing from len[0] to len[1] px over "grow", then the streaks fade to pure white over
 // "fade". Drawn on its own clock ("fps", e.g. 24) with a fresh hand-drawn jitter each drawing.
-const impactOf = (t) => { const I = S_.impact; if (!I) return null; const a = parseT(I.start), b = parseT(I.end); return t >= a && t < b ? I : null; };
+const impactOf = (t) => { // "impact" can be a list: each one restarts the effect (e.g. at a hard cut)
+  const L = Array.isArray(S_.impact) ? S_.impact : S_.impact ? [S_.impact] : [];
+  for (const I of L) { const a = parseT(I.start), b = parseT(I.end); if (t >= a && t < b) return I; } return null; };
 function impactT(t) { const I = impactOf(t); if (!I) return t; const a = parseT(I.start), f = I.fps ?? 24; return a + Math.floor((t - a) * f + 1e-6) / f; }
 function drawImpact(t) {
   const I = impactOf(t); if (!I) return;
@@ -1665,28 +1668,35 @@ function drawImpact(t) {
   // interlaced: bands of "band" rows alternate; a drawing uses only every other band, the next drawing uses the gap bands and replaces
   // the old lines. The first "solid" drawings use every band (no gaps). Each drawing slides its streaks outward ("slide" px per drawing,
   // plus jitter), so they move instead of stretching.
-  const band = I.band ?? 6, par = step & 1, slide = I.slide ?? 14, solid = step < (I.solid ?? 0);
-  for (let y = 0; y < NR; y++) {
-    const bi = Math.floor(y / band);
-    if (!solid && (bi & 1) !== par) continue;
-    if (!solid && y - bi * band >= band - 2) continue;   // thinner than the band, so lines a gap apart never touch
+  // Lines: each drawing lays out its own bands (rows) of lines 3-7 px thick with uneven gaps of 1-4 px between them, so the next
+  // drawing's lines fall in the old gaps; the first "solid" drawings have no gaps. Each line slides outward ("move", or "slide").
+  const slide = I.slide ?? 14, solid = step < (I.solid ?? 0), mvE = I.moveEase ?? 2;
+  const lines = []; { let y = Math.floor(rnd(991) * 4), li = 0;
+    while (y < NR) { const h = 3 + Math.floor(rnd(li * 7 + 1) * 5), gp = solid ? 0 : 1 + Math.floor(rnd(li * 7 + 2) * 4);
+      lines.push({ y0: y, h, li, gb: 0, ga: gp }); y += h + gp; li++; }
+    for (let k = 1; k < lines.length; k++) lines[k].gb = lines[k - 1].ga; }
+  for (const Ln of lines) {
+    const bi = Ln.li;
     if (uf > 0 && rnd(bi * 3 + 7) > keep) continue;
-    const rowL = Math.min(I.maxLen ?? 1e9, L0 * (0.25 + 1.5 * rnd(bi * 11 + step * 7 + 3)) * (0.4 + 0.6 * keep)), off = y * NC;   // "maxLen": longest line (px)
-    const sh = Array.isArray(I.move)   // "move": [px0, px1]: the lines travel outward from where they start, slow then faster (quad over "grow")
-      ? Math.round((I.move[0] + (I.move[1] - I.move[0]) * ug * ug) * (0.7 + 0.6 * rnd(bi + 31)) + 6 * rnd(bi * 5 + step))
-      : Math.round(((step % 3) + 1) * slide * (0.6 + 0.8 * rnd(bi + 31)) + 12 * rnd(bi * 5 + step));   // moves a little each drawing, never far from the shape
-    // a few lines (about a third) sit 1-2 px off and tilt -2..2 degrees (drift clamped to +-3 px)
-    const wob = !solid && rnd(bi * 13 + step * 3 + 5) < 0.35, tn = wob ? Math.tan((rnd(bi * 17 + step) * 4 - 2) * PI / 180) : 0;
-    const off0 = wob ? (rnd(bi * 19 + step * 5) < 0.5 ? -1 : 1) * (1 + Math.floor(rnd(bi * 23 + step) * 2)) : 0;
-    let run = -1, q0 = -1;
-    for (let q = 0; q < NC; q++) {
-      let on = 0;
-      if (Mp[off + q]) { run = 0; on = 1; }
-      else if (run >= 0) { run++; if (run < rowL) { const thin = run / rowL; if (rnd(y * 7 + (run >> 3)) > thin * thin) on = 1; } else run = -1; }
-      if (on) {
-        const q2 = q + sh; if (q0 < 0) q0 = q;
-        const yy = y + (wob ? Math.max(-3, Math.min(3, Math.round(off0 + tn * (q - q0)))) : 0);
-        if (q2 < NC && yy >= 0 && yy < NR) Op[yy * NC + q2] = 1;
+    const rowL = Math.min(I.maxLen ?? 1e9, L0 * (0.25 + 1.5 * rnd(bi * 11 + 3)) * (0.4 + 0.6 * keep));   // "maxLen": longest line (px)
+    const sh = Array.isArray(I.move)   // "move": [px0, px1]: the lines travel outward from where they start, very slow then faster (u^moveEase over "grow")
+      ? Math.round((I.move[0] + (I.move[1] - I.move[0]) * Math.pow(ug, mvE)) * (0.7 + 0.6 * rnd(bi + 31)) + 3 * rnd(bi * 5 + 1))
+      : Math.round(((step % 3) + 1) * slide * (0.6 + 0.8 * rnd(bi + 31)) + 12 * rnd(bi * 5 + 1));
+    // a few lines sit 1-2 px off and tilt -2..2 degrees, never further than half the smaller gap beside them, so lines never touch
+    const room = solid ? 0 : Math.floor((Math.min(Ln.gb || 9, Ln.ga || 9) - 1) / 2);
+    const wob = room > 0 && rnd(bi * 13 + 5) < 0.35, tn = wob ? Math.tan((rnd(bi * 17) * 4 - 2) * PI / 180) : 0;
+    const off0 = wob ? (rnd(bi * 19) < 0.5 ? -1 : 1) * (1 + Math.floor(rnd(bi * 23) * 2)) : 0;
+    for (let y = Ln.y0; y < Math.min(NR, Ln.y0 + Ln.h); y++) {
+      const off = y * NC; let run = -1, q0 = -1;
+      for (let q = 0; q < NC; q++) {
+        let on = 0;
+        if (Mp[off + q]) { run = 0; on = 1; }
+        else if (run >= 0) { run++; if (run < rowL) { const thin = run / rowL; if (rnd(bi * 7 + (run >> 3)) > thin * thin) on = 1; } else run = -1; }
+        if (on) {
+          const q2 = q + sh; if (q0 < 0) q0 = q;
+          const yy = y + (wob ? Math.max(-room, Math.min(room, Math.round(off0 + tn * (q - q0)))) : 0);
+          if (q2 < NC && yy >= 0 && yy < NR) Op[yy * NC + q2] = 1;
+        }
       }
     }
   }
