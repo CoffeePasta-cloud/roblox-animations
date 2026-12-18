@@ -591,11 +591,14 @@ export const ANIMS = {
       headPitch: -0.55 * pw * back + trem + 0.5 * sp * snap, lean: -0.18 * pw * back + 0.3 * sp * snap,
       lArmP: base + armUp + 0.35 * snap, rArmP: base + armUp + 0.35 * snap,
       lArmR: 0.06 + 0.1 * back, rArmR: 0.06 + 0.1 * back });
-    // "cover": "hands" (both hands over the mouth) or "arm" (the right forearm across the mouth, sneezing into the elbow):
+    // "holdR": { P, R }: the right arm keeps this pose all through (holding a phone), only jolting with the sneeze
+    if (a.holdR) { q.rArmP = a.holdR.P + 0.15 * snap; q.rArmR = a.holdR.R; }
+    // "cover": "hands" (both hands over the mouth), "lhand" (left hand only) or "arm" (the right forearm across the mouth, sneezing into the elbow):
     // comes up 0.35 s before the sneeze, stays through it, goes down as the body settles
     if (a.cover) {
       const c0 = at - 0.35, c1 = at + 0.07 + hold + 0.25, cw = Math.min(quadIO(Math.min(1, Math.max(0, (t - c0) / 0.25))), 1 - quadIO(Math.min(1, Math.max(0, (t - c1) / 0.4))));
       const C = a.cover === 'arm' ? { rArmP: 0.05, rArmR: -PI / 2, rArmX: 0.85, rArmY: 0.72, rArmZ: 1.05, lArmP: base }
+        : a.cover === 'lhand' ? { lArmP: COVER.P, lArmR: COVER.R + 0.25, lArmX: -0.6 }   // left hand only (the right one holds something)
         : { lArmP: COVER.P, rArmP: COVER.P, lArmR: COVER.R, rArmR: COVER.R };
       for (const k in C) q[k] = lerp(q[k], C[k], cw);
       q.headPitch -= 0.25 * sp * snap * cw;   // the head stays in the hands instead of dropping out of them
@@ -603,6 +606,8 @@ export const ANIMS = {
     return q;
   },
   // sitting, looking down at a phone held in both hands in front of the chest (thumb scrolling); pair with the "phone" accessory
+  sitScroll: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, rArmP: 1.2, rArmR: -0.42, lArmP: 1.15 + 0.03 * S(t * 6), lArmR: -0.55, lean: 0.06,
+    headPitch: 0.42 + 0.03 * S(t * 1.3), headYaw: 0.04 * S(t * 0.7), headRoll: 0.04 }),   // sitting, phone low in the right hand (with the "phone" accessory)
   sitPhone: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, rArmP: 1.3, rArmR: 0.0, rArmX: 0.9, rArmZ: 0.2, lArmP: 1.3, lArmR: 0.0, lArmX: -0.9, lArmZ: 0.2, lean: 0.06,
     rArmT: 0.03 * S(t * 6), headPitch: 0.4 + 0.03 * S(t * 1.3), headYaw: 0.04 * S(t * 0.7), headRoll: 0.04 }),   // both fists together in front of the chest (shoulders moved in), phone upright between them, screen to the face
   shocked: (t) => pose({ lArmP: 0.6, rArmP: 0.6, lArmR: 0.5, rArmR: 0.5, lean: -0.12, headPitch: -0.15, rootY: 0.02 * S(t * 30) }),
@@ -1608,7 +1613,7 @@ function draw3d(t) {
   }
   scene.render();
 }
-// "impact": { start, end, fps: 24, grow: [t0, t1], fade: [t0, t1], len: [px0, px1], dir: "right", edge: 40, dark: 24, line: 1.5, band: 6, slide: 14 }: an impact frame. The image turns
+// "impact": { start, end, fps: 24, grow: [t0, t1], fade: [t0, t1], len: [px0, px1], dir: "right", focus: [fx, fy], solid: 0, edge: 40, dark: 24, line: 1.5, band: 6, slide: 14 }: an impact frame. The image turns
 // two-tone: black outlines (edges) and dark marks (faces), everything else white; every black mark is dragged into a streak
 // along "dir" (away from the hit), growing from len[0] to len[1] px over "grow", then the streaks fade to pure white over
 // "fade". Drawn on its own clock ("fps", e.g. 24) with a fresh hand-drawn jitter each drawing.
@@ -1633,36 +1638,66 @@ function drawImpact(t) {
   if (r > 0) { const M2 = new Uint8Array(N); for (let y = r; y < H - r; y++) for (let x = r; x < W - r; x++) { if (!M[y * W + x]) continue;
     for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) M2[(y + dy) * W + x + dx] = 1; } M.set(M2); }
   const rnd = (k) => { const v = Math.sin(k * 12.9898 + step * 78.233) * 43758.5453; return v - Math.floor(v); };
-  const right = (I.dir ?? 'right') === 'right', L0 = ln[0] + (ln[1] - ln[0]) * ug * ug;
-  const keep = 1 - uf;   // fading: fewer, shorter streaks
-  const out = new Uint8Array(N);
-  // interlaced: bands of "band" px alternate; a drawing uses only every other band, the next drawing uses the gap bands and replaces the old lines.
-  // Each drawing also slides its streaks along "dir" ("slide" px per drawing, plus jitter), so they move instead of stretching.
-  const band = I.band ?? 6, par = step & 1, slide = I.slide ?? 14;
-  for (let y = 0; y < H; y++) {
+  const L0 = ln[0] + (ln[1] - ln[0]) * ug * ug, keep = 1 - uf;   // fading: fewer, shorter streaks
+  // Streaks run along rays from "focus" (a point in frame units, e.g. [-0.6, 0.45]: off screen at the left), so every line points
+  // at it. Done in polar space: a row is one ray (angle), a column is the distance from the focus; then mapped back to the screen.
+  // Without "focus" the rows are the screen rows ("dir": "right" or "left").
+  // "focusAt": [{ t, focus }]: from time t the lines aim at that point instead (e.g. a character's head on one shot)
+  let fo = I.focus; for (const f of I.focusAt || []) if (ti >= parseT(f.t) - 1e-6) fo = f.focus;
+  const radial = Array.isArray(fo);
+  let NR, NC, Mp, fx = 0, fy = 0, a0 = 0, da = 1, r0 = 0;
+  if (radial) {
+    fx = fo[0] * W; fy = fo[1] * H;
+    const cs = [[0, 0], [W, 0], [0, H], [W, H]], ang = cs.map(([x, y]) => Math.atan2(y - fy, x - fx)), dist = cs.map(([x, y]) => Math.hypot(x - fx, y - fy));
+    const inside = fx >= 0 && fx <= W && fy >= 0 && fy <= H;   // focus on screen: rays all round it
+    a0 = inside ? -PI : Math.min(...ang); const a1 = inside ? PI : Math.max(...ang);
+    r0 = inside ? 0 : fx < 0 && fy >= 0 && fy <= H ? -fx : Math.min(...dist); const r1 = Math.max(...dist);
+    da = 1 / Math.hypot(W / 2 - fx, H / 2 - fy);   // one ray per pixel at the frame centre
+    NR = Math.ceil((a1 - a0) / da) + 1; NC = Math.ceil(r1 - r0) + 1; Mp = new Uint8Array(NR * NC);
+    for (let j = 0; j < NR; j++) { const c = Math.cos(a0 + j * da), sn = Math.sin(a0 + j * da);
+      for (let k = 0; k < NC; k++) { const x = Math.round(fx + (r0 + k) * c), y = Math.round(fy + (r0 + k) * sn);
+        if (x >= 0 && x < W && y >= 0 && y < H && M[y * W + x]) Mp[j * NC + k] = 1; } }
+  } else {
+    NR = H; NC = W; Mp = M;
+    if ((I.dir ?? 'right') !== 'right') { Mp = new Uint8Array(N); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) Mp[y * W + x] = M[y * W + W - 1 - x]; }
+  }
+  const Op = new Uint8Array(NR * NC);
+  // interlaced: bands of "band" rows alternate; a drawing uses only every other band, the next drawing uses the gap bands and replaces
+  // the old lines. The first "solid" drawings use every band (no gaps). Each drawing slides its streaks outward ("slide" px per drawing,
+  // plus jitter), so they move instead of stretching.
+  const band = I.band ?? 6, par = step & 1, slide = I.slide ?? 14, solid = step < (I.solid ?? 0);
+  for (let y = 0; y < NR; y++) {
     const bi = Math.floor(y / band);
-    if ((bi & 1) !== par) continue;
-    const rowL = L0 * (0.25 + 1.5 * rnd(bi * 11 + step * 7 + 3)) * (0.4 + 0.6 * keep), off = y * W;
+    if (!solid && (bi & 1) !== par) continue;
+    if (!solid && y - bi * band >= band - 2) continue;   // thinner than the band, so lines a gap apart never touch
     if (uf > 0 && rnd(bi * 3 + 7) > keep) continue;
-    const sh = Math.round(step * slide * (0.6 + 0.8 * rnd(bi + 31)) + 24 * rnd(bi * 5 + step));
+    const rowL = Math.min(I.maxLen ?? 1e9, L0 * (0.25 + 1.5 * rnd(bi * 11 + step * 7 + 3)) * (0.4 + 0.6 * keep)), off = y * NC;   // "maxLen": longest line (px)
+    const sh = Array.isArray(I.move)   // "move": [px0, px1]: the lines travel outward from where they start, slow then faster (quad over "grow")
+      ? Math.round((I.move[0] + (I.move[1] - I.move[0]) * ug * ug) * (0.7 + 0.6 * rnd(bi + 31)) + 6 * rnd(bi * 5 + step))
+      : Math.round(((step % 3) + 1) * slide * (0.6 + 0.8 * rnd(bi + 31)) + 12 * rnd(bi * 5 + step));   // moves a little each drawing, never far from the shape
+    // a few lines (about a third) sit 1-2 px off and tilt -2..2 degrees (drift clamped to +-3 px)
+    const wob = !solid && rnd(bi * 13 + step * 3 + 5) < 0.35, tn = wob ? Math.tan((rnd(bi * 17 + step) * 4 - 2) * PI / 180) : 0;
+    const off0 = wob ? (rnd(bi * 19 + step * 5) < 0.5 ? -1 : 1) * (1 + Math.floor(rnd(bi * 23 + step) * 2)) : 0;
     let run = -1, q0 = -1;
-    // a few lines (about a third) sit 1-2 px off and tilt -2..2 degrees; the bands are band-2 px thick and the drift is clamped to +-3 px,
-    // so neighbouring lines (a gap band apart) never touch
-    const wob = rnd(bi * 13 + step * 3 + 5) < 0.35, ang = wob ? (rnd(bi * 17 + step) * 4 - 2) * PI / 180 : 0;
-    const off0 = wob ? (rnd(bi * 19 + step * 5) < 0.5 ? -1 : 1) * (1 + Math.floor(rnd(bi * 23 + step) * 2)) : 0, tn = Math.tan(ang);
-    if (y - bi * band >= band - 2) continue;
-    for (let q = 0; q < W; q++) {
-      const x = right ? q : W - 1 - q, i = off + x;
+    for (let q = 0; q < NC; q++) {
       let on = 0;
-      if (M[i]) { run = 0; on = 1; }
+      if (Mp[off + q]) { run = 0; on = 1; }
       else if (run >= 0) { run++; if (run < rowL) { const thin = run / rowL; if (rnd(y * 7 + (run >> 3)) > thin * thin) on = 1; } else run = -1; }
       if (on) {
         const q2 = q + sh; if (q0 < 0) q0 = q;
-        const dy = wob ? Math.max(-3, Math.min(3, Math.round(off0 + tn * (q - q0)))) : 0, yy = y + dy;
-        if (q2 < W && yy >= 0 && yy < H) out[yy * W + (right ? q2 : W - 1 - q2)] = 1;
+        const yy = y + (wob ? Math.max(-3, Math.min(3, Math.round(off0 + tn * (q - q0)))) : 0);
+        if (q2 < NC && yy >= 0 && yy < NR) Op[yy * NC + q2] = 1;
       }
     }
   }
+  const out = new Uint8Array(N);
+  if (radial) {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const j = Math.round((Math.atan2(y - fy, x - fx) - a0) / da), k = Math.round(Math.hypot(x - fx, y - fy) - r0);
+      if (j >= 0 && j < NR && k >= 0 && k < NC && Op[j * NC + k]) out[y * W + x] = 1;
+    }
+  } else if ((I.dir ?? 'right') !== 'right') { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) out[y * W + x] = Op[y * W + W - 1 - x]; }
+  else out.set(Op);
   for (let i = 0; i < N; i++) { const v = out[i] ? 0 : 255; px[4 * i] = px[4 * i + 1] = px[4 * i + 2] = v; px[4 * i + 3] = 255; }
   out2d.putImageData(id, 0, 0);
 }

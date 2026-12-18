@@ -1,6 +1,6 @@
 {
  "fps": 60,
- "duration": 22.5,
+ "duration": 24.5,
  "captions": false,
  "transitions": false,
  "autoFrame": false,
@@ -28,7 +28,7 @@
   },
   {
    "start": 14.4,
-   "end": 22.5,
+   "end": 24.5,
    "text": "Dad:"
   }
  ],
@@ -64,10 +64,10 @@
    "accessories": [
     "blackHair",
     {
-     "preset": "phoneHand",
+     "preset": "phone",
      "show": [
       -1,
-      1.1
+      4.8
      ]
     }
    ]
@@ -286,7 +286,7 @@
  "actions": [
   {
    "char": "sister",
-   "anim": "sitPhone",
+   "anim": "sitScroll",
    "start": -1,
    "end": 1.2000000000000002,
    "fade": 0.0
@@ -300,8 +300,12 @@
    "sit": true,
    "inhales": 2,
    "at": 1.5,
-   "power": 0.5,
-   "cover": "hands"
+   "power": 0.8,
+   "cover": "lhand",
+   "holdR": {
+    "P": 1.2,
+    "R": -0.42
+   }
   },
   {
    "char": "sister",
@@ -338,13 +342,7 @@
    "char": "noob",
    "face": "happy",
    "start": -1,
-   "end": 1.85
-  },
-  {
-   "char": "noob",
-   "face": "shocked",
-   "start": 1.85,
-   "end": 2.65
+   "end": 2.6
   },
   {
    "char": "noob",
@@ -412,13 +410,7 @@
    "char": "noob",
    "face": "happy",
    "start": 4.8,
-   "end": 6.85
-  },
-  {
-   "char": "noob",
-   "face": "shocked",
-   "start": 6.85,
-   "end": 7.6499999999999995
+   "end": 7.6
   },
   {
    "char": "noob",
@@ -488,13 +480,7 @@
    "char": "noob",
    "face": "happy",
    "start": 9.6,
-   "end": 11.45
-  },
-  {
-   "char": "noob",
-   "face": "shocked",
-   "start": 11.45,
-   "end": 12.25
+   "end": 12.2
   },
   {
    "char": "noob",
@@ -506,14 +492,14 @@
    "char": "dad",
    "anim": "sit",
    "start": 14.3,
-   "end": 23.5,
+   "end": 25.5,
    "fade": 0.0
   },
   {
    "char": "dad",
    "anim": "sneeze",
    "start": 15.8,
-   "end": 23.5,
+   "end": 25.5,
    "fade": 0.4,
    "sit": true,
    "inhales": 4,
@@ -540,13 +526,13 @@
    "char": "dad",
    "face": "dad_laugh",
    "start": 20.6,
-   "end": 23.5
+   "end": 25.5
   },
   {
    "char": "noob",
    "anim": "sit",
    "start": 14.4,
-   "end": 23.5,
+   "end": 25.5,
    "fade": 0.0
   },
   {
@@ -565,13 +551,13 @@
    "char": "noob",
    "face": "stunned",
    "start": 20.6,
-   "end": 23.5
+   "end": 25.5
   },
   {
    "char": "noob",
    "anim": "sitStunned",
    "start": 20.6,
-   "end": 23.5,
+   "end": 25.5,
    "fade": 0.1
   }
  ],
@@ -619,38 +605,20 @@
    "in": "zoomIn"
   },
   {
-   "start": 1.9000000000000001,
-   "type": "face",
-   "focus": "noob",
-   "pos": [
-    2.2,
-    5.45,
-    0.9
-   ],
-   "target": [
-    2.2,
-    5.2,
-    -2.75
-   ],
-   "fov": 46,
-   "move": "static",
-   "in": "cut"
-  },
-  {
-   "start": 2.25,
+   "start": 2.0,
    "type": "close",
    "focus": "sister",
    "pos": [
-    -0.8,
-    4.6,
-    0.9
+    -1.5,
+    4.7,
+    2.2
    ],
    "target": [
-    -1.0,
-    4.8,
+    -1.4,
+    4.5,
     -2.75
    ],
-   "fov": 44,
+   "fov": 46,
    "move": "static",
    "in": "cut"
   },
@@ -709,25 +677,7 @@
    "in": "zoomIn"
   },
   {
-   "start": 6.8999999999999995,
-   "type": "face",
-   "focus": "noob",
-   "pos": [
-    10.4,
-    5.75,
-    -6.4
-   ],
-   "target": [
-    8.0,
-    5.55,
-    -7.6
-   ],
-   "fov": 44,
-   "move": "static",
-   "in": "cut"
-  },
-  {
-   "start": 7.25,
+   "start": 7.0,
    "type": "close",
    "focus": "mom",
    "pos": [
@@ -799,25 +749,7 @@
    "in": "zoomIn"
   },
   {
-   "start": 11.5,
-   "type": "face",
-   "focus": "noob",
-   "pos": [
-    -4.9,
-    5.3,
-    0.8
-   ],
-   "target": [
-    -7.85,
-    5.2,
-    0.5
-   ],
-   "fov": 46,
-   "move": "static",
-   "in": "cut"
-  },
-  {
-   "start": 11.85,
+   "start": 11.6,
    "type": "close",
    "focus": "brother",
    "pos": [
@@ -958,6 +890,24 @@
   },
   {
    "start": 20.6,
+   "type": "high",
+   "focus": "dad",
+   "pos": [
+    124.5,
+    10.0,
+    1.0
+   ],
+   "target": [
+    117.4,
+    3.2,
+    4.6
+   ],
+   "fov": 68,
+   "move": "static",
+   "in": "zoomOut"
+  },
+  {
+   "start": 23.1,
    "type": "close",
    "focus": "noob",
    "pos": [
@@ -976,37 +926,43 @@
    "handheld": 0
   }
  ],
+ "impact": {
+  "start": 22.6,
+  "end": 25.5,
+  "fps": 24,
+  "grow": [
+   22.6,
+   23.8
+  ],
+  "fade": [
+   23.75,
+   24.200000000000003
+  ],
+  "len": [
+   25,
+   70
+  ],
+  "maxLen": 70,
+  "move": [
+   0,
+   520
+  ],
+  "solid": 3,
+  "focus": [
+   0.18,
+   0.47
+  ],
+  "focusAt": [
+   {
+    "t": 23.1,
+    "focus": [
+     -0.35,
+     0.8
+    ]
+   }
+  ]
+ },
  "shakes": [
-  {
-   "t": 1.325,
-   "amp": 0.012,
-   "len": 0.55
-  },
-  {
-   "t": 2.075,
-   "amp": 0.024,
-   "len": 0.55
-  },
-  {
-   "t": 6.325,
-   "amp": 0.012,
-   "len": 0.55
-  },
-  {
-   "t": 7.075,
-   "amp": 0.024,
-   "len": 0.55
-  },
-  {
-   "t": 10.925,
-   "amp": 0.012,
-   "len": 0.55
-  },
-  {
-   "t": 11.675,
-   "amp": 0.024,
-   "len": 0.55
-  },
   {
    "t": 16.15,
    "amp": 0.014,
@@ -1028,39 +984,86 @@
    "len": 0.55
   },
   {
-   "t": 2.6,
-   "amp": 0.02,
-   "len": 0.5
+   "t": 22.6,
+   "amp": 0.004,
+   "len": 0.3
   },
   {
-   "t": 7.6,
-   "amp": 0.05,
-   "len": 0.5
+   "t": 22.72,
+   "amp": 0.0042,
+   "len": 0.3
   },
   {
-   "t": 12.2,
-   "amp": 0.05,
-   "len": 0.5
+   "t": 22.84,
+   "amp": 0.0049,
+   "len": 0.3
+  },
+  {
+   "t": 22.96,
+   "amp": 0.006,
+   "len": 0.3
+  },
+  {
+   "t": 23.08,
+   "amp": 0.0076,
+   "len": 0.3
+  },
+  {
+   "t": 23.2,
+   "amp": 0.0096,
+   "len": 0.3
+  },
+  {
+   "t": 23.32,
+   "amp": 0.012,
+   "len": 0.3
+  },
+  {
+   "t": 23.44,
+   "amp": 0.0149,
+   "len": 0.3
+  },
+  {
+   "t": 23.56,
+   "amp": 0.0182,
+   "len": 0.3
+  },
+  {
+   "t": 23.68,
+   "amp": 0.022,
+   "len": 0.3
+  },
+  {
+   "t": 23.8,
+   "amp": 0.0262,
+   "len": 0.3
+  },
+  {
+   "t": 23.92,
+   "amp": 0.0309,
+   "len": 0.3
+  },
+  {
+   "t": 24.04,
+   "amp": 0.036,
+   "len": 0.3
+  },
+  {
+   "t": 24.16,
+   "amp": 0.0416,
+   "len": 0.3
+  },
+  {
+   "t": 24.28,
+   "amp": 0.0476,
+   "len": 0.3
+  },
+  {
+   "t": 24.4,
+   "amp": 0.054,
+   "len": 0.3
   }
  ],
- "impact": {
-  "start": 20.6,
-  "end": 23.5,
-  "fps": 24,
-  "grow": [
-   20.6,
-   21.8
-  ],
-  "fade": [
-   21.75,
-   22.200000000000003
-  ],
-  "len": [
-   20,
-   320
-  ],
-  "dir": "right"
- },
  "lightingOverrides": {
   "ambient": 0.58,
   "ambientSky": "#B9A58C",
