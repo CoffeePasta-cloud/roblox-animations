@@ -30,6 +30,8 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "shorts", "dining-room"))
 from zfight import zfight_check  # noqa: E402
 from build_script import dining_room  # noqa: E402
+sys.path.insert(0, ROOT)
+from characters import cast  # noqa: E402
 
 PI = math.pi
 PROPS = []
@@ -196,14 +198,12 @@ chars = {
     "sister": {"position": [SISX, SEAT - 0.5, SITZ], "rotationY": 0, "outfit": "femaleStudent", "accessories": ["blackHair"],
                "faceY": 0.1, "colors": {"head": SKIN, "arms": SKIN, "skin": SKIN, "torso": "#C2477A", "legs": "#2B2B30"},
                "pencil": {"hand": "r", "lean": -0.35, "rotX": 1.04, "length": 0.9, "surface": TH + 0.19, "show": [[-1, SNZ["sister"] - 1.6]]}},
-    "mom": {"position": OFF(1), "rotationY": 0, "body": "female", "accessories": ["longHair"],
-            "colors": {"head": SKIN, "arms": SKIN, "skin": SKIN, "torso": "#B85CA8", "legs": "#3B3B6D"}},
+    "mom": {**cast.mom(), "position": OFF(1), "rotationY": 0},   # the user's mom model (characters/cast.py)
     "brother": {"position": OFF(2), "rotationY": 0, "outfit": "maleStudent", "accessories": ["coolHair"], "faceY": 0.1,
                 "colors": {"head": SKIN, "arms": SKIN, "skin": SKIN, "torso": "#2B3A55", "legs": "#2B2B30"},
                 "pencil": {"hand": "r", "pen": True, "lean": -0.35, "color": "#2457C5", "rotX": 1.04, "length": 0.9, "surface": TH + 0.19,
                            "show": [[S_BRO, SNZ["brother"] - 1.6]]}},
-    "dad": {"position": OFF(3), "rotationY": 0, "accessories": ["shortHair", "glasses"],
-            "colors": {"head": SKIN, "arms": SKIN, "skin": SKIN, "torso": "#3D6E9E", "legs": "#4A4A52"}},
+    "dad": {**cast.dad(), "position": OFF(3), "rotationY": 0},   # the user's dad model
 }
 step = lambda c, t, pos, yaw: {"char": c, "t": t, "pos": pos, "yaw": yaw, "ease": "step", "faceDir": False}
 moves = [

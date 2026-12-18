@@ -81,23 +81,27 @@
    }
   },
   "mom": {
+   "outfit": "mom",
+   "body": "female",
+   "face": "joy",
+   "accessories": [
+    {
+     "preset": "bunHair",
+     "color": "#7A4E2D"
+    }
+   ],
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "legs": "#EAB892",
+    "skin": "#EAB892"
+   },
    "position": [
     420.0,
     0,
     400.0
    ],
-   "rotationY": 0,
-   "body": "female",
-   "accessories": [
-    "longHair"
-   ],
-   "colors": {
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
-    "skin": "#CC8E69",
-    "torso": "#B85CA8",
-    "legs": "#3B3B6D"
-   }
+   "rotationY": 0
   },
   "brother": {
    "position": [
@@ -135,23 +139,23 @@
    }
   },
   "dad": {
+   "outfit": "dad",
+   "face": "dad",
+   "accessories": [
+    "dadHair",
+    "dadGlasses"
+   ],
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "legs": "#EAB892"
+   },
    "position": [
     460.0,
     0,
     400.0
    ],
-   "rotationY": 0,
-   "accessories": [
-    "shortHair",
-    "glasses"
-   ],
-   "colors": {
-    "head": "#CC8E69",
-    "arms": "#CC8E69",
-    "skin": "#CC8E69",
-    "torso": "#3D6E9E",
-    "legs": "#4A4A52"
-   }
+   "rotationY": 0
   }
  },
  "moves": [
