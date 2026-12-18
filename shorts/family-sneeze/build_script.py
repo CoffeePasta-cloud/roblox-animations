@@ -313,7 +313,7 @@ script = {
                for w in INH for k, t0 in enumerate(INH[w])] + [{"t": SNZ[w], "amp": a, "len": 0.5} for w, a in (("sister", 0.02), ("mom", 0.05), ("brother", 0.05))],
     # dad's sneeze: impact frame, drawn at 24 fps: black outlines streaking left to right, longer and longer, fading to white
     "impact": {"start": SNZ["dad"], "end": DUR + 1, "fps": 24, "grow": [SNZ["dad"], SNZ["dad"] + 1.2], "fade": [SNZ["dad"] + 1.15, SNZ["dad"] + 1.6],
-               "len": [20, 900], "dir": "right"},
+               "len": [20, 320], "dir": "right"},
     "lightingOverrides": {"ambient": 0.58, "ambientSky": "#B9A58C", "ambientGround": "#6E5A46",
                           "key": 2.2, "keyColor": "#FFB066", "keyDir": [0.35, -0.34, 1.0],
                           "fill": 0.3, "fillColor": "#8C96B8", "fillDir": [0.7, -0.3, 0.6],

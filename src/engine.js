@@ -1608,7 +1608,7 @@ function draw3d(t) {
   }
   scene.render();
 }
-// "impact": { start, end, fps: 24, grow: [t0, t1], fade: [t0, t1], len: [px0, px1], dir: "right", edge: 40, dark: 24, line: 1.5 }: an impact frame. The image turns
+// "impact": { start, end, fps: 24, grow: [t0, t1], fade: [t0, t1], len: [px0, px1], dir: "right", edge: 40, dark: 24, line: 1.5, band: 6, slide: 14 }: an impact frame. The image turns
 // two-tone: black outlines (edges) and dark marks (faces), everything else white; every black mark is dragged into a streak
 // along "dir" (away from the hit), growing from len[0] to len[1] px over "grow", then the streaks fade to pure white over
 // "fade". Drawn on its own clock ("fps", e.g. 24) with a fresh hand-drawn jitter each drawing.
@@ -1636,14 +1636,22 @@ function drawImpact(t) {
   const right = (I.dir ?? 'right') === 'right', L0 = ln[0] + (ln[1] - ln[0]) * ug * ug;
   const keep = 1 - uf;   // fading: fewer, shorter streaks
   const out = new Uint8Array(N);
+  // interlaced: bands of "band" px alternate; a drawing uses only every other band, the next drawing uses the gap bands and replaces the old lines.
+  // Each drawing also slides its streaks along "dir" ("slide" px per drawing, plus jitter), so they move instead of stretching.
+  const band = I.band ?? 6, par = step & 1, slide = I.slide ?? 14;
   for (let y = 0; y < H; y++) {
-    const rowL = L0 * (0.55 + 0.9 * rnd(y >> 1)) * (0.4 + 0.6 * keep), off = y * W;
-    if (uf > 0 && rnd(y * 3 + 7) > keep) continue;
+    const bi = Math.floor(y / band);
+    if ((bi & 1) !== par) continue;
+    const rowL = L0 * (0.55 + 0.9 * rnd(bi)) * (0.4 + 0.6 * keep), off = y * W;
+    if (uf > 0 && rnd(bi * 3 + 7) > keep) continue;
+    const sh = Math.round(step * slide * (0.6 + 0.8 * rnd(bi + 31)) + 24 * rnd(bi * 5 + step));
     let run = -1;
     for (let q = 0; q < W; q++) {
       const x = right ? q : W - 1 - q, i = off + x;
-      if (M[i]) { run = 0; out[i] = 1; continue; }
-      if (run >= 0) { run++; if (run < rowL) { const thin = run / rowL; if (rnd(y * 7 + (run >> 3)) > thin * thin) out[i] = 1; } else run = -1; }
+      let on = 0;
+      if (M[i]) { run = 0; on = 1; }
+      else if (run >= 0) { run++; if (run < rowL) { const thin = run / rowL; if (rnd(y * 7 + (run >> 3)) > thin * thin) on = 1; } else run = -1; }
+      if (on) { const q2 = q + sh; if (q2 < W) out[off + (right ? q2 : W - 1 - q2)] = 1; }
     }
   }
   for (let i = 0; i < N; i++) { const v = out[i] ? 0 : 255; px[4 * i] = px[4 * i + 1] = px[4 * i + 2] = v; px[4 * i + 3] = 255; }
