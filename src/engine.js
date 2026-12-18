@@ -1642,16 +1642,25 @@ function drawImpact(t) {
   for (let y = 0; y < H; y++) {
     const bi = Math.floor(y / band);
     if ((bi & 1) !== par) continue;
-    const rowL = L0 * (0.55 + 0.9 * rnd(bi)) * (0.4 + 0.6 * keep), off = y * W;
+    const rowL = L0 * (0.25 + 1.5 * rnd(bi * 11 + step * 7 + 3)) * (0.4 + 0.6 * keep), off = y * W;
     if (uf > 0 && rnd(bi * 3 + 7) > keep) continue;
     const sh = Math.round(step * slide * (0.6 + 0.8 * rnd(bi + 31)) + 24 * rnd(bi * 5 + step));
-    let run = -1;
+    let run = -1, q0 = -1;
+    // a few lines (about a third) sit 1-2 px off and tilt -2..2 degrees; the bands are band-2 px thick and the drift is clamped to +-3 px,
+    // so neighbouring lines (a gap band apart) never touch
+    const wob = rnd(bi * 13 + step * 3 + 5) < 0.35, ang = wob ? (rnd(bi * 17 + step) * 4 - 2) * PI / 180 : 0;
+    const off0 = wob ? (rnd(bi * 19 + step * 5) < 0.5 ? -1 : 1) * (1 + Math.floor(rnd(bi * 23 + step) * 2)) : 0, tn = Math.tan(ang);
+    if (y - bi * band >= band - 2) continue;
     for (let q = 0; q < W; q++) {
       const x = right ? q : W - 1 - q, i = off + x;
       let on = 0;
       if (M[i]) { run = 0; on = 1; }
       else if (run >= 0) { run++; if (run < rowL) { const thin = run / rowL; if (rnd(y * 7 + (run >> 3)) > thin * thin) on = 1; } else run = -1; }
-      if (on) { const q2 = q + sh; if (q2 < W) out[off + (right ? q2 : W - 1 - q2)] = 1; }
+      if (on) {
+        const q2 = q + sh; if (q0 < 0) q0 = q;
+        const dy = wob ? Math.max(-3, Math.min(3, Math.round(off0 + tn * (q - q0)))) : 0, yy = y + dy;
+        if (q2 < W && yy >= 0 && yy < H) out[yy * W + (right ? q2 : W - 1 - q2)] = 1;
+      }
     }
   }
   for (let i = 0; i < N; i++) { const v = out[i] ? 0 : 255; px[4 * i] = px[4 * i + 1] = px[4 * i + 2] = v; px[4 * i + 3] = 255; }
