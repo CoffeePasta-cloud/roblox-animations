@@ -1632,6 +1632,20 @@ function drawStar(t) {
   out2d.save(); out2d.translate((St.at?.[0] ?? 0.5) * W, (St.at?.[1] ?? 0.4) * H); out2d.rotate((St.spin ?? 0.5) * 2 * PI * quadIO(u));
   out2d.drawImage(STAR_IMG, -sz / 2, -sz / 2, sz, sz); out2d.restore();
 }
+// "sparks": { black: [t0, t1] (screen black), items: [{ start, dur, x, y (frame units), size (fraction of the width), grow }] }:
+// small white 4-point stars with long thin points, each one shown for "dur" and growing a little
+function drawSparks(t) {
+  const Sp = S_.sparks; if (!Sp) return;
+  const [a, b] = Sp.black || [0, 0]; if (t < a || t >= b) return;
+  out2d.fillStyle = '#000'; out2d.fillRect(0, 0, W, H); out2d.fillStyle = '#fff';
+  for (const it of Sp.items || []) {
+    const u = (t - it.start) / it.dur; if (u < 0 || u >= 1) continue;
+    const R = (it.size ?? 0.06) * W * (1 + (it.grow ?? 0.35) * u), r = R * (it.waist ?? 0.09);
+    out2d.save(); out2d.translate(it.x * W, it.y * H); out2d.rotate(it.rot ?? 0); out2d.beginPath();
+    for (let k = 0; k < 8; k++) { const ang = k * PI / 4 - PI / 2, rr = k % 2 ? r : R; const px = Math.cos(ang) * rr, py = Math.sin(ang) * rr; k ? out2d.lineTo(px, py) : out2d.moveTo(px, py); }
+    out2d.closePath(); out2d.fill(); out2d.restore();
+  }
+}
 const impactOf = (t) => { // "impact" can be a list: each one restarts the effect (e.g. at a hard cut)
   const L = Array.isArray(S_.impact) ? S_.impact : S_.impact ? [S_.impact] : [];
   for (const I of L) { const a = parseT(I.start), b = parseT(I.end); if (t >= a && t < b) return I; } return null; };
@@ -1768,6 +1782,7 @@ export function renderAt(t) {
   if (S_.captions !== false) drawSubtitle(out2d, aw, t, aw ? (S_.characters?.[aw.char]?.subtitleColor || '#FFFFFF') : '#fff');
   drawImpact(t);   // last: the title and captions turn two-tone too (white text would vanish on the white)
   drawStar(t);
+  drawSparks(t);
   return outCanvas.toDataURL('image/jpeg', 0.93);
 }
 
