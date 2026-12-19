@@ -588,8 +588,9 @@ export const ANIMS = {
     const snap = t < at ? 0 : t < at + 0.07 ? (t - at) / 0.07 : t < at + 0.07 + hold ? 1 : Math.max(0, 1 - quadIO((t - at - 0.07 - hold) / 0.6));
     const back = pre ? k : k * (1 - Math.min(1, (t - at) / 0.07));
     const base = a.sit ? 0.6 : 0.1, armUp = (a.armP ?? 0.35) * k * pre;
-    const q = pose({ ...(a.sit ? { lLegP: PI / 2, rLegP: PI / 2 } : {}), rootY: (a.sit ? -1.0 : 0) + 0.06 * back * pw,
-      headPitch: -0.55 * pw * back + trem + 0.5 * sp * snap, lean: -0.18 * pw * back + 0.3 * sp * snap,
+    const ln = -0.18 * pw * back + 0.3 * sp * snap;   // seated: the legs take the opposite of the lean, so they stay flat on the seat
+    const q = pose({ ...(a.sit ? { lLegP: PI / 2 + ln, rLegP: PI / 2 + ln } : {}), rootY: (a.sit ? -1.0 : 0) + 0.06 * back * pw,
+      headPitch: -0.55 * pw * back + trem + 0.5 * sp * snap, lean: ln,
       lArmP: base + armUp + 0.35 * snap, rArmP: base + armUp + 0.35 * snap,
       lArmR: 0.06 + 0.1 * back, rArmR: 0.06 + 0.1 * back });
     // "holdR": { P, R }: the right arm keeps this pose all through (holding a phone), only jolting with the sneeze
@@ -955,6 +956,7 @@ function studTexture(hex) {
 export async function setup(script, timeline, rigUrl, faceUrl) {
   S_ = script; TL = timeline;
   await loadRig(rigUrl);
+  if (script.star?.img) { const im = new Image(); im.src = script.star.img; await im.decode(); STAR_IMG = im; }
   await document.fonts.load('900 100px Montserrat'); await document.fonts.load('60px "Patrick Hand"'); await document.fonts.load('800 100px Montserrat');
 
   glCanvas = document.createElement('canvas'); glCanvas.width = W; glCanvas.height = H;
@@ -1618,6 +1620,18 @@ function draw3d(t) {
 // two-tone: black outlines (edges) and dark marks (faces), everything else white; every black mark is dragged into a streak
 // along "dir" (away from the hit), growing from len[0] to len[1] px over "grow", then the streaks fade to pure white over
 // "fade". Drawn on its own clock ("fps", e.g. 24) with a fresh hand-drawn jitter each drawing.
+// "star": { start, end, img, at: [x, y] (frame units), size (fraction of the width), spin (turns) }: the screen goes black and the
+// image grows and shrinks (quad in-out) while turning, centred on "at" (e.g. over a character's face)
+let STAR_IMG = null;
+function drawStar(t) {
+  const St = S_.star; if (!St || !STAR_IMG) return;
+  const a = parseT(St.start), b = parseT(St.end); if (t < a || t >= b) return;
+  const u = (t - a) / (b - a), k = u < 0.5 ? quadIO(u * 2) : quadIO((1 - u) * 2), sz = (St.size ?? 0.5) * W * k;
+  out2d.fillStyle = '#000'; out2d.fillRect(0, 0, W, H);
+  if (sz < 1) return;
+  out2d.save(); out2d.translate((St.at?.[0] ?? 0.5) * W, (St.at?.[1] ?? 0.4) * H); out2d.rotate((St.spin ?? 0.5) * 2 * PI * quadIO(u));
+  out2d.drawImage(STAR_IMG, -sz / 2, -sz / 2, sz, sz); out2d.restore();
+}
 const impactOf = (t) => { // "impact" can be a list: each one restarts the effect (e.g. at a hard cut)
   const L = Array.isArray(S_.impact) ? S_.impact : S_.impact ? [S_.impact] : [];
   for (const I of L) { const a = parseT(I.start), b = parseT(I.end); if (t >= a && t < b) return I; } return null; };
@@ -1628,6 +1642,7 @@ function drawImpact(t) {
   const g = I.grow || [parseT(I.start), parseT(I.end)], fd = I.fade || [parseT(I.end), parseT(I.end)], ln = I.len || [24, 700];
   const ug = Math.min(1, Math.max(0, (ti - parseT(g[0])) / Math.max(1e-3, parseT(g[1]) - parseT(g[0]))));
   const uf = Math.min(1, Math.max(0, (ti - parseT(fd[0])) / Math.max(1e-3, parseT(fd[1]) - parseT(fd[0]))));
+  if (step < (I.blink ?? 0)) { out2d.fillStyle = step % 2 ? '#000' : '#fff'; out2d.fillRect(0, 0, W, H); return; }   // "blink": first drawings flash white / black
   const id = out2d.getImageData(0, 0, W, H), px = id.data, N = W * H, Lm = new Float32Array(N);
   for (let i = 0; i < N; i++) Lm[i] = 0.299 * px[4 * i] + 0.587 * px[4 * i + 1] + 0.114 * px[4 * i + 2];
   const M = new Uint8Array(N), eT = I.edge ?? 40, dT = I.dark ?? 24;
@@ -1670,9 +1685,10 @@ function drawImpact(t) {
   // plus jitter), so they move instead of stretching.
   // Lines: each drawing lays out its own bands (rows) of lines 3-7 px thick with uneven gaps of 1-4 px between them, so the next
   // drawing's lines fall in the old gaps; the first "solid" drawings have no gaps. Each line slides outward ("move", or "slide").
-  const slide = I.slide ?? 14, solid = step < (I.solid ?? 0), mvE = I.moveEase ?? 2;
+  const slide = I.slide ?? 14, solid = step < (I.blink ?? 0) + (I.solid ?? 0), mvE = I.moveEase ?? 2;   // "solid" drawings come after the blink
   const lines = []; { let y = Math.floor(rnd(991) * 4), li = 0;
-    while (y < NR) { const h = 3 + Math.floor(rnd(li * 7 + 1) * 5), gp = solid ? 0 : 1 + Math.floor(rnd(li * 7 + 2) * 4);
+    while (y < NR) { const th = I.thick ?? [3, 7], gq = I.gap ?? [1, 4];   // line thickness and gap ranges (px)
+      const h = th[0] + Math.floor(rnd(li * 7 + 1) * (th[1] - th[0] + 1)), gp = solid ? 0 : gq[0] + Math.floor(rnd(li * 7 + 2) * (gq[1] - gq[0] + 1));
       lines.push({ y0: y, h, li, gb: 0, ga: gp }); y += h + gp; li++; }
     for (let k = 1; k < lines.length; k++) lines[k].gb = lines[k - 1].ga; }
   for (const Ln of lines) {
@@ -1686,15 +1702,22 @@ function drawImpact(t) {
     const room = solid ? 0 : Math.floor((Math.min(Ln.gb || 9, Ln.ga || 9) - 1) / 2);
     const wob = room > 0 && rnd(bi * 13 + 5) < 0.35, tn = wob ? Math.tan((rnd(bi * 17) * 4 - 2) * PI / 180) : 0;
     const off0 = wob ? (rnd(bi * 19) < 0.5 ? -1 : 1) * (1 + Math.floor(rnd(bi * 23) * 2)) : 0;
+    // "pulse": every other drawing the lines are this much shorter (short, long, short...); "shrink": { from, dur, spread }: the
+    // lines get shorter and shorter till they're gone, the ones nearest the impact point first (spread: s of delay across the frame)
+    const pul = I.pulse && (step - (I.blink ?? 0)) % 2 ? I.pulse : 1, shr = I.shrink;
+    const env = (q) => shr ? 1 - Math.min(1, Math.max(0, (ti - parseT(shr.from) - (shr.spread ?? 0) * q / NC) / (shr.dur ?? 0.5))) : 1;
+    const streak = rowL * pul;
     for (let y = Ln.y0; y < Math.min(NR, Ln.y0 + Ln.h); y++) {
-      const off = y * NC; let run = -1, q0 = -1;
-      for (let q = 0; q < NC; q++) {
-        let on = 0;
-        if (Mp[off + q]) { run = 0; on = 1; }
-        else if (run >= 0) { run++; if (run < rowL) { const thin = run / rowL; if (rnd(bi * 7 + (run >> 3)) > thin * thin) on = 1; } else run = -1; }
-        if (on) {
-          const q2 = q + sh; if (q0 < 0) q0 = q;
-          const yy = y + (wob ? Math.max(-room, Math.min(room, Math.round(off0 + tn * (q - q0)))) : 0);
+      const off = y * NC; let q = 0;
+      while (q < NC) {
+        if (!Mp[off + q]) { q++; continue; }
+        const r0 = q; while (q < NC && Mp[off + q]) q++;
+        const ml = q - r0, e = env(r0), tot = Math.floor((ml + streak) * e * e);   // whole line (mark + streak) shrinks with e^2
+        if (tot < 2) continue;
+        for (let k = 0; k < tot; k++) {
+          if (k >= ml) { const thin = (k - ml) / Math.max(1, streak); if (rnd(bi * 7 + (k >> 3)) <= thin * thin) continue; }
+          const q2 = r0 + k + sh;
+          const yy = y + (wob ? Math.max(-room, Math.min(room, Math.round(off0 + tn * k))) : 0);
           if (q2 < NC && yy >= 0 && yy < NR) Op[yy * NC + q2] = 1;
         }
       }
@@ -1744,6 +1767,7 @@ export function renderAt(t) {
   const aw = activeWord(TL.lines, t);
   if (S_.captions !== false) drawSubtitle(out2d, aw, t, aw ? (S_.characters?.[aw.char]?.subtitleColor || '#FFFFFF') : '#fff');
   drawImpact(t);   // last: the title and captions turn two-tone too (white text would vanish on the white)
+  drawStar(t);
   return outCanvas.toDataURL('image/jpeg', 0.93);
 }
 
