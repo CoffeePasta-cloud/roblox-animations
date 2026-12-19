@@ -315,10 +315,6 @@ script = {
                "thick": [2, 5], "gap": [1, 3], "edge": 32, "focus": [-0.35, 0.8]},
     # camera shake through the impact: harder and harder (no shake on the inhales)
     "shakes": [{"t": round(CUT + 0.12 * i, 3), "amp": round(0.006 + 0.11 * (i / 28) ** 2, 4), "len": 0.3} for i in range(29)],
-    # just before the impact: black screen, 9 white stars half off the left edge, 0.05 s apart, 0.15 s each, growing a bit
-    "sparks": {"black": [CUT - 0.55, CUT], "items": [{"start": round(CUT - 0.55 + 0.1 * (k // 2) + 0.05 * (k % 2), 3), "dur": 0.15,
-               "x": round(RS.uniform(-0.02, 0.02), 3), "y": round(RS.uniform(0.15, 0.9), 3), "size": round(RS.uniform(0.12, 0.2), 3),
-               "grow": 0.35} for k in range(9)]},
     "lightingOverrides": {"ambient": 0.58, "ambientSky": "#B9A58C", "ambientGround": "#6E5A46",
                           "key": 2.2, "keyColor": "#FFB066", "keyDir": [0.35, -0.34, 1.0],
                           "fill": 0.3, "fillColor": "#8C96B8", "fillDir": [0.7, -0.3, 0.6],
