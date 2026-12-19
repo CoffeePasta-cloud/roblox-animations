@@ -1710,7 +1710,7 @@ function drawImpact(t) {
     if (uf > 0 && rnd(bi * 3 + 7) > keep) continue;
     const rowL = Math.min(I.maxLen ?? 1e9, L0 * (0.25 + 1.5 * rnd(bi * 11 + 3)) * (0.4 + 0.6 * keep));   // "maxLen": longest line (px)
     const sh = Array.isArray(I.move)   // "move": [px0, px1]: the lines travel outward from where they start, very slow then faster (u^moveEase over "grow")
-      ? Math.round((I.move[0] + (I.move[1] - I.move[0]) * Math.pow(ug, mvE)) * (0.7 + 0.6 * rnd(bi + 31)) + 3 * rnd(bi * 5 + 1))
+      ? Math.round((I.move[0] + (I.move[1] - I.move[0]) * Math.pow(I.moveT ? Math.min(1, Math.max(0, (ti - parseT(I.moveT[0])) / Math.max(1e-3, parseT(I.moveT[1]) - parseT(I.moveT[0])))) : ug, mvE)) * (0.7 + 0.6 * rnd(bi + 31)) + 3 * rnd(bi * 5 + 1))
       : Math.round(((step % 3) + 1) * slide * (0.6 + 0.8 * rnd(bi + 31)) + 12 * rnd(bi * 5 + 1));
     // a few lines sit 1-2 px off and tilt -2..2 degrees, never further than half the smaller gap beside them, so lines never touch
     const room = solid ? 0 : Math.floor((Math.min(Ln.gb || 9, Ln.ga || 9) - 1) / 2);
@@ -1726,10 +1726,12 @@ function drawImpact(t) {
       while (q < NC) {
         if (!Mp[off + q]) { q++; continue; }
         const r0 = q; while (q < NC && Mp[off + q]) q++;
-        const ml = q - r0, e = env(r0), tot = Math.floor((ml + streak) * e * e);   // whole line (mark + streak) shrinks with e^2
+        // "extra": [a, b] px: every line gets its own additional length on top of the streak (fixed per line, so it doesn't flicker)
+        const ex = I.extra ? I.extra[0] + (I.extra[1] - I.extra[0]) * rnd(bi * 37 + Math.floor(r0 / 6) * 53) : 0;
+        const ml = q - r0, e = env(r0), sk = streak + ex * pul, tot = Math.floor((ml + sk) * e * e);   // whole line (mark + streak) shrinks with e^2
         if (tot < 2) continue;
         for (let k = 0; k < tot; k++) {
-          if (k >= ml) { const thin = (k - ml) / Math.max(1, streak); if (rnd(bi * 7 + (k >> 3)) <= thin * thin) continue; }
+          if (k >= ml) { const thin = (k - ml) / Math.max(1, sk); if (rnd(bi * 7 + (k >> 3)) <= thin * thin) continue; }
           const q2 = r0 + k + sh;
           const yy = y + (wob ? Math.max(-room, Math.min(room, Math.round(off0 + tn * k))) : 0);
           if (q2 < NC && yy >= 0 && yy < NR) Op[yy * NC + q2] = 1;

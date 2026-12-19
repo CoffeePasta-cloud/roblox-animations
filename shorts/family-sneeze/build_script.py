@@ -296,7 +296,7 @@ shots = [
     {"start": INH_DAD[1] + 0.75, "type": "face", "focus": "noob", "pos": D([AX + 3.2, 5.05, AZ - 0.4]), "target": D([AX, 5.0, AZ]), "fov": 44, "move": "static", "in": "cut"},   # 2nd look: o_o
     {"start": INH_DAD[2] - 0.05, "type": "face", "focus": "dad", "pos": D([2.0, 6.3, 2.0]), "target": D([0, 4.9, SZ + 0.25]), "fov": 42, "move": "push", "in": "cut"},   # the last inhale
     # dad starts to sneeze: back to the kid's close-up (handheld), the impact frame 1.5 s later
-    {"start": SNZ["dad"] - 0.35, "type": "close", "focus": "noob", "pos": D([AX + 3.3, 6.0, AZ - 3.4]), "target": D([AX - 0.6, 5.25, AZ + 0.2]), "fov": 50, "move": "static", "in": "cut"},
+    {"start": SNZ["dad"] - 0.55, "type": "close", "focus": "noob", "pos": D([AX + 3.3, 6.0, AZ - 3.4]), "target": D([AX - 0.6, 5.25, AZ + 0.2]), "fov": 50, "move": "static", "in": "cut"},
 ]
 
 RS = __import__("random").Random(7)
@@ -311,14 +311,14 @@ script = {
     # impact frames at 24 fps on the kid's close-up: 4 drawings blink white/black, then the two-tone lines (pointing off screen
     # bottom left, toward dad) move out, every other drawing short then long again, and shrink away (nearest the impact point first)
     "impact": {"start": CUT, "end": DUR + 1, "fps": 24, "blink": 4, "solid": 2, "grow": [CUT + 0.17, CUT + 2.3], "len": [25, 70],
-               "maxLen": 70, "move": [0, 300], "moveEase": 3, "pulse": 0.45, "shrink": {"from": CUT + 2.2, "dur": 0.7, "spread": 0.6},
+               "maxLen": 70, "move": [0, 650], "moveT": [CUT + 0.17, DUR - 0.2], "moveEase": 2.5, "extra": [0, 45], "pulse": 0.45, "shrink": {"from": CUT + 2.55, "dur": 0.5, "spread": 0.4},
                "thick": [2, 5], "gap": [1, 3], "edge": 32, "focus": [-0.35, 0.8]},
     # camera shake through the impact: harder and harder (no shake on the inhales)
     "shakes": [{"t": round(CUT + 0.12 * i, 3), "amp": round(0.006 + 0.11 * (i / 28) ** 2, 4), "len": 0.3} for i in range(29)],
-    # just before the impact: black screen, 3 small white stars bottom left, 0.1 s apart, 0.15 s each, growing a bit
-    "sparks": {"black": [CUT - 0.35, CUT], "items": [{"start": round(CUT - 0.35 + 0.1 * k, 3), "dur": 0.15,
-               "x": round(RS.uniform(0.12, 0.4), 3), "y": round(RS.uniform(0.66, 0.88), 3), "size": round(RS.uniform(0.05, 0.075), 3),
-               "grow": 0.35} for k in range(3)]},
+    # just before the impact: black screen, 9 white stars half off the left edge, 0.05 s apart, 0.15 s each, growing a bit
+    "sparks": {"black": [CUT - 0.55, CUT], "items": [{"start": round(CUT - 0.55 + 0.1 * (k // 2) + 0.05 * (k % 2), 3), "dur": 0.15,
+               "x": round(RS.uniform(-0.02, 0.02), 3), "y": round(RS.uniform(0.15, 0.9), 3), "size": round(RS.uniform(0.12, 0.2), 3),
+               "grow": 0.35} for k in range(9)]},
     "lightingOverrides": {"ambient": 0.58, "ambientSky": "#B9A58C", "ambientGround": "#6E5A46",
                           "key": 2.2, "keyColor": "#FFB066", "keyDir": [0.35, -0.34, 1.0],
                           "fill": 0.3, "fillColor": "#8C96B8", "fillDir": [0.7, -0.3, 0.6],
