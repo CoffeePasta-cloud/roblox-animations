@@ -19,3 +19,5 @@ ffmpeg -y -loglevel error -f concat -safe 0 -i "$list" -i "$dir/build/voice.wav"
   -af apad -t "$dur" -c:a aac -b:a 192k -ar 48000 -movflags +faststart "$dir/$name.mp4"
 rm -f "$dir"/"$name".part*.mp4 "$list"
 echo "[render] $dir/$name.mp4 ($frames frames)"
+# a green-screen clip over the result ("overlayVideo" in script.json), e.g. an explosion over a frozen last frame
+python3 scripts/overlay_video.py "$dir"
