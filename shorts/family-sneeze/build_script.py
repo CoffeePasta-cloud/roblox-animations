@@ -185,14 +185,10 @@ print(f"[z-fight] {len(bad)} coplanar face pairs, {len(PROPS)} props")
 S_SIS, S_MOM, S_BRO, S_DAD = 0.0, 4.8, 9.6, 14.4
 AT = 1.5                      # sister/mom/brother: two inhales over 1.5 s, then the sneeze
 SNZ = {"sister": S_SIS + 1.1 + AT, "mom": S_MOM + 1.3 + AT, "brother": S_BRO + 1.1 + AT}
-DAD_IN0, DAD_AT = S_DAD + 1.4, 4.8   # four inhales over 4.8 s
+DAD_IN0, DAD_AT = S_DAD + 1.4, 3.6   # three inhales over 3.6 s
 SNZ["dad"] = DAD_IN0 + DAD_AT
-STAR = 0.6                    # dad's sneeze: black screen, a star grows and shrinks over his face, turning
-LINES = 1.75                  # then the impact frame on the high shot (blink, lines pulse short/long and shrink away)
-IMP = STAR                    # impact starts right after the star
-HOLD = STAR + LINES + 1.9     # then the kid's close-up: the lines restart and shrink away
-INH_DAD = [DAD_IN0 + k * DAD_AT / 4 for k in range(4)]   # dad's inhale starts (head tilts back over 0.7 s each)
-CUT = None                    # set below: the hard cut to the kid's close-up
+HOLD = 1.9                    # dad's sneeze: hard cut to the kid's close-up, the impact frame straight away (blink, pulsing lines shrinking away)
+INH_DAD = [DAD_IN0 + k * DAD_AT / 3 for k in range(3)]   # dad's inhale starts (head tilts back over 0.7 s each)
 DUR = SNZ["dad"] + HOLD
 OFF = lambda i: [400.0 + 20 * i, 0, 400.0]   # off stage
 
@@ -262,12 +258,12 @@ face("noob", "happy", s, z); face("noob", "cat", z + 0.05, S_DAD)
 # --- dad: watching TV; four slow inhales, head further back each time; the big one
 s, z = S_DAD, SNZ["dad"]
 act("dad", "sit", s - 0.1, DUR + 1, 0.0)
-act("dad", "sneeze", DAD_IN0, DUR + 1, 0.4, sit=True, inhales=4, at=DAD_AT, inhaleLen=0.7, power=1.15, snap=1.7, hold=1.5, armP=0.45)
+act("dad", "sneeze", DAD_IN0, DUR + 1, 0.4, sit=True, inhales=3, at=DAD_AT, inhaleLen=0.7, power=1.15, snap=1.7, hold=1.5, armP=0.45)
 face("dad", "dad", s, DAD_IN0); face("dad", "dad_scared", DAD_IN0, z); face("dad", "dad_laugh", z, DUR + 1)   # bearded faces (tools/beard_faces.py)
 sit_kid(s, DUR + 1)
-CUT = z + IMP + LINES
+CUT = z
 face("noob", "happy", s, INH_DAD[0] + 0.7); face("noob", "nervous", INH_DAD[0] + 0.7, INH_DAD[1] + 0.7)   # after the 1st tilt
-face("noob", "shocked", INH_DAD[1] + 0.7, z); face("noob", "stunned", z, CUT); face("noob", "flat", CUT, DUR + 1)   # o_o after the 2nd; -_- on the close-up
+face("noob", "shocked", INH_DAD[1] + 0.7, z); face("noob", "flat", z, DUR + 1)   # o_o after the 2nd; -_- on the close-up
 act("noob", "sitStunned", z, DUR + 1, 0.1)
 
 # ============================================================ shots
@@ -295,12 +291,8 @@ shots = [
     {"start": DAD_IN0, "type": "medium", "focus": "dad", "pos": D([0.6, 4.4, -1.0]), "target": D([0, 4.1, SZ + 0.25]), "fov": 52, "move": "static", "in": "zoomIn"},
     {"start": INH_DAD[0] + 0.75, "type": "face", "focus": "noob", "pos": D([AX + 3.2, 5.05, AZ - 0.4]), "target": D([AX, 5.0, AZ]), "fov": 46, "move": "static", "in": "left"},   # 1st look: nervous
     {"start": INH_DAD[1] - 0.05, "type": "close", "focus": "dad", "pos": D([0.6, 4.6, -0.2]), "target": D([0, 4.4, SZ + 0.25]), "fov": 48, "move": "static", "in": "cut"},
-    {"start": INH_DAD[1] + 0.75, "type": "face", "focus": "noob", "pos": D([AX + 3.2, 5.05, AZ - 0.4]), "target": D([AX, 5.0, AZ]), "fov": 44, "move": "static", "in": "cut"},   # 2nd look: o_o
-    {"start": DAD_IN0 + 2.4, "type": "close", "focus": "dad", "pos": D([-0.6, 5.5, 1.6]), "target": D([0, 4.8, SZ + 0.25]), "fov": 46, "move": "static", "in": "right"},
-    {"start": DAD_IN0 + 3.6, "type": "face", "focus": "dad", "pos": D([0.2, 5.6, 2.3]), "target": D([0, 4.9, SZ + 0.25]), "fov": 42, "move": "push", "in": "zoomIn"},
-    # the sneeze: black + star (drawn over the face shot), then the impact frame on a high angle with dad and the kid, then a hard cut to the kid's face
-    {"start": SNZ["dad"] + IMP, "type": "high", "focus": "dad", "pos": D([4.5, 10.0, 1.0]), "target": D([-2.6, 3.2, 4.6]), "fov": 68, "move": "static", "in": "cut"},
-    {"start": CUT, "type": "close", "focus": "noob", "pos": D([AX + 3.3, 6.0, AZ - 3.4]), "target": D([AX - 0.6, 5.25, AZ + 0.2]), "fov": 50, "move": "static", "in": "cut", "handheld": 0},
+    # the kid's close-up 1.5 s before the sneeze (o_o through dad's last inhale, heard off screen); the impact frame starts on the sneeze
+    {"start": CUT - 1.5, "type": "close", "focus": "noob", "pos": D([AX + 3.3, 6.0, AZ - 3.4]), "target": D([AX - 0.6, 5.25, AZ + 0.2]), "fov": 50, "move": "static", "in": "cut", "handheld": 0},
 ]
 
 LBL = [(S_SIS, S_MOM, "Sister:"), (S_MOM, S_BRO, "Mom:"), (S_BRO, S_DAD, "Brother:"), (S_DAD, DUR, "Dad:")]
@@ -311,20 +303,13 @@ script = {
     "labels": [{"start": a, "end": b, "text": t} for a, b, t in LBL],
     "lighting": "skit", "mainCharacter": "noob",
     "characters": chars, "moves": moves, "actions": A, "shots": shots,
-    # dad's sneeze: the screen goes black and the user's star grows and shrinks over his face, turning (quad in-out)
-    "star": {"start": SNZ["dad"], "end": SNZ["dad"] + STAR, "img": "/assets/fx/star.png", "at": [0.5, 0.36], "size": 0.62, "spin": 0.5},
-    # impact frames at 24 fps: two-tone streaks. First on the high shot, bursting from dad's head: 4 drawings blink white/black,
-    # then the lines move out, every other drawing short then long again, and shrink away (the ones nearest his head first).
-    # They restart on the cut to the kid (pointing off screen bottom left) and shrink away the same way.
-    "impact": [
-        {"start": SNZ["dad"] + IMP, "end": CUT, "fps": 24, "blink": 4, "solid": 2, "grow": [SNZ["dad"] + IMP + 0.17, CUT], "len": [25, 70], "maxLen": 70,
-         "move": [0, 160], "moveEase": 3, "pulse": 0.45, "shrink": {"from": SNZ["dad"] + IMP + 0.6, "dur": 0.5, "spread": 0.6},
-         "thick": [2, 5], "gap": [1, 3], "edge": 32, "focus": [0.18, 0.47]},
-        {"start": CUT, "end": DUR + 1, "fps": 24, "solid": 2, "grow": [CUT, CUT + 1.2], "len": [25, 70], "maxLen": 70,
-         "move": [0, 300], "moveEase": 3, "pulse": 0.45, "shrink": {"from": CUT + 0.6, "dur": 0.5, "spread": 0.6},
-         "thick": [2, 5], "gap": [1, 3], "edge": 32, "focus": [-0.35, 0.8]}],
+    # impact frames at 24 fps on the kid's close-up: 4 drawings blink white/black, then the two-tone lines (pointing off screen
+    # bottom left, toward dad) move out, every other drawing short then long again, and shrink away (nearest the impact point first)
+    "impact": {"start": SNZ["dad"], "end": DUR + 1, "fps": 24, "blink": 4, "solid": 2, "grow": [SNZ["dad"] + 0.17, SNZ["dad"] + 1.3], "len": [25, 70],
+               "maxLen": 70, "move": [0, 300], "moveEase": 3, "pulse": 0.45, "shrink": {"from": SNZ["dad"] + 0.75, "dur": 0.5, "spread": 0.6},
+               "thick": [2, 5], "gap": [1, 3], "edge": 32, "focus": [-0.35, 0.8]},
     # camera shake through the impact: small at first, stronger and stronger (no shake on the inhales)
-    "shakes": [{"t": round(SNZ["dad"] + IMP + 0.12 * i, 3), "amp": round(0.004 + 0.05 * (i / 15) ** 2, 4), "len": 0.3} for i in range(16)],
+    "shakes": [{"t": round(SNZ["dad"] + 0.12 * i, 3), "amp": round(0.004 + 0.05 * (i / 15) ** 2, 4), "len": 0.3} for i in range(16)],
     "lightingOverrides": {"ambient": 0.58, "ambientSky": "#B9A58C", "ambientGround": "#6E5A46",
                           "key": 2.2, "keyColor": "#FFB066", "keyDir": [0.35, -0.34, 1.0],
                           "fill": 0.3, "fillColor": "#8C96B8", "fillDir": [0.7, -0.3, 0.6],
