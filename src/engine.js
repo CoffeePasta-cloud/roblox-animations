@@ -72,6 +72,8 @@ const ACCESSORIES = {
   dadGlasses: { file: '/assets/accessories/dad_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.15], rotY: Math.PI, faceWear: true }, // (Handle1)
   phoneHandR: { file: '/assets/accessories/phone_hand.glb', joint: 'rsh', top: 2.02, offset: [-1.5, 0, 0.3] }, // upright in the right fist alone, screen to the face (sitScroll)
   phoneHand: { file: '/assets/accessories/phone_hand.glb', joint: 'rsh', top: 2.02, offset: [-0.9, 0, 0.3] }, // the phone held upright between both fists, screen to the face, with sitPhone
+  phoneBoth: { file: '/assets/accessories/phone_black.glb', joint: 'root', top: 3.68, offset: [0, 0, 1.5], rotY: Math.PI, rotX: 0.35 }, // black phone held upright between both fists in front of the chest (sitPhone2), screen to the face; on the torso so the shoulders stay put
+  phoneBlackR: { file: '/assets/accessories/phone_black_hand.glb', joint: 'rsh', top: 2.02, offset: [-1.5, 0, 0.3] }, // black phone in the right fist alone (rotZ: PI turns its screen away, to show someone)
   phone: { file: '/assets/accessories/phone.glb', joint: 'rsh', top: 2.35, offset: [-1.5, 0, 0.12] }, // a smartphone in the right fist, extending past it (screen up when the arm points ahead: sitPhone); give it "show"
   thumbsUpHand: { file: '/assets/accessories/thumbs_up_hand.glb', joint: 'rsh', top: 2.6, offset: [-1.5, 0, 0.53] }, // user's thumbs-up fist over the end of the right arm (thumb forward at rest, up when the arm points ahead); give it "show": [t0, t1] and "color"
   scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI + 51 * Math.PI / 180 , faceWear: true },   // R faces forward, turned 51° so the long end sits on the noob's left
@@ -374,10 +376,13 @@ class Character {
       A.prims.forEach((pr, k) => {
         const P = new Float32Array(pr.P.length);
         for (let i = 0; i < P.length; i += 3) {
-          const x = (pr.P[i] - cx) * sc * (a.mirrorX ? -1 : 1), y = (pr.P[i + 1] - A.max[1]) * sc, z = (pr.P[i + 2] - cz) * sc;
+          let x = (pr.P[i] - cx) * sc * (a.mirrorX ? -1 : 1), y = (pr.P[i + 1] - A.max[1]) * sc, z = (pr.P[i + 2] - cz) * sc;
+          if (a.rotZ) { const cyy = (A.min[1] - A.max[1]) / 2 * sc, yy = y - cyy, c2 = Math.cos(a.rotZ), s2 = Math.sin(a.rotZ); [x, y] = [c2 * x - s2 * yy, s2 * x + c2 * yy + cyy]; }   // "rotZ": turn about its centre (flip a phone's screen with PI)
+          if (a.rotX) { const cyy = (A.min[1] - A.max[1]) / 2 * sc, yy = y - cyy, c2 = Math.cos(a.rotX), s2 = Math.sin(a.rotX); [y, z] = [c2 * yy - s2 * z + cyy, s2 * yy + c2 * z]; }
           P[i] = cs * x + sn * z + o[0] - pv[0]; P[i + 1] = y + (a.top ?? pv[1]) + o[1] - pv[1]; P[i + 2] = -sn * x + cs * z + o[2] - pv[2];
         }
-        let Nn = pr.N; if (Nn && (ry || a.mirrorX)) { Nn = new Float32Array(pr.N); for (let i = 0; i < Nn.length; i += 3) { const x = pr.N[i] * (a.mirrorX ? -1 : 1), z = pr.N[i + 2]; Nn[i] = cs * x + sn * z; Nn[i + 2] = -sn * x + cs * z; } }
+        let Nn = pr.N; if (Nn && (a.rotZ || a.rotX)) Nn = null;   // recomputed below
+        if (Nn && (ry || a.mirrorX)) { Nn = new Float32Array(pr.N); for (let i = 0; i < Nn.length; i += 3) { const x = pr.N[i] * (a.mirrorX ? -1 : 1), z = pr.N[i + 2]; Nn[i] = cs * x + sn * z; Nn[i + 2] = -sn * x + cs * z; } }
         const m = new B.Mesh(id + 'acc' + ai + (k ? '.' + k : ''), scene), vd = new B.VertexData();
         vd.positions = P; if (Nn) vd.normals = Nn; if (pr.UV) vd.uvs = pr.UV; vd.indices = pr.I || [...Array(P.length / 3).keys()];
         if (!Nn) { const nn = []; B.VertexData.ComputeNormals(P, vd.indices, nn); vd.normals = nn; }
@@ -613,6 +618,30 @@ export const ANIMS = {
   sitPhone: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, rArmP: 1.3, rArmR: 0.0, rArmX: 0.9, rArmZ: 0.2, lArmP: 1.3, lArmR: 0.0, lArmX: -0.9, lArmZ: 0.2, lean: 0.06,
     rArmT: 0.03 * S(t * 6), headPitch: 0.4 + 0.03 * S(t * 1.3), headYaw: 0.04 * S(t * 0.7), headRoll: 0.04 }),   // both fists together in front of the chest (shoulders moved in), phone upright between them, screen to the face
   shocked: (t) => pose({ lArmP: 0.6, rArmP: 0.6, lArmR: 0.5, rArmR: 0.5, lean: -0.12, headPitch: -0.15, rootY: 0.02 * S(t * 30) }),
+  // seated, phone held upright in front of the chest between BOTH fists; the shoulders stay where they are, the arms roll in
+  // ("phoneBoth" accessory on the right fist's inner side). "laugh": 0..1 adds a laughing shake
+  sitPhone2: (t, d, a = {}) => { const L = a.laugh ?? 0, sh = S(t * 18) * L, u = backIO(Math.min(1, Math.max(0, t / (a.upIn ?? 0.4)))) * (a.up ?? 0);
+    return pose({ rootY: -1.0 + 0.03 * L * Math.abs(S(t * 9)), lLegP: PI / 2, rLegP: PI / 2, rArmP: (a.armP ?? 1.05), lArmP: (a.armP ?? 1.05),
+      rArmR: -(a.roll ?? 0.75), lArmR: -(a.roll ?? 0.75), lean: 0.06 - 0.06 * L + 0.05 * sh - 0.08 * (u ? 1 : 0) * Math.min(1, u / 0.3),
+      headPitch: 0.4 - 0.12 * L + 0.03 * S(t * 1.3) + 0.07 * sh - (0.4 + 0.3) * Math.min(1, u / (a.up || 1)) * (a.up ? 1 : 0) + 0.006 * S(t * 31) * (a.up ? 1 : 0),
+      headYaw: 0.04 * S(t * 0.7), headRoll: 0.04 + 0.05 * L * S(t * 4.5) }); },
+  // from sitPhone2: the left hand lets go, the right arm holds the phone out ahead (turn the body to who it is shown to)
+  sitShowPhone2: (t, d, a = {}) => { const k = backIO(Math.min(1, Math.max(0, t / (a.in ?? 0.45)))), r = a.roll ?? 0.75;
+    return pose({ rootY: -1.0 + 0.04 * k * Math.abs(S(t * 7)), lLegP: PI / 2, rLegP: PI / 2, lArmP: 1.05 - 0.45 * k, lArmR: -r + (r + 0.05) * k,
+      rArmP: 1.05 + ((a.reach ?? 1.55) - 1.05) * k, rArmR: -r + (r + (a.rollTo ?? 0.05)) * k, rArmT: 0, lean: 0.06,
+      headYaw: (a.look ?? 0) * k, headPitch: 0.4 * (1 - k) - 0.05 * k + 0.02 * S(t * 1.7), headRoll: 0.06 * k }); },
+  // slumps back on the sofa (seat kept, like lieBack) with the head tipped up to the ceiling, then a facepalm and a slow
+  // wipe of the hand down the face. "back" recline (rad), "in" s; "palmAt"/"palmIn" the hand to the face; "wipeAt"/"wipeLen" the wipe
+  slumpFacepalm: (t, d, a = {}) => { const cl = (x) => Math.min(1, Math.max(0, x)), u = quadIO(cl(t / (a.in ?? 0.8))), an = (a.back ?? 0.7) * u;
+    const pa = backIO(cl((t - (a.palmAt ?? 1.0)) / (a.palmIn ?? 0.35))), w = quadIO(cl((t - (a.wipeAt ?? 2.0)) / (a.wipeLen ?? 1.2)));
+    const dr = quadIO(cl((t - (a.wipeAt ?? 2.0) - (a.wipeLen ?? 1.2) - 0.25) / 0.6)), mix = (x, y, k) => x + (y - x) * k;
+    // the arm (solved so the fist lands on the face of the reclined, tilted head): rest -> palm -> wiped down to the chest -> dropped to the lap
+    let rP = mix(0.6, 2.46, pa), rR = mix(0.1, 0.97, pa); rP = mix(rP, 2.5, w); rR = mix(rR, 1.68, w); rP = mix(rP, 0.75, dr); rR = mix(rR, 0.15, dr);
+    // the head: tipped up to the ceiling, drops forward into the palm, then back up as the hand drags down
+    const up = -(a.up ?? 0.35) * u; let hp = mix(up, 0.15, pa), hy = mix(0, -0.3, pa), hr = mix(0.05 * u, 0.25, pa);
+    hp = mix(hp, up, w); hy = mix(hy, 0, w); hr = mix(hr, 0.05, w);
+    return pose({ lean: -an, rootY: -2 + Math.cos(an) + 0.006 * S(t * 1.3), lLegP: PI / 2 - an, rLegP: PI / 2 - an,
+      lArmP: 0.6 - 0.45 * u, lArmR: 0.15 * u, rArmP: rP, rArmR: rR, headPitch: hp + 0.01 * S(t * 1.1), headYaw: hy, headRoll: hr }); },
   // sitScroll while laughing at the phone: body shakes, head bobs (with "phoneHandR")
   sitScrollLaugh: (t) => pose({ rootY: -1.0 + 0.03 * Math.abs(S(t * 9)), lLegP: PI / 2, rLegP: PI / 2, rArmP: 1.3 + 0.05 * S(t * 18), rArmR: -0.25, lArmP: 0.95 + 0.1 * S(t * 18), lArmR: -0.1,
     lean: -0.04 + 0.06 * S(t * 18), headPitch: 0.25 + 0.08 * S(t * 18), headYaw: 0.04 * S(t * 0.7), headRoll: 0.06 * S(t * 4.5) }),
@@ -1021,7 +1050,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   const mkPoint = (pos, l, i) => {
     const pl = new B.PointLight('practical' + i, new Vector3(...pos), scene);
     pl.diffuse = Color3.FromHexString(l.color); pl.specular = pl.diffuse.scale(0.5); pl.intensity = l.intensity; pl.range = l.range || 12;
-    if (l.show) TIMED_LIGHTS.push({ pl, show: l.show.map(parseT) });   // "show": [t0, t1]: the light is on only then (a lamp switched on at night)
+    if (l.show || l.ikeys) TIMED_LIGHTS.push({ pl, show: l.show ? l.show.map(parseT) : [-1e9, 1e9], ikeys: l.ikeys ? l.ikeys.map(([t, v]) => [parseT(t), v]) : null });   // "ikeys": [[t, intensity], ...] fades it (linear)   // "show": [t0, t1]: the light is on only then (a lamp switched on at night)
   };
   TIMED_LIGHTS = [];
   (L.practical || []).forEach((l, i) => mkPoint(l.offset.map((v, k) => v + (c0[k] || 0)), l, i));
@@ -1603,9 +1632,24 @@ function blurAt(t) {
   return null;
 }
 let LAST_CAM = null, TIMED_LIGHTS = [];
+const keyLerp = (K, t) => { if (t <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (t < K[i][0]) { const u = (t - K[i - 1][0]) / (K[i][0] - K[i - 1][0]); return K[i - 1][1] + (K[i][1] - K[i - 1][1]) * u; } return K[K.length - 1][1]; };
+// "lightKeys": [{ t, ...light overrides }]: the scene light blends smoothly from key to key (eased quad) - a time-lapse in one shot
+function lightKeysAt(t) {
+  const K = S_.lightKeys.map(k => ({ ...LBASE, ...k, t: parseT(k.t) }));
+  let i = K.findIndex(k => k.t > t); if (i < 0) i = K.length; const A = K[Math.max(0, i - 1)], Bk = K[Math.min(K.length - 1, i)];
+  const u = Bk === A ? 0 : quadIO(Math.min(1, Math.max(0, (t - A.t) / (Bk.t - A.t))));
+  const n = (f) => A[f] + (Bk[f] - A[f]) * u, c = (f) => Color3.Lerp(Color3.FromHexString(A[f]), Color3.FromHexString(Bk[f]), u), v = (f) => new Vector3(...A[f].map((x, j) => x + (Bk[f][j] - x) * u)).normalize();
+  HEMI.intensity = n('ambient'); HEMI.diffuse = c('ambientSky'); HEMI.groundColor = c('ambientGround');
+  SUN.direction = v('keyDir'); SUN.intensity = n('key'); SUN.diffuse = c('keyColor'); SUN.specular = SUN.diffuse.scale(0.6);
+  FILL_BASE = { i: n('fill'), c: c('fillColor') }; FILL.intensity = FILL_BASE.i; FILL.diffuse = FILL_BASE.c.clone();
+  RIM.direction = v('rimDir'); RIM.intensity = n('rim');
+  if (PIPE) PIPE.imageProcessing.exposure = n('exposure');
+}
 function draw3d(t) {
   const cam = poseAt(t); LAST_CAM = cam;
-  for (const L of TIMED_LIGHTS) L.pl.setEnabled(t >= L.show[0] && t < L.show[1]);
+  for (const L of TIMED_LIGHTS) { L.pl.setEnabled(t >= L.show[0] && t < L.show[1]); if (L.ikeys) L.pl.intensity = keyLerp(L.ikeys, t); }
+  if (S_.lightKeys) lightKeysAt(t);
+  if (S_.satKeys && PIPE?.imageProcessing.colorCurves) PIPE.imageProcessing.colorCurves.globalSaturation = keyLerp(S_.satKeys.map(([a, v]) => [parseT(a), v]), t);   // "satKeys": [[t, sat]]: -100 = black and white
   if (SHOTS && SHOTS.some(s => s.light)) { // per-shot "light": overrides that hold from that shot on (sun, ambient, exposure) - a different room after a cut
     let lo = null; for (const s of SHOTS) { if (s.start > t) break; if (s.light) lo = s.light; }
     if (lo !== LCUR) {

@@ -1,9 +1,10 @@
 """Doom scrolling: the noob sits on the sofa scrolling his phone from day till night without noticing the time.
 
-  day     - noob and his sister on the sofa; he scrolls, she watches TV; the wall clock says 2:00 PM
-  sunset  - orange light through the window, clock 6:30 PM; still scrolling, the sister looks at him, gets sleepy
-  night   - dark room, TV off, the sister is gone; he laughs at something, turns to show her the phone: the seat is empty;
-            confused, he looks up at the clock: 3:47 AM. Stunned.
+  day     - noob (black phone in both hands) and his brother on the sofa; the wall clock says 2:00 PM; the brother glances at him
+  lapse   - one close-up on the noob: the light goes day -> sunset -> night with no cut; his brother leaves unseen
+  night   - dark room, TV off; he laughs, turns to show his brother the phone (screen toward him): the seat is empty;
+            confused, he looks up at the clock: 3:47 AM. He slumps back, head up, facepalms with a sad face and wipes it down,
+            while the colour slowly drains to black and white.
 
 Silent skit (no voice, no music): the user can add a song on top.
 Run: python3 shorts/doom-scroll/build_script.py   then   scripts/render-parallel.sh shorts/doom-scroll
@@ -27,21 +28,19 @@ PI = math.pi
 PROPS = []
 
 # ============================================================ timeline (each beat from the one before)
-T_CLK1 = 2.3            # clock insert 2:00 PM
-T_NOOB1 = T_CLK1 + 1.2  # noob close, happy, scrolling
-T_SIS1 = T_NOOB1 + 1.4  # sister glances at him
-T_DUSK = T_SIS1 + 1.4   # sunset wide
-T_CLK2 = T_DUSK + 1.6   # clock 6:30 PM
-T_NOOB2 = T_CLK2 + 1.1  # noob close, smug
-T_SIS2 = T_NOOB2 + 1.3  # sister sleepy
-T_NIGHT = T_SIS2 + 1.4  # night wide: she's gone
-T_LAUGH = T_NIGHT + 1.8 # noob laughs at the phone
-T_SHOW = T_LAUGH + 1.5  # turns to show her the phone
-T_EMPTY = T_SHOW + 1.6  # over his shoulder: the seat is empty
-T_UP = T_EMPTY + 1.4    # confused face, looks up at the clock
-T_CLK3 = T_UP + 1.3     # clock 3:47 AM
-T_END = T_CLK3 + 1.5    # stunned face
-DUR = T_END + 2.4
+T_CLK1 = 2.3              # clock insert 2:00 PM
+T_BRO1 = T_CLK1 + 1.2     # brother glances at him
+T_LAPSE = T_BRO1 + 1.4    # noob close-up, one held shot: the light goes day -> sunset -> night on him (no cut)
+T_DUSK = T_LAPSE + 1.6    # (props swap while the close-up hides them: sky, clock)
+T_DARK = T_LAPSE + 3.6    # (TV off, ceiling light off)
+T_BGONE = T_LAPSE + 2.5   # the brother leaves, off frame
+T_NIGHT = T_LAPSE + 5.6   # night wide: the brother is gone
+T_SHOW = T_NIGHT + 1.8    # turns to show him the phone
+T_EMPTY = T_SHOW + 1.8    # the seat is empty
+T_UP = T_EMPTY + 1.4      # confused face, looks up at the clock
+T_CLK3 = T_UP + 1.3       # clock 3:47 AM
+T_END = T_CLK3 + 1.5      # slumps back, facepalm, wipes his face; the colour drains to black and white
+DUR = T_END + 4.6
 
 # ============================================================ clock faces (seven-segment LED, drawn here)
 SEG = {"0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abcdfg"}
@@ -84,7 +83,7 @@ def clock_png(text, ampm, path, col=(255, 52, 40)):
 
 from PIL import ImageFont  # noqa: E402
 FONT = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 36)
-CLOCKS = [("2:00", "PM", 0.0, T_DUSK), ("6:30", "PM", T_DUSK, T_NIGHT), ("3:47", "AM", T_NIGHT, 99.0)]
+CLOCKS = [("2:00", "PM", 0.0, T_DUSK), ("6:30", "PM", T_DUSK, T_DARK), ("3:47", "AM", T_DARK, 99.0)]
 for i, (txt, ap, a, b) in enumerate(CLOCKS):
     clock_png(" " + txt if len(txt) == 4 else txt, ap, os.path.join(HERE, f"clock{i}.png"))
 
@@ -111,10 +110,10 @@ for i in range(int(round((Z1 - Z0) / pw)) + 1):
     w = min(pw, Z1 - z0)
     L([X1 - X0, 0.4, w - 0.05], [0, -0.2, z0 + w / 2], PLANK[i % 3], floor=True, noShadow=True)
 L([X1 - X0, 0.3, Z1 - Z0], [0, -0.55, 0], "#5A3E28", floor=True, noShadow=True)
-L([X1 - X0 + 2 * T, 0.5, Z1 - Z0 + 2 * T], [0, H + 0.25, 0], CEIL, flat=True, noShadow=True, show=[-1, T_NIGHT])
-L([X1 - X0 + 2 * T, 0.5, Z1 - Z0 + 2 * T], [0, H + 0.25, 0], "#3A3F5A", flat=True, noShadow=True, show=[T_NIGHT, 99])   # ceiling in the dark
-L([3.0, 0.2, 3.0], [0, H - 0.1, 0], None, shape="cylinder", glow="#FFF4DE", show=[-1, T_NIGHT])          # ceiling light on
-L([3.0, 0.2, 3.0], [0, H - 0.1, 0], "#B8B4AC", shape="cylinder", show=[T_NIGHT, 99])                     # ... off
+L([X1 - X0 + 2 * T, 0.5, Z1 - Z0 + 2 * T], [0, H + 0.25, 0], CEIL, flat=True, noShadow=True, show=[-1, T_DARK])
+L([X1 - X0 + 2 * T, 0.5, Z1 - Z0 + 2 * T], [0, H + 0.25, 0], "#3A3F5A", flat=True, noShadow=True, show=[T_DARK, 99])   # ceiling in the dark
+L([3.0, 0.2, 3.0], [0, H - 0.1, 0], None, shape="cylinder", glow="#FFF4DE", show=[-1, T_DARK])          # ceiling light on
+L([3.0, 0.2, 3.0], [0, H - 0.1, 0], "#B8B4AC", shape="cylinder", show=[T_DARK, 99])                     # ... off
 L([T, H, Z1 - Z0 + 2 * T], [X1 + T / 2, H / 2, 0], WALL)
 L([X1 - X0, H, T], [0, H / 2, Z0 - T / 2], WALL2)
 L([X1 - X0, H, T], [0, H / 2, Z1 + T / 2], WALL2)
@@ -130,9 +129,9 @@ L([0.28, WY1 - WY0 - 0.2, 0.18], [X0 - 0.27, WCY, WCZ], "#F6F5F0")
 L([0.06, WY1 - WY0 - 0.3, WZ1 - WZ0 - 0.3], [X0 - 0.5, WCY, WCZ], "#DDEEF7", alpha=0.15)
 # the sky outside: day blue, sunset orange, night with a moon
 L([0.5, 20, 30], [X0 - 12, 6, WCZ], "#8EC9F2", flat=True, noShadow=True, show=[-1, T_DUSK])
-L([0.5, 20, 30], [X0 - 12, 6, WCZ], "#F08B4B", flat=True, noShadow=True, show=[T_DUSK, T_NIGHT])
-L([0.5, 20, 30], [X0 - 12, 6, WCZ], "#121940", flat=True, noShadow=True, show=[T_NIGHT, 99])
-L([1.8, 1.8, 1.8], [X0 - 11, 8.0, WCZ + 1.5], None, shape="sphere", glow="#F4F0D8", show=[T_NIGHT, 99])   # moon
+L([0.5, 20, 30], [X0 - 12, 6, WCZ], "#F08B4B", flat=True, noShadow=True, show=[T_DUSK, T_DARK])
+L([0.5, 20, 30], [X0 - 12, 6, WCZ], "#121940", flat=True, noShadow=True, show=[T_DARK, 99])
+L([1.8, 1.8, 1.8], [X0 - 11, 8.0, WCZ + 1.5], None, shape="sphere", glow="#F4F0D8", show=[T_DARK, 99])   # moon
 L([1.4, 1.4, 1.4], [X0 - 11, 8.3, WCZ - 1.8], None, shape="sphere", glow="#FFF2A8", show=[-1, T_DUSK])    # sun
 for k in range(4):
     for side, z0 in ((-1, WZ0 - 1.4), (1, WZ1 + 0.1)):
@@ -147,8 +146,8 @@ L([9.0, 2.0, 2.2], [0, 1.0, Z0 + 1.1], "#3B3B40")
 for i in range(3):
     L([2.6, 1.4, 0.06], [-2.9 + 2.9 * i, 1.0, Z0 + 2.23], "#4A4A50")
 L([8.0, 4.4, 0.35], [0, 5.2, Z0 + 0.2], "#151517")
-L([7.5, 3.95, 0.06], [0, 5.2, Z0 + 0.41], None, glow="#6FA8E8", id="tv", show=[-1, T_NIGHT])
-L([7.5, 3.95, 0.06], [0, 5.2, Z0 + 0.41], "#0B0B0E", show=[T_NIGHT, 99])
+L([7.5, 3.95, 0.06], [0, 5.2, Z0 + 0.41], None, glow="#6FA8E8", id="tv", show=[-1, T_DARK])
+L([7.5, 3.95, 0.06], [0, 5.2, Z0 + 0.41], "#0B0B0E", show=[T_DARK, 99])
 L([1.0, 2.4, 1.0], [-5.6, 3.2, Z0 + 1.1], "#222226")
 L([1.0, 2.4, 1.0], [5.6, 3.2, Z0 + 1.1], "#222226")
 L([3.2, 0.16, 1.2], [-8.6, 7.2, Z0 + 0.6], "#7A5636")
@@ -208,7 +207,7 @@ L([0.5, 7.8, 4.6], [X1 - 0.25, 3.9, 5.5], "#F6F5F0")
 L([0.56, 7.4, 4.0], [X1 - 0.3, 3.7, 5.5], "#B98E5C")
 
 bad = []   # props swapped by time (sky, lamp, TV, ceiling) never show together: check each time of day on its own
-for tt in (1.0, T_DUSK + 1, T_NIGHT + 1):
+for tt in (1.0, T_DUSK + 1, T_DARK + 1):
     vis = [p for p in PROPS if "decal" not in p and (not p.get("show") or p["show"][0] <= tt < p["show"][1])]
     for ia, ib, d, where in zfight_check(vis):
         bad.append(1)
@@ -218,68 +217,69 @@ print(f"[z-fight] {len(bad)} coplanar face pairs, {len(PROPS)} props")
 # ============================================================ characters
 SKIN = "#CC8E69"
 SEATY = 2.0 - 0.4
-NX, SX_ = -1.6, 1.9            # noob on the left half of the sofa (from the TV), sister on his right
+NX, BX = -2.4, 2.4             # noob on the left half of the sofa (from the TV), brother on his right, a gap between them
 OFF = [400.0, 0, 400.0]
+PH = {"preset": "phoneBoth"}   # black phone between both fists
 chars = {
-    "noob": {**cast.noob(extra=[{"preset": "phoneHandR"}]), "position": [NX, SEATY, SZ - 0.15], "rotationY": PI, "faceY": 0.12, "autoWalk": False},
-    "sister": {"position": [SX_, SEATY, SZ - 0.15], "rotationY": PI, "outfit": "femaleStudent", "faceY": 0.1,
-               "colors": {"head": SKIN, "arms": SKIN, "skin": SKIN, "torso": "#C2477A", "legs": "#2B2B30"}, "accessories": ["blackHair"]},
+    "noob": {**cast.noob(extra=[{**PH, "show": [-1, T_SHOW + 0.03]},
+                                {"preset": "phoneBlackR", "rotZ": PI, "show": [T_SHOW + 0.03, T_UP + 0.3]},     # in the right fist, screen turned out to his brother
+                                {**PH, "show": [T_UP + 0.3, T_END]}]),
+             "position": [NX, SEATY, SZ - 0.15], "rotationY": PI, "faceY": 0.12, "autoWalk": False},
+    "brother": {"position": [BX, SEATY, SZ - 0.15], "rotationY": PI, "outfit": "maleStudent", "accessories": ["coolHair"], "faceY": 0.1,
+                "colors": {"head": SKIN, "arms": SKIN, "skin": SKIN, "torso": "#2B3A55", "legs": "#2B2B30"}},
 }
-moves = [{"char": "sister", "t": T_NIGHT, "pos": OFF, "yaw": 0, "ease": "step", "faceDir": False}]   # gone by night
+moves = [{"char": "brother", "t": T_BGONE, "pos": OFF, "yaw": 0, "ease": "step", "faceDir": False}]   # gone by night
 NP = [NX, SEATY, SZ - 0.15]
-moves += [{"char": "noob", "t": T_SHOW, "pos": NP, "yaw": PI, "faceDir": False},                       # turns to her seat to show her...
-          {"char": "noob", "t": T_SHOW + 0.4, "pos": NP, "yaw": PI - 0.85, "faceDir": False, "ease": "outBack"},
-          {"char": "noob", "t": T_UP + 0.15, "pos": NP, "yaw": PI - 0.85, "faceDir": False},              # ...then back to the clock
-          {"char": "noob", "t": T_UP + 0.55, "pos": NP, "yaw": PI, "faceDir": False, "ease": "outBack"}]
+TURN = PI - 0.8
+moves += [{"char": "noob", "t": T_SHOW, "pos": NP, "yaw": PI, "faceDir": False},                       # turns to his brother's seat...
+          {"char": "noob", "t": T_SHOW + 0.4, "pos": NP, "yaw": TURN, "faceDir": False, "ease": "outBack"},
+          {"char": "noob", "t": T_UP + 0.15, "pos": NP, "yaw": TURN, "faceDir": False},                 # ...then back to the clock
+          {"char": "noob", "t": T_UP + 0.55, "pos": NP, "yaw": PI, "faceDir": False, "ease": "outBack"},
+          {"char": "noob", "t": T_END, "pos": [NX + 0.2, SEATY, SZ - 0.65], "yaw": PI, "ease": "step", "faceDir": False}]   # (at the cut) forward on the seat, so he can slump back
 
 A = []
 act = lambda c, anim, s, e, fade=0.3, **kw: A.append({"char": c, "anim": anim, "start": s, "end": e, "fade": fade, **kw})
 face = lambda c, f, s, e: A.append({"char": c, "face": f, "start": s, "end": e})
-# noob: scrolls all day and night
-act("noob", "sitScroll", -1, T_LAUGH + 0.1, 0.0)
-act("noob", "sitScrollLaugh", T_LAUGH, T_SHOW + 0.05, 0.12)
-act("noob", "sitShowPhone", T_SHOW, T_UP + 0.25, 0.08, cross=-0.3, look=-0.3, flip=-1.4)
-act("noob", "sitLookUp", T_UP + 0.25, DUR + 1, 0.15, up=0.32)
-face("noob", "happy", -1, T_DUSK); face("noob", "smug", T_DUSK, T_NIGHT); face("noob", "laugh", T_NIGHT, T_EMPTY + 0.35)
-face("noob", "confused", T_EMPTY + 0.35, T_CLK3); face("noob", "shocked", T_CLK3, DUR + 1)
-# sister: watches TV, glances at him, gets sleepy at sunset, then she's gone
-act("sister", "sit", -1, T_NIGHT, 0.0)
-act("sister", "sitLook", T_SIS1 + 0.2, T_SIS1 + 1.3, 0.2)
-act("sister", "sitSlump", T_SIS2 + 0.15, T_NIGHT, 0.4)
-face("sister", "cool", -1, T_SIS1 + 0.4); face("sister", "unamused", T_SIS1 + 0.4, T_DUSK); face("sister", "cool", T_DUSK, T_SIS2)
-face("sister", "sleepy", T_SIS2, T_NIGHT)
+# noob: phone in both hands all day and night
+act("noob", "sitPhone2", -1, T_LAPSE + 4.4, 0.0)
+act("noob", "sitPhone2", T_LAPSE + 4.3, T_SHOW + 0.05, 0.15, laugh=1)
+act("noob", "sitShowPhone2", T_SHOW, T_UP + 0.25, 0.08, look=-0.25)
+act("noob", "sitPhone2", T_UP + 0.25, T_END, 0.15, up=0.32)   # head up to the clock
+act("noob", "slumpFacepalm", T_END, DUR + 1, 0.25, back=0.85, up=0.45, palmAt=1.0, palmIn=0.4, wipeAt=1.9, wipeLen=1.3)
+face("noob", "happy", -1, T_LAPSE + 2.2); face("noob", "smug", T_LAPSE + 2.2, T_LAPSE + 4.3); face("noob", "laugh", T_LAPSE + 4.3, T_EMPTY + 0.35)
+face("noob", "confused", T_EMPTY + 0.35, T_END); face("noob", "sad", T_END, DUR + 1)
+# brother: watches TV, glances at him, then he's gone
+act("brother", "sit", -1, T_BGONE, 0.0)
+act("brother", "sitLook", T_BRO1 + 0.2, T_BRO1 + 1.3, 0.2)
+face("brother", "cool", -1, T_BRO1 + 0.4); face("brother", "unamused", T_BRO1 + 0.4, T_LAPSE); face("brother", "cool", T_LAPSE, T_BGONE)
 
 # ============================================================ shots
-HN = [NX, 5.1, SZ - 0.15]       # noob's head (seated)
-HS = [SX_, 5.1, SZ - 0.15]
 DAY = {"ambient": 0.8, "ambientSky": "#DDE6F0", "ambientGround": "#8A7A66", "key": 2.0, "keyColor": "#FFF1DC", "keyDir": [0.9, -0.45, 0.25],
        "fill": 0.3, "fillColor": "#B8C4DC", "rim": 0.15, "exposure": 1.1}
 DUSK = {"ambient": 0.5, "ambientSky": "#C48A70", "ambientGround": "#5A3E30", "key": 2.6, "keyColor": "#FF8236", "keyDir": [0.95, -0.2, 0.2],
         "fill": 0.2, "fillColor": "#9A7AA8", "rim": 0.25, "exposure": 1.0}
 NIGHT = {"ambient": 0.45, "ambientSky": "#4A5A9A", "ambientGround": "#1A1A30", "key": 0.6, "keyColor": "#8FA8FF", "keyDir": [0.9, -0.35, 0.25],
          "fill": 0.12, "fillColor": "#5060A0", "rim": 0.2, "exposure": 0.95}
-WIDE_POS, WIDE_TGT = [-5.2, 6.6, -6.2], [0.2, 3.6, SZ]
+L0 = T_LAPSE
+LIGHT_KEYS = [{"t": 0, **DAY}, {"t": L0 + 0.5, **DAY}, {"t": L0 + 2.1, **DUSK}, {"t": L0 + 2.8, **DUSK}, {"t": L0 + 4.5, **NIGHT}, {"t": T_END - 0.01, **NIGHT}, {"t": T_END, **NIGHT, "ambient": 0.62, "exposure": 1.05}]
+WIDE_POS, WIDE_TGT = [-5.6, 6.8, -6.8], [0.2, 3.6, SZ]
 CLK_POS, CLK_TGT = [0.0, 8.0, -3.6], [0, 8.9, Z0]
 base = lambda **s: {"type": "medium", "focus": "noob", "move": "static", **s}
 shots = [
     # --- day
-    base(start=0.0, type="two", pos=WIDE_POS, target=WIDE_TGT, fov=56, orbit=12, orbitEase="linear", intro={"back": 1.6, "up": 0.3, "dur": 1.1}, light=DAY),
+    base(start=0.0, type="two", pos=WIDE_POS, target=WIDE_TGT, fov=58, orbit=12, orbitEase="linear", intro={"back": 1.6, "up": 0.3, "dur": 1.1}),
     base(start=T_CLK1, type="close", focus="clock", pos=CLK_POS, target=CLK_TGT, fov=50, endFov=46, **{"in": "up"}),
-    base(start=T_NOOB1, type="close", pos=[NX + 0.8, 5.6, 0.2], target=[NX, 4.5, SZ], fov=46, **{"in": "down"}),
-    base(start=T_SIS1, type="two", focus="sister", pos=[1.4, 5.8, -1.8], target=[0.6, 4.3, SZ], fov=50, **{"in": "left"}),
-    # --- sunset
-    base(start=T_DUSK, type="two", pos=WIDE_POS, target=WIDE_TGT, fov=56, endFov=52, light=DUSK, **{"in": "zoomOut"}),
-    base(start=T_CLK2, type="close", focus="clock", pos=CLK_POS, target=CLK_TGT, fov=50, endFov=46, **{"in": "up"}),
-    base(start=T_NOOB2, type="close", pos=[NX - 0.7, 5.5, 0.2], target=[NX, 4.5, SZ], fov=46, **{"in": "down"}),
-    base(start=T_SIS2, type="close", focus="sister", pos=[SX_ + 0.8, 5.3, 0.6], target=[SX_, 4.5, SZ], fov=46, **{"in": "right"}),
+    base(start=T_BRO1, type="two", focus="brother", pos=[1.8, 5.9, -2.0], target=[0.9, 4.3, SZ], fov=52, **{"in": "left"}),
+    # --- one close-up on the noob while the day goes by: only the light changes
+    base(start=T_LAPSE, type="close", pos=[NX + 0.5, 5.3, -0.2], target=[NX, 4.2, SZ], endPos=[NX + 0.4, 5.2, 0.4], fov=50, moveEase="linear", **{"in": "down"}),
     # --- night
-    base(start=T_NIGHT, type="two", pos=[4.6, 6.6, -6.2], target=[-0.2, 3.6, SZ], fov=56, endFov=52, light=NIGHT, **{"in": "zoomOut"}),
-    base(start=T_LAUGH, type="face", pos=[NX + 0.4, 5.3, 1.2], target=[NX, 4.8, SZ], fov=44, **{"in": "zoomIn"}),
-    base(start=T_SHOW, type="two", pos=[4.2, 7.2, -2.4], target=[0.4, 3.6, SZ], fov=56, **{"in": "right"}),
-    base(start=T_EMPTY, type="medium", pos=[SX_ - 0.6, 4.3, 0.6], target=[SX_ - 0.2, 3.1, SZ + 0.5], fov=56, focus=[SX_, 3.0, SZ], **{"in": "left"}),
+    base(start=T_NIGHT, type="two", pos=[5.0, 6.8, -6.6], target=[-0.4, 3.6, SZ], fov=56, endFov=52, **{"in": "zoomOut"}),
+    base(start=T_SHOW, type="two", pos=[4.4, 7.2, -2.4], target=[0.2, 3.6, SZ], fov=56, **{"in": "right"}),
+    base(start=T_EMPTY, type="medium", pos=[BX - 0.6, 5.4, -0.2], target=[BX - 0.1, 2.8, SZ + 0.3], fov=56, focus=[BX, 3.0, SZ], **{"in": "left"}),
     base(start=T_UP, type="face", pos=[NX - 0.3, 4.6, 1.2], target=[NX, 4.9, SZ], fov=44, **{"in": "cut"}),
     base(start=T_CLK3, type="close", focus="clock", pos=CLK_POS, target=CLK_TGT, fov=54, endFov=40, moveEase="outBack", moveT=[T_CLK3, T_CLK3 + 0.5], **{"in": "up"}),
-    base(start=T_END, type="face", pos=[NX, 5.1, 2.4], target=[NX, 5.05, SZ], fov=22, endFov=40, moveEase="linear", rollTo=6, **{"in": "cut"}),
+    # --- slumped back on the sofa, facepalm and a slow wipe down the face, the colour draining out
+    base(start=T_END, type="medium", pos=[NX + 0.4, 6.9, -0.8], target=[NX, 5.2, SZ + 0.6], endPos=[NX + 0.3, 6.7, 0.0], fov=54, moveEase="linear", **{"in": "cut"}),
 ]
 
 script = {
@@ -289,18 +289,19 @@ script = {
     "watermark": "",
     "lighting": "skit", "mainCharacter": "noob",
     "characters": chars, "moves": moves, "actions": A, "shots": shots,
-    "shakes": [{"t": round(T_END + 0.05 + 0.15 * i, 3), "amp": 0.02, "len": 0.25} for i in range(4)],
+    "lightKeys": LIGHT_KEYS,
+    "satKeys": [[T_END + 0.3, -5], [T_END + 3.6, -100]],   # the colour drains slowly to black and white
     "lightingOverrides": {**DAY, "shadowDarkness": 0.15, "vignette": 1.9, "bloom": {"threshold": 0.8, "weight": 0.3, "kernel": 64}, "glow": 0.55,
                           "grade": {"globalSaturation": -5, "shadowsHue": 25, "shadowsDensity": 10, "highlightsHue": 35, "highlightsDensity": 10}},
-    "lights": [{"pos": [-11.5, 6.0, WCZ], "color": "#FFF0D8", "intensity": 0.6, "range": 16, "show": [-1, T_DUSK]},       # window: day
-               {"pos": [-11.5, 6.0, WCZ], "color": "#FF8A40", "intensity": 0.9, "range": 18, "show": [T_DUSK, T_NIGHT]},  # window: sunset
-               {"pos": [0, 5.0, -8.5], "color": "#8FB8FF", "intensity": 0.6, "range": 14, "show": [-1, T_NIGHT]},       # TV glow
+    "lights": [{"pos": [-11.5, 6.0, WCZ], "color": "#FFF0D8", "intensity": 0.6, "range": 16, "ikeys": [[L0 + 0.5, 0.6], [L0 + 2.0, 0]]},   # window: day
+               {"pos": [-11.5, 6.0, WCZ], "color": "#FF8A40", "intensity": 0, "range": 18, "ikeys": [[L0 + 0.5, 0], [L0 + 2.0, 0.9], [L0 + 2.8, 0.9], [L0 + 4.4, 0]]},  # sunset
+               {"pos": [0, 5.0, -8.5], "color": "#8FB8FF", "intensity": 0.6, "range": 14, "ikeys": [[L0 + 2.8, 0.6], [L0 + 3.6, 0]]},   # TV glow
                {"pos": [6.6, 6.0, 7.6], "color": "#FFC98A", "intensity": 0.7, "range": 10},                             # floor lamp
                {"pos": [-11.0, 4.0, -8.0], "color": "#FFB0C8", "intensity": 0.4, "range": 7},                          # tree lights
-               {"pos": [0, 10.5, 0], "color": "#FFE6C4", "intensity": 0.3, "range": 16, "show": [-1, T_NIGHT]},         # ceiling light
-               {"pos": [NX - 0.2, 5.0, SZ - 1.5], "color": "#BFD8FF", "intensity": 0.9, "range": 4.5, "show": [T_NIGHT, 99]},  # phone glow on his face
-               {"pos": [-8.0, 6.0, 2.0], "color": "#8FA8FF", "intensity": 0.7, "range": 16, "show": [T_NIGHT, 99]},   # moonlight through the window
-               {"pos": [0, 9.0, Z0 + 1.5], "color": "#FF4030", "intensity": 0.5, "range": 4, "show": [T_NIGHT, 99]}],   # clock glow
+               {"pos": [0, 10.5, 0], "color": "#FFE6C4", "intensity": 0.3, "range": 16, "ikeys": [[L0 + 2.8, 0.3], [L0 + 3.6, 0]]},   # ceiling light
+               {"pos": [NX - 0.2, 5.0, SZ - 1.5], "color": "#BFD8FF", "intensity": 0, "range": 4.5, "ikeys": [[L0 + 2.8, 0], [L0 + 4.5, 0.9]]},  # phone glow on his face
+               {"pos": [-8.0, 6.0, 2.0], "color": "#8FA8FF", "intensity": 0, "range": 16, "ikeys": [[L0 + 2.8, 0], [L0 + 4.5, 0.7]]},   # moonlight
+               {"pos": [0, 9.0, Z0 + 1.5], "color": "#FF4030", "intensity": 0.5, "range": 4, "show": [T_DARK, 99]}],   # clock glow
     "props": PROPS,
 }
 with open(os.path.join(HERE, "script.json"), "w") as f:
@@ -312,6 +313,6 @@ os.makedirs(build, exist_ok=True)
 json.dump({"duration": DUR, "lines": []}, open(os.path.join(build, "timeline.json"), "w"))
 subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=mono", "-t", f"{DUR}",
                 os.path.join(build, "voice.wav")], check=True)
-print(f"beats: dusk {T_DUSK:.2f} night {T_NIGHT:.2f} show {T_SHOW:.2f} clock {T_CLK3:.2f} | video ends {DUR:.2f}s")
+print(f"beats: lapse {T_LAPSE:.2f} night {T_NIGHT:.2f} show {T_SHOW:.2f} clock {T_CLK3:.2f} | video ends {DUR:.2f}s")
 if bad:
     sys.exit(1)
