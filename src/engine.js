@@ -613,6 +613,19 @@ export const ANIMS = {
   sitPhone: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, rArmP: 1.3, rArmR: 0.0, rArmX: 0.9, rArmZ: 0.2, lArmP: 1.3, lArmR: 0.0, lArmX: -0.9, lArmZ: 0.2, lean: 0.06,
     rArmT: 0.03 * S(t * 6), headPitch: 0.4 + 0.03 * S(t * 1.3), headYaw: 0.04 * S(t * 0.7), headRoll: 0.04 }),   // both fists together in front of the chest (shoulders moved in), phone upright between them, screen to the face
   shocked: (t) => pose({ lArmP: 0.6, rArmP: 0.6, lArmR: 0.5, rArmR: 0.5, lean: -0.12, headPitch: -0.15, rootY: 0.02 * S(t * 30) }),
+  // sitScroll while laughing at the phone: body shakes, head bobs (with "phoneHandR")
+  sitScrollLaugh: (t) => pose({ rootY: -1.0 + 0.03 * Math.abs(S(t * 9)), lLegP: PI / 2, rLegP: PI / 2, rArmP: 1.3 + 0.05 * S(t * 18), rArmR: -0.25, lArmP: 0.95 + 0.1 * S(t * 18), lArmR: -0.1,
+    lean: -0.04 + 0.06 * S(t * 18), headPitch: 0.25 + 0.08 * S(t * 18), headYaw: 0.04 * S(t * 0.7), headRoll: 0.06 * S(t * 4.5) }),
+  // seated, turns to the person on his left and holds the phone out to them, screen turned toward them ("phoneHandR");
+  // eased back in-out over "in" s: "look" head yaw (+ = his left), "twist" body turn, "reach" arm pitch, "cross" arm roll in
+  sitShowPhone: (t, d, a = {}) => { const k = backIO(Math.min(1, Math.max(0, t / (a.in ?? 0.45))));
+    return pose({ rootY: -1.0 + 0.04 * k * Math.abs(S(t * 7)), lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.75, lArmR: -0.1,
+      rArmP: 1.3 + ((a.reach ?? 1.6) - 1.3) * k, rArmR: -0.25 - ((a.cross ?? 0.25) - 0.25) * k, rArmT: (a.flip ?? 0) * k,
+      lean: 0.06, tilt: (a.tilt ?? 0) * k, twist: (a.twist ?? 0) * k, headYaw: (a.look ?? 0.2) * k, headPitch: 0.42 * (1 - k) - 0.05 * k + 0.02 * S(t * 1.7), headRoll: 0.08 * k }); },
+  // seated, phone lowered to the lap, head lifted to look up ahead ("up" rad, eased over "in" s), a faint tremble
+  sitLookUp: (t, d, a = {}) => { const k = backIO(Math.min(1, Math.max(0, t / (a.in ?? 0.4))));
+    return pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, rArmP: 1.3 - 0.45 * k, rArmR: -0.25, lArmP: 0.75, lArmR: -0.1, lean: 0.06 - 0.1 * k,
+      headPitch: 0.42 - (0.42 + (a.up ?? 0.3)) * k + 0.006 * S(t * 31), headYaw: (a.look ?? 0) * k }); },
 };
 
 // Time anchors: any time in script.json may be a number or "L<i>" (start of dialogue line i), "L<i>.end",
@@ -1008,7 +1021,9 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   const mkPoint = (pos, l, i) => {
     const pl = new B.PointLight('practical' + i, new Vector3(...pos), scene);
     pl.diffuse = Color3.FromHexString(l.color); pl.specular = pl.diffuse.scale(0.5); pl.intensity = l.intensity; pl.range = l.range || 12;
+    if (l.show) TIMED_LIGHTS.push({ pl, show: l.show.map(parseT) });   // "show": [t0, t1]: the light is on only then (a lamp switched on at night)
   };
+  TIMED_LIGHTS = [];
   (L.practical || []).forEach((l, i) => mkPoint(l.offset.map((v, k) => v + (c0[k] || 0)), l, i));
   (script.lights || []).forEach((l, i) => mkPoint(l.pos, l, 'x' + i));
   GLOW = null; if (L.glow) { const gl = GLOW = new B.GlowLayer('glow', scene, { mainTextureSamples: 2 }); gl.intensity = L.glow; gl.addExcludedMesh(sky); }
@@ -1059,6 +1074,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       tx.hasAlpha = true; tx.anisotropicFilteringLevel = 8; mt.diffuseTexture = tx; mt.useAlphaFromDiffuseTexture = true;
       if (p.normal) { mt.bumpTexture = new B.Texture(p.normal, scene, false, true); mt.bumpTexture.level = p.bump ?? 1; }
       mt.specularColor = new Color3(0.03, 0.03, 0.03); mt.zOffset = -2; m.material = mt; m.receiveShadows = true;
+      if (p.emissive) { mt.emissiveTexture = tx; mt.disableLighting = true; }   // "emissive": true = a screen that lights itself (a digital clock at night)
     }
     if (p.model || p.decal) {
       if (p.rotZ) m.rotation.z = p.rotZ; if (p.rotX) m.rotation.x = p.rotX;
@@ -1586,9 +1602,10 @@ function blurAt(t) {
   for (const s of SHOTS) if (s.start > 0 && MOVE_TRANS[TRANS_ALIAS[s.in] || s.in] && Math.abs(t - s.start) <= (tb.win ?? 0.15)) return tb;
   return null;
 }
-let LAST_CAM = null;
+let LAST_CAM = null, TIMED_LIGHTS = [];
 function draw3d(t) {
   const cam = poseAt(t); LAST_CAM = cam;
+  for (const L of TIMED_LIGHTS) L.pl.setEnabled(t >= L.show[0] && t < L.show[1]);
   if (SHOTS && SHOTS.some(s => s.light)) { // per-shot "light": overrides that hold from that shot on (sun, ambient, exposure) - a different room after a cut
     let lo = null; for (const s of SHOTS) { if (s.start > t) break; if (s.light) lo = s.light; }
     if (lo !== LCUR) {
