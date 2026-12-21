@@ -413,8 +413,12 @@ class Character {
     }
   }
   setFace(t) { // expression faces: actions with "face": "<name>" swap the face decal while active
-    let tex = this.faceDefault;
-    for (const a of ACTIONS) if (a.char === this.id && a.face && t >= a.start && t < a.end && FACES[a.face]) tex = FACES[a.face];
+    let tex = this.faceDefault, set = false;
+    for (const a of ACTIONS) if (a.char === this.id && a.face && t >= a.start && t < a.end && FACES[a.face]) { tex = FACES[a.face]; set = true; }
+    // talking: the open-mouth face (script/character "talkFace", default assets/faces/talk.png) unless an action sets the face;
+    // characters with their own default face ("face") only with their own "talkFace"
+    const tf = this.cfg.talkFace ? FACES['__talk_' + this.id] : !this.cfg.face && FACES.__talk;
+    if (!set && tf && TL.lines.some(ln => ln.char === this.id && t >= ln.start && t < ln.end + 0.1)) tex = tf;
     if (this.faceMat.diffuseTexture !== tex) this.faceMat.diffuseTexture = tex;
   }
   setButton(t) {
@@ -1126,6 +1130,11 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   for (const [id, cfg] of Object.entries(script.characters || {}))
     for (const a of cfg.accessories ?? (id === main ? ['scarf'] : [])) { const f = typeof a === 'string' ? ACCESSORIES[a]?.file : (a.file || ACCESSORIES[a.preset]?.file); if (f) files.add(f); }
   for (const f of files) { try { await loadAccessory(f); } catch (e) { console.error('accessory ' + f + ': ' + e.message); } }
+  { const tasks = [['__talk', script.talkFace === false ? null : (script.talkFace || '/assets/faces/talk.png')],
+      ...Object.entries(script.characters || {}).filter(([, c]) => c.talkFace).map(([id, c]) => ['__talk_' + id, c.talkFace])];
+    for (const [name, url] of tasks) { if (!url || !(await fetch(url, { method: 'HEAD' })).ok) continue;
+      const tx = new B.Texture(url, scene, false, true, B.Texture.TRILINEAR_SAMPLINGMODE); await new Promise(r => tx.isReady() ? r() : tx.onLoadObservable.addOnce(r));
+      tx.hasAlpha = true; tx.wrapU = tx.wrapV = B.Texture.CLAMP_ADDRESSMODE; tx.anisotropicFilteringLevel = 8; FACES[name] = tx; } }
   for (const name of new Set([...ACTIONS.filter(a => a.face).map(a => a.face), ...Object.values(script.characters || {}).map(c => c.face).filter(Boolean)])) { // assets/faces/<name>.png, else the default face
     const url = (script.faces || {})[name] || `/assets/faces/${name}.png`;
     if (!(await fetch(url, { method: 'HEAD' })).ok) continue;
