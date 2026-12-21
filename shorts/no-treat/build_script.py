@@ -56,18 +56,21 @@ for w in W:
         continue
     if t == "z":
         t = "des—"
-    t = t.lstrip("-")
-    words.append({"w": t, "start": w["s"], "end": max(w["e"], w["s"] + 0.08)})
+    if t.startswith("-") and words and (len(words[-1]["w"].rstrip("?.,!")) == 1 or "-" in words[-1]["w"]):
+        words[-1]["w"] += t          # spelled out loud: one caption word, "S-N-A-C-K"
+        words[-1]["end"] = max(w["e"], w["s"] + 0.08)
+        continue
+    words.append({"w": t.lstrip("-"), "start": w["s"], "end": max(w["e"], w["s"] + 0.08)})
 
-# speaker turns: (first word time, speaker). "both" = Friend 1 & Friend 2 together.
+# speaker turns: (first word time, speaker). "both" = Friend 1 & Friend 2 together; the last treat / no treat round is Simon vs the Newcomer.
 TURNS = [(0.0, "f1"), (2.6, "f2"), (4.6, "simon"), (5.85, "new"), (7.4, "f1"), (8.8, "new"), (10.1, "f1"),
          (15.5, "new"), (16.1, "f2"), (20.65, "new"), (23.5, "simon"), (23.9, "both"), (24.4, "simon"), (24.8, "both"),
          (25.35, "simon"), (25.7, "both"), (26.5, "simon"), (27.4, "new"), (28.25, "f1"), (31.35, "simon"), (32.6, "f2"),
          (33.3, "simon"), (34.0, "new"), (35.4, "simon"), (35.65, "both"), (36.1, "simon"), (36.5, "both"),
          (36.9, "simon"), (37.35, "both"), (38.05, "simon"), (38.6, "f2"), (41.1, "new"), (44.45, "simon"),
-         (44.8, "f1"), (45.8, "f2"), (46.15, "new"), (47.45, "f1"), (48.9, "new"), (51.0, "simon"), (51.35, "both"),
-         (51.9, "simon"), (52.15, "both"), (52.65, "simon"), (53.05, "both"), (53.41, "new"), (54.35, "f1"),
-         (57.0, "f2"), (57.7, "simon"), (58.9, "f2")]
+         (44.8, "f1"), (45.8, "f2"), (46.15, "new"), (47.45, "f1"), (48.9, "new"), (51.0, "simon"), (51.35, "new"),
+         (51.9, "simon"), (52.15, "new"), (52.65, "simon"), (53.05, "new"), (53.41, "simon"), (54.35, "f1"),
+         (57.0, "simon"), (57.7, "new"), (58.9, "simon")]
 lines = []
 for i, (t0, who) in enumerate(TURNS):
     t1 = TURNS[i + 1][0] if i + 1 < len(TURNS) else 99
@@ -88,61 +91,127 @@ def act(c, anim, s, e, **kw):
     A.append({"char": c, "anim": anim, "start": round(s, 2), "end": round(e, 2), "fade": 0.2, **kw})
 
 
-def face(c, f, s, e):
-    A.append({"char": c, "face": f, "start": round(s, 2), "end": round(e, 2)})
+def whos(ln):
+    return ["f1", "f2"] if ln["both"] else [ln["char"]]
 
 
-# everyone talks with their hands while speaking (unless a beat below says otherwise)
-special = set()
 for ln in lines:
     s, e, txt = ln["start"], ln["end"] + 0.15, ln["text"].lower()
-    whos = ["f1", "f2"] if ln["both"] else [ln["char"]]
     if ln["char"] == "simon" and txt.startswith("treat"):
         act("simon", "cheer", s - 0.05, e + 0.1, fade=0.1)
-        face("simon", "happy", s - 0.05, e + 0.2)
-    elif ln["both"]:
-        for c in whos:
+    elif txt.startswith("no treat"):
+        for c in whos(ln):
             act(c, "headShake", s, e, fade=0.1)
-            face(c, "unamused", s, e)
     elif ln["char"] == "simon" and txt.startswith("aw"):
         act("simon", "sad", s, e + 0.5)
-        face("simon", "nervous", s, e + 0.5)
     else:
-        for c in whos:
+        for c in whos(ln):
             act(c, "talk", s, e)
 
-# key beats
-act("new", "shrug", 9.4, 10.1); face("new", "confused", 8.8, 10.1)
-act("f1", "hips", 7.4, 8.6, fade=0.1); face("f1", "shocked", 7.4, 8.7)            # "No no no shut up!"
+act("new", "shrug", 9.4, 10.1)
+act("f1", "hips", 7.4, 8.6, fade=0.1)                     # "No no no shut up!"
 act("f1", "facepalm", 10.1, 11.4); act("f1", "think", 11.4, 13.2)
-face("new", "shocked", 15.5, 16.1); face("new", "confused", 20.6, 23.4)
-face("new", "shocked", 23.6, 27.4); act("new", "scared", 23.7, 26.4)
-face("new", "confused", 27.4, 28.3)
-act("simon", "think", 4.6, 5.8); face("simon", "confused", 4.6, 5.8)
-act("simon", "think", 31.35, 32.3); face("simon", "confused", 31.35, 32.5)
-face("simon", "sleepy", 33.3, 34.0)
+act("new", "scared", 23.7, 26.4)
+act("simon", "think", 4.6, 5.8)
+act("simon", "think", 31.35, 32.3)
 act("f2", "point", 32.6, 33.2)
-face("new", "unamused", 34.0, 35.4)
-face("new", "shocked", 35.5, 38.5)
-act("new", "crossArms", 41.1, 44.4); face("new", "smug", 41.1, 44.4)
-act("simon", "jump", 44.45, 45.1); face("simon", "happy", 44.45, 45.4)            # "Snack?"
-act("f1", "facepalm", 44.8, 45.8); face("f1", "angry", 44.8, 45.9)
-act("f2", "facepalm", 45.8, 46.3); face("f2", "angry", 45.6, 46.4)
-act("new", "shrug", 46.15, 47.4); face("new", "nervous", 46.15, 47.4)
-face("new", "confused", 48.9, 51.0)
-act("new", "stomp", 53.41, 54.35, fade=0.1); face("new", "angry", 53.2, 54.6)    # "God damn it!"
-face("f1", "smile", 54.35, 57.0); act("f1", "nod", 54.35, 55.0)
-act("f2", "nod", 57.0, 57.6)
-face("simon", "confused", 57.7, 58.9); act("simon", "think", 57.7, 58.9)
-act("f2", "cheer", 58.9, 60.0); face("f2", "evil", 58.9, 60.0)                   # "Party."
-act("simon", "dance", 59.2, 60.0); face("simon", "happy", 59.2, 60.0)
-# listeners glance at Simon when he speaks: subtle idle is automatic
+act("new", "crossArms", 41.1, 44.4)
+act("simon", "jump", 44.45, 45.1)                         # "Snack?"
+act("f1", "facepalm", 44.8, 45.8)
+act("f2", "facepalm", 45.8, 46.3)
+act("new", "shrug", 46.15, 47.4)
+act("simon", "stomp", 53.41, 54.35, fade=0.1)              # Simon: "God damn it!"
+act("f1", "nod", 54.35, 55.0)
+act("simon", "cheer", 57.0, 57.7, fade=0.1)                # Simon: "Yeah!"
+act("new", "think", 57.7, 58.9)                            # Newcomer: "What does N-A-P spell?"
+act("simon", "dance", 58.9, 60.0)                          # Simon: "Party."
+
+# ------------------------------------------------------------ faces: eyes and mouth mixed per emotion; an open mouth while talking
+# emotion: (eyes from, closed mouth from, open mouth from, open-mouth scale)  -- names in assets/faces (excited, disappointed and
+# frustrated are the user's drawings for Simon)
+EMO = {
+    "default": ("face", "face", "excited", 0.7),
+    "excited": ("excited", "excited", "excited", 1.0),
+    "disappointed": ("disappointed", "disappointed", "disappointed", 1.0),
+    "frustrated": ("frustrated", "angry", "shocked", 1.0),
+    "confused": ("confused", "nervous", "confused", 1.0),
+    "unamused": ("unamused", "flat", "unamused", 1.0),
+    "shocked": ("shocked", "shocked", "shocked", 1.0),
+    "angry": ("angry", "angry", "shocked", 0.9),
+    "smug": ("smug", "smug", "laugh", 0.7),
+    "happy": ("happy", "happy", "laugh", 0.8),
+    "nervous": ("nervous", "nervous", "scared", 0.8),
+}
+NO_EYES = {"f2"}   # wears shades: mouth only
+FEELS = {c: [] for c in chars}
+
+
+def feel(c, emo, s, e):
+    FEELS[c].append((s, e, emo))
+
+
+for ln in lines:
+    txt = ln["text"].lower()
+    if ln["char"] == "simon" and txt.startswith("treat"):
+        feel("simon", "excited", ln["start"] - 0.05, ln["end"] + 0.25)
+    elif ln["char"] == "simon" and txt.startswith("aw"):
+        feel("simon", "disappointed", ln["start"], ln["end"] + 0.8)
+    elif txt.startswith("no treat"):
+        for c in whos(ln):
+            feel(c, "unamused", ln["start"] - 0.05, ln["end"] + 0.2)
+feel("simon", "confused", 4.6, 5.9); feel("simon", "confused", 31.35, 32.5); feel("simon", "disappointed", 33.3, 34.0)
+feel("simon", "excited", 44.45, 45.4)                        # "Snack?"
+feel("simon", "frustrated", 53.3, 54.6)                      # "God damn it!"
+feel("simon", "happy", 57.0, 57.7); feel("simon", "happy", 58.9, 60.0)
+feel("new", "confused", 8.8, 10.1); feel("new", "shocked", 15.5, 16.1); feel("new", "confused", 20.6, 23.4)
+feel("new", "shocked", 23.6, 27.4); feel("new", "confused", 27.4, 28.3); feel("new", "unamused", 34.0, 35.4)
+feel("new", "shocked", 35.5, 38.5); feel("new", "smug", 41.1, 44.4); feel("new", "nervous", 46.15, 47.4)
+feel("new", "confused", 48.9, 51.0); feel("new", "confused", 57.7, 58.9)
+feel("f1", "shocked", 7.4, 8.7); feel("f1", "angry", 44.8, 45.9); feel("f1", "happy", 54.35, 57.0)
+feel("f2", "angry", 45.6, 46.4)
+
+FDIR = os.path.join(HERE, "faces")
+os.makedirs(FDIR, exist_ok=True)
+FACE_URLS = {}
+
+
+def face_name(c, emo, open_):
+    eyes, closed, opened, sc = EMO[emo]
+    name = f"nt_{'noeyes_' if c in NO_EYES else ''}{emo}_{'open' if open_ else 'shut'}"
+    if name not in FACE_URLS:
+        out = os.path.join(FDIR, name + ".png")
+        args = ["mix", out, "none" if c in NO_EYES else eyes, opened if open_ else closed] + (["--mouth-scale", str(sc)] if open_ and sc != 1 else [])
+        subprocess.run([sys.executable, os.path.join(ROOT, "tools", "face-mix.py")] + args, check=True)
+        FACE_URLS[name] = f"/shorts/no-treat/faces/{name}.png"
+    return name
+
+
+for c in chars:
+    talks = [(ln["start"], ln["end"] + 0.1) for ln in lines if c in whos(ln)]
+    cuts = sorted({0.0, DUR} | {t for s, e, _ in FEELS[c] for t in (s, e)} | {t for s, e in talks for t in (s, e)})
+    segs = []
+    for t0, t1 in zip(cuts, cuts[1:]):
+        if t1 - t0 < 1e-3:
+            continue
+        m = (t0 + t1) / 2
+        emo = next((x for s, e, x in reversed(FEELS[c]) if s <= m < e), "default")
+        nm = face_name(c, emo, any(s <= m < e for s, e in talks))
+        if segs and segs[-1][2] == nm:
+            segs[-1][1] = t1
+        else:
+            segs.append([t0, t1, nm])
+    for t0, t1, nm in segs:
+        A.append({"char": c, "face": nm, "start": round(t0, 3), "end": round(t1, 3)})
+chars["simon"]["faceY"] = 0.1   # lift the face so the mouth clears the scarf
 
 # ------------------------------------------------------------ shots: auto-planned per line; the punchline gets a hold
 dialogue = []
 nb = 0
 for ln in lines:
     d = {"char": ln["char"], "text": ln["text"], "start": ln["start"], "cut": True}
+    if ln["char"] == "new" and ln["text"].lower().startswith("no treat"):
+        d["focus"] = "new"
+        d["shot"] = ["close"]
     if ln["both"]:   # "No treat": alternate between the two friends shaking their heads
         d["focus"] = ["f1", "f2"][nb % 2]
         d["shot"] = ["close"]
@@ -167,6 +236,7 @@ script = {
     "characters": chars,
     "dialogue": dialogue,
     "actions": A,
+    "faces": FACE_URLS,
     "props": props,
 }
 json.dump(script, open(os.path.join(HERE, "script.json"), "w"), indent=1)

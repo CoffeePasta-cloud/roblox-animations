@@ -6,15 +6,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 mode = sys.argv[1] if len(sys.argv) > 1 else "final"
 SK = "#EAB892"
 chars, shots = {}, []
-ROT = ["blonde_hair_1", "girl_hair_2", "girl_hair_3", "guy_hair_1", "guy_hair_2"]
+ROT = os.environ.get("ROT", "blonde_hair_1,girl_hair_2,girl_hair_3,guy_hair_1,guy_hair_2").split(",")
 TOPS = {"blonde_hair_1": 5.6, "girl_hair_2": 5.4, "girl_hair_3": 5.77, "guy_hair_1": 5.383, "guy_hair_2": 5.389}
 if mode == "rot":
     rows = [[(f"/assets/accessories/{h}.glb", r) for r in (0, math.pi / 2, math.pi, -math.pi / 2)] for h in ROT]
     for i, row in enumerate(rows):
         for k, (f, r) in enumerate(row):
-            chars[f"c{i}_{k}"] = {"position": [k * 3.0, 0, i * 30.0], "rotY_": 0, "rotationY": 0, "outfit": "maleStudent",
+            chars[f"c{i}_{k}"] = {"position": [k * 2.2, 0, i * 30.0], "rotationY": 0, "outfit": "maleStudent",
                                  "accessories": [{"file": f, "joint": "neck", "top": TOPS[ROT[i]], "rotY": r}], "colors": {"head": SK, "arms": SK, "legs": SK, "skin": SK}}
-        shots.append({"start": i, "type": "wide", "focus": f"c{i}_0", "pos": [4.5, 4.8, i * 30.0 + 14], "target": [4.5, 4.6, i * 30.0], "fov": 75, "move": "static", "follow": False})
+        shots.append({"start": i, "type": "wide", "focus": f"c{i}_0", "pos": [3.3, 4.8, i * 30.0 + 9], "target": [3.3, 4.7, i * 30.0], "fov": 70, "move": "static", "follow": False})
 else:
     LOOKS = json.load(open(os.path.join(HERE, "looks.json")))
     for i, lk in enumerate(LOOKS):

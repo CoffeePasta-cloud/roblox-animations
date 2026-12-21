@@ -74,7 +74,7 @@ const ACCESSORIES = {
   blondeHair1: { file: '/assets/accessories/blonde_hair_1.glb', joint: 'neck', top: 5.6, offset: [0, 0, 0], rotY: 0 },              // long blonde, side part (female)
   girlHair2: { file: '/assets/accessories/girl_hair_2.glb', joint: 'neck', top: 5.4, offset: [-0.008, 0, -0.14], rotY: Math.PI },   // long strawberry blonde (female)
   girlHair3: { file: '/assets/accessories/girl_hair_3.glb', joint: 'neck', top: 5.77, offset: [-0.04, 0, 0.024], rotY: Math.PI },   // brown space buns (female)
-  guyHair1: { file: '/assets/accessories/guy_hair_1.glb', joint: 'neck', top: 5.383, offset: [-0.03, 0, -0.064], rotY: Math.PI },   // dark messy fringe
+  guyHair1: { file: '/assets/accessories/guy_hair_1.glb', joint: 'neck', top: 5.383, offset: [-0.064, 0, 0.03], rotY: Math.PI },   // dark messy fringe (export turned: --rot 90)
   guyHair2: { file: '/assets/accessories/guy_hair_2.glb', joint: 'neck', top: 5.389, offset: [0.063, 0, -0.097], rotY: Math.PI },   // dark swept hair (export faces +x: --rot -90)
   guyHair3: { file: '/assets/accessories/guy_hair_3.glb', joint: 'neck', top: 5.46, offset: [0, 0, 0.05], rotY: Math.PI },          // golden spiky
   whiteTopHat: { file: '/assets/accessories/white_top_hat.glb', joint: 'neck', top: 5.748, offset: [0, 0, 0], rotY: Math.PI },      // the rich guy's hat
