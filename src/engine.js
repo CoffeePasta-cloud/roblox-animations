@@ -457,6 +457,7 @@ const SMACK = { lo: 0.2, hi: 1.25, rR: -0.3, lP: 0.72, lR: -0.55 };   // slipper
 const PEEK_FACE = (t) => ({ tilt: 0.45, lLegR: -0.62, rLegR: 0.45, rootY: 0.16, rArmP: -0.3, rArmR: 1.55, lArmR: 0.1, headYaw: -1.2, headRoll: -0.15, headPitch: 0.03 + 0.015 * S(t * 1.7) });
 export const ANIMS = {
   idle: (t) => pose({ rootY: 0.03 * S(t * 2.2), lArmR: 0.05 + 0.03 * S(t * 2.2), rArmR: 0.05 + 0.03 * S(t * 2.2), headPitch: 0.03 * S(t * 1.1) }),
+  waveL: (t) => pose({ lArmP: 0.2, lArmR: 2.45 + 0.3 * S(t * 11), headRoll: -0.12, headYaw: 0.1, rArmR: 0.08 }),
   wave: (t) => pose({ rArmP: 0.2, rArmR: 2.45 + 0.3 * S(t * 11), headRoll: 0.12, headYaw: -0.1, lArmR: 0.08 }),
   point: (t) => pose({ rArmP: 1.45 + 0.03 * S(t * 3), rArmR: 0.45, lean: 0.05, headPitch: -0.05 }),
   walk: (t) => { const s = S(t * 9); return pose({ rootY: 0.08 * Math.abs(S(t * 9)), lArmP: -0.7 * s, rArmP: 0.7 * s, lLegP: 0.7 * s, rLegP: -0.7 * s }); },
@@ -574,6 +575,18 @@ export const ANIMS = {
   holdOut: (t) => pose({ lArmP: 1.25, rArmP: 1.25, lArmR: -0.12, rArmR: -0.12, lean: 0.05, rootY: 0.015 * S(t * 3) }),                // offering roses, a gift
   nod: (t) => pose({ headPitch: 0.18 * Math.max(0, S(t * 9)) }),
   headShake: (t) => pose({ headYaw: 0.35 * S(t * 11), headPitch: 0.05 }),
+  // running with the right arm stretched out ahead, hand flapping ("hold the elevator!"): its own run cycle (overrides the auto run)
+  runReach: (t) => { const s = S(t * 14); return pose({ rootY: 0.18 * Math.abs(s), lean: 0.2, lArmP: -1.1 * s, rArmP: 1.9 + 0.12 * S(t * 18), rArmR: 0.12, lLegP: 1.0 * s, rLegP: -1.0 * s, headPitch: -0.18 }); },
+  // standing, pressing a button straight ahead at shoulder height with the right hand. a.rate > 0: jabs it again and again
+  // (rate presses a second, the shoulder pulled back between presses); a.angry leans in on each jab
+  pressBtn: (t, d, a = {}) => { const r = a.rate || 0, c = r ? Math.pow(Math.max(0, S(t * 2 * PI * r)), 2) : 1;
+    return pose({ rArmP: PI / 2 + (a.lift || 0), rArmR: a.roll ?? 0, rArmZ: -0.45 * (1 - c), lean: 0.04 + (a.angry ? 0.06 * c : 0), headPitch: (a.look ?? 0.05) + (a.angry ? 0.05 * c : 0), headYaw: a.headYaw || 0, lArmR: 0.08, lArmP: a.angry ? 0.25 * c : 0, rootY: r ? 0.02 * c : 0.01 * S(t * 2) }); },
+  // back flat against a wall, left palm flat on it, right arm stretched out to its right along the wall (holding a button),
+  // head turned a little to its right and down, breathing (a.reach: arm roll, a.back: arm pitch back toward the wall)
+  wallFlat: (t, d, a = {}) => pose({ lean: -0.02, lArmR: 0.42, lArmP: -0.04, rArmR: a.reach ?? 1.45, rArmP: a.back ?? -0.25, headYaw: a.headYaw ?? -0.35, headPitch: a.headPitch ?? 0.05,
+    headRoll: 0.06 + 0.02 * S(t * 1.6), rootY: 0.02 * S(t * 2.2), lLegR: 0.04, rLegR: 0.04 }),
+  // creeping sideways with its back to the wall (tiptoe side step, arms flat on the wall)
+  wallSlide: (t) => { const c = S(t * 9); return pose({ lean: -0.02, lArmR: 0.45, rArmR: 0.45, lArmP: -0.04, rArmP: -0.04, lLegR: 0.25 * Math.max(0, c), rLegR: 0.25 * Math.max(0, -c), rootY: 0.05 * Math.abs(c), headYaw: -0.6, tilt: 0.03 * c }); },
   thumbsUp: (t) => pose({ rArmP: 1.4, rArmR: 0.1, headRoll: 0.1, headPitch: -0.05, rootY: 0.02 * S(t * 4) }),
   waveBig: (t) => pose({ rArmP: 0.1, rArmR: 2.6 + 0.45 * S(t * 7.5), headRoll: 0.12 * S(t * 7.5), lArmR: 0.1, rootY: 0.03 * Math.abs(S(t * 7.5)) }), // arm swings ~1.2 per s
   game: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 1.15 + 0.04 * S(t * 13), rArmP: 1.15 + 0.04 * S(t * 11 + 1), lArmR: -0.3, rArmR: -0.3, headPitch: 0.15, lean: 0.08 }), // sitting with a controller
@@ -730,6 +743,32 @@ function drawSkitText(g, t) {
   g.restore();
 }
 let LABELS = [];
+// Speech bubbles: script "bubbles": [{char, start, end, text}] draws a white comic bubble above that character's head
+// (projected to the screen each frame, kept inside the frame), popping in over 0.12 s.
+function drawBubbles(g, t) {
+  for (const b of S_.bubbles || []) {
+    const t0 = parseT(b.start), t1 = parseT(b.end); if (t < t0 || t >= t1 || !chars[b.char]) continue;
+    const c = chars[b.char]; c.j.neck.computeWorldMatrix(true);
+    const hp = c.j.neck.getAbsolutePosition().add(new Vector3(0, 2.0 * (c.cfg.scale || 1), 0));
+    const sp = Vector3.Project(hp, B.Matrix.Identity(), scene.getTransformMatrix(), new B.Viewport(0, 0, W, H));
+    if (sp.z < 0 || sp.z > 1) continue;
+    const k = Math.min(1, (t - t0) / 0.12), sc = 0.6 + 0.4 * k * (2 - k), fs = b.size || 50;
+    g.save(); g.font = `900 ${fs}px Montserrat`;
+    const lines = String(b.text).split('\n'), tw = Math.max(...lines.map(l => g.measureText(l).width)), bw = tw + 60, bh = lines.length * fs * 1.15 + 40;
+    let x = Math.max(40 + bw / 2, Math.min(W - 40 - bw / 2, sp.x + (b.dx || 0))), y = Math.max(430 + bh / 2, Math.min(H - 300 - bh / 2, sp.y - bh / 2 - 40 + (b.dy || 0)));
+    g.translate(x, y); g.scale(sc, sc);
+    const tx = Math.max(-bw / 2 + 30, Math.min(bw / 2 - 60, sp.x - x));
+    g.beginPath(); const r = 34, L = -bw / 2, T = -bh / 2, R2 = bw / 2, Bo = bh / 2;
+    g.moveTo(L + r, T); g.arcTo(R2, T, R2, Bo, r); g.arcTo(R2, Bo, L, Bo, r);
+    g.lineTo(tx + 44, Bo); g.lineTo(tx + 6, Bo + 46); g.lineTo(tx + 14, Bo);
+    g.arcTo(L, Bo, L, T, r); g.arcTo(L, T, R2, T, r); g.closePath();
+    g.fillStyle = '#FFFFFF'; g.strokeStyle = '#111'; g.lineWidth = 6; g.shadowColor = 'rgba(0,0,0,0.35)'; g.shadowBlur = 12; g.fill(); g.shadowColor = 'transparent'; g.stroke();
+    g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    lines.forEach((l, i) => g.fillText(l, 0, (i - (lines.length - 1) / 2) * fs * 1.15 + 3));
+    g.restore();
+  }
+}
+
 
 // ---------- Shots: the YourNoobDude-style skit look ----------
 // Measured frame by frame (optical flow at 60 fps, scene detection, beat tracking) on three Roblox skit shorts
@@ -1779,6 +1818,7 @@ export function renderAt(t) {
     if (wh > 0) { out2d.fillStyle = `rgba(250,250,250,${wh * 0.95})`; out2d.fillRect(0, 0, W, H); }
   }
   floatMath(out2d, t);
+  drawBubbles(out2d, t);
   drawSkitText(out2d, t);
   const aw = activeWord(TL.lines, t);
   if (S_.captions !== false) drawSubtitle(out2d, aw, t, aw ? (S_.characters?.[aw.char]?.subtitleColor || '#FFFFFF') : '#fff');
