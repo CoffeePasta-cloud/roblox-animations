@@ -953,7 +953,7 @@
   },
   {
    "char": "f1",
-   "face": "nt_default_open",
+   "face": "nt_default_excited0.7",
    "start": 0.0,
    "end": 2.58
   },
@@ -971,7 +971,7 @@
   },
   {
    "char": "f1",
-   "face": "nt_shocked_open",
+   "face": "nt_shocked_dome_open1.2",
    "start": 7.46,
    "end": 8.6
   },
@@ -989,7 +989,7 @@
   },
   {
    "char": "f1",
-   "face": "nt_default_open",
+   "face": "nt_default_grin_open",
    "start": 10.16,
    "end": 13.14
   },
@@ -1007,7 +1007,7 @@
   },
   {
    "char": "f1",
-   "face": "nt_unamused_open",
+   "face": "nt_unamused_dome_open0.9",
    "start": 23.92,
    "end": 24.38
   },
@@ -1031,7 +1031,7 @@
   },
   {
    "char": "f1",
-   "face": "nt_unamused_open",
+   "face": "nt_unamused_ooh",
    "start": 24.84,
    "end": 25.3
   },
@@ -1055,7 +1055,7 @@
   },
   {
    "char": "f1",
-   "face": "nt_unamused_open",
+   "face": "nt_unamused_dome_open0.9",
    "start": 25.74,
    "end": 26.28
   },
@@ -1073,7 +1073,7 @@
   },
   {
    "char": "f1",
-   "face": "nt_default_open",
+   "face": "nt_default_excited0.7",
    "start": 28.26,
    "end": 31.42
   },
@@ -1091,7 +1091,7 @@
   },
   {
    "char": "f1",
-   "face": "nt_unamused_open",
+   "face": "nt_unamused_dome_open0.9",
    "start": 35.7,
    "end": 36.12
   },
@@ -1115,7 +1115,7 @@
   },
   {
    "char": "f1",
-   "face": "nt_unamused_open",
+   "face": "nt_unamused_ooh",
    "start": 36.54,
    "end": 36.98
   },
@@ -1139,7 +1139,7 @@
   },
   {
    "char": "f1",
-   "face": "nt_unamused_open",
+   "face": "nt_unamused_dome_open0.9",
    "start": 37.38,
    "end": 37.88
   },
@@ -1163,7 +1163,7 @@
   },
   {
    "char": "f1",
-   "face": "nt_angry_open",
+   "face": "nt_angry_shocked0.9",
    "start": 44.82,
    "end": 45.8
   },
@@ -1181,7 +1181,7 @@
   },
   {
    "char": "f1",
-   "face": "nt_default_open",
+   "face": "nt_default_grin_open",
    "start": 47.5,
    "end": 48.88
   },
@@ -1199,13 +1199,13 @@
   },
   {
    "char": "f1",
-   "face": "nt_happy_open",
+   "face": "nt_happy_laugh0.8",
    "start": 54.36,
    "end": 57.0
   },
   {
    "char": "f1",
-   "face": "nt_default_open",
+   "face": "nt_default_excited0.7",
    "start": 57.0,
    "end": 57.02
   },
@@ -1223,7 +1223,7 @@
   },
   {
    "char": "f2",
-   "face": "nt_noeyes_default_open",
+   "face": "nt_noeyes_default_excited0.7",
    "start": 2.62,
    "end": 4.54
   },
@@ -1235,7 +1235,7 @@
   },
   {
    "char": "f2",
-   "face": "nt_noeyes_default_open",
+   "face": "nt_noeyes_default_dome_open",
    "start": 16.18,
    "end": 20.6
   },
@@ -1253,7 +1253,7 @@
   },
   {
    "char": "f2",
-   "face": "nt_noeyes_unamused_open",
+   "face": "nt_noeyes_unamused_ooh",
    "start": 23.92,
    "end": 24.38
   },
@@ -1277,7 +1277,7 @@
   },
   {
    "char": "f2",
-   "face": "nt_noeyes_unamused_open",
+   "face": "nt_noeyes_unamused_dome_open0.9",
    "start": 24.84,
    "end": 25.3
   },
@@ -1301,7 +1301,7 @@
   },
   {
    "char": "f2",
-   "face": "nt_noeyes_unamused_open",
+   "face": "nt_noeyes_unamused_ooh",
    "start": 25.74,
    "end": 26.28
   },
@@ -1319,7 +1319,7 @@
   },
   {
    "char": "f2",
-   "face": "nt_noeyes_default_open",
+   "face": "nt_noeyes_default_grin_open",
    "start": 32.64,
    "end": 32.98
   },
@@ -1337,7 +1337,7 @@
   },
   {
    "char": "f2",
-   "face": "nt_noeyes_unamused_open",
+   "face": "nt_noeyes_unamused_ooh",
    "start": 35.7,
    "end": 36.12
   },
@@ -1361,7 +1361,7 @@
   },
   {
    "char": "f2",
-   "face": "nt_noeyes_unamused_open",
+   "face": "nt_noeyes_unamused_dome_open0.9",
    "start": 36.54,
    "end": 36.98
   },
@@ -1385,7 +1385,7 @@
   },
   {
    "char": "f2",
-   "face": "nt_noeyes_unamused_open",
+   "face": "nt_noeyes_unamused_ooh",
    "start": 37.38,
    "end": 37.88
   },
@@ -1403,7 +1403,7 @@
   },
   {
    "char": "f2",
-   "face": "nt_noeyes_default_open",
+   "face": "nt_noeyes_default_excited0.7",
    "start": 38.66,
    "end": 41.18
   },
@@ -1421,7 +1421,7 @@
   },
   {
    "char": "f2",
-   "face": "nt_noeyes_angry_open",
+   "face": "nt_noeyes_angry_shocked0.9",
    "start": 45.82,
    "end": 46.12
   },
@@ -1445,7 +1445,7 @@
   },
   {
    "char": "new",
-   "face": "nt_default_open",
+   "face": "nt_default_excited0.7",
    "start": 5.88,
    "end": 7.54
   },
@@ -1463,7 +1463,7 @@
   },
   {
    "char": "new",
-   "face": "nt_confused_open",
+   "face": "nt_confused_dome_open",
    "start": 8.82,
    "end": 9.82
   },
@@ -1493,7 +1493,7 @@
   },
   {
    "char": "new",
-   "face": "nt_shocked_open",
+   "face": "nt_shocked_shocked",
    "start": 15.58,
    "end": 16.04
   },
@@ -1517,7 +1517,7 @@
   },
   {
    "char": "new",
-   "face": "nt_confused_open",
+   "face": "nt_confused_dome_open",
    "start": 20.7,
    "end": 23.36
   },
@@ -1547,13 +1547,13 @@
   },
   {
    "char": "new",
-   "face": "nt_confused_open",
+   "face": "nt_confused_scared0.8",
    "start": 27.46,
    "end": 28.3
   },
   {
    "char": "new",
-   "face": "nt_default_open",
+   "face": "nt_default_dome_open",
    "start": 28.3,
    "end": 28.36
   },
@@ -1571,7 +1571,7 @@
   },
   {
    "char": "new",
-   "face": "nt_unamused_open",
+   "face": "nt_unamused_dome_open0.9",
    "start": 34.04,
    "end": 35.34
   },
@@ -1607,13 +1607,13 @@
   },
   {
    "char": "new",
-   "face": "nt_smug_open",
+   "face": "nt_smug_grin_open",
    "start": 41.12,
    "end": 44.4
   },
   {
    "char": "new",
-   "face": "nt_default_open",
+   "face": "nt_default_excited0.7",
    "start": 44.4,
    "end": 44.44
   },
@@ -1631,13 +1631,13 @@
   },
   {
    "char": "new",
-   "face": "nt_nervous_open",
+   "face": "nt_nervous_dome_open",
    "start": 46.2,
    "end": 47.4
   },
   {
    "char": "new",
-   "face": "nt_default_open",
+   "face": "nt_default_dome_open",
    "start": 47.4,
    "end": 47.52
   },
@@ -1655,7 +1655,7 @@
   },
   {
    "char": "new",
-   "face": "nt_confused_open",
+   "face": "nt_confused_scared0.8",
    "start": 48.94,
    "end": 50.92
   },
@@ -1679,7 +1679,7 @@
   },
   {
    "char": "new",
-   "face": "nt_unamused_open",
+   "face": "nt_unamused_dome_open0.9",
    "start": 51.38,
    "end": 51.8
   },
@@ -1703,7 +1703,7 @@
   },
   {
    "char": "new",
-   "face": "nt_unamused_open",
+   "face": "nt_unamused_ooh",
    "start": 52.18,
    "end": 52.66
   },
@@ -1727,7 +1727,7 @@
   },
   {
    "char": "new",
-   "face": "nt_unamused_open",
+   "face": "nt_unamused_dome_open0.9",
    "start": 53.1,
    "end": 53.5
   },
@@ -1751,13 +1751,13 @@
   },
   {
    "char": "new",
-   "face": "nt_confused_open",
+   "face": "nt_confused_scared0.8",
    "start": 57.72,
    "end": 58.9
   },
   {
    "char": "new",
-   "face": "nt_default_open",
+   "face": "nt_default_excited0.7",
    "start": 58.9,
    "end": 59.06
   },
@@ -1781,7 +1781,7 @@
   },
   {
    "char": "simon",
-   "face": "nt_confused_open",
+   "face": "nt_confused_scared0.8",
    "start": 4.64,
    "end": 5.86
   },
@@ -1805,7 +1805,7 @@
   },
   {
    "char": "simon",
-   "face": "nt_excited_open",
+   "face": "nt_excited_excited",
    "start": 23.54,
    "end": 23.78
   },
@@ -1829,7 +1829,7 @@
   },
   {
    "char": "simon",
-   "face": "nt_excited_open",
+   "face": "nt_excited_excited",
    "start": 24.44,
    "end": 24.72
   },
@@ -1853,7 +1853,7 @@
   },
   {
    "char": "simon",
-   "face": "nt_excited_open",
+   "face": "nt_excited_excited",
    "start": 25.4,
    "end": 25.68
   },
@@ -1871,7 +1871,7 @@
   },
   {
    "char": "simon",
-   "face": "nt_disappointed_open",
+   "face": "nt_disappointed_disappointed",
    "start": 26.52,
    "end": 26.98
   },
@@ -1895,7 +1895,7 @@
   },
   {
    "char": "simon",
-   "face": "nt_confused_open",
+   "face": "nt_confused_dome_open",
    "start": 31.38,
    "end": 32.34
   },
@@ -1919,7 +1919,7 @@
   },
   {
    "char": "simon",
-   "face": "nt_disappointed_open",
+   "face": "nt_disappointed_disappointed",
    "start": 33.34,
    "end": 33.94
   },
@@ -1943,7 +1943,7 @@
   },
   {
    "char": "simon",
-   "face": "nt_excited_open",
+   "face": "nt_excited_excited",
    "start": 35.46,
    "end": 35.66
   },
@@ -1967,7 +1967,7 @@
   },
   {
    "char": "simon",
-   "face": "nt_excited_open",
+   "face": "nt_excited_excited",
    "start": 36.14,
    "end": 36.42
   },
@@ -1991,7 +1991,7 @@
   },
   {
    "char": "simon",
-   "face": "nt_excited_open",
+   "face": "nt_excited_excited",
    "start": 36.96,
    "end": 37.26
   },
@@ -2009,7 +2009,7 @@
   },
   {
    "char": "simon",
-   "face": "nt_disappointed_open",
+   "face": "nt_disappointed_disappointed",
    "start": 38.1,
    "end": 38.56
   },
@@ -2033,7 +2033,7 @@
   },
   {
    "char": "simon",
-   "face": "nt_excited_open",
+   "face": "nt_excited_excited",
    "start": 44.5,
    "end": 44.74
   },
@@ -2057,7 +2057,7 @@
   },
   {
    "char": "simon",
-   "face": "nt_excited_open",
+   "face": "nt_excited_excited",
    "start": 51.02,
    "end": 51.28
   },
@@ -2081,7 +2081,7 @@
   },
   {
    "char": "simon",
-   "face": "nt_excited_open",
+   "face": "nt_excited_excited",
    "start": 51.92,
    "end": 52.2
   },
@@ -2105,7 +2105,7 @@
   },
   {
    "char": "simon",
-   "face": "nt_excited_open",
+   "face": "nt_excited_excited",
    "start": 52.66,
    "end": 52.94
   },
@@ -2129,7 +2129,7 @@
   },
   {
    "char": "simon",
-   "face": "nt_frustrated_open",
+   "face": "nt_frustrated_dome_open1.2",
    "start": 53.42,
    "end": 54.46
   },
@@ -2153,7 +2153,7 @@
   },
   {
    "char": "simon",
-   "face": "nt_happy_open",
+   "face": "nt_happy_laugh0.8",
    "start": 57.04,
    "end": 57.5
   },
@@ -2177,7 +2177,7 @@
   },
   {
    "char": "simon",
-   "face": "nt_happy_open",
+   "face": "nt_happy_grin_open1.1",
    "start": 58.96,
    "end": 59.7
   },
@@ -2189,35 +2189,44 @@
   }
  ],
  "faces": {
-  "nt_default_open": "/shorts/no-treat/faces/nt_default_open.png",
+  "nt_default_excited0.7": "/shorts/no-treat/faces/nt_default_excited0.7.png",
   "nt_default_shut": "/shorts/no-treat/faces/nt_default_shut.png",
   "nt_shocked_shut": "/shorts/no-treat/faces/nt_shocked_shut.png",
-  "nt_shocked_open": "/shorts/no-treat/faces/nt_shocked_open.png",
+  "nt_shocked_dome_open1.2": "/shorts/no-treat/faces/nt_shocked_dome_open1.2.png",
+  "nt_default_grin_open": "/shorts/no-treat/faces/nt_default_grin_open.png",
   "nt_unamused_shut": "/shorts/no-treat/faces/nt_unamused_shut.png",
-  "nt_unamused_open": "/shorts/no-treat/faces/nt_unamused_open.png",
+  "nt_unamused_dome_open0.9": "/shorts/no-treat/faces/nt_unamused_dome_open0.9.png",
+  "nt_unamused_ooh": "/shorts/no-treat/faces/nt_unamused_ooh.png",
   "nt_angry_shut": "/shorts/no-treat/faces/nt_angry_shut.png",
-  "nt_angry_open": "/shorts/no-treat/faces/nt_angry_open.png",
+  "nt_angry_shocked0.9": "/shorts/no-treat/faces/nt_angry_shocked0.9.png",
   "nt_happy_shut": "/shorts/no-treat/faces/nt_happy_shut.png",
-  "nt_happy_open": "/shorts/no-treat/faces/nt_happy_open.png",
+  "nt_happy_laugh0.8": "/shorts/no-treat/faces/nt_happy_laugh0.8.png",
   "nt_noeyes_default_shut": "/shorts/no-treat/faces/nt_noeyes_default_shut.png",
-  "nt_noeyes_default_open": "/shorts/no-treat/faces/nt_noeyes_default_open.png",
+  "nt_noeyes_default_excited0.7": "/shorts/no-treat/faces/nt_noeyes_default_excited0.7.png",
+  "nt_noeyes_default_dome_open": "/shorts/no-treat/faces/nt_noeyes_default_dome_open.png",
   "nt_noeyes_unamused_shut": "/shorts/no-treat/faces/nt_noeyes_unamused_shut.png",
-  "nt_noeyes_unamused_open": "/shorts/no-treat/faces/nt_noeyes_unamused_open.png",
+  "nt_noeyes_unamused_ooh": "/shorts/no-treat/faces/nt_noeyes_unamused_ooh.png",
+  "nt_noeyes_unamused_dome_open0.9": "/shorts/no-treat/faces/nt_noeyes_unamused_dome_open0.9.png",
+  "nt_noeyes_default_grin_open": "/shorts/no-treat/faces/nt_noeyes_default_grin_open.png",
   "nt_noeyes_angry_shut": "/shorts/no-treat/faces/nt_noeyes_angry_shut.png",
-  "nt_noeyes_angry_open": "/shorts/no-treat/faces/nt_noeyes_angry_open.png",
+  "nt_noeyes_angry_shocked0.9": "/shorts/no-treat/faces/nt_noeyes_angry_shocked0.9.png",
   "nt_confused_shut": "/shorts/no-treat/faces/nt_confused_shut.png",
-  "nt_confused_open": "/shorts/no-treat/faces/nt_confused_open.png",
+  "nt_confused_dome_open": "/shorts/no-treat/faces/nt_confused_dome_open.png",
   "nt_weirded_shut": "/shorts/no-treat/faces/nt_weirded_shut.png",
+  "nt_shocked_shocked": "/shorts/no-treat/faces/nt_shocked_shocked.png",
+  "nt_confused_scared0.8": "/shorts/no-treat/faces/nt_confused_scared0.8.png",
+  "nt_default_dome_open": "/shorts/no-treat/faces/nt_default_dome_open.png",
   "nt_smug_shut": "/shorts/no-treat/faces/nt_smug_shut.png",
-  "nt_smug_open": "/shorts/no-treat/faces/nt_smug_open.png",
+  "nt_smug_grin_open": "/shorts/no-treat/faces/nt_smug_grin_open.png",
   "nt_nervous_shut": "/shorts/no-treat/faces/nt_nervous_shut.png",
-  "nt_nervous_open": "/shorts/no-treat/faces/nt_nervous_open.png",
+  "nt_nervous_dome_open": "/shorts/no-treat/faces/nt_nervous_dome_open.png",
   "nt_excited_shut": "/shorts/no-treat/faces/nt_excited_shut.png",
-  "nt_excited_open": "/shorts/no-treat/faces/nt_excited_open.png",
-  "nt_disappointed_open": "/shorts/no-treat/faces/nt_disappointed_open.png",
+  "nt_excited_excited": "/shorts/no-treat/faces/nt_excited_excited.png",
+  "nt_disappointed_disappointed": "/shorts/no-treat/faces/nt_disappointed_disappointed.png",
   "nt_disappointed_shut": "/shorts/no-treat/faces/nt_disappointed_shut.png",
   "nt_frustrated_shut": "/shorts/no-treat/faces/nt_frustrated_shut.png",
-  "nt_frustrated_open": "/shorts/no-treat/faces/nt_frustrated_open.png"
+  "nt_frustrated_dome_open1.2": "/shorts/no-treat/faces/nt_frustrated_dome_open1.2.png",
+  "nt_happy_grin_open1.1": "/shorts/no-treat/faces/nt_happy_grin_open1.1.png"
  },
  "props": [
   {

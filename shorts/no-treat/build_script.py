@@ -130,19 +130,22 @@ act("simon", "dance", 58.9, 60.0)                          # Simon: "Party."
 # ------------------------------------------------------------ faces: eyes and mouth mixed per emotion; an open mouth while talking
 # emotion: (eyes from, closed mouth from, open mouth from, open-mouth scale)  -- names in assets/faces (excited, disappointed and
 # frustrated are the user's drawings for Simon)
+M = os.path.join(ROOT, "assets", "faces", "mouths")   # the user's extra mouths
+DOME, CURVE, WAVY, GRIN = (os.path.join(M, n + ".png") for n in ("dome_open", "curve", "wavy", "grin_open"))
+# emotion: (eyes from, shut mouth from, [open mouths (from, scale)] -- cycled line by line for variety)
 EMO = {   # dot eyes only (no anime / realistic eyes); the user's own excited / disappointed / frustrated faces for Simon
-    "default": ("face", "flat", "excited", 0.7),
-    "excited": ("excited", "excited", "excited", 1.0),
-    "disappointed": ("disappointed", "disappointed", "disappointed", 1.0),
-    "frustrated": ("frustrated", "angry", "shocked", 1.0),
-    "confused": ("nervous", "nervous", "scared", 0.8),
-    "unamused": ("face", "flat", "ooh", 1.0),
-    "shocked": ("ooh", "ooh", "shocked", 1.0),
-    "weirded": ("scared", "nervous", "scared", 0.8),
-    "angry": ("angry", "angry", "shocked", 0.9),
-    "smug": ("smug", "smug", "laugh", 0.7),
-    "happy": ("happy", "happy", "laugh", 0.8),
-    "nervous": ("nervous", "nervous", "scared", 0.8),
+    "default": ("face", "flat", [("excited", 0.7), (DOME, 1.0), (GRIN, 1.0)]),
+    "excited": ("excited", "excited", [("excited", 1.0)]),
+    "disappointed": ("disappointed", "disappointed", [("disappointed", 1.0)]),
+    "frustrated": ("frustrated", "angry", [("shocked", 1.0), (DOME, 1.2)]),
+    "confused": ("nervous", WAVY, [("scared", 0.8), (DOME, 1.0)]),
+    "unamused": ("face", "flat", [("ooh", 1.0), (DOME, 0.9)]),
+    "shocked": ("ooh", "ooh", [("shocked", 1.0), (DOME, 1.2)]),
+    "weirded": ("scared", WAVY, [("scared", 0.8)]),
+    "angry": ("angry", "angry", [("shocked", 0.9), (DOME, 1.1)]),
+    "smug": ("smug", CURVE, [(GRIN, 1.0)]),
+    "happy": ("happy", "happy", [("laugh", 0.8), (GRIN, 1.1)]),
+    "nervous": ("nervous", WAVY, [("scared", 0.8), (DOME, 1.0)]),
 }
 NO_EYES = {"f2"}   # wears shades: mouth only
 FEELS = {c: [] for c in chars}
@@ -177,12 +180,15 @@ os.makedirs(FDIR, exist_ok=True)
 FACE_URLS = {}
 
 
-def face_name(c, emo, open_):
-    eyes, closed, opened, sc = EMO[emo]
-    name = f"nt_{'noeyes_' if c in NO_EYES else ''}{emo}_{'open' if open_ else 'shut'}"
+def face_name(c, emo, k):
+    """k: None = mouth shut, else the index of the line being spoken (picks the open mouth)."""
+    eyes, shut, opens = EMO[emo]
+    src, sc = (shut, 1.0) if k is None else opens[k % len(opens)]
+    tag = "shut" if k is None else os.path.basename(src).replace(".png", "") + (f"{sc:g}" if sc != 1 else "")
+    name = f"nt_{'noeyes_' if c in NO_EYES else ''}{emo}_{tag}"
     if name not in FACE_URLS:
         out = os.path.join(FDIR, name + ".png")
-        args = ["mix", out, "none" if c in NO_EYES else eyes, opened if open_ else closed] + (["--mouth-scale", str(sc)] if open_ and sc != 1 else [])
+        args = ["mix", out, "none" if c in NO_EYES else eyes, src] + (["--mouth-scale", str(sc)] if sc != 1 else [])
         subprocess.run([sys.executable, os.path.join(ROOT, "tools", "face-mix.py")] + args, check=True)
         FACE_URLS[name] = f"/shorts/no-treat/faces/{name}.png"
     return name
@@ -197,7 +203,8 @@ for c in chars:
             continue
         m = (t0 + t1) / 2
         emo = next((x for s, e, x in reversed(FEELS[c]) if s <= m < e), "default")
-        nm = face_name(c, emo, any(s <= m < e for s, e in talks))
+        k = next((i for i, (s, e) in enumerate(talks) if s <= m < e), None)
+        nm = face_name(c, emo, k)
         if segs and segs[-1][2] == nm:
             segs[-1][1] = t1
         else:
