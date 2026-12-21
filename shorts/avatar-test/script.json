@@ -1,0 +1,612 @@
+{
+ "fps": 30,
+ "duration": 8,
+ "captions": false,
+ "transitions": false,
+ "autoFrame": false,
+ "handheld": 0,
+ "lighting": "skit",
+ "mainCharacter": "none",
+ "characters": {
+  "c0_0": {
+   "outfit": "guyOrange",
+   "accessories": [
+    "guyHair1",
+    "guy2Headphones"
+   ],
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "legs": "#EAB892",
+    "skin": "#EAB892"
+   },
+   "position": [
+    0.0,
+    0,
+    0.0
+   ],
+   "rotationY": 0
+  },
+  "c0_1": {
+   "outfit": "guyOrange",
+   "accessories": [
+    "guyHair1",
+    "guy2Headphones"
+   ],
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "legs": "#EAB892",
+    "skin": "#EAB892"
+   },
+   "position": [
+    3.2,
+    0,
+    0.0
+   ],
+   "rotationY": 1.5707963267948966
+  },
+  "c0_2": {
+   "outfit": "guyOrange",
+   "accessories": [
+    "guyHair1",
+    "guy2Headphones"
+   ],
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "legs": "#EAB892",
+    "skin": "#EAB892"
+   },
+   "position": [
+    6.4,
+    0,
+    0.0
+   ],
+   "rotationY": 3.141592653589793
+  },
+  "c1_0": {
+   "outfit": "guySuit",
+   "accessories": [
+    "guy2Hat",
+    "guy2Shades"
+   ],
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "legs": "#EAB892",
+    "skin": "#EAB892"
+   },
+   "position": [
+    0.0,
+    0,
+    30.0
+   ],
+   "rotationY": 0
+  },
+  "c1_1": {
+   "outfit": "guySuit",
+   "accessories": [
+    "guy2Hat",
+    "guy2Shades"
+   ],
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "legs": "#EAB892",
+    "skin": "#EAB892"
+   },
+   "position": [
+    3.2,
+    0,
+    30.0
+   ],
+   "rotationY": 1.5707963267948966
+  },
+  "c1_2": {
+   "outfit": "guySuit",
+   "accessories": [
+    "guy2Hat",
+    "guy2Shades"
+   ],
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "legs": "#EAB892",
+    "skin": "#EAB892"
+   },
+   "position": [
+    6.4,
+    0,
+    30.0
+   ],
+   "rotationY": 3.141592653589793
+  },
+  "c2_0": {
+   "outfit": "richGuy",
+   "accessories": [
+    "whiteTopHat"
+   ],
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "legs": "#EAB892",
+    "skin": "#EAB892"
+   },
+   "position": [
+    0.0,
+    0,
+    60.0
+   ],
+   "rotationY": 0
+  },
+  "c2_1": {
+   "outfit": "richGuy",
+   "accessories": [
+    "whiteTopHat"
+   ],
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "legs": "#EAB892",
+    "skin": "#EAB892"
+   },
+   "position": [
+    3.2,
+    0,
+    60.0
+   ],
+   "rotationY": 1.5707963267948966
+  },
+  "c2_2": {
+   "outfit": "richGuy",
+   "accessories": [
+    "whiteTopHat"
+   ],
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "legs": "#EAB892",
+    "skin": "#EAB892"
+   },
+   "position": [
+    6.4,
+    0,
+    60.0
+   ],
+   "rotationY": 3.141592653589793
+  },
+  "c3_0": {
+   "outfit": "girlOutfit1",
+   "accessories": [
+    "girlHair2"
+   ],
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "legs": "#EAB892",
+    "skin": "#EAB892"
+   },
+   "position": [
+    0.0,
+    0,
+    90.0
+   ],
+   "rotationY": 0
+  },
+  "c3_1": {
+   "outfit": "girlOutfit1",
+   "accessories": [
+    "girlHair2"
+   ],
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "legs": "#EAB892",
+    "skin": "#EAB892"
+   },
+   "position": [
+    3.2,
+    0,
+    90.0
+   ],
+   "rotationY": 1.5707963267948966
+  },
+  "c3_2": {
+   "outfit": "girlOutfit1",
+   "accessories": [
+    "girlHair2"
+   ],
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "legs": "#EAB892",
+    "skin": "#EAB892"
+   },
+   "position": [
+    6.4,
+    0,
+    90.0
+   ],
+   "rotationY": 3.141592653589793
+  },
+  "c4_0": {
+   "outfit": "guyOrange",
+   "accessories": [
+    "guyHair3"
+   ],
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "legs": "#EAB892",
+    "skin": "#EAB892"
+   },
+   "position": [
+    0.0,
+    0,
+    120.0
+   ],
+   "rotationY": 0
+  },
+  "c4_1": {
+   "outfit": "guyOrange",
+   "accessories": [
+    "guyHair3"
+   ],
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "legs": "#EAB892",
+    "skin": "#EAB892"
+   },
+   "position": [
+    3.2,
+    0,
+    120.0
+   ],
+   "rotationY": 1.5707963267948966
+  },
+  "c4_2": {
+   "outfit": "guyOrange",
+   "accessories": [
+    "guyHair3"
+   ],
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "legs": "#EAB892",
+    "skin": "#EAB892"
+   },
+   "position": [
+    6.4,
+    0,
+    120.0
+   ],
+   "rotationY": 3.141592653589793
+  },
+  "c5_0": {
+   "outfit": "guySuit",
+   "accessories": [
+    "guyHair2"
+   ],
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "legs": "#EAB892",
+    "skin": "#EAB892"
+   },
+   "position": [
+    0.0,
+    0,
+    150.0
+   ],
+   "rotationY": 0
+  },
+  "c5_1": {
+   "outfit": "guySuit",
+   "accessories": [
+    "guyHair2"
+   ],
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "legs": "#EAB892",
+    "skin": "#EAB892"
+   },
+   "position": [
+    3.2,
+    0,
+    150.0
+   ],
+   "rotationY": 1.5707963267948966
+  },
+  "c5_2": {
+   "outfit": "guySuit",
+   "accessories": [
+    "guyHair2"
+   ],
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "legs": "#EAB892",
+    "skin": "#EAB892"
+   },
+   "position": [
+    6.4,
+    0,
+    150.0
+   ],
+   "rotationY": 3.141592653589793
+  },
+  "c6_0": {
+   "outfit": "girlOutfit1",
+   "accessories": [
+    "girlHair3"
+   ],
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "legs": "#EAB892",
+    "skin": "#EAB892"
+   },
+   "position": [
+    0.0,
+    0,
+    180.0
+   ],
+   "rotationY": 0
+  },
+  "c6_1": {
+   "outfit": "girlOutfit1",
+   "accessories": [
+    "girlHair3"
+   ],
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "legs": "#EAB892",
+    "skin": "#EAB892"
+   },
+   "position": [
+    3.2,
+    0,
+    180.0
+   ],
+   "rotationY": 1.5707963267948966
+  },
+  "c6_2": {
+   "outfit": "girlOutfit1",
+   "accessories": [
+    "girlHair3"
+   ],
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "legs": "#EAB892",
+    "skin": "#EAB892"
+   },
+   "position": [
+    6.4,
+    0,
+    180.0
+   ],
+   "rotationY": 3.141592653589793
+  },
+  "c7_0": {
+   "outfit": "girlOutfit1",
+   "accessories": [
+    "blondeHair1"
+   ],
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "legs": "#EAB892",
+    "skin": "#EAB892"
+   },
+   "position": [
+    0.0,
+    0,
+    210.0
+   ],
+   "rotationY": 0
+  },
+  "c7_1": {
+   "outfit": "girlOutfit1",
+   "accessories": [
+    "blondeHair1"
+   ],
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "legs": "#EAB892",
+    "skin": "#EAB892"
+   },
+   "position": [
+    3.2,
+    0,
+    210.0
+   ],
+   "rotationY": 1.5707963267948966
+  },
+  "c7_2": {
+   "outfit": "girlOutfit1",
+   "accessories": [
+    "blondeHair1"
+   ],
+   "colors": {
+    "head": "#EAB892",
+    "arms": "#EAB892",
+    "legs": "#EAB892",
+    "skin": "#EAB892"
+   },
+   "position": [
+    6.4,
+    0,
+    210.0
+   ],
+   "rotationY": 3.141592653589793
+  }
+ },
+ "shots": [
+  {
+   "start": 0,
+   "type": "wide",
+   "focus": "c0_0",
+   "pos": [
+    0,
+    4.8,
+    7.0
+   ],
+   "target": [
+    0,
+    4.6,
+    0.0
+   ],
+   "fov": 50,
+   "move": "static",
+   "follow": false
+  },
+  {
+   "start": 1,
+   "type": "wide",
+   "focus": "c1_0",
+   "pos": [
+    0,
+    4.8,
+    37.0
+   ],
+   "target": [
+    0,
+    4.6,
+    30.0
+   ],
+   "fov": 50,
+   "move": "static",
+   "follow": false
+  },
+  {
+   "start": 2,
+   "type": "wide",
+   "focus": "c2_0",
+   "pos": [
+    0,
+    4.8,
+    67.0
+   ],
+   "target": [
+    0,
+    4.6,
+    60.0
+   ],
+   "fov": 50,
+   "move": "static",
+   "follow": false
+  },
+  {
+   "start": 3,
+   "type": "wide",
+   "focus": "c3_0",
+   "pos": [
+    0,
+    4.8,
+    97.0
+   ],
+   "target": [
+    0,
+    4.6,
+    90.0
+   ],
+   "fov": 50,
+   "move": "static",
+   "follow": false
+  },
+  {
+   "start": 4,
+   "type": "wide",
+   "focus": "c4_0",
+   "pos": [
+    0,
+    4.8,
+    127.0
+   ],
+   "target": [
+    0,
+    4.6,
+    120.0
+   ],
+   "fov": 50,
+   "move": "static",
+   "follow": false
+  },
+  {
+   "start": 5,
+   "type": "wide",
+   "focus": "c5_0",
+   "pos": [
+    0,
+    4.8,
+    157.0
+   ],
+   "target": [
+    0,
+    4.6,
+    150.0
+   ],
+   "fov": 50,
+   "move": "static",
+   "follow": false
+  },
+  {
+   "start": 6,
+   "type": "wide",
+   "focus": "c6_0",
+   "pos": [
+    0,
+    4.8,
+    187.0
+   ],
+   "target": [
+    0,
+    4.6,
+    180.0
+   ],
+   "fov": 50,
+   "move": "static",
+   "follow": false
+  },
+  {
+   "start": 7,
+   "type": "wide",
+   "focus": "c7_0",
+   "pos": [
+    0,
+    4.8,
+    217.0
+   ],
+   "target": [
+    0,
+    4.6,
+    210.0
+   ],
+   "fov": 50,
+   "move": "static",
+   "follow": false
+  }
+ ],
+ "props": [
+  {
+   "size": [
+    400,
+    0.4,
+    400
+   ],
+   "pos": [
+    0,
+    -0.2,
+    100
+   ],
+   "color": "#8FA88F",
+   "floor": true
+  }
+ ]
+}
