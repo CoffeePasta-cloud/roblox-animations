@@ -34,13 +34,13 @@ T_LAPSE = T_BRO1 + 1.4    # noob close-up, one held shot: the light goes day -> 
 T_DUSK = T_LAPSE + 1.6    # (props swap while the close-up hides them: sky, clock)
 T_DARK = T_LAPSE + 3.6    # (TV off, ceiling light off)
 T_BGONE = T_LAPSE + 2.5   # the brother leaves, off frame
-T_NIGHT = T_LAPSE + 5.6   # night wide: the brother is gone
-T_SHOW = T_NIGHT + 1.8    # turns to show him the phone
-T_EMPTY = T_SHOW + 1.8    # the seat is empty
-T_UP = T_EMPTY + 1.4      # confused face, looks up at the clock
+T_SHOW = T_LAPSE + 5.6    # straight from the close-up: he turns to show his brother the phone - the seat is empty
+T_EMPTY = T_SHOW + 0.7    # (he notices: confused face)
+T_UP = T_SHOW + 2.0       # confused face, looks up at the clock
 T_CLK3 = T_UP + 1.3       # clock 3:47 AM
-T_END = T_CLK3 + 1.5      # slumps back, facepalm, wipes his face; the colour drains to black and white
-DUR = T_END + 4.6
+T_END = T_CLK3 + 1.5      # leans back on the sofa, facepalm (hand over the whole face), wipes it down; the colour drains to black and white
+T_34 = T_END + 3.6        # then a 3/4 view from his right
+DUR = T_34 + 2.6
 
 # ============================================================ clock faces (seven-segment LED, drawn here)
 SEG = {"0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abcdfg"}
@@ -235,7 +235,7 @@ moves += [{"char": "noob", "t": T_SHOW, "pos": NP, "yaw": PI, "faceDir": False},
           {"char": "noob", "t": T_SHOW + 0.4, "pos": NP, "yaw": TURN, "faceDir": False, "ease": "outBack"},
           {"char": "noob", "t": T_UP + 0.15, "pos": NP, "yaw": TURN, "faceDir": False},                 # ...then back to the clock
           {"char": "noob", "t": T_UP + 0.55, "pos": NP, "yaw": PI, "faceDir": False, "ease": "outBack"},
-          {"char": "noob", "t": T_END, "pos": [NX + 0.2, SEATY, SZ - 0.65], "yaw": PI, "ease": "step", "faceDir": False}]   # (at the cut) forward on the seat, so he can slump back
+          {"char": "noob", "t": T_END, "pos": [NX, SEATY, SZ + 0.15], "yaw": PI, "ease": "step", "faceDir": False}]   # (at the cut) back on the seat, leaning on the sofa back
 
 A = []
 act = lambda c, anim, s, e, fade=0.3, **kw: A.append({"char": c, "anim": anim, "start": s, "end": e, "fade": fade, **kw})
@@ -245,7 +245,8 @@ act("noob", "sitPhone2", -1, T_LAPSE + 4.4, 0.0)
 act("noob", "sitPhone2", T_LAPSE + 4.3, T_SHOW + 0.05, 0.15, laugh=1)
 act("noob", "sitShowPhone2", T_SHOW, T_UP + 0.25, 0.08, look=-0.25)
 act("noob", "sitPhone2", T_UP + 0.25, T_END, 0.15, up=0.32)   # head up to the clock
-act("noob", "slumpFacepalm", T_END, DUR + 1, 0.25, back=0.85, up=0.45, palmAt=1.0, palmIn=0.4, wipeAt=1.9, wipeLen=1.3)
+act("noob", "slumpFacepalm", T_END, DUR + 1, 0.25, back=0.45, up=0.45, palmAt=1.0, palmIn=0.4, wipeAt=2.0, wipeLen=1.3,
+    palmArm=[2.34, 0.95], palmHead=[0.3, -0.45, 0.35])   # arm solved so the fist covers the whole face
 face("noob", "happy", -1, T_LAPSE + 2.2); face("noob", "smug", T_LAPSE + 2.2, T_LAPSE + 4.3); face("noob", "laugh", T_LAPSE + 4.3, T_EMPTY + 0.35)
 face("noob", "confused", T_EMPTY + 0.35, T_END); face("noob", "sad", T_END, DUR + 1)
 # brother: watches TV, glances at him, then he's gone
@@ -273,13 +274,13 @@ shots = [
     # --- one close-up on the noob while the day goes by: only the light changes
     base(start=T_LAPSE, type="close", pos=[NX + 0.5, 5.3, -0.2], target=[NX, 4.2, SZ], endPos=[NX + 0.4, 5.2, 0.4], fov=50, moveEase="linear", **{"in": "down"}),
     # --- night
-    base(start=T_NIGHT, type="two", pos=[5.0, 6.8, -6.6], target=[-0.4, 3.6, SZ], fov=56, endFov=52, **{"in": "zoomOut"}),
     base(start=T_SHOW, type="two", pos=[4.4, 7.2, -2.4], target=[0.2, 3.6, SZ], fov=56, **{"in": "right"}),
-    base(start=T_EMPTY, type="medium", pos=[BX - 0.6, 5.4, -0.2], target=[BX - 0.1, 2.8, SZ + 0.3], fov=56, focus=[BX, 3.0, SZ], **{"in": "left"}),
     base(start=T_UP, type="face", pos=[NX - 0.3, 4.6, 1.2], target=[NX, 4.9, SZ], fov=44, **{"in": "cut"}),
     base(start=T_CLK3, type="close", focus="clock", pos=CLK_POS, target=CLK_TGT, fov=54, endFov=40, moveEase="outBack", moveT=[T_CLK3, T_CLK3 + 0.5], **{"in": "up"}),
     # --- slumped back on the sofa, facepalm and a slow wipe down the face, the colour draining out
-    base(start=T_END, type="medium", pos=[NX + 0.4, 6.9, -0.8], target=[NX, 5.2, SZ + 0.6], endPos=[NX + 0.3, 6.7, 0.0], fov=54, moveEase="linear", **{"in": "cut"}),
+    base(start=T_END, type="medium", pos=[NX + 1.4, 6.5, -0.8], target=[NX - 0.1, 5.0, SZ + 0.3], endPos=[NX + 1.3, 6.4, -0.2], fov=48, moveEase="linear", **{"in": "cut"}),
+    # --- 3/4 view from his right (front-right), holding on him as the colour finishes draining
+    base(start=T_34, type="medium", pos=[NX + 3.9, 6.0, SZ - 3.6], target=[NX + 0.1, 4.6, SZ + 0.3], endPos=[NX + 3.5, 5.9, SZ - 3.1], fov=50, moveEase="linear", **{"in": "cut"}),
 ]
 
 script = {
@@ -287,7 +288,7 @@ script = {
     "transitionBlur": {"win": 0.15, "samples": 10, "shutter": 0.018},
     "title": "Me: \"just 5 more minutes\"",
     "watermark": "",
-    "lighting": "skit", "mainCharacter": "noob",
+    "lighting": "skit", "mainCharacter": "noob", "unlitHead": True, "unlitLevel": 0.74,   # faces keep their own colour in every light
     "characters": chars, "moves": moves, "actions": A, "shots": shots,
     "lightKeys": LIGHT_KEYS,
     "satKeys": [[T_END + 0.3, -5], [T_END + 3.6, -100]],   # the colour drains slowly to black and white
@@ -313,6 +314,6 @@ os.makedirs(build, exist_ok=True)
 json.dump({"duration": DUR, "lines": []}, open(os.path.join(build, "timeline.json"), "w"))
 subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=mono", "-t", f"{DUR}",
                 os.path.join(build, "voice.wav")], check=True)
-print(f"beats: lapse {T_LAPSE:.2f} night {T_NIGHT:.2f} show {T_SHOW:.2f} clock {T_CLK3:.2f} | video ends {DUR:.2f}s")
+print(f"beats: lapse {T_LAPSE:.2f} show {T_SHOW:.2f} clock {T_CLK3:.2f} | video ends {DUR:.2f}s")
 if bad:
     sys.exit(1)

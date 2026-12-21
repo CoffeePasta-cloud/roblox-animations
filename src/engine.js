@@ -307,6 +307,8 @@ class Character {
     const head = meshFromSoup(id + 'head', RIG.head.pos, RIG.head.normals, scene);
     head.position = new Vector3(...PIVOT.neck.map(v => -v)); head.parent = this.j.neck;
     head.material = mat(colors.head); head.receiveShadows = false; shadow.addShadowCaster(head); // a hat must not shade its own face dark
+    const unlit = cfg.unlitHead ?? S_.unlitHead;   // "unlitHead": true (script or character): the head and face keep their own colour in any light (day, sunset, night)
+    if (unlit) { const hm = new B.StandardMaterial(id + 'headUnlit', scene); hm.disableLighting = true; hm.emissiveColor = Color3.FromHexString(colors.head).scale(S_.unlitLevel ?? 0.62); hm.backFaceCulling = false; head.material = hm; UNLIT.push(head); }
     // face decal: front-facing head triangles with planar UVs
     const hp = RIG.head.pos, hn = RIG.head.normals, mn = RIG.head.min, mx = RIG.head.max, fp = [], fnm = [], fu = [];
     for (let i = 0; i < hp.length; i += 9) {
@@ -321,7 +323,8 @@ class Character {
     fm.diffuseTexture = faceTex; fm.useAlphaFromDiffuseTexture = true;
     fm.specularColor = new Color3(0.1, 0.1, 0.1); fm.zOffset = -2; fm.backFaceCulling = false;
     face.material = fm; face.parent = this.j.neck; face.position = head.position.clone(); this.faceMesh = face;
-    this.faceDefault = (cfg.face && FACES[cfg.face]) || faceTex; fm.diffuseTexture = this.faceDefault; this.faceMat = fm;   // cfg.face: this character's own default face (assets/faces/<name>.png)
+    if (unlit) { fm.disableLighting = true; this.faceUnlit = true; UNLIT.push(face); }
+    this.faceDefault = (cfg.face && FACES[cfg.face]) || faceTex; fm.diffuseTexture = this.faceDefault; this.faceMat = fm; if (unlit) fm.emissiveTexture = this.faceDefault;   // cfg.face: this character's own default face (assets/faces/<name>.png)
     for (const k of ['lsh', 'rsh', 'lhip', 'rhip']) {
       this.j[k] = joint(k, this.j.root, PIVOT[k], PIVOT.root);
       box(PART_OF[k], k.endsWith('sh') ? colors.arms : colors.legs, this.j[k], PIVOT[k]);
@@ -420,7 +423,7 @@ class Character {
   setFace(t) { // expression faces: actions with "face": "<name>" swap the face decal while active
     let tex = this.faceDefault;
     for (const a of ACTIONS) if (a.char === this.id && a.face && t >= a.start && t < a.end && FACES[a.face]) tex = FACES[a.face];
-    if (this.faceMat.diffuseTexture !== tex) this.faceMat.diffuseTexture = tex;
+    if (this.faceMat.diffuseTexture !== tex) { this.faceMat.diffuseTexture = tex; if (this.faceUnlit) this.faceMat.emissiveTexture = tex; }
   }
   setButton(t) {
     if (!this.btnMat) return;
@@ -620,14 +623,15 @@ export const ANIMS = {
   shocked: (t) => pose({ lArmP: 0.6, rArmP: 0.6, lArmR: 0.5, rArmR: 0.5, lean: -0.12, headPitch: -0.15, rootY: 0.02 * S(t * 30) }),
   // seated, phone held upright in front of the chest between BOTH fists; the shoulders stay where they are, the arms roll in
   // ("phoneBoth" accessory on the right fist's inner side). "laugh": 0..1 adds a laughing shake
-  sitPhone2: (t, d, a = {}) => { const L = a.laugh ?? 0, sh = S(t * 18) * L, u = backIO(Math.min(1, Math.max(0, t / (a.upIn ?? 0.4)))) * (a.up ?? 0);
-    return pose({ rootY: -1.0 + 0.03 * L * Math.abs(S(t * 9)), lLegP: PI / 2, rLegP: PI / 2, rArmP: (a.armP ?? 1.05), lArmP: (a.armP ?? 1.05),
-      rArmR: -(a.roll ?? 0.75), lArmR: -(a.roll ?? 0.75), lean: 0.06 - 0.06 * L + 0.05 * sh - 0.08 * (u ? 1 : 0) * Math.min(1, u / 0.3),
-      headPitch: 0.4 - 0.12 * L + 0.03 * S(t * 1.3) + 0.07 * sh - (0.4 + 0.3) * Math.min(1, u / (a.up || 1)) * (a.up ? 1 : 0) + 0.006 * S(t * 31) * (a.up ? 1 : 0),
-      headYaw: 0.04 * S(t * 0.7), headRoll: 0.04 + 0.05 * L * S(t * 4.5) }); },
+  sitPhone2: (t, d, a = {}) => { const L = a.laugh ?? 0, sh = S(t * 18) * L, up = a.up ? backIO(Math.min(1, Math.max(0, t / (a.upIn ?? 0.4)))) : 0;
+    const lean = 0.06 - 0.08 * up;   // body still while laughing: only the head shakes, so the feet stay planted
+    return pose({ rootY: -1.0, lLegP: PI / 2 + lean - 0.06, rLegP: PI / 2 + lean - 0.06, rArmP: (a.armP ?? 1.05), lArmP: (a.armP ?? 1.05),
+      rArmR: -(a.roll ?? 0.75), lArmR: -(a.roll ?? 0.75), lean,
+      headPitch: 0.4 - 0.15 * L + 0.03 * S(t * 1.3) + 0.1 * sh - 0.7 * up + 0.006 * S(t * 31) * (a.up ? 1 : 0),
+      headYaw: 0.04 * S(t * 0.7), headRoll: 0.04 + 0.08 * L * S(t * 4.5) }); },
   // from sitPhone2: the left hand lets go, the right arm holds the phone out ahead (turn the body to who it is shown to)
   sitShowPhone2: (t, d, a = {}) => { const k = backIO(Math.min(1, Math.max(0, t / (a.in ?? 0.45)))), r = a.roll ?? 0.75;
-    return pose({ rootY: -1.0 + 0.04 * k * Math.abs(S(t * 7)), lLegP: PI / 2, rLegP: PI / 2, lArmP: 1.05 - 0.45 * k, lArmR: -r + (r + 0.05) * k,
+    return pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 1.05 - 0.45 * k, lArmR: -r + (r + 0.05) * k,
       rArmP: 1.05 + ((a.reach ?? 1.55) - 1.05) * k, rArmR: -r + (r + (a.rollTo ?? 0.05)) * k, rArmT: 0, lean: 0.06,
       headYaw: (a.look ?? 0) * k, headPitch: 0.4 * (1 - k) - 0.05 * k + 0.02 * S(t * 1.7), headRoll: 0.06 * k }); },
   // slumps back on the sofa (seat kept, like lieBack) with the head tipped up to the ceiling, then a facepalm and a slow
@@ -636,12 +640,13 @@ export const ANIMS = {
     const pa = backIO(cl((t - (a.palmAt ?? 1.0)) / (a.palmIn ?? 0.35))), w = quadIO(cl((t - (a.wipeAt ?? 2.0)) / (a.wipeLen ?? 1.2)));
     const dr = quadIO(cl((t - (a.wipeAt ?? 2.0) - (a.wipeLen ?? 1.2) - 0.25) / 0.6)), mix = (x, y, k) => x + (y - x) * k;
     // the arm (solved so the fist lands on the face of the reclined, tilted head): rest -> palm -> wiped down to the chest -> dropped to the lap
-    let rP = mix(0.6, 2.46, pa), rR = mix(0.1, 0.97, pa); rP = mix(rP, 2.5, w); rR = mix(rR, 1.68, w); rP = mix(rP, 0.75, dr); rR = mix(rR, 0.15, dr);
+    const PA = a.palmArm ?? [2.46, 0.97], PH = a.palmHead ?? [0.15, -0.3, 0.25];
+    let rP = mix(0.6, PA[0], pa), rR = mix(0.1, PA[1], pa); rP = mix(rP, 2.5, w); rR = mix(rR, 1.68, w); rP = mix(rP, 0.75, dr); rR = mix(rR, 0.15, dr);
     // the head: tipped up to the ceiling, drops forward into the palm, then back up as the hand drags down
-    const up = -(a.up ?? 0.35) * u; let hp = mix(up, 0.15, pa), hy = mix(0, -0.3, pa), hr = mix(0.05 * u, 0.25, pa);
+    const up = -(a.up ?? 0.35) * u; let hp = mix(up, PH[0], pa), hy = mix(0, PH[1], pa), hr = mix(0.05 * u, PH[2], pa);
     hp = mix(hp, up, w); hy = mix(hy, 0, w); hr = mix(hr, 0.05, w);
     return pose({ lean: -an, rootY: -2 + Math.cos(an) + 0.006 * S(t * 1.3), lLegP: PI / 2 - an, rLegP: PI / 2 - an,
-      lArmP: 0.6 - 0.45 * u, lArmR: 0.15 * u, rArmP: rP, rArmR: rR, headPitch: hp + 0.01 * S(t * 1.1), headYaw: hy, headRoll: hr }); },
+      lArmP: 0.6 - 0.45 * u, lArmR: -0.05 * u, rArmP: rP, rArmR: rR, headPitch: hp + 0.01 * S(t * 1.1), headYaw: hy, headRoll: hr }); },
   // sitScroll while laughing at the phone: body shakes, head bobs (with "phoneHandR")
   sitScrollLaugh: (t) => pose({ rootY: -1.0 + 0.03 * Math.abs(S(t * 9)), lLegP: PI / 2, rLegP: PI / 2, rArmP: 1.3 + 0.05 * S(t * 18), rArmR: -0.25, lArmP: 0.95 + 0.1 * S(t * 18), lArmR: -0.1,
     lean: -0.04 + 0.06 * S(t * 18), headPitch: 0.25 + 0.08 * S(t * 18), headYaw: 0.04 * S(t * 0.7), headRoll: 0.06 * S(t * 4.5) }),
@@ -1631,7 +1636,7 @@ function blurAt(t) {
   for (const s of SHOTS) if (s.start > 0 && MOVE_TRANS[TRANS_ALIAS[s.in] || s.in] && Math.abs(t - s.start) <= (tb.win ?? 0.15)) return tb;
   return null;
 }
-let LAST_CAM = null, TIMED_LIGHTS = [];
+let LAST_CAM = null, TIMED_LIGHTS = [], UNLIT = [];
 const keyLerp = (K, t) => { if (t <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (t < K[i][0]) { const u = (t - K[i - 1][0]) / (K[i][0] - K[i - 1][0]); return K[i - 1][1] + (K[i][1] - K[i - 1][1]) * u; } return K[K.length - 1][1]; };
 // "lightKeys": [{ t, ...light overrides }]: the scene light blends smoothly from key to key (eased quad) - a time-lapse in one shot
 function lightKeysAt(t) {
@@ -1647,6 +1652,7 @@ function lightKeysAt(t) {
 }
 function draw3d(t) {
   const cam = poseAt(t); LAST_CAM = cam;
+  if (GLOW && UNLIT.length) { for (const m of UNLIT) GLOW.addExcludedMesh(m); UNLIT = []; }   // unlit heads must not bloom
   for (const L of TIMED_LIGHTS) { L.pl.setEnabled(t >= L.show[0] && t < L.show[1]); if (L.ikeys) L.pl.intensity = keyLerp(L.ikeys, t); }
   if (S_.lightKeys) lightKeysAt(t);
   if (S_.satKeys && PIPE?.imageProcessing.colorCurves) PIPE.imageProcessing.colorCurves.globalSaturation = keyLerp(S_.satKeys.map(([a, v]) => [parseT(a), v]), t);   // "satKeys": [[t, sat]]: -100 = black and white
