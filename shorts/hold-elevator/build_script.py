@@ -29,7 +29,7 @@ AWAY = {"noob": [40, 0, 40], "runner": [46, 0, 40], "nice": [52, 0, 40], "evil":
 YAW_PANEL = 0.0                    # facing the door
 PANEL = [PX + 1.5, 0, -2.42]       # at the panel (cab front wall, left of the door): the right hand reaches the buttons
 BACK = [-1.5, 0, -6.4]
-EVIL_AT = PANEL             # stepped back, back against the cab's back wall (clear of the handrail)
+EVIL_AT = [PX + 1.5, 0, -2.12]            # stepped back, back against the cab's back wall (clear of the handrail)
 START = [0.6, 0, 17.8]             # the runner's start, at the lobby's far end
 MID = [0.1, 0, 4.4]
 DOOR_IN = [0.0, 0, 1.4]            # just outside the door
@@ -49,7 +49,8 @@ S2 = T_C + 3.5
 # 2 evil
 T_E = S2 + 1.2          # cut: the evil guy at the panel
 T_CLOSE2 = T_E + 0.35   # presses close (kissy face, left hand behind his back)
-T_F = T_E + 1.5         # cut: the doors shut in the runner's face
+T_HANDS = T_E + 0.8     # cut: close-up, his hand jabbing close fast
+T_F = T_E + 2.4         # cut: the doors shut in the runner's face
 T_BUMP = T_F + 0.35
 T_G = T_F + 1.9         # cut: the runner turns round, -_-
 S3 = T_G + 1.6
@@ -168,7 +169,7 @@ face("runner", "shocked", T_BUMP - 0.05, T_G + 0.4)
 face("runner", "unamused", T_G + 0.4, S3)
 face("evil", "cool", S2, T_CLOSE2 - 0.15)
 face("evil", "kissy", T_CLOSE2 - 0.15, S3)
-act("evil", "pressBtn", T_CLOSE2 - 0.25, S3, fadeIn=0.25, rate=3.0, lift=-0.2, look=0.0, behind=True)   # jabs close again and again, hand behind his back
+act("evil", "pressBtn", T_CLOSE2 - 0.25, S3, fadeIn=0.25, rate=4.5, lift=-0.2, look=0.0, behind=True)   # jabs close again and again, hand behind his back
 # 3 psychopath
 act("runner", "runReach", S3, T_IN3 + 0.1, fadeIn=0.01, fadeOut=0.3, speed=0.85)
 act("noob", "pressBtn", T_PRESS3, T_OUT0 + 0.1, fadeIn=0.3, fadeOut=0.25, lift=0.08, look=0.0)
@@ -198,6 +199,7 @@ SHOTS = [
     {"start": T_C, **LOBBY, "focus": "nice", "require": ["runner"], **W, "whipDir": "left"},                    # comes in; steps back; nods; doors shut
     {"start": S2, **INCAB, **W, "whipDir": "right"},                                                            # 2: runs at the doors
     {"start": T_E, **PANEL_CAM, "focus": "evil", **W, "whipDir": "left"},                                       # kissy face, presses close
+    {"start": T_HANDS, "pos": [-0.3, 3.75, -1.42], "target": [-3.1, 3.4, -0.75], "endPos": [-0.45, 3.72, -1.38], "fov": 50, "focus": "evil", **W, "whipDir": "down"},   # close-up: the hand jabbing close
     {"start": T_F, "pos": [3.6, 4.3, 9.5], "target": [0.0, 3.6, 0.0], "endPos": [3.3, 4.25, 9.0], "fov": 50, "focus": "runner", **W, "whipDir": "right"},
     {"start": T_G, "pos": [0.4, 4.75, 7.4], "target": [0.4, 4.35, 3.0], "endPos": [0.4, 4.75, 7.0], "fov": 38, "focus": "runner", **W, "whipDir": "up"},
     {"start": S3, **INCAB, **W, "whipDir": "left"},                                                             # 3

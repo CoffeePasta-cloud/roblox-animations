@@ -71,7 +71,7 @@ box(-0.9, 0.9, 8.3, 9.1, WZ1, WZ1 + 0.08, "#1C1C1E", "indicator")
 P([1.6, 0.6, 0.01], [0, 8.7, WZ1 + 0.14], None, "indicator decal", decal="/shorts/hold-elevator/indicator.png", rotY=PI)
 
 # call panel (up / down) right of the door
-CALL_X, CALL_Y = 3.6, 3.4          # centre of the plate on the wall face
+CALL_X, CALL_Y = 3.75, 3.4         # centre of the plate on the wall face
 UP_Y, DOWN_Y = CALL_Y + 0.2, CALL_Y - 0.2
 box(CALL_X - 0.26, CALL_X + 0.26, CALL_Y - 0.5, CALL_Y + 0.5, WZ1, WZ1 + 0.06, STEEL_L, "call plate", noCollide=True)
 P([0.5, 1.0, 0.01], [CALL_X, CALL_Y, WZ1 + 0.12], None, "call decal", decal="/shorts/hold-elevator/call.png", rotY=PI)
