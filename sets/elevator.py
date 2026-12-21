@@ -116,24 +116,18 @@ box(-2.9, 2.9, 3.9, 7.6, CZ0, CZ0 + 0.05, "#DCE3E6", "mirror")
 box(-3.2, 3.2, 3.05, 3.2, CZ0 + 0.3, CZ0 + 0.42, GOLD, "handrail", noCollide=True)
 for hx in (-2.9, 2.9):
     box(hx - 0.06, hx + 0.06, 3.07, 3.18, CZ0, CZ0 + 0.3, GOLD, "rail bracket", noCollide=True)
-box(-CX, -CX + 0.05, 1.2, 7.4, CZ0 + 0.6, -3.0, "#D8C8AE", "side panel", noCollide=True)
-box(CX - 0.05, CX, 1.2, 7.4, CZ0 + 0.6, CZ1 - 0.6, "#D8C8AE", "side panel", noCollide=True)
-# button panel inside, on the cab's left wall (x = -CX, facing +x) near the door: someone pressing it stands facing the door,
-# right arm out to the side, so a camera in the lobby to the right sees both the face and the panel
-PZ = -2.2                          # plate centre z
-PXF = -CX + 0.13                   # x of the plate's face (the decal sits 0.04 in front)
-OPEN_Y, CLOSE_Y = 3.9, 3.3         # the open (<|>) and close (>|<) buttons (big: radius 0.2)
-box(-CX, PXF, 2.9, 4.7, PZ - 0.4, PZ + 0.4, STEEL_L, "cab panel", noCollide=True)
-P([0.8, 1.8, 0.01], [PXF + 0.04, 3.8, PZ], None, "cab panel decal", decal="/shorts/hold-elevator/panel.png", rotY=-PI / 2)
+for sx in (-1, 1):
+    box(sx * CX - (0.05 if sx > 0 else 0), sx * CX + (0.05 if sx < 0 else 0), 1.2, 7.4, CZ0 + 0.6, CZ1 - 0.6, "#D8C8AE", "side panel", noCollide=True)
+# button panel inside, left of the door (from the lobby), on the cab front wall's inside face
+PX = -3.1                          # plate centre x
+OPEN_Y, CLOSE_Y = 3.75, 3.35       # the open (<|>) and close (>|<) buttons
+box(PX - 0.4, PX + 0.4, 2.9, 4.7, CZ1 - 0.06, CZ1, STEEL_L, "cab panel", noCollide=True)
+P([0.8, 1.8, 0.01], [PX, 3.8, CZ1 - 0.12], None, "cab panel decal", decal="/shorts/hold-elevator/panel.png")
 
 
-def glow_btn(x, y, z, face, show, name, k=0, axis="z", d=0.3):
-    """A lit ring over a button while it is pressed. axis: the wall's normal axis; face: +1/-1 along it."""
-    dd, d = d, face * (0.05 + 0.04 * k)
-    if axis == "z":
-        P([dd, 0.02, dd], [x, y, z + d], "#FFB347", name, shape="cylinder", rotX=PI / 2, glow="#FFB347", noCollide=True, noShadow=True, show=show)
-    else:
-        P([dd, 0.02, dd], [x + d, y, z], "#FFB347", name, shape="cylinder", rotZ=PI / 2, glow="#FFB347", noCollide=True, noShadow=True, show=show)
+def glow_btn(x, y, z, face, show, name, k=0):
+    """A lit ring over a button while it is pressed (face: +1 the lobby side, -1 inside the cab)."""
+    P([0.3, 0.02, 0.3], [x, y, z + face * (0.05 + 0.04 * k)], "#FFB347", name, shape="cylinder", rotX=PI / 2, glow="#FFB347", noCollide=True, noShadow=True, show=show)
 
 
 def door_leaves(keys_l, keys_r, open_now=True):
@@ -164,16 +158,16 @@ def make_decals(d):
     def btn(y, r=26):
         g.ellipse([cx - r - 6, yp(y) - r - 6, cx + r + 6, yp(y) + r + 6], fill=(140, 145, 150, 255))
         g.ellipse([cx - r, yp(y) - r, cx + r, yp(y) + r], fill=(235, 237, 240, 255), outline=(90, 95, 100, 255), width=3)
-    for i, y in enumerate((4.52,)):
+    for i, y in enumerate((4.5, 4.2)):
         btn(y, 20); n = str(2 - i)
         g.text((cx - 5, yp(y) - 8), n, fill=(40, 40, 40, 255))
     # numbers bigger: draw with simple bars instead of font
-    btn(OPEN_Y, 40); btn(CLOSE_Y, 40)
+    btn(OPEN_Y); btn(CLOSE_Y)
     y = yp(OPEN_Y)   # <|>
-    g.polygon([(cx - 5, y - 16), (cx - 5, y + 16), (cx - 26, y)], fill=(30, 30, 30, 255)); g.polygon([(cx + 5, y - 16), (cx + 5, y + 16), (cx + 26, y)], fill=(30, 30, 30, 255))
+    g.polygon([(cx - 4, y - 11), (cx - 4, y + 11), (cx - 18, y)], fill=(30, 30, 30, 255)); g.polygon([(cx + 4, y - 11), (cx + 4, y + 11), (cx + 18, y)], fill=(30, 30, 30, 255))
     y = yp(CLOSE_Y)  # >|<
-    g.polygon([(cx - 26, y - 16), (cx - 26, y + 16), (cx - 5, y)], fill=(30, 30, 30, 255)); g.polygon([(cx + 26, y - 16), (cx + 26, y + 16), (cx + 5, y)], fill=(30, 30, 30, 255))
-    g.line([(cx - 1, yp(CLOSE_Y) - 17), (cx - 1, yp(CLOSE_Y) + 17)], fill=(30, 30, 30, 255), width=3)
+    g.polygon([(cx - 18, y - 11), (cx - 18, y + 11), (cx - 4, y)], fill=(30, 30, 30, 255)); g.polygon([(cx + 18, y - 11), (cx + 18, y + 11), (cx + 4, y)], fill=(30, 30, 30, 255))
+    g.line([(cx - 1, yp(CLOSE_Y) - 12), (cx - 1, yp(CLOSE_Y) + 12)], fill=(30, 30, 30, 255), width=2)
     im.save(os.path.join(d, "panel.png"))
     # call panel 0.5 x 1.0
     im = Image.new("RGBA", (int(0.5 * S), int(1.0 * S)), (0, 0, 0, 0)); g = ImageDraw.Draw(im); W_, H_ = im.size; cx = W_ // 2

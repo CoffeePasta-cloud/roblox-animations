@@ -26,10 +26,10 @@ def skin(c):
     return {"head": c, "arms": c, "legs": c, "skin": c}
 
 AWAY = {"noob": [40, 0, 40], "runner": [46, 0, 40], "nice": [52, 0, 40], "evil": [58, 0, 40]}
-YAW_PANEL = 0.0                    # facing the door; the panel is on the wall to its right
-PANEL = [PXF + 0.04 + 3.2, 0, PZ]  # right arm straight out sideways reaches the buttons
+YAW_PANEL = 0.0                    # facing the door
+PANEL = [PX + 1.5, 0, -2.42]       # at the panel (cab front wall, left of the door): the right hand reaches the buttons
 BACK = [-1.5, 0, -6.4]
-EVIL_AT = [PANEL[0], 0, PZ - 0.55]   # a little further back: the edge of his fist on the close button, the button still in view             # stepped back, back against the cab's back wall (clear of the handrail)
+EVIL_AT = PANEL             # stepped back, back against the cab's back wall (clear of the handrail)
 START = [0.6, 0, 17.8]             # the runner's start, at the lobby's far end
 MID = [0.1, 0, 4.4]
 DOOR_IN = [0.0, 0, 1.4]            # just outside the door
@@ -49,22 +49,21 @@ S2 = T_C + 3.5
 # 2 evil
 T_E = S2 + 1.2          # cut: the evil guy at the panel
 T_CLOSE2 = T_E + 0.35   # presses close (kissy face, left hand behind his back)
-T_F = T_E + 0.9         # cut: the doors shut in the runner's face
+T_F = T_E + 1.5         # cut: the doors shut in the runner's face
 T_BUMP = T_F + 0.35
 T_G = T_F + 1.9         # cut: the runner turns round, -_-
 S3 = T_G + 1.6
 # 3 psychopath
 T_PRESS3 = S3 + 0.4
 T_I = S3 + 1.4          # cut: the noob holding open
-T_J = T_I + 0.9         # cut: the runner comes in, the noob steps back, nods
+T_J = T_I + 0.9         # cut: the runner comes in; as soon as he is inside the noob walks straight out, same shot
 T_IN3 = T_J + 0.35
 T_STOP3 = T_J + 1.5
-T_K = T_J + 2.3         # cut: the noob walks out (walking, not running) and leaves the frame
-T_OUT0 = T_K + 0.15
-T_DOOR = T_OUT0 + 1.6
-T_EXIT = T_OUT0 + 2.6
-T_L = T_EXIT + 0.4      # cut: inside, the doors start to close ... then open again by themselves
-T_FLAT = T_OUT0 + 3.9   # (off screen) the noob is flat on the wall, holding UP
+T_OUT0 = T_J + 1.15     # the noob lets go and walks out (a walk, not a run) ...
+T_DOOR = T_OUT0 + 0.75
+T_EXIT = T_OUT0 + 2.1   # ... and leaves the frame to the right
+T_L = T_EXIT + 0.2      # cut: the doors start to close ... then open again by themselves
+T_FLAT = T_EXIT + 1.3   # (off screen) the noob is flat on the wall, holding UP
 T_TOPANEL = T_FLAT + 0.45
 T_L2 = T_FLAT + 1.3     # cut: the runner mashes close
 T_MASH = T_L2 + 0.05
@@ -91,12 +90,12 @@ while jit < DUR - 0.4:                                           # every close j
     door(jit, 1); door(jit + 0.1, 0.9, "out"); door(jit + 0.3, 1, "quad"); jit += 1 / 2.6
 door_leaves(keysL, keysR)
 
-GB = PXF + 0.04
-glow_btn(GB, OPEN_Y, PZ, 1, [T_PRESS1 + 0.1, T_C + 0.1], "open glow 1", axis="x", d=0.46)
-glow_btn(GB, CLOSE_Y, PZ, 1, [T_CLOSE2 + 0.05, T_F + 1.0], "close glow 2", axis="x", d=0.46)
-glow_btn(GB, OPEN_Y, PZ, 1, [T_PRESS3 + 0.1, T_J + 0.1], "open glow 3", 1, axis="x", d=0.46)
+GB = CZ1 - 0.12
+glow_btn(PX, OPEN_Y, GB, -1, [T_PRESS1 + 0.1, T_C + 0.1], "open glow 1")
+glow_btn(PX, CLOSE_Y, GB, -1, [T_CLOSE2 + 0.05, T_F + 1.0], "close glow 2")
+glow_btn(PX, OPEN_Y, GB, -1, [T_PRESS3 + 0.1, T_OUT0], "open glow 3", 1)
 glow_btn(CALL_X, UP_Y, WZ1 + 0.12, 1, [T_FLAT, 99], "up glow")
-glow_btn(GB, CLOSE_Y, PZ, 1, [T_MASH, 99], "close glow 3", 1, axis="x", d=0.46)
+glow_btn(PX, CLOSE_Y, GB, -1, [T_MASH, 99], "close glow 3", 1)
 
 bad = report(PROPS)
 
@@ -135,11 +134,9 @@ MOVES = [
     mv("noob", S3 - 0.02, AWAY["noob"], 0.0, faceDir=False), mv("noob", S3, PANEL, YAW_PANEL, "step", faceDir=False),
     mv("runner", S3 - 0.02, [0.4, 0, 3.0], 0.0, faceDir=False),
     *run_in(S3, T_J - 0.05, T_IN3, T_STOP3),
-    *step_back("noob", T_J + 0.05),
-    mv("noob", T_OUT0, BACK, 0.0, faceDir=False),                         # walks out (a walk, ~4 studs/s) ...
-    mv("noob", T_OUT0 + 0.8, [-1.4, 0, -3.2], None, "linear"),
-    mv("noob", T_DOOR, [0.4, 0, 0.0], None, "linear"),
-    mv("noob", T_DOOR + 0.4, [0.7, 0, 2.0], None, "linear"),
+    mv("noob", T_OUT0, PANEL, 0.0, faceDir=False),                        # walks out (a walk, ~4 studs/s) ...
+    mv("noob", T_DOOR, [-0.35, 0, -0.5], None, "linear"),
+    mv("noob", T_DOOR + 0.55, [0.2, 0, 2.0], None, "linear"),
     mv("noob", T_EXIT, [3.4, 0, 3.2], None, "linear"),                    # ... out of the frame to the right
     mv("noob", T_EXIT + 0.4, [4.9, 0, 3.0], 0.0, "linear", turn=0.3),     # (off screen) back to the wall ...
     mv("noob", T_FLAT - 0.1, WALL_SPOT, 0.0, "linear", faceDir=False),   # ... slides along it to the button
@@ -160,7 +157,7 @@ def nods(inside, t_in, t_stop):
 
 # 1 normal
 act("runner", "runReach", 0, T_IN1 + 0.1, fadeIn=0.01, fadeOut=0.3, speed=0.85)
-act("nice", "pressBtn", T_PRESS1, T_C + 0.15, fadeIn=0.3, fadeOut=0.25, side=True, lift=0.1, headYaw=0.1)
+act("nice", "pressBtn", T_PRESS1, T_C + 0.15, fadeIn=0.3, fadeOut=0.25, lift=0.08, look=0.0)
 face("nice", "happy", 0, S2)
 face("runner", "happy", T_IN1, S2)
 nods("nice", T_IN1, T_STOP1)
@@ -171,14 +168,12 @@ face("runner", "shocked", T_BUMP - 0.05, T_G + 0.4)
 face("runner", "unamused", T_G + 0.4, S3)
 face("evil", "cool", S2, T_CLOSE2 - 0.15)
 face("evil", "kissy", T_CLOSE2 - 0.15, S3)
-act("evil", "pressBtn", T_E - 0.1, T_CLOSE2 - 0.25, fadeIn=0.1, fadeOut=0.25, side=True, lift=0.35, headYaw=0.15, behind=True)   # hand raised ...
-act("evil", "pressBtn", T_CLOSE2 - 0.25, S3, fadeIn=0.25, side=True, lift=-0.36, headYaw=0.15, behind=True)                      # ... then on close
+act("evil", "pressBtn", T_CLOSE2 - 0.25, S3, fadeIn=0.25, rate=3.0, lift=-0.2, look=0.0, behind=True)   # jabs close again and again, hand behind his back
 # 3 psychopath
 act("runner", "runReach", S3, T_IN3 + 0.1, fadeIn=0.01, fadeOut=0.3, speed=0.85)
-act("noob", "pressBtn", T_PRESS3, T_J + 0.15, fadeIn=0.3, fadeOut=0.25, side=True, lift=0.1, headYaw=0.1)
+act("noob", "pressBtn", T_PRESS3, T_OUT0 + 0.1, fadeIn=0.3, fadeOut=0.25, lift=0.08, look=0.0)
 face("noob", "happy", S3, T_OUT0)
 face("noob", "sideeye", T_FLAT - 0.6, 99)
-nods("noob", T_IN3, T_STOP3)
 face("runner", "happy", T_IN3, T_OUT0 + 0.3)
 face("runner", "confused", T_OUT0 + 0.3, T_L + 0.5)
 face("runner", "smile", T_L + 0.5, T_FLAT + 0.1)        # relieved: alone, the doors closing
@@ -188,14 +183,14 @@ face("runner", "panic", T_N + 0.3, 99)
 act("runner", "nod", T_OUT0 + 0.3, T_EXIT, fade=0.3, headOnly=True, headYaw=0.0, speed=0.01)   # watches the noob go (head turned)
 act("noob", "wallSlide", T_EXIT + 0.4, T_FLAT - 0.1, fadeIn=0.15, fadeOut=0.15)
 act("noob", "wallFlat", T_FLAT - 0.25, 99, fadeIn=0.3, reach=1.5, back=-0.3)
-act("runner", "pressBtn", T_MASH - 0.25, T_L2 + 0.8, fadeIn=0.25, fadeOut=0.1, rate=2.6, side=True, lift=-0.2, headYaw=-0.5)
-act("runner", "pressBtn", T_L2 + 0.8, 99, fadeIn=0.1, rate=2.6, angry=True, side=True, lift=-0.2, headYaw=-0.2)
+act("runner", "pressBtn", T_MASH - 0.25, T_L2 + 0.8, fadeIn=0.25, fadeOut=0.1, rate=2.6, look=0.0, lift=-0.2)
+act("runner", "pressBtn", T_L2 + 0.8, 99, fadeIn=0.1, rate=2.6, angry=True, look=0.0, lift=-0.2)
 
 # ------------------------------------------------------------------ shots
 HH = 0.05
 W = {"in": "whip", "whipLen": 0.22, "whipEase": "inOutBack"}
 INCAB = {"pos": [2.5, 4.5, -6.9], "target": [0.2, 3.3, 12.0], "fov": 56, "endPos": [2.4, 4.5, -6.6], "focus": "runner", "require": ["runner"]}   # from the back of the cab, out through the doors
-PANEL_CAM = {"pos": [2.4, 4.7, 5.4], "target": [-1.9, 3.9, -2.2], "endPos": [2.25, 4.65, 4.9], "fov": 40}     # from the lobby, through the door: the presser's face and the panel
+PANEL_CAM = {"pos": [2.2, 4.7, 3.9], "target": [-2.2, 4.0, -1.6], "endPos": [2.0, 4.65, 3.5], "fov": 46}     # from the lobby, through the door: the presser's face and the panel
 LOBBY = {"pos": [0.2, 4.5, 10.5], "target": [0.4, 3.7, -3.0], "endPos": [0.2, 4.45, 9.8], "fov": 48}
 SHOTS = [
     {"start": 0, **INCAB},                                                                                      # 1: the runner runs at the doors
@@ -207,20 +202,19 @@ SHOTS = [
     {"start": T_G, "pos": [0.4, 4.75, 7.4], "target": [0.4, 4.35, 3.0], "endPos": [0.4, 4.75, 7.0], "fov": 38, "focus": "runner", **W, "whipDir": "up"},
     {"start": S3, **INCAB, **W, "whipDir": "left"},                                                             # 3
     {"start": T_I, **PANEL_CAM, "focus": "noob", **W, "whipDir": "right"},
-    {"start": T_J, **LOBBY, "focus": "noob", "require": ["runner"], **W, "whipDir": "left"},
-    {"start": T_K, "pos": [0.6, 4.5, 11.5], "target": [0.6, 3.6, -3.0], "endPos": [0.6, 4.45, 10.9], "fov": 46, "focus": "noob", "require": ["runner"], **W, "whipDir": "right"},   # the noob walks out of frame
+    {"start": T_J, **LOBBY, "focus": "runner", "require": ["noob"], **W, "whipDir": "left"},   # comes in; the noob walks straight out of frame
     {"start": T_L, "pos": [-1.6, 3.9, 9.0], "target": [0.8, 3.9, -3.0], "endPos": [-1.5, 3.9, 8.5], "fov": 44, "focus": "runner", **W, "whipDir": "down"},   # inside: doors close ... and open again
     {"start": T_L2, **PANEL_CAM, "focus": "runner", **W, "whipDir": "left"},                                    # mashes close
-    {"start": T_M, "pos": [-1.0, 4.4, 9.5], "target": [-0.9, 3.8, -2.4], "fov": 46, "focus": "runner",
+    {"start": T_M, "pos": [-0.4, 4.3, 10.0], "target": [-1.2, 3.8, -2.0], "fov": 46, "focus": "runner",
      "endPos": [4.4, 4.3, 11.0], "endTarget": [5.6, 3.6, 1.0], "endFov": 54, "moveT": [T_SLIDE0, T_SLIDE1], "moveEase": "quad", "require": ["noob"], **W, "whipDir": "right"},
-    {"start": T_N, "pos": [0.4, 4.75, 3.4], "target": [-0.45, 4.45, -2.2], "endPos": [0.35, 4.7, 2.9], "fov": 30, "focus": "runner", **W, "whipDir": "left"},
+    {"start": T_N, "pos": [-0.9, 4.65, 2.6], "target": [-1.6, 4.2, -2.5], "endPos": [-1.0, 4.6, 2.2], "fov": 30, "focus": "runner", **W, "whipDir": "left"},
     {"start": T_O, "pos": [5.2, 4.7, 6.6], "target": [6.6, 4.1, 1.6], "endPos": [5.4, 4.65, 5.9], "fov": 46, "focus": "noob", **W, "whipDir": "right"},
 ]
 
 for p in PROPS:
     p.pop("name", None)
 script = {
-    "fps": 30,
+    "fps": 60,
     "duration": round(DUR, 3),
     "title": "When someone tells you to hold the elevator",
     "labels": [{"start": 0, "end": S2, "text": "Normal:"}, {"start": S2, "end": S3, "text": "Evil:"}, {"start": S3, "end": 99, "text": "Psychopath:"}],
