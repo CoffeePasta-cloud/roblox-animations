@@ -448,6 +448,7 @@ class Character {
 
 // ---------- Animation presets ----------
 const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRoll', 'lArmP', 'lArmR', 'rArmP', 'rArmR', 'lLegP', 'lLegR', 'rLegP', 'rLegR', 'lLegY', 'lLegZ', 'rLegY', 'rLegZ', 'lArmT', 'rArmT', 'rArmX', 'rArmY', 'rArmZ', 'lArmX', 'lArmY', 'lArmZ'];
+const HEAD_KEYS = ['headPitch', 'headYaw', 'headRoll'];
 const pose = (o = {}) => Object.fromEntries(KEYS.map(k => [k, o[k] || 0]));
 const S = Math.sin, PI = Math.PI;
 
@@ -580,7 +581,9 @@ export const ANIMS = {
   // standing, pressing a button straight ahead at shoulder height with the right hand. a.rate > 0: jabs it again and again
   // (rate presses a second, the shoulder pulled back between presses); a.angry leans in on each jab
   pressBtn: (t, d, a = {}) => { const r = a.rate || 0, c = r ? Math.pow(Math.max(0, S(t * 2 * PI * r)), 2) : 1;
-    return pose({ rArmP: PI / 2 + (a.lift || 0), rArmR: a.roll ?? 0, rArmZ: -0.45 * (1 - c), lean: 0.04 + (a.angry ? 0.06 * c : 0), headPitch: (a.look ?? 0.05) + (a.angry ? 0.05 * c : 0), headYaw: a.headYaw || 0, lArmR: 0.08, lArmP: a.angry ? 0.25 * c : 0, rootY: r ? 0.02 * c : 0.01 * S(t * 2) }); },
+    if (a.side) return pose({ rArmP: a.fwd ?? 0.05, rArmR: PI / 2 + (a.lift || 0), rArmX: 0.45 * (1 - c), tilt: a.angry ? -0.05 * c : 0, headPitch: a.look ?? 0.03, headYaw: a.headYaw || 0, headRoll: a.angry ? -0.05 * c : 0,   // side: the button is on a wall to its right, arm straight out sideways
+      lArmR: a.behind ? -0.3 : 0.08, lArmP: a.behind ? -0.55 : a.angry ? 0.2 * c : 0, rootY: r ? 0.02 * c : 0.01 * S(t * 2) });
+    return pose({ rArmP: PI / 2 + (a.lift || 0), rArmR: a.roll ?? 0, rArmZ: -0.45 * (1 - c), lean: 0.04 + (a.angry ? 0.06 * c : 0), headPitch: (a.look ?? 0.05) + (a.angry ? 0.05 * c : 0), headYaw: a.headYaw || 0, lArmR: a.behind ? -0.3 : 0.08, lArmP: a.behind ? -0.55 : a.angry ? 0.25 * c : 0, rootY: r ? 0.02 * c : 0.01 * S(t * 2) }); },
   // back flat against a wall, left palm flat on it, right arm stretched out to its right along the wall (holding a button),
   // head turned a little to its right and down, breathing (a.reach: arm roll, a.back: arm pitch back toward the wall)
   wallFlat: (t, d, a = {}) => pose({ lean: -0.02, lArmR: 0.42, lArmP: -0.04, rArmR: a.reach ?? 1.45, rArmP: a.back ?? -0.25, headYaw: a.headYaw ?? -0.35, headPitch: a.headPitch ?? 0.05,
@@ -1398,6 +1401,7 @@ function charState(id, t) {
     const fade = Math.max(a.fade ?? 0.3, 1e-3), qc = (x) => quadIO(Math.min(1, Math.max(0, x))), w = Math.min(qc((t - a.start) / Math.max(a.fadeIn ?? fade, 1e-3)), qc((a.end - t) / Math.max(a.fadeOut ?? fade, 1e-3)));   // fadeIn / fadeOut override fade
     if (w <= 0) continue;
     const q = ANIMS[a.anim]((t - a.start) * (a.speed || 1), a.end - a.start, a);   // speed: play the animation faster (2 = twice)
+    if (a.headOnly) { for (const k of HEAD_KEYS) p[k] = lerp(p[k], q[k] + (k === 'headYaw' ? a.headYaw || 0 : 0), w); continue; }   // headOnly: just the head (a nod while walking); headYaw turns it too
     for (const k of KEYS) p[k] = lerp(p[k], q[k], w);
   }
   if (cfg.bob !== false) for (const ln of TL.lines) if (ln.char === id) for (const wd of ln.words) { // head bob per spoken word
