@@ -7,7 +7,26 @@
  "lighting": "skit",
  "ease": "quad",
  "shotMin": 0.3,
+ "cutMin": 0.2,
  "transitions": false,
+ "shotCycle": [
+  "medium",
+  "close",
+  "medium",
+  "wide",
+  "close",
+  "face",
+  "medium",
+  "close"
+ ],
+ "inserts": [
+  {
+   "start": 13.15,
+   "end": 15.5,
+   "focus": "new",
+   "type": "close"
+  }
+ ],
  "mainCharacter": "simon",
  "characters": {
   "f1": {
@@ -807,6 +826,13 @@
    "fade": 0.2
   },
   {
+   "char": "new",
+   "anim": "crossArms",
+   "start": 13.15,
+   "end": 15.5,
+   "fade": 0.2
+  },
+  {
    "char": "f1",
    "anim": "hips",
    "start": 7.4,
@@ -1451,6 +1477,12 @@
    "char": "new",
    "face": "nt_default_shut",
    "start": 10.1,
+   "end": 13.1
+  },
+  {
+   "char": "new",
+   "face": "nt_weirded_shut",
+   "start": 13.1,
    "end": 15.5
   },
   {
@@ -2175,6 +2207,7 @@
   "nt_noeyes_angry_open": "/shorts/no-treat/faces/nt_noeyes_angry_open.png",
   "nt_confused_shut": "/shorts/no-treat/faces/nt_confused_shut.png",
   "nt_confused_open": "/shorts/no-treat/faces/nt_confused_open.png",
+  "nt_weirded_shut": "/shorts/no-treat/faces/nt_weirded_shut.png",
   "nt_smug_shut": "/shorts/no-treat/faces/nt_smug_shut.png",
   "nt_smug_open": "/shorts/no-treat/faces/nt_smug_open.png",
   "nt_nervous_shut": "/shorts/no-treat/faces/nt_nervous_shut.png",

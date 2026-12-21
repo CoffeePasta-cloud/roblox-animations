@@ -425,8 +425,12 @@ class Character {
     }
   }
   setFace(t) { // expression faces: actions with "face": "<name>" swap the face decal while active
-    let tex = this.faceDefault;
-    for (const a of ACTIONS) if (a.char === this.id && a.face && t >= a.start && t < a.end && FACES[a.face]) tex = FACES[a.face];
+    let tex = this.faceDefault, set = false;
+    for (const a of ACTIONS) if (a.char === this.id && a.face && t >= a.start && t < a.end && FACES[a.face]) { tex = FACES[a.face]; set = true; }
+    // talking: the open-mouth face (script/character "talkFace", default assets/faces/talk.png) unless an action sets the face;
+    // characters with their own default face ("face") only with their own "talkFace"
+    const tf = this.cfg.talkFace ? FACES['__talk_' + this.id] : !this.cfg.face && FACES.__talk;
+    if (!set && tf && TL.lines.some(ln => ln.char === this.id && t >= ln.start && t < ln.end + 0.1)) tex = tf;
     if (this.faceMat.diffuseTexture !== tex) this.faceMat.diffuseTexture = tex;
   }
   setButton(t) {
@@ -851,10 +855,20 @@ function planShots(script, tl) {
     for (let i = 0; i < ln.words.length; i++) {
       const ws = ln.words[i].start, last = cuts[cuts.length - 1];
       const sentenceStart = i === 0 || /[.!?]$/.test(ln.words[i - 1].w);
-      if ((sentenceStart && ws - last >= minLen) || ws - last >= maxLen || (i === 0 && script.dialogue?.[li]?.cut && ws - last >= 0.35)) { cuts.push(ws); lineOf.push(li); }
+      if ((sentenceStart && ws - last >= minLen) || ws - last >= maxLen || (i === 0 && script.dialogue?.[li]?.cut && ws - last >= (script.cutMin ?? 0.35))) { cuts.push(ws); lineOf.push(li); }
     }
   }
   if (!tl.beats?.length) for (let t = cuts[cuts.length - 1] + maxLen; t < tl.duration - minLen; t += maxLen) { cuts.push(t); lineOf.push(Math.max(0, tl.lines.length - 1)); }
+  // "inserts": [{ start, end, focus, type }]: a shot of its own over that span (a silent reaction), replacing the cuts inside it
+  const INS = new Map();
+  for (const r of script.inserts || []) {
+    const a = parseT(r.start), b = parseT(r.end), lineAt = (t) => { let li = 0; tl.lines.forEach((l, k) => { if (l.start <= t + 0.01) li = k; }); return li; };
+    const prevLine = lineOf[cuts.filter(x => x < a).length - 1] ?? lineAt(a);
+    for (let i = cuts.length - 1; i >= 0; i--) if (cuts[i] >= a - 0.05 && cuts[i] < b) { cuts.splice(i, 1); lineOf.splice(i, 1); }
+    const put = (t, li) => { const k = cuts.findIndex(x => x > t); cuts.splice(k < 0 ? cuts.length : k, 0, t); lineOf.splice(k < 0 ? lineOf.length : k, 0, li); };
+    put(a, prevLine); INS.set(a, r);
+    if (b < tl.duration - 0.05 && !cuts.some(x => Math.abs(x - b) < 0.05)) put(b, lineAt(b));
+  }
   const focusAt = (t) => {
     let li = -1; tl.lines.forEach((l, k) => { if (l.start <= t + 0.1) li = k; }); const ln = tl.lines[li];
     const fs = (script.focusAt || []).filter(x => parseT(x.t) <= t + 0.05).pop(); // music skits: "focusAt": [{t, focus}]
@@ -866,10 +880,11 @@ function planShots(script, tl) {
   const shots = cuts.map((t, i) => {
     const li = lineOf[i], d = script.dialogue?.[li] || {}, k = used[li] = (used[li] ?? -1) + 1;
     const list = d.shot ? [].concat(d.shot) : null;
-    const type = list ? list[Math.min(k, list.length - 1)] : AUTO_CYCLE[i % AUTO_CYCLE.length];
+    const cyc = script.shotCycle || AUTO_CYCLE, ins = INS.get(t);
+    const type = ins ? (ins.type || 'close') : list ? list[Math.min(k, list.length - 1)] : cyc[i % cyc.length];
     const fl = d.focusList ? d.focusList[Math.min(k, d.focusList.length - 1)] : null;
     const so = Array.isArray(d.shotOpts) ? d.shotOpts[k] || {} : d.shotOpts || {}; // one set for all the line's shots, or one per shot
-    const s = { start: t, type, focus: fl ?? focusAt(t + 0.05), ...so };
+    const s = ins ? { start: t, type, focus: ins.focus, ...(ins.opts || {}) } : { start: t, type, focus: fl ?? focusAt(t + 0.05), ...so };
     if (k === 0 && d.transition) s.in = d.transition;
     return { ...s, ...shotCam(s, i) };
   });
@@ -1139,6 +1154,11 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   for (const [id, cfg] of Object.entries(script.characters || {}))
     for (const a of cfg.accessories ?? (id === main ? ['scarf'] : [])) { const f = typeof a === 'string' ? ACCESSORIES[a]?.file : (a.file || ACCESSORIES[a.preset]?.file); if (f) files.add(f); }
   for (const f of files) { try { await loadAccessory(f); } catch (e) { console.error('accessory ' + f + ': ' + e.message); } }
+  { const tasks = [['__talk', script.talkFace === false ? null : (script.talkFace || '/assets/faces/talk.png')],
+      ...Object.entries(script.characters || {}).filter(([, c]) => c.talkFace).map(([id, c]) => ['__talk_' + id, c.talkFace])];
+    for (const [name, url] of tasks) { if (!url || !(await fetch(url, { method: 'HEAD' })).ok) continue;
+      const tx = new B.Texture(url, scene, false, true, B.Texture.TRILINEAR_SAMPLINGMODE); await new Promise(r => tx.isReady() ? r() : tx.onLoadObservable.addOnce(r));
+      tx.hasAlpha = true; tx.wrapU = tx.wrapV = B.Texture.CLAMP_ADDRESSMODE; tx.anisotropicFilteringLevel = 8; FACES[name] = tx; } }
   for (const name of new Set([...ACTIONS.filter(a => a.face).map(a => a.face), ...Object.values(script.characters || {}).map(c => c.face).filter(Boolean)])) { // assets/faces/<name>.png, else the default face
     const url = (script.faces || {})[name] || `/assets/faces/${name}.png`;
     if (!(await fetch(url, { method: 'HEAD' })).ok) continue;

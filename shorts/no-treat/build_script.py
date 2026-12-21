@@ -109,6 +109,7 @@ for ln in lines:
             act(c, "talk", s, e)
 
 act("new", "shrug", 9.4, 10.1)
+act("new", "crossArms", 13.15, 15.5)                     # weirded out after "Simon can't spell"
 act("f1", "hips", 7.4, 8.6, fade=0.1)                     # "No no no shut up!"
 act("f1", "facepalm", 10.1, 11.4); act("f1", "think", 11.4, 13.2)
 act("new", "scared", 23.7, 26.4)
@@ -129,14 +130,15 @@ act("simon", "dance", 58.9, 60.0)                          # Simon: "Party."
 # ------------------------------------------------------------ faces: eyes and mouth mixed per emotion; an open mouth while talking
 # emotion: (eyes from, closed mouth from, open mouth from, open-mouth scale)  -- names in assets/faces (excited, disappointed and
 # frustrated are the user's drawings for Simon)
-EMO = {
-    "default": ("face", "face", "excited", 0.7),
+EMO = {   # dot eyes only (no anime / realistic eyes); the user's own excited / disappointed / frustrated faces for Simon
+    "default": ("face", "flat", "excited", 0.7),
     "excited": ("excited", "excited", "excited", 1.0),
     "disappointed": ("disappointed", "disappointed", "disappointed", 1.0),
     "frustrated": ("frustrated", "angry", "shocked", 1.0),
-    "confused": ("confused", "nervous", "confused", 1.0),
-    "unamused": ("unamused", "flat", "unamused", 1.0),
-    "shocked": ("shocked", "shocked", "shocked", 1.0),
+    "confused": ("nervous", "nervous", "scared", 0.8),
+    "unamused": ("face", "flat", "ooh", 1.0),
+    "shocked": ("ooh", "ooh", "shocked", 1.0),
+    "weirded": ("scared", "nervous", "scared", 0.8),
     "angry": ("angry", "angry", "shocked", 0.9),
     "smug": ("smug", "smug", "laugh", 0.7),
     "happy": ("happy", "happy", "laugh", 0.8),
@@ -163,7 +165,7 @@ feel("simon", "confused", 4.6, 5.9); feel("simon", "confused", 31.35, 32.5); fee
 feel("simon", "excited", 44.45, 45.4)                        # "Snack?"
 feel("simon", "frustrated", 53.3, 54.6)                      # "God damn it!"
 feel("simon", "happy", 57.0, 57.7); feel("simon", "happy", 58.9, 60.0)
-feel("new", "confused", 8.8, 10.1); feel("new", "shocked", 15.5, 16.1); feel("new", "confused", 20.6, 23.4)
+feel("new", "confused", 8.8, 10.1); feel("new", "weirded", 13.1, 15.55); feel("new", "shocked", 15.5, 16.1); feel("new", "confused", 20.6, 23.4)
 feel("new", "shocked", 23.6, 27.4); feel("new", "confused", 27.4, 28.3); feel("new", "unamused", 34.0, 35.4)
 feel("new", "shocked", 35.5, 38.5); feel("new", "smug", 41.1, 44.4); feel("new", "nervous", 46.15, 47.4)
 feel("new", "confused", 48.9, 51.0); feel("new", "confused", 57.7, 58.9)
@@ -231,7 +233,10 @@ script = {
     "lighting": "skit",
     "ease": "quad",
     "shotMin": 0.3,
+    "cutMin": 0.2,          # treat / no treat volleys: cut to every speaker
     "transitions": False,   # hard cuts (the user's ask for this short)
+    "shotCycle": ["medium", "close", "medium", "wide", "close", "face", "medium", "close"],   # the speaker centred: no two-shots
+    "inserts": [{"start": 13.15, "end": 15.5, "focus": "new", "type": "close"}],             # the newcomer, weirded out
     "mainCharacter": "simon",
     "characters": chars,
     "dialogue": dialogue,

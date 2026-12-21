@@ -30,7 +30,7 @@ const server = http.createServer((req, res) => {
 const port = server.address().port;
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const rig = script.rig || '/assets/RobloxRig.glb', face = script.face || '/assets/face.png';
+const rig = script.rig || '/assets/RobloxRig.glb', face = script.face || '/assets/faces/neutral.png'; // default: dot eyes, flat '_' mouth (the smile is /assets/face.png)
 let page;
 const boot = async () => { // (re)load the page and set the scene up
   if (page) await page.close().catch(() => {});
