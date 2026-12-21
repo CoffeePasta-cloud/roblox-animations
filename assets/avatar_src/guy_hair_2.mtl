@@ -1,0 +1,27 @@
+newmtl handleMtl
+Ka 0.373615 0.368591 0.383775
+Kd 0.373615 0.368591 0.383775
+Ks 0.0234425 0.0231273 0.02408
+Ns 0
+d 1
+map_Ka handle_diff.png
+map_Kd handle_diff.png
+map_d handle_diff.png
+
+newmtl decalMtl
+Ka 1 1 1
+Kd 1 1 1
+Ks 0 0 0
+Ns 0
+d 1
+map_Ka decal_diff.png
+map_Kd decal_diff.png
+map_d decal_diff.png
+
+newmtl headMtl
+Ka 0.687031 0.56681 0.329729
+Kd 0.687031 0.56681 0.329729
+Ks 0.0431078 0.0355645 0.0206889
+Ns 0
+d 1
+

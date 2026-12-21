@@ -70,6 +70,17 @@ const ACCESSORIES = {
   roundGlasses: { file: '/assets/accessories/round_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.35], rotY: Math.PI , faceWear: true },
   dadHair: { file: '/assets/accessories/dad_hair.glb', joint: 'neck', top: 5.54, offset: [0, 0, 0.03], rotY: Math.PI },        // from assets/clothing/src/dad.obj (Handle2)
   dadGlasses: { file: '/assets/accessories/dad_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.15], rotY: Math.PI, faceWear: true }, // (Handle1)
+  // from the user's avatar exports in assets/avatar_src (tools/hair-from-export.py fits each to the export's own head)
+  blondeHair1: { file: '/assets/accessories/blonde_hair_1.glb', joint: 'neck', top: 5.6, offset: [0, 0, 0], rotY: 0 },              // long blonde, side part (female)
+  girlHair2: { file: '/assets/accessories/girl_hair_2.glb', joint: 'neck', top: 5.4, offset: [-0.008, 0, -0.14], rotY: Math.PI },   // long strawberry blonde (female)
+  girlHair3: { file: '/assets/accessories/girl_hair_3.glb', joint: 'neck', top: 5.77, offset: [-0.04, 0, 0.024], rotY: Math.PI },   // brown space buns (female)
+  guyHair1: { file: '/assets/accessories/guy_hair_1.glb', joint: 'neck', top: 5.383, offset: [-0.03, 0, -0.064], rotY: Math.PI },   // dark messy fringe
+  guyHair2: { file: '/assets/accessories/guy_hair_2.glb', joint: 'neck', top: 5.389, offset: [0.063, 0, -0.097], rotY: Math.PI },   // dark swept hair (export faces +x: --rot -90)
+  guyHair3: { file: '/assets/accessories/guy_hair_3.glb', joint: 'neck', top: 5.46, offset: [0, 0, 0.05], rotY: Math.PI },          // golden spiky
+  whiteTopHat: { file: '/assets/accessories/white_top_hat.glb', joint: 'neck', top: 5.748, offset: [0, 0, 0], rotY: Math.PI },      // the rich guy's hat
+  guy2Shades: { file: '/assets/accessories/guy2_handle.glb', joint: 'neck', top: 4.872, offset: [0, 0, 0.15], rotY: Math.PI, faceWear: true },
+  guy2Headphones: { file: '/assets/accessories/guy2_handle2.glb', joint: 'neck', top: 5.191, offset: [0, 0, 0], rotY: Math.PI },
+  guy2Hat: { file: '/assets/accessories/guy2_handle3.glb', joint: 'neck', top: 5.464, offset: [0, 0, 0.012], rotY: Math.PI },   // white fedora
   phoneHandR: { file: '/assets/accessories/phone_hand.glb', joint: 'rsh', top: 2.02, offset: [-1.5, 0, 0.3] }, // upright in the right fist alone, screen to the face (sitScroll)
   phoneHand: { file: '/assets/accessories/phone_hand.glb', joint: 'rsh', top: 2.02, offset: [-0.9, 0, 0.3] }, // the phone held upright between both fists, screen to the face, with sitPhone
   phone: { file: '/assets/accessories/phone.glb', joint: 'rsh', top: 2.35, offset: [-1.5, 0, 0.12] }, // a smartphone in the right fist, extending past it (screen up when the arm points ahead: sitPhone); give it "show"
@@ -236,11 +247,12 @@ function femaleTorso(c, h) {
   return { positions: pos, normals: N, indices: [...Array(pos.length / 3).keys()], F };
 }
 // outfits that are a woman's clothes give the character the female torso unless "body" says otherwise
-const FEMALE_OUTFITS = new Set(['femaleStudent', 'teacher', 'mom']);
+const FEMALE_OUTFITS = new Set(['femaleStudent', 'teacher', 'mom', 'girlOutfit1']);
 // Clothing: atlases baked from Roblox character OBJ exports by tools/clothing-bake.py (864x720, a 144 px row per part,
 // a 144 px slot per face with an 8 px edge-repeat gutter, 64 px per stud; transparent where the OBJ texture was skin, so the character keeps its own skin colours).
 // Per character: "outfit": "maleStudent" | "femaleStudent" | "teacher" | "mom" | "/path/atlas.png".
-export const OUTFITS = { maleStudent: '/assets/clothing/male_student.png', femaleStudent: '/assets/clothing/f_student.png', teacher: '/assets/clothing/teacher.png', mom: '/assets/clothing/mom.png', dad: '/assets/clothing/dad.png' };
+export const OUTFITS = { maleStudent: '/assets/clothing/male_student.png', femaleStudent: '/assets/clothing/f_student.png', teacher: '/assets/clothing/teacher.png', mom: '/assets/clothing/mom.png', dad: '/assets/clothing/dad.png',
+  girlOutfit1: '/assets/clothing/girl_outfit_1.png', guySuit: '/assets/clothing/guy_suit.png', guyOrange: '/assets/clothing/guy_orange.png', richGuy: '/assets/clothing/rich_guy.png' };
 const OUTFIT_IMG = {}, OUTFIT_ROW = { torso: 0, larm: 1, rarm: 2, lleg: 3, rleg: 4 };
 // the main character wears the male student uniform unless its "outfit" says otherwise (false = none)
 function outfitOf(id, cfg) { const main = S_.mainCharacter ?? Object.keys(S_.characters || {})[0]; return cfg.outfit !== undefined ? cfg.outfit : id === main ? 'maleStudent' : null; }
@@ -678,16 +690,17 @@ const CAPTION_STYLES = {
 };
 let SUB = CAPTION_STYLES.gneef;
 
-function activeWord(lines, t) {
+function activeWord(lines, t) { // the most recently started word wins, so a new speaker's word replaces the last one's hold
+  let best = null;
   for (const ln of lines) {
     const ws = ln.words;
     for (let i = 0; i < ws.length; i++) {
       const next = ws[i + 1];
       const hold = next ? Math.min(next.start, ws[i].end + 0.6) : ws[i].end + 0.35;
-      if (t >= ws[i].start && t < hold) return { word: ws[i], char: ln.char, idx: i };
+      if (t >= ws[i].start && t < hold && (!best || ws[i].start >= best.word.start)) best = { word: ws[i], char: ln.char, idx: i };
     }
   }
-  return null;
+  return best;
 }
 
 function drawSubtitle(g, aw, t, color) {
@@ -1173,7 +1186,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   ACTIONS = (script.actions || []).map(a => ({ ...a, start: parseT(a.start), end: parseT(a.end) }));
   buildMoves();
   for (const m of scene.materials) m.maxSimultaneousLights = 8;
-  SUB = CAPTION_STYLES[script.captionStyle || 'gneef'];
+  SUB = { ...CAPTION_STYLES[script.captionStyle || 'gneef'], ...(script.captionY != null ? { y: script.captionY } : {}) }; // "captionY": caption height (0-1 of the frame)
   LABELS = (script.labels || []).map(l => ({ ...l, start: parseT(l.start), end: parseT(l.end) }));
   SHOTS = (script.camera && !script.shots) ? null : planShots(script, timeline);
   SPACE = null;

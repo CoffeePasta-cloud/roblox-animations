@@ -1,0 +1,20 @@
+newmtl handleMtl
+Ka 0.373615 0.368591 0.383775
+Kd 0.373615 0.368591 0.383775
+Ks 0.0234425 0.0231273 0.02408
+Ns 0
+d 1
+map_Ka handle_diff.png
+map_Kd handle_diff.png
+map_d handle_diff.png
+
+newmtl headMtl
+Ka 0.827726 0.487765 0.293216
+Kd 0.827726 0.487765 0.293216
+Ks 0.0324598 0.019128 0.0114987
+Ns 0
+d 1
+map_Ka head_diff.png
+map_Kd head_diff.png
+map_d head_diff.png
+

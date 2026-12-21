@@ -1,0 +1,100 @@
+[
+ {
+  "outfit": "guyOrange",
+  "accessories": [
+   "guyHair1",
+   "guy2Headphones"
+  ],
+  "colors": {
+   "head": "#EAB892",
+   "arms": "#EAB892",
+   "legs": "#EAB892",
+   "skin": "#EAB892"
+  }
+ },
+ {
+  "outfit": "guySuit",
+  "accessories": [
+   "guy2Hat",
+   "guy2Shades"
+  ],
+  "colors": {
+   "head": "#EAB892",
+   "arms": "#EAB892",
+   "legs": "#EAB892",
+   "skin": "#EAB892"
+  }
+ },
+ {
+  "outfit": "richGuy",
+  "accessories": [
+   "whiteTopHat"
+  ],
+  "colors": {
+   "head": "#EAB892",
+   "arms": "#EAB892",
+   "legs": "#EAB892",
+   "skin": "#EAB892"
+  }
+ },
+ {
+  "outfit": "girlOutfit1",
+  "accessories": [
+   "girlHair2"
+  ],
+  "colors": {
+   "head": "#EAB892",
+   "arms": "#EAB892",
+   "legs": "#EAB892",
+   "skin": "#EAB892"
+  }
+ },
+ {
+  "outfit": "guyOrange",
+  "accessories": [
+   "guyHair3"
+  ],
+  "colors": {
+   "head": "#EAB892",
+   "arms": "#EAB892",
+   "legs": "#EAB892",
+   "skin": "#EAB892"
+  }
+ },
+ {
+  "outfit": "guySuit",
+  "accessories": [
+   "guyHair2"
+  ],
+  "colors": {
+   "head": "#EAB892",
+   "arms": "#EAB892",
+   "legs": "#EAB892",
+   "skin": "#EAB892"
+  }
+ },
+ {
+  "outfit": "girlOutfit1",
+  "accessories": [
+   "girlHair3"
+  ],
+  "colors": {
+   "head": "#EAB892",
+   "arms": "#EAB892",
+   "legs": "#EAB892",
+   "skin": "#EAB892"
+  }
+ },
+ {
+  "outfit": "girlOutfit1",
+  "accessories": [
+   "blondeHair1"
+  ],
+  "colors": {
+   "head": "#EAB892",
+   "arms": "#EAB892",
+   "legs": "#EAB892",
+   "skin": "#EAB892"
+  }
+ }
+]
