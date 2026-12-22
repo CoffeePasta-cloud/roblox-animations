@@ -49,8 +49,12 @@ chars["simon"] = {**chars["simon"]}
 
 # ------------------------------------------------------------ words -> lines
 W = json.load(open(os.path.join(BUILD, "whisper.json")))
+RETIME = {12.18: (11.42, 11.97), 12.54: (12.35, 12.62), 12.82: (12.64, 13.06),   # "Simon... can't spell.": Whisper was late (checked on the waveform)
+          15.58: (15.78, 15.96)}                                                    # "What?": Whisper was early
 words = []
 for w in W:
+    if w["s"] in RETIME:
+        w["s"], w["e"] = RETIME[w["s"]]
     t = w["w"]
     if t == "-":
         continue
@@ -111,7 +115,7 @@ for ln in lines:
             act(c, "talk", s, e)
 
 act("new", "shrug", 9.4, 10.1)
-act("new", "crossArms", 13.15, 15.5)                     # weirded out after "Simon can't spell"
+act("new", "crossArms", 13.15, 15.7)                     # weirded out after "Simon can't spell"
 act("f1", "hips", 7.4, 8.6, fade=0.1)                     # "No no no shut up!"
 act("f1", "facepalm", 10.1, 11.4); act("f1", "think", 11.4, 13.2)
 act("new", "scared", 23.7, 26.4)
@@ -148,6 +152,7 @@ EMO = {   # dot eyes only (no anime / realistic eyes); the user's own excited / 
     "smug": ("smug", CURVE, [(GRIN, 1.0)]),
     "happy": ("happy", "happy", [("laugh", 0.8), (GRIN, 1.1)]),
     "nervous": ("nervous", WAVY, [("scared", 0.8), (DOME, 1.0)]),
+    "cat": ("cat", "cat", [("cat", 1.0)]),
     "stunned": ("ooh", "ooh", [("shocked", 1.0), (DOME, 1.2)]),   # dot eyes, small "o" mouth
 }
 NO_EYES = {"f2"}   # wears shades: mouth only
@@ -167,11 +172,12 @@ for ln in lines:
     elif txt.startswith("no treat"):
         for c in whos(ln):
             feel(c, "angry" if c == "new" else "unamused", ln["start"] - 0.05, ln["end"] + 0.2)
+feel("simon", "cat", 13.1, 15.78)                            # the silence after "Simon can't spell"
 feel("simon", "confused", 4.6, 5.9); feel("simon", "confused", 31.35, 32.5); feel("simon", "disappointed", 33.3, 34.0)
 feel("simon", "excited", 44.45, 45.4)                        # "Snack?"
 feel("simon", "frustrated", 53.3, 54.6)                      # "God damn it!"
 feel("simon", "happy", 57.0, 57.7); feel("simon", "happy", 58.9, 60.0)
-feel("new", "confused", 8.8, 10.1); feel("new", "weirded", 13.1, 15.55); feel("new", "shocked", 15.5, 16.1); feel("new", "confused", 20.6, 23.4)
+feel("new", "confused", 8.8, 10.1); feel("new", "weirded", 13.1, 15.78); feel("new", "shocked", 15.78, 16.1); feel("new", "confused", 20.6, 23.4)
 feel("new", "shocked", 23.6, 27.4); feel("new", "confused", 27.4, 28.3); feel("new", "unamused", 34.0, 35.4)
 feel("new", "shocked", 35.5, 38.5); feel("new", "smug", 41.1, 44.4); feel("new", "nervous", 46.15, 47.4)
 feel("new", "confused", 48.9, 51.0); feel("new", "confused", 57.7, 58.9)
@@ -232,6 +238,15 @@ for ln in lines:
         nb += 1
     dialogue.append(d)
 
+# camera shake with motion blur: a little on the newcomer's "No treat!", stronger on Simon's "God damn it!"
+SHAKES = []
+for i, ln in enumerate(lines):
+    txt, nxt = ln["text"].lower(), lines[i + 1]["start"] if i + 1 < len(lines) else DUR
+    if ln["char"] == "new" and txt.startswith("no treat"):
+        SHAKES.append({"t": ln["start"], "amp": 0.014, "len": round(min(0.6, nxt - ln["start"]), 3), "freq": 9, "blur": True})
+    elif txt.startswith("god damn"):
+        SHAKES.append({"t": ln["start"], "amp": 0.026, "len": round(nxt - ln["start"], 3), "freq": 10, "blur": True})
+
 props = dining_room(ox=0.0)
 for p in props:   # rugs and their borders are walkable: stand on them, not in them
     if "parent" not in p and p["size"][1] < 0.3 and p["pos"][1] - p["size"][1] / 2 < 0.2:
@@ -248,7 +263,10 @@ script = {
     "cutMin": 0.2,          # treat / no treat volleys: cut to every speaker
     "transitions": False,   # hard cuts (the user's ask for this short)
     "shotCycle": ["medium", "close", "medium", "wide", "close", "face", "medium", "close"],   # the speaker centred: no two-shots
-    "inserts": [{"start": 13.15, "end": 15.5, "focus": "new", "type": "close"}],             # the newcomer, weirded out
+    # the silence after "Simon can't spell": half on Simon (cat face), half on the newcomer (weirded out)
+    "inserts": [{"start": 13.1, "end": 14.45, "focus": "simon", "type": "close"},
+                {"start": 14.45, "end": 15.78, "focus": "new", "type": "close"}],
+    "shakes": SHAKES,
     "mainCharacter": "simon",
     "characters": chars,
     "dialogue": dialogue,

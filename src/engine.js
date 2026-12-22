@@ -1615,6 +1615,7 @@ function floatMath(g, t) {
 const shotIndex = (t) => { let i = 0; while (SHOTS && i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++; return i; };
 // motion blur across motion transitions: S_.transitionBlur = { win (s each side of the cut), samples, shutter (s) }
 function blurAt(t) {
+  for (const k of S_.shakes || []) { const u = t - parseT(k.t); if (k.blur && u >= 0 && u <= (k.len ?? 0.5)) return { samples: 10, shutter: 1 / 60, ...(k.blur === true ? {} : k.blur) }; } // "blur": true on a shake
   const tb = S_.transitionBlur; if (!tb || !SHOTS) return null;
   for (const s of SHOTS) if (s.start > 0 && MOVE_TRANS[TRANS_ALIAS[s.in] || s.in] && Math.abs(t - s.start) <= (tb.win ?? 0.15)) return tb;
   return null;
@@ -1787,8 +1788,10 @@ export function renderAt(t) {
   t = impactT(t);
   const tb = blurAt(t), n = tb ? (tb.samples ?? 8) : 1, sh = tb ? (tb.shutter ?? 1 / 30) : 0;
   out2d.clearRect(0, 0, W, H);
+  const hard = n > 1 && SHOTS && S_.transitions === false, si = hard ? shotIndex(t) : 0; // hard cuts: a sub-frame never reaches into the next shot
+  const lo = hard ? SHOTS[si].start : -Infinity, hi = hard && SHOTS[si + 1] ? SHOTS[si + 1].start - 1e-4 : Infinity;
   for (let k = 0; k < n; k++) { // running average of sub-frames over the shutter
-    draw3d(n > 1 ? t + sh * (k / (n - 1) - 0.5) : t);
+    draw3d(n > 1 ? Math.min(hi, Math.max(lo, t + sh * (k / (n - 1) - 0.5))) : t);
     out2d.globalAlpha = 1 / (k + 1); out2d.drawImage(glCanvas, 0, 0, W, H);
   }
   out2d.globalAlpha = 1;

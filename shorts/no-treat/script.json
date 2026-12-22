@@ -21,10 +21,46 @@
  ],
  "inserts": [
   {
-   "start": 13.15,
-   "end": 15.5,
+   "start": 13.1,
+   "end": 14.45,
+   "focus": "simon",
+   "type": "close"
+  },
+  {
+   "start": 14.45,
+   "end": 15.78,
    "focus": "new",
    "type": "close"
+  }
+ ],
+ "shakes": [
+  {
+   "t": 51.38,
+   "amp": 0.014,
+   "len": 0.54,
+   "freq": 9,
+   "blur": true
+  },
+  {
+   "t": 52.18,
+   "amp": 0.014,
+   "len": 0.48,
+   "freq": 9,
+   "blur": true
+  },
+  {
+   "t": 53.1,
+   "amp": 0.014,
+   "len": 0.32,
+   "freq": 9,
+   "blur": true
+  },
+  {
+   "t": 53.42,
+   "amp": 0.026,
+   "len": 0.94,
+   "freq": 10,
+   "blur": true
   }
  ],
  "mainCharacter": "simon",
@@ -146,7 +182,7 @@
   {
    "char": "new",
    "text": "What?",
-   "start": 15.58,
+   "start": 15.78,
    "cut": true
   },
   {
@@ -479,14 +515,14 @@
    "char": "f1",
    "anim": "talk",
    "start": 10.16,
-   "end": 13.19,
+   "end": 13.21,
    "fade": 0.2
   },
   {
    "char": "new",
    "anim": "talk",
-   "start": 15.58,
-   "end": 16.09,
+   "start": 15.78,
+   "end": 16.11,
    "fade": 0.2
   },
   {
@@ -829,7 +865,7 @@
    "char": "new",
    "anim": "crossArms",
    "start": 13.15,
-   "end": 15.5,
+   "end": 15.7,
    "fade": 0.2
   },
   {
@@ -991,12 +1027,12 @@
    "char": "f1",
    "face": "nt_default_grin_open",
    "start": 10.16,
-   "end": 13.14
+   "end": 13.16
   },
   {
    "char": "f1",
    "face": "nt_default_shut",
-   "start": 13.14,
+   "start": 13.16,
    "end": 23.87
   },
   {
@@ -1471,24 +1507,18 @@
    "char": "new",
    "face": "nt_weirded_shut",
    "start": 13.1,
-   "end": 15.5
-  },
-  {
-   "char": "new",
-   "face": "nt_stunned_shut",
-   "start": 15.5,
-   "end": 15.58
+   "end": 15.78
   },
   {
    "char": "new",
    "face": "nt_shocked_shocked",
-   "start": 15.58,
-   "end": 16.04
+   "start": 15.78,
+   "end": 16.06
   },
   {
    "char": "new",
    "face": "nt_stunned_shut",
-   "start": 16.04,
+   "start": 16.06,
    "end": 20.7
   },
   {
@@ -1663,6 +1693,18 @@
    "char": "simon",
    "face": "nt_default_shut",
    "start": 5.9,
+   "end": 13.1
+  },
+  {
+   "char": "simon",
+   "face": "nt_cat_shut",
+   "start": 13.1,
+   "end": 15.78
+  },
+  {
+   "char": "simon",
+   "face": "nt_default_shut",
+   "start": 15.78,
    "end": 23.49
   },
   {
@@ -2087,6 +2129,7 @@
   "nt_nervous_dome_open": "/shorts/no-treat/faces/nt_nervous_dome_open.png",
   "nt_angry_dome_open1.1": "/shorts/no-treat/faces/nt_angry_dome_open1.1.png",
   "nt_confused_shut": "/shorts/no-treat/faces/nt_confused_shut.png",
+  "nt_cat_shut": "/shorts/no-treat/faces/nt_cat_shut.png",
   "nt_excited_shut": "/shorts/no-treat/faces/nt_excited_shut.png",
   "nt_excited_excited": "/shorts/no-treat/faces/nt_excited_excited.png",
   "nt_disappointed_disappointed": "/shorts/no-treat/faces/nt_disappointed_disappointed.png",
