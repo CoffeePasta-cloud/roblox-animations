@@ -56,6 +56,8 @@ for w in W:
         continue
     if t == "z":
         t = "des—"
+    if t == "party?":
+        t = "party"           # the user's ask: no question mark
     if t.startswith("-") and words and (len(words[-1]["w"].rstrip("?.,!")) == 1 or "-" in words[-1]["w"]):
         words[-1]["w"] += t          # spelled out loud: one caption word, "S-N-A-C-K"
         words[-1]["end"] = max(w["e"], w["s"] + 0.08)
@@ -146,6 +148,7 @@ EMO = {   # dot eyes only (no anime / realistic eyes); the user's own excited / 
     "smug": ("smug", CURVE, [(GRIN, 1.0)]),
     "happy": ("happy", "happy", [("laugh", 0.8), (GRIN, 1.1)]),
     "nervous": ("nervous", WAVY, [("scared", 0.8), (DOME, 1.0)]),
+    "stunned": ("ooh", "ooh", [("shocked", 1.0), (DOME, 1.2)]),   # dot eyes, small "o" mouth
 }
 NO_EYES = {"f2"}   # wears shades: mouth only
 FEELS = {c: [] for c in chars}
@@ -163,7 +166,7 @@ for ln in lines:
         feel("simon", "disappointed", ln["start"], ln["end"] + 0.8)
     elif txt.startswith("no treat"):
         for c in whos(ln):
-            feel(c, "unamused", ln["start"] - 0.05, ln["end"] + 0.2)
+            feel(c, "angry" if c == "new" else "unamused", ln["start"] - 0.05, ln["end"] + 0.2)
 feel("simon", "confused", 4.6, 5.9); feel("simon", "confused", 31.35, 32.5); feel("simon", "disappointed", 33.3, 34.0)
 feel("simon", "excited", 44.45, 45.4)                        # "Snack?"
 feel("simon", "frustrated", 53.3, 54.6)                      # "God damn it!"
@@ -172,7 +175,7 @@ feel("new", "confused", 8.8, 10.1); feel("new", "weirded", 13.1, 15.55); feel("n
 feel("new", "shocked", 23.6, 27.4); feel("new", "confused", 27.4, 28.3); feel("new", "unamused", 34.0, 35.4)
 feel("new", "shocked", 35.5, 38.5); feel("new", "smug", 41.1, 44.4); feel("new", "nervous", 46.15, 47.4)
 feel("new", "confused", 48.9, 51.0); feel("new", "confused", 57.7, 58.9)
-feel("f1", "shocked", 7.4, 8.7); feel("f1", "angry", 44.8, 45.9); feel("f1", "happy", 54.35, 57.0)
+feel("f1", "shocked", 7.4, 8.7); feel("f1", "angry", 44.8, 45.9); feel("f1", "angry", 28.2, 31.4)   # "We told you..."; "Okay, he's gettin' fussy..." = normal eyes
 feel("f2", "angry", 45.6, 46.4)
 
 FDIR = os.path.join(HERE, "faces")
@@ -204,6 +207,8 @@ for c in chars:
         m = (t0 + t1) / 2
         emo = next((x for s, e, x in reversed(FEELS[c]) if s <= m < e), "default")
         k = next((i for i, (s, e) in enumerate(talks) if s <= m < e), None)
+        if c == "new" and k is None and emo != "weirded":
+            emo = "stunned"   # the newcomer, silent: stunned
         nm = face_name(c, emo, k)
         if segs and segs[-1][2] == nm:
             segs[-1][1] = t1
@@ -232,7 +237,7 @@ for p in props:   # rugs and their borders are walkable: stand on them, not in t
     if "parent" not in p and p["size"][1] < 0.3 and p["pos"][1] - p["size"][1] / 2 < 0.2:
         p["floor"] = True
 script = {
-    "fps": 30,
+    "fps": 60,
     "duration": DUR,
     "captions": True,
     "captionStyle": "bold",

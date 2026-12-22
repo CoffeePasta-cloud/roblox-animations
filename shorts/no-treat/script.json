@@ -1,5 +1,5 @@
 {
- "fps": 30,
+ "fps": 60,
  "duration": 60.0,
  "captions": true,
  "captionStyle": "bold",
@@ -427,7 +427,7 @@
   },
   {
    "char": "simon",
-   "text": "party?",
+   "text": "party",
    "start": 58.96,
    "cut": true
   }
@@ -1069,12 +1069,24 @@
    "char": "f1",
    "face": "nt_default_shut",
    "start": 26.38,
+   "end": 28.2
+  },
+  {
+   "char": "f1",
+   "face": "nt_angry_shut",
+   "start": 28.2,
    "end": 28.26
   },
   {
    "char": "f1",
-   "face": "nt_default_excited0.7",
+   "face": "nt_angry_shocked0.9",
    "start": 28.26,
+   "end": 31.4
+  },
+  {
+   "char": "f1",
+   "face": "nt_default_excited0.7",
+   "start": 31.4,
    "end": 31.42
   },
   {
@@ -1189,24 +1201,12 @@
    "char": "f1",
    "face": "nt_default_shut",
    "start": 48.88,
-   "end": 54.35
-  },
-  {
-   "char": "f1",
-   "face": "nt_happy_shut",
-   "start": 54.35,
    "end": 54.36
   },
   {
    "char": "f1",
-   "face": "nt_happy_laugh0.8",
-   "start": 54.36,
-   "end": 57.0
-  },
-  {
-   "char": "f1",
    "face": "nt_default_excited0.7",
-   "start": 57.0,
+   "start": 54.36,
    "end": 57.02
   },
   {
@@ -1439,7 +1439,7 @@
   },
   {
    "char": "new",
-   "face": "nt_default_shut",
+   "face": "nt_stunned_shut",
    "start": 0.0,
    "end": 5.88
   },
@@ -1451,14 +1451,8 @@
   },
   {
    "char": "new",
-   "face": "nt_default_shut",
+   "face": "nt_stunned_shut",
    "start": 7.54,
-   "end": 8.8
-  },
-  {
-   "char": "new",
-   "face": "nt_confused_shut",
-   "start": 8.8,
    "end": 8.82
   },
   {
@@ -1469,14 +1463,8 @@
   },
   {
    "char": "new",
-   "face": "nt_confused_shut",
+   "face": "nt_stunned_shut",
    "start": 9.82,
-   "end": 10.1
-  },
-  {
-   "char": "new",
-   "face": "nt_default_shut",
-   "start": 10.1,
    "end": 13.1
   },
   {
@@ -1487,7 +1475,7 @@
   },
   {
    "char": "new",
-   "face": "nt_shocked_shut",
+   "face": "nt_stunned_shut",
    "start": 15.5,
    "end": 15.58
   },
@@ -1499,20 +1487,8 @@
   },
   {
    "char": "new",
-   "face": "nt_shocked_shut",
+   "face": "nt_stunned_shut",
    "start": 16.04,
-   "end": 16.1
-  },
-  {
-   "char": "new",
-   "face": "nt_default_shut",
-   "start": 16.1,
-   "end": 20.6
-  },
-  {
-   "char": "new",
-   "face": "nt_confused_shut",
-   "start": 20.6,
    "end": 20.7
   },
   {
@@ -1523,26 +1499,8 @@
   },
   {
    "char": "new",
-   "face": "nt_confused_shut",
+   "face": "nt_stunned_shut",
    "start": 23.36,
-   "end": 23.4
-  },
-  {
-   "char": "new",
-   "face": "nt_default_shut",
-   "start": 23.4,
-   "end": 23.6
-  },
-  {
-   "char": "new",
-   "face": "nt_shocked_shut",
-   "start": 23.6,
-   "end": 27.4
-  },
-  {
-   "char": "new",
-   "face": "nt_confused_shut",
-   "start": 27.4,
    "end": 27.46
   },
   {
@@ -1559,14 +1517,8 @@
   },
   {
    "char": "new",
-   "face": "nt_default_shut",
+   "face": "nt_stunned_shut",
    "start": 28.36,
-   "end": 34.0
-  },
-  {
-   "char": "new",
-   "face": "nt_unamused_shut",
-   "start": 34.0,
    "end": 34.04
   },
   {
@@ -1577,32 +1529,8 @@
   },
   {
    "char": "new",
-   "face": "nt_unamused_shut",
+   "face": "nt_stunned_shut",
    "start": 35.34,
-   "end": 35.4
-  },
-  {
-   "char": "new",
-   "face": "nt_default_shut",
-   "start": 35.4,
-   "end": 35.5
-  },
-  {
-   "char": "new",
-   "face": "nt_shocked_shut",
-   "start": 35.5,
-   "end": 38.5
-  },
-  {
-   "char": "new",
-   "face": "nt_default_shut",
-   "start": 38.5,
-   "end": 41.1
-  },
-  {
-   "char": "new",
-   "face": "nt_smug_shut",
-   "start": 41.1,
    "end": 41.12
   },
   {
@@ -1619,14 +1547,8 @@
   },
   {
    "char": "new",
-   "face": "nt_default_shut",
+   "face": "nt_stunned_shut",
    "start": 44.44,
-   "end": 46.15
-  },
-  {
-   "char": "new",
-   "face": "nt_nervous_shut",
-   "start": 46.15,
    "end": 46.2
   },
   {
@@ -1643,14 +1565,8 @@
   },
   {
    "char": "new",
-   "face": "nt_default_shut",
+   "face": "nt_stunned_shut",
    "start": 47.52,
-   "end": 48.9
-  },
-  {
-   "char": "new",
-   "face": "nt_confused_shut",
-   "start": 48.9,
    "end": 48.94
   },
   {
@@ -1661,92 +1577,44 @@
   },
   {
    "char": "new",
-   "face": "nt_confused_shut",
+   "face": "nt_stunned_shut",
    "start": 50.92,
-   "end": 51.0
-  },
-  {
-   "char": "new",
-   "face": "nt_default_shut",
-   "start": 51.0,
-   "end": 51.33
-  },
-  {
-   "char": "new",
-   "face": "nt_unamused_shut",
-   "start": 51.33,
    "end": 51.38
   },
   {
    "char": "new",
-   "face": "nt_unamused_dome_open0.9",
+   "face": "nt_angry_dome_open1.1",
    "start": 51.38,
    "end": 51.8
   },
   {
    "char": "new",
-   "face": "nt_unamused_shut",
+   "face": "nt_stunned_shut",
    "start": 51.8,
-   "end": 51.9
-  },
-  {
-   "char": "new",
-   "face": "nt_default_shut",
-   "start": 51.9,
-   "end": 52.13
-  },
-  {
-   "char": "new",
-   "face": "nt_unamused_shut",
-   "start": 52.13,
    "end": 52.18
   },
   {
    "char": "new",
-   "face": "nt_unamused_ooh",
+   "face": "nt_angry_shocked0.9",
    "start": 52.18,
    "end": 52.66
   },
   {
    "char": "new",
-   "face": "nt_unamused_shut",
+   "face": "nt_stunned_shut",
    "start": 52.66,
-   "end": 52.76
-  },
-  {
-   "char": "new",
-   "face": "nt_default_shut",
-   "start": 52.76,
-   "end": 53.05
-  },
-  {
-   "char": "new",
-   "face": "nt_unamused_shut",
-   "start": 53.05,
    "end": 53.1
   },
   {
    "char": "new",
-   "face": "nt_unamused_dome_open0.9",
+   "face": "nt_angry_dome_open1.1",
    "start": 53.1,
    "end": 53.5
   },
   {
    "char": "new",
-   "face": "nt_unamused_shut",
+   "face": "nt_stunned_shut",
    "start": 53.5,
-   "end": 53.6
-  },
-  {
-   "char": "new",
-   "face": "nt_default_shut",
-   "start": 53.6,
-   "end": 57.7
-  },
-  {
-   "char": "new",
-   "face": "nt_confused_shut",
-   "start": 57.7,
    "end": 57.72
   },
   {
@@ -1763,7 +1631,7 @@
   },
   {
    "char": "new",
-   "face": "nt_default_shut",
+   "face": "nt_stunned_shut",
    "start": 59.06,
    "end": 60.0
   },
@@ -2199,8 +2067,6 @@
   "nt_unamused_ooh": "/shorts/no-treat/faces/nt_unamused_ooh.png",
   "nt_angry_shut": "/shorts/no-treat/faces/nt_angry_shut.png",
   "nt_angry_shocked0.9": "/shorts/no-treat/faces/nt_angry_shocked0.9.png",
-  "nt_happy_shut": "/shorts/no-treat/faces/nt_happy_shut.png",
-  "nt_happy_laugh0.8": "/shorts/no-treat/faces/nt_happy_laugh0.8.png",
   "nt_noeyes_default_shut": "/shorts/no-treat/faces/nt_noeyes_default_shut.png",
   "nt_noeyes_default_excited0.7": "/shorts/no-treat/faces/nt_noeyes_default_excited0.7.png",
   "nt_noeyes_default_dome_open": "/shorts/no-treat/faces/nt_noeyes_default_dome_open.png",
@@ -2210,22 +2076,24 @@
   "nt_noeyes_default_grin_open": "/shorts/no-treat/faces/nt_noeyes_default_grin_open.png",
   "nt_noeyes_angry_shut": "/shorts/no-treat/faces/nt_noeyes_angry_shut.png",
   "nt_noeyes_angry_shocked0.9": "/shorts/no-treat/faces/nt_noeyes_angry_shocked0.9.png",
-  "nt_confused_shut": "/shorts/no-treat/faces/nt_confused_shut.png",
+  "nt_stunned_shut": "/shorts/no-treat/faces/nt_stunned_shut.png",
   "nt_confused_dome_open": "/shorts/no-treat/faces/nt_confused_dome_open.png",
   "nt_weirded_shut": "/shorts/no-treat/faces/nt_weirded_shut.png",
   "nt_shocked_shocked": "/shorts/no-treat/faces/nt_shocked_shocked.png",
   "nt_confused_scared0.8": "/shorts/no-treat/faces/nt_confused_scared0.8.png",
   "nt_default_dome_open": "/shorts/no-treat/faces/nt_default_dome_open.png",
-  "nt_smug_shut": "/shorts/no-treat/faces/nt_smug_shut.png",
   "nt_smug_grin_open": "/shorts/no-treat/faces/nt_smug_grin_open.png",
-  "nt_nervous_shut": "/shorts/no-treat/faces/nt_nervous_shut.png",
   "nt_nervous_dome_open": "/shorts/no-treat/faces/nt_nervous_dome_open.png",
+  "nt_angry_dome_open1.1": "/shorts/no-treat/faces/nt_angry_dome_open1.1.png",
+  "nt_confused_shut": "/shorts/no-treat/faces/nt_confused_shut.png",
   "nt_excited_shut": "/shorts/no-treat/faces/nt_excited_shut.png",
   "nt_excited_excited": "/shorts/no-treat/faces/nt_excited_excited.png",
   "nt_disappointed_disappointed": "/shorts/no-treat/faces/nt_disappointed_disappointed.png",
   "nt_disappointed_shut": "/shorts/no-treat/faces/nt_disappointed_shut.png",
   "nt_frustrated_shut": "/shorts/no-treat/faces/nt_frustrated_shut.png",
   "nt_frustrated_dome_open1.2": "/shorts/no-treat/faces/nt_frustrated_dome_open1.2.png",
+  "nt_happy_shut": "/shorts/no-treat/faces/nt_happy_shut.png",
+  "nt_happy_laugh0.8": "/shorts/no-treat/faces/nt_happy_laugh0.8.png",
   "nt_happy_grin_open1.1": "/shorts/no-treat/faces/nt_happy_grin_open1.1.png"
  },
  "props": [
