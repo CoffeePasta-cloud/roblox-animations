@@ -1073,13 +1073,13 @@
   },
   {
    "char": "f1",
-   "face": "nt_angry_shut",
+   "face": "nt_smug_shut",
    "start": 28.2,
    "end": 28.26
   },
   {
    "char": "f1",
-   "face": "nt_angry_shocked0.9",
+   "face": "nt_smug_grin_open",
    "start": 28.26,
    "end": 31.4
   },
@@ -2065,6 +2065,8 @@
   "nt_unamused_shut": "/shorts/no-treat/faces/nt_unamused_shut.png",
   "nt_unamused_dome_open0.9": "/shorts/no-treat/faces/nt_unamused_dome_open0.9.png",
   "nt_unamused_ooh": "/shorts/no-treat/faces/nt_unamused_ooh.png",
+  "nt_smug_shut": "/shorts/no-treat/faces/nt_smug_shut.png",
+  "nt_smug_grin_open": "/shorts/no-treat/faces/nt_smug_grin_open.png",
   "nt_angry_shut": "/shorts/no-treat/faces/nt_angry_shut.png",
   "nt_angry_shocked0.9": "/shorts/no-treat/faces/nt_angry_shocked0.9.png",
   "nt_noeyes_default_shut": "/shorts/no-treat/faces/nt_noeyes_default_shut.png",
@@ -2082,7 +2084,6 @@
   "nt_shocked_shocked": "/shorts/no-treat/faces/nt_shocked_shocked.png",
   "nt_confused_scared0.8": "/shorts/no-treat/faces/nt_confused_scared0.8.png",
   "nt_default_dome_open": "/shorts/no-treat/faces/nt_default_dome_open.png",
-  "nt_smug_grin_open": "/shorts/no-treat/faces/nt_smug_grin_open.png",
   "nt_nervous_dome_open": "/shorts/no-treat/faces/nt_nervous_dome_open.png",
   "nt_angry_dome_open1.1": "/shorts/no-treat/faces/nt_angry_dome_open1.1.png",
   "nt_confused_shut": "/shorts/no-treat/faces/nt_confused_shut.png",

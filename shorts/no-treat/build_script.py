@@ -175,7 +175,7 @@ feel("new", "confused", 8.8, 10.1); feel("new", "weirded", 13.1, 15.55); feel("n
 feel("new", "shocked", 23.6, 27.4); feel("new", "confused", 27.4, 28.3); feel("new", "unamused", 34.0, 35.4)
 feel("new", "shocked", 35.5, 38.5); feel("new", "smug", 41.1, 44.4); feel("new", "nervous", 46.15, 47.4)
 feel("new", "confused", 48.9, 51.0); feel("new", "confused", 57.7, 58.9)
-feel("f1", "shocked", 7.4, 8.7); feel("f1", "angry", 44.8, 45.9); feel("f1", "angry", 28.2, 31.4)   # "We told you..."; "Okay, he's gettin' fussy..." = normal eyes
+feel("f1", "shocked", 7.4, 8.7); feel("f1", "angry", 44.8, 45.9); feel("f1", "smug", 28.2, 31.4)    # "We told you..." (smug eyes); "Okay, he's gettin' fussy..." = normal eyes
 feel("f2", "angry", 45.6, 46.4)
 
 FDIR = os.path.join(HERE, "faces")
