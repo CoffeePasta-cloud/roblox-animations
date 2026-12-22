@@ -105,6 +105,7 @@
   },
   "new": {
    "outfit": "girlOutfit1",
+   "body": "female",
    "accessories": [
     "girlHair3"
    ],

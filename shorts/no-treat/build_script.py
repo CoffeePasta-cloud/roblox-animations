@@ -19,20 +19,14 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "shorts", "dining-room"))
 from zfight import zfight_check  # noqa: E402
 from build_script import dining_room  # noqa: E402
+sys.path.insert(0, ROOT)
+from characters import cast  # noqa: E402
 
 BUILD = os.path.join(HERE, "build")
 DUR = 60.0
 
 # ------------------------------------------------------------ cast: the user's avatar outfits and hair (assets/avatar_src), mixed and matched
-def look(outfit, acc, skin):
-    return {"outfit": outfit, "accessories": acc, "colors": {"head": skin, "arms": skin, "legs": skin, "skin": skin}}
-
-
-CAST = {
-    "f1": look("guyOrange", ["guyHair1", "guy2Headphones"], "#EAB892"),   # orange tee, dark fringe, headphones
-    "f2": look("guySuit", ["guyHair3", "guy2Shades"], "#CC8E69"),         # black suit, golden spiky hair, shades
-    "new": look("girlOutfit1", ["girlHair3"], "#FFCC99"),                 # the newcomer: red teddy hoodie, brown space buns (female torso: automatic)
-}
+CAST = {"f1": cast.orange_friend(), "f2": cast.suit_friend(), "new": cast.newcomer()}   # looks: characters/cast.py
 
 # positions (dining room at x 0: table around (-1, 0.5); the group stands between the table and the camera side)
 Y = 0.21   # standing on the rug (its pattern tops out at y 0.205)
@@ -41,7 +35,7 @@ CENTER = [0.5, 0, 9.5]
 chars = {}
 for cid, lk in CAST.items():
     chars[cid] = dict(lk)
-chars["simon"] = {"outfit": False, "accessories": ["scarf"], "subtitleColor": "#FFE14D"}
+chars["simon"] = {**cast.noob(), "subtitleColor": "#FFE14D"}
 for cid, p in POS.items():
     chars[cid]["position"] = p
     chars[cid]["rotationY"] = round(math.atan2(CENTER[0] - p[0], CENTER[2] - p[2]), 3)

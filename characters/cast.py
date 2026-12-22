@@ -33,6 +33,23 @@ def mom(extra=()):
             "colors": skin()}
 
 
+# ---- the "No Treat" cast (shorts/no-treat; picture: characters/no-treat-cast.png). Simon is noob(). The outfits, hair and hats are
+# the user's own avatar exports (assets/avatar_src), mixed and matched. Eyes: dots only; mouth: a flat "_" when silent (the default).
+def orange_friend(extra=()):
+    """Friend 1: orange tee, black trousers, dark side-swept hair, black headphones."""
+    return {"outfit": "guyOrange", "accessories": ["guyHair1", "guy2Headphones", *extra], "colors": skin("#EAB892")}
+
+
+def suit_friend(extra=()):
+    """Friend 2: black suit and tie, golden spiky hair, dark shades (give him faces without eyes)."""
+    return {"outfit": "guySuit", "accessories": ["guyHair3", "guy2Shades", *extra], "colors": skin("#CC8E69")}
+
+
+def newcomer(extra=()):
+    """The newcomer: red teddy-bear hoodie, checked trousers (female torso), brown space buns with long strands."""
+    return {"outfit": "girlOutfit1", "body": "female", "accessories": ["girlHair3", *extra], "colors": skin("#FFCC99")}
+
+
 def dad_thumbs_up(show):
     """Dad's thumbs-up fist over his right hand (pair with the peekThumb / thumbsUp actions), visible for show=[t0, t1]."""
     return {"preset": "thumbsUpHand", "color": SKIN, "show": show}
