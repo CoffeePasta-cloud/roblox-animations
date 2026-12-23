@@ -56,6 +56,7 @@ LINES = [
 # ============================================================ cuts (all hard) and food swaps, each on a cut
 C_SOUP, C_GLASS, C_LADDER = 8.25, 16.6, 29.2
 C_WHY2, C_TOP, C_BDAY, C_VERY, C_END = 21.8, 35.15, 37.05, 38.65, 39.9
+T_WEIRD = 19.5                                       # the waiter has asked: weirded out
 T_OPEN = 31.2                                        # the grating into his mouth starts
 AX, AZ = 0.5, -0.45                                  # the spot under the grater
 HAT = False                                          # a birthday hat on "this is my birthday"
@@ -69,14 +70,9 @@ MOUTH = [0, 5.38, CZ - .62]
 Y = TH + 0.02
 
 
-def plate(x, z, show):                               # spaghetti with sauce and meatballs
-    P([2.1, 0.08, 2.1], [x, Y + 0.04, z], "#FFFFFF", shape="cylinder", show=show); P([1.5, 0.06, 1.5], [x, Y + 0.11, z], "#E9E6E0", shape="cylinder", show=show)
-    m = [mound(x, Y + 0.1, z, [(0, .8, .42)], show, n=420, size=[.06, .06, .5], color="#F3DC9A", core="#DDBB6C")]
-    if show[0] < 1:
-        P([0.9, 0.32, 0.9], [x, Y + 0.5, z], "#C2331F", shape="sphere", show=show)
-        for dx, dz in ((-.2, .16), (.22, .1), (0, -.22)):
-            P([0.36, 0.36, 0.36], [x + dx, Y + 0.72, z + dz], "#6E3A22", shape="sphere", show=show)
-    return m
+def plate(x, z, show):                               # spaghetti with sauce and meatballs (tools/make_spaghetti.py)
+    P([1, 1, 1], [x, Y, z], model="/assets/props/spaghetti.glb", show=show, specular=.2, rotY=.35)
+    return []
 
 
 def soup(x, z, show):
@@ -222,9 +218,9 @@ act(N, "dine", 25.45, 27.2, .02, look=.3, down=-.08, tilt=-.1, point="l", pP=1.5
 act(N, "dine", 27.1, C_LADDER, .15, look=.35, down=-.1, mouth="r")
 UP = dict(look=0, down=-1.15, back=.35)              # head right back, mouth to the ceiling
 act(N, "dine", C_LADDER, 99, 0, **{"in": .01}, **UP)
-face(N, "happy", 0, 2.45); face(N, "smug", 5.75, 7.1); face(N, "shocked", 7.1, 7.7); face(N, "joy", 7.7, C_SOUP)
-face(N, "joy", 12.0, 14.05); face(N, "laugh", 14.05, 15.45); face(N, "joy", 15.45, C_GLASS)
-face(N, "smug_scared", C_GLASS, C_WHY2); face(N, "laugh", C_WHY2, 23.6)      # cheese in his water?!
+face(N, "happy", 0, 2.45); face(N, "excited", 3.58, 5.75); face(N, "smug", 5.75, 7.1); face(N, "shocked", 7.1, 7.7); face(N, "joy", 7.7, C_SOUP)
+face(N, "excited", 9.74, 12.0); face(N, "joy", 12.0, 14.05); face(N, "laugh", 14.05, 15.45); face(N, "joy", 15.45, C_GLASS)
+face(N, "happy", C_GLASS, T_WEIRD); face(N, "smug_scared", T_WEIRD, C_WHY2); face(N, "laugh", C_WHY2, 23.6)      # all smiles while he is asked, then: cheese in his water?!
 face(N, "joy_open", C_LADDER, 99)
 
 # ============================================================ shots: hard cuts, placed cameras, handheld
@@ -240,7 +236,7 @@ def shot(t, focus, pos, target, fov, end=None, **kw):
 WHEAD = [WX, 5.15, WZ]; NHEAD = [0, 5.35, CZ]
 shot(0.0, W, [-1.6, 5.3, 10.6], [1.85, 4.75, -1.4], 49)                                # two-shot: the offer
 shot(1.24, W, [-.7, 4.7, 2.6], [3.4, 5.0, -.7], 46)                               # waiter
-shot(2.42, N, [1.5, 5.2, 2.6], [.05, 4.95, CZ], 44)                                # "Why, yes."
+shot(2.42, N, [-.3, 6.3, 3.1], [.3, 4.4, -1.5], 52)                                # "Why, yes."
 shot(3.58, N, [.5, 5.1, .9], [0, 5.1, CZ], 46, {"endFov": 38})                     # "a heart attack amount"
 shot(5.75, W, [-.2, 3.9, 2.6], [3.6, 4.9, -.7], 50)                               # "Right away, sir."
 shot(6.95, W, [-.9, 5.6, 3.2], [.6, 4.1, -.6], 46)                                 # the heap grows
@@ -252,7 +248,7 @@ shot(13.6, N, [-1.5, 5.5, 5.4], [.95, 4.75, -1.4], 52)                          
 shot(15.2, N, [-.4, 5.0, 1.6], [.1, 4.8, CZ], 48)
 shot(C_GLASS, W, [.4, 4.1, 2.6], [4.35, 5.0, -.7], 46)                            # "Would you also like some"
 shot(17.85, N, [.1, 4.95, 3.0], [.25, 4.7, CZ], 46)                                # "in your water, sir?": his face over the glass
-shot(19.5, N, [.5, 5.2, 1.6], [0, 5.15, CZ], 40, {"endFov": 31, "moveEase": "linear"})  # smug eyes, scared mouth: "Why..."
+shot(T_WEIRD, N, [.5, 5.2, 1.6], [0, 5.15, CZ], 40, {"endFov": 31, "moveEase": "linear"})  # smug eyes, scared mouth: "Why..."
 shot(C_WHY2, N, [-.5, 6.3, 3.3], [.15, 4.75, -1.8], 50)                                # "that sounds delightful"
 shot(23.65, N, [-1.3, 5.9, 4.4], [.5, 4.55, -1.4], 52)                             # grating into the glass
 shot(25.5, N, [-.5, 5.9, 2.9], [.05, 4.75, CZ], 44)                                 # "could you just pipe it"

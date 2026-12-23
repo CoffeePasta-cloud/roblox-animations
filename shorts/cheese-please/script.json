@@ -460,6 +460,12 @@
   },
   {
    "char": "noob",
+   "face": "excited",
+   "start": 3.58,
+   "end": 5.75
+  },
+  {
+   "char": "noob",
    "face": "smug",
    "start": 5.75,
    "end": 7.1
@@ -475,6 +481,12 @@
    "face": "joy",
    "start": 7.7,
    "end": 8.25
+  },
+  {
+   "char": "noob",
+   "face": "excited",
+   "start": 9.74,
+   "end": 12.0
   },
   {
    "char": "noob",
@@ -496,8 +508,14 @@
   },
   {
    "char": "noob",
-   "face": "smug_scared",
+   "face": "happy",
    "start": 16.6,
+   "end": 19.5
+  },
+  {
+   "char": "noob",
+   "face": "smug_scared",
+   "start": 19.5,
    "end": 21.8
   },
   {
@@ -565,16 +583,16 @@
    "type": "medium",
    "focus": "noob",
    "pos": [
-    1.5,
-    5.2,
-    2.6
+    -0.3,
+    6.3,
+    3.1
    ],
    "target": [
-    0.05,
-    4.95,
-    -2.75
+    0.3,
+    4.4,
+    -1.5
    ],
-   "fov": 44,
+   "fov": 52,
    "move": "static",
    "in": "cut",
    "follow": false,
@@ -1781,32 +1799,6 @@
   {
    "pos": [
     0.5,
-    3.3200000000000003,
-    -0.45
-   ],
-   "keys": [
-    {
-     "t": 0,
-     "r": 0.8,
-     "h": 0.42
-    }
-   ],
-   "show": [
-    -1,
-    8.25
-   ],
-   "n": 420,
-   "size": [
-    0.06,
-    0.06,
-    0.5
-   ],
-   "color": "#F3DC9A",
-   "core": "#DDBB6C"
-  },
-  {
-   "pos": [
-    0.5,
     3.3400000000000003,
     -0.45
    ],
@@ -1831,32 +1823,6 @@
   {
    "pos": [
     -2.0,
-    3.3200000000000003,
-    -0.2
-   ],
-   "keys": [
-    {
-     "t": 0,
-     "r": 0.8,
-     "h": 0.42
-    }
-   ],
-   "show": [
-    8.25,
-    16.6
-   ],
-   "n": 420,
-   "size": [
-    0.06,
-    0.06,
-    0.5
-   ],
-   "color": "#F3DC9A",
-   "core": "#DDBB6C"
-  },
-  {
-   "pos": [
-    -2.0,
     3.3400000000000003,
     -0.2
    ],
@@ -1881,32 +1847,6 @@
   {
    "pos": [
     -2.3,
-    3.3200000000000003,
-    -0.5
-   ],
-   "keys": [
-    {
-     "t": 0,
-     "r": 0.8,
-     "h": 0.42
-    }
-   ],
-   "show": [
-    16.6,
-    29.2
-   ],
-   "n": 420,
-   "size": [
-    0.06,
-    0.06,
-    0.5
-   ],
-   "color": "#F3DC9A",
-   "core": "#DDBB6C"
-  },
-  {
-   "pos": [
-    -2.3,
     3.3400000000000003,
     -0.5
    ],
@@ -1927,32 +1867,6 @@
     0.022,
     0.34
    ]
-  },
-  {
-   "pos": [
-    -2.3,
-    3.3200000000000003,
-    -0.5
-   ],
-   "keys": [
-    {
-     "t": 0,
-     "r": 0.8,
-     "h": 0.42
-    }
-   ],
-   "show": [
-    29.2,
-    99
-   ],
-   "n": 420,
-   "size": [
-    0.06,
-    0.06,
-    0.5
-   ],
-   "color": "#F3DC9A",
-   "core": "#DDBB6C"
   },
   {
    "pos": [
@@ -9428,231 +9342,83 @@
   },
   {
    "size": [
-    2.1,
-    0.08,
-    2.1
+    1,
+    1,
+    1
    ],
    "pos": [
     0.5,
-    3.26,
+    3.22,
     -0.45
    ],
    "noCollide": true,
-   "shape": "cylinder",
+   "model": "/assets/props/spaghetti.glb",
    "show": [
     -1,
     8.25
    ],
-   "color": "#FFFFFF"
+   "specular": 0.2,
+   "rotY": 0.35
   },
   {
    "size": [
-    1.5,
-    0.06,
-    1.5
-   ],
-   "pos": [
-    0.5,
-    3.33,
-    -0.45
-   ],
-   "noCollide": true,
-   "shape": "cylinder",
-   "show": [
-    -1,
-    8.25
-   ],
-   "color": "#E9E6E0"
-  },
-  {
-   "size": [
-    0.9,
-    0.32,
-    0.9
-   ],
-   "pos": [
-    0.5,
-    3.72,
-    -0.45
-   ],
-   "noCollide": true,
-   "shape": "sphere",
-   "show": [
-    -1,
-    8.25
-   ],
-   "color": "#C2331F"
-  },
-  {
-   "size": [
-    0.36,
-    0.36,
-    0.36
-   ],
-   "pos": [
-    0.3,
-    3.94,
-    -0.29
-   ],
-   "noCollide": true,
-   "shape": "sphere",
-   "show": [
-    -1,
-    8.25
-   ],
-   "color": "#6E3A22"
-  },
-  {
-   "size": [
-    0.36,
-    0.36,
-    0.36
-   ],
-   "pos": [
-    0.72,
-    3.94,
-    -0.35
-   ],
-   "noCollide": true,
-   "shape": "sphere",
-   "show": [
-    -1,
-    8.25
-   ],
-   "color": "#6E3A22"
-  },
-  {
-   "size": [
-    0.36,
-    0.36,
-    0.36
-   ],
-   "pos": [
-    0.5,
-    3.94,
-    -0.67
-   ],
-   "noCollide": true,
-   "shape": "sphere",
-   "show": [
-    -1,
-    8.25
-   ],
-   "color": "#6E3A22"
-  },
-  {
-   "size": [
-    2.1,
-    0.08,
-    2.1
+    1,
+    1,
+    1
    ],
    "pos": [
     -2.0,
-    3.26,
+    3.22,
     -0.2
    ],
    "noCollide": true,
-   "shape": "cylinder",
+   "model": "/assets/props/spaghetti.glb",
    "show": [
     8.25,
     16.6
    ],
-   "color": "#FFFFFF"
+   "specular": 0.2,
+   "rotY": 0.35
   },
   {
    "size": [
-    1.5,
-    0.06,
-    1.5
-   ],
-   "pos": [
-    -2.0,
-    3.33,
-    -0.2
-   ],
-   "noCollide": true,
-   "shape": "cylinder",
-   "show": [
-    8.25,
-    16.6
-   ],
-   "color": "#E9E6E0"
-  },
-  {
-   "size": [
-    2.1,
-    0.08,
-    2.1
+    1,
+    1,
+    1
    ],
    "pos": [
     -2.3,
-    3.26,
+    3.22,
     -0.5
    ],
    "noCollide": true,
-   "shape": "cylinder",
+   "model": "/assets/props/spaghetti.glb",
    "show": [
     16.6,
     29.2
    ],
-   "color": "#FFFFFF"
+   "specular": 0.2,
+   "rotY": 0.35
   },
   {
    "size": [
-    1.5,
-    0.06,
-    1.5
+    1,
+    1,
+    1
    ],
    "pos": [
     -2.3,
-    3.33,
+    3.22,
     -0.5
    ],
    "noCollide": true,
-   "shape": "cylinder",
-   "show": [
-    16.6,
-    29.2
-   ],
-   "color": "#E9E6E0"
-  },
-  {
-   "size": [
-    2.1,
-    0.08,
-    2.1
-   ],
-   "pos": [
-    -2.3,
-    3.26,
-    -0.5
-   ],
-   "noCollide": true,
-   "shape": "cylinder",
+   "model": "/assets/props/spaghetti.glb",
    "show": [
     29.2,
     99
    ],
-   "color": "#FFFFFF"
-  },
-  {
-   "size": [
-    1.5,
-    0.06,
-    1.5
-   ],
-   "pos": [
-    -2.3,
-    3.33,
-    -0.5
-   ],
-   "noCollide": true,
-   "shape": "cylinder",
-   "show": [
-    29.2,
-    99
-   ],
-   "color": "#E9E6E0"
+   "specular": 0.2,
+   "rotY": 0.35
   },
   {
    "size": [
