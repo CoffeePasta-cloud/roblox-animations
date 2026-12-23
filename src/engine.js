@@ -616,10 +616,10 @@ export const ANIMS = {
     headPitch: 0.42 + 0.03 * S(t * 1.3), headYaw: 0.04 * S(t * 0.7), headRoll: 0.04 }),   // sitting, phone up in the right hand, screen to her face (with the "phoneHandR" accessory)
   sitPhone: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, rArmP: 1.3, rArmR: 0.0, rArmX: 0.9, rArmZ: 0.2, lArmP: 1.3, lArmR: 0.0, lArmX: -0.9, lArmZ: 0.2, lean: 0.06,
     rArmT: 0.03 * S(t * 6), headPitch: 0.4 + 0.03 * S(t * 1.3), headYaw: 0.04 * S(t * 0.7), headRoll: 0.04 }),   // both fists together in front of the chest (shoulders moved in), phone upright between them, screen to the face
-  // standing, grating over something in front of him: the right fist holds the grater level ahead ("armP"), the left one slides a
-  // wedge back and forth on top of it ("rate" strokes/s, "still": true = just holding both ready). Pair with "carry" + "upright" props
+  // standing, grating over something in front of him: the right fist holds the grater level ahead ("armP"), on edge, its holes to his left;
+  // the left one, level with it ("over": higher by that angle), slides a wedge back and forth along that face ("stroke" studs, "rate" strokes/s, "still": true = just holding both ready). Pair with "carry" + "upright" props
   grate: (t, d, a = {}) => { const s = a.still ? 0 : S(t * 2 * PI * (a.rate ?? 2.8)), P = a.armP ?? 1.85;
-    return pose({ rArmP: P, rArmR: 0.1, rArmX: 0.85, lArmP: P + (a.over ?? 0.42), lArmR: 0.1, lArmX: -1.25, lArmZ: 0.1 + 0.3 * s, lean: 0.06 + 0.02 * s, twist: 0.03 * s,
+    return pose({ rArmP: P, rArmR: 0.02, rArmX: 0.85, lArmP: P + (a.over ?? 0), lArmR: 0.02, lArmX: -1.05, lArmZ: 0.05 + (a.stroke ?? 0.36) * s, lean: 0.06 + 0.02 * s, twist: 0.03 * s,
       headPitch: (a.down ?? 0.22) + 0.03 * s, headYaw: a.look || 0, headRoll: 0.02 * s }); },
   // standing with a tool in each hand, held low in front; "look" yaw (+ = his left) toward who he talks to, a small polite bow of the head
   present: (t, d, a = {}) => pose({ rArmP: 1.25 + 0.03 * S(t * 2.1), lArmP: 1.3 + 0.03 * S(t * 2.1 + 1), rArmR: 0.05, lArmR: 0.05, rArmX: 0.25, lArmX: -0.25, lean: 0.05, headYaw: (a.look || 0) + 0.03 * S(t * 1.4), headPitch: (a.down ?? 0.05) + 0.02 * S(t * 1.9), headRoll: 0.05 * S(t * 1.1) }),
