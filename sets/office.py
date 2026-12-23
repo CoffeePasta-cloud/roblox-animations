@@ -67,9 +67,9 @@ def make_images():
 
 def build(duration=60):
     # ---- shell
-    for i in range(8):                                                            # carpet strips
-        P([2.96, 0.4, Z1 - Z0], [X0 + 1.5 + 3 * i, -0.2, 0], "#6E7A86" if i % 2 else "#67737F", floor=True, noShadow=True)
-    P([X1 - X0, 0.3, Z1 - Z0], [2, -0.6, 0], "#3C444C", floor=True, noShadow=True)
+    # carpet: one plain solid slab (no strips: their thin seams shimmer when the camera creeps). Scripts also set
+    # "environment": {"groundY": -2} so the engine's own ground plane isn't level with it
+    P([X1 - X0 + 2 * T, 0.6, Z1 - Z0 + 2 * T], [2, -0.3, 0], "#67737F", floor=True, noShadow=True)
     P([X1 - X0 + 2 * T, 0.5, Z1 - Z0 + 2 * T], [2, H + 0.25, 0], "#E9EAE8", flat=True, noShadow=True)
     for x in range(-8, 14, 4):
         P([0.07, 0.05, Z1 - Z0], [x, H - 0.03, 0], "#CDD0CF", flat=True, noShadow=True)

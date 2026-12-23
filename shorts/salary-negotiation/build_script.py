@@ -50,11 +50,9 @@ for c, s in LINES:
 # ---------------------------------------------------------------- faces: each mood shut and open (eyes of one face, mouth of another)
 FD = os.path.join(HERE, "faces"); os.makedirs(FD, exist_ok=True)
 M = os.path.join(ROOT, "assets/faces/mouths/")
-MIX = {"smug_shut": ("smug", "neutral", {}), "smug_talk": ("smug", "talk", {}), "smug_grin": ("smug", M + "grin_open.png", {"mouth_scale": .9}),
-       "angry_shut": ("angry", "neutral", {}), "angry_talk": ("angry", M + "dome_open.png", {}),
-       "nerv_shut": ("nervous", M + "wavy.png", {}), "nerv_talk": ("nervous", "talk", {}),
-       "grin": ("neutral", M + "grin_open.png", {}), "curve": ("neutral", "smug", {}), "blink_smug": ("flat", "neutral", {}),
-       "scared_shut": ("scared", "neutral", {}), "scared_talk": ("scared", "talk", {})}
+MIX = {"smug_grin": ("smug", M + "grin_open.png", {"mouth_scale": .9}),
+       "grin": ("neutral", M + "grin_open.png", {}), "curve": ("neutral", "smug", {}), "blink_smug": ("flat", "smug", {})}
+# only composed looks (the user's call): the default calm face, "curve" (calm eyes, smirk), "grin", "smug" (the user's smug face), "smug_grin"
 for k, (e, m, kw) in MIX.items():
     fm.mix(os.path.join(FD, k + ".png"), e, m, **kw)
 FACES = {k: f"/shorts/salary-negotiation/faces/{k}.png" for k in MIX}
@@ -101,7 +99,7 @@ seat(I, 0.05, 2.6, .15, .3, **b(headRoll=0.07, lean=0.1, headPitch=-0.02))
 blink(I, 1.8)
 # 2 noob stares... narrows his eyes, leans in: "What's your budget?"
 blink(N, 3.3, 4.2)
-face(N, "smug_shut", 4.45, 5.12); face(N, "smug_talk", 5.12, 5.8); face(N, "smug_shut", 5.8, C[3] + 1.0)
+face(N, "smug", 4.45, 5.12); face(N, "smug_grin", 5.12, 5.8); face(N, "smug", 5.8, C[2])
 seat(N, 4.4, C[3], .5, .001, **n(lean=0.13, headRoll=-0.08, headPitch=0.03))
 # 3 boss: "We don't have a budget."
 blink(I, 6.55)
@@ -109,11 +107,11 @@ seat(I, 6.95, 8.6, .15, .3, **b(headPitch=-0.05, headRoll=-0.05), osc=[["headYaw
 # 4 noob thinks, looks up and away, then "What's the market rate?"
 seat(N, 9.0, 10.5, .35, .25, **nd(headYaw=0.38, headPitch=-0.16, headRoll=0.08), osc=[["rArmP", 0.05, 11.5, 0]])
 blink(N, 9.1, 10.35)
-face(N, "smug_talk", 10.54, 11.52); face(N, "smug_shut", 11.52, 15.6)
+face(N, "smug_grin", 10.54, 11.52); face(N, "smug", 11.52, 15.6)
 seat(N, 10.4, 12.1, .2, .2, **nd(lean=0.1, headRoll=0.1, rArmP=1.8, rArmR=0.2))
-# 5 boss looks away, nervous: "A little down at the moment."
-face(I, "nerv_shut", 12.0, 13.1); face(I, "nerv_talk", 13.1, 14.5); face(I, "nerv_shut", 14.5, 15.6)
-seat(I, 12.35, 13.2, .3, .2, **b(headYaw=-0.42, headPitch=0.03, lean=0.06))
+# 5 boss glances aside, unbothered: "A little down at the moment."
+face(I, "grin", 13.1, 14.5); face(I, "curve", 14.5, 15.6)
+seat(I, 12.35, 13.2, .3, .2, **b(headYaw=-0.24, headPitch=-0.05, lean=0.03))
 seat(I, 13.05, 15.2, .2, .3, **b(headYaw=0.05, headRoll=0.1, lArmP=1.95, lArmX=0, lArmR=0.3, lArmZ=0), osc=[["lArmP", 0.1, 9, 0]])
 # 6 over the noob's shoulder: both stare. 7 noob: "I believe I bring a lot to the table."
 blink(I, 16.3)
@@ -122,24 +120,24 @@ seat(N, 17.75, 19.35, .25, .001, **n(lArmP=0.3, rArmP=0.3, lArmZ=-0.48, rArmZ=-0
 seat(N, 18.75, 19.35, .22, .001, **n(lArmP=2.3, rArmP=2.3, lArmZ=-0.48, rArmZ=-0.48, lArmR=0.35, rArmR=0.35, lean=-0.02, headPitch=-0.05))
 seat(N, 19.2, C[7], .14, .001, **nd(lean=0.1, headPitch=0.05))          # both hands down on "table"
 # 8 boss: "Possibly. ... But it's a pretty standard role."
-face(I, "smug_shut", 20.9, 21.9); face(I, "smug_talk", 21.9, 22.45); face(I, "smug_shut", 22.45, 22.96); face(I, "smug_talk", 22.96, 24.3); face(I, "smug_shut", 24.3, 24.9)
+face(I, "smug", 20.9, 21.9); face(I, "smug_grin", 21.9, 22.45); face(I, "smug", 22.45, 22.96); face(I, "smug_grin", 22.96, 24.3); face(I, "smug", 24.3, 24.9)
 seat(I, 20.9, 22.8, .4, .3, **b(headRoll=-0.16, headPitch=-0.05, lean=-0.03))
 seat(I, 22.7, 24.9, .3, .3, **b(headRoll=0.1, rArmP=1.75, rArmX=0, rArmR=0.4, rArmZ=0, headPitch=0.02), osc=[["rArmP", 0.08, 7, 0], ["headYaw", 0.05, 5, 0]])
-# 9 noob sweats: "I want to get back to you on this."
-face(N, "nerv_shut", 24.6, 27.08); face(N, "nerv_talk", 27.08, 28.72); face(N, "nerv_shut", 28.72, 29.4)
-seat(N, 25.1, 25.95, .3, .25, **nd(headYaw=0.4, headPitch=0.02)); seat(N, 25.8, 26.8, .25, .25, **nd(headYaw=-0.4, headPitch=0.02))
+# 9 noob, composed: "I want to get back to you on this."
+face(N, "curve", 25.9, 27.08); face(N, "grin", 27.08, 28.72); face(N, "smug", 28.72, 29.4)
+seat(N, 25.1, 26.95, .5, .3, **nd(headYaw=0.16, headPitch=-0.1, headRoll=0.07, lean=-0.02))
 seat(N, 26.8, C[9], .25, .001, **nd(rArmP=1.95, rArmR=0.3, lean=-0.03, headRoll=0.08), osc=[["rArmP", 0.07, 8, 0]])
 # 10 boss: "Well, we'd much rather have an initial number." taps the desk
-face(I, "angry_talk", 30.3, 32.2)
+face(I, "smug_grin", 30.3, 32.2); face(I, "smug", 32.2, 32.6)
 seat(I, 29.6, 30.4, .15, .2, **b(headRoll=0.12, headPitch=-0.05))
 seat(I, 30.25, 32.6, .2, .3, **b(lean=0.13, headPitch=-0.02, rArmP=1.95, rArmX=0.15), osc=[["rArmP", 0.17, 11.5, 0]])
-# 11 noob, extreme close-up, frozen. 12 boss leans in slowly: "What's your current salary?"
-face(N, "scared_shut", 32.2, 39.28); blink(N, 33.4, 33.75)
-face(I, "angry_shut", 34.4, 36.58); face(I, "angry_talk", 36.58, 37.55); face(I, "angry_shut", 37.55, 41.7)
+# 11 noob, extreme close-up: blinks, then the smirk. 12 boss leans in slowly: "What's your current salary?"
+blink(N, 33.0); face(N, "smug", 33.46, 39.28)
+face(I, "smug", 34.4, 36.58); face(I, "smug_grin", 36.58, 37.55); face(I, "smug", 37.55, 41.6)
 seat(I, 34.6, 41.5, 1.9, .2, **b(lean=0.2, headPitch=-0.12, lArmP=DESK, rArmP=DESK))
-# 13 noob: looks aside, straightens up: "Can't say." ... "Signed an NDA."
-seat(N, 38.1, 39.0, .25, .25, **n(headYaw=-0.4)); 
-face(N, "smug_talk", 39.28, 39.9); face(N, "smug_shut", 39.9, 40.38); face(N, "smug_talk", 40.38, 41.32); face(N, "smug_grin", 41.32, 46)
+# 13 noob: tilts his head back, unbothered: "Can't say." ... "Signed an NDA."
+seat(N, 38.1, 39.1, .4, .25, **n(headRoll=-0.1, headPitch=-0.06, lean=-0.03)); face(N, "blink_smug", 38.5, 38.63)
+face(N, "smug_grin", 39.28, 39.9); face(N, "smug", 39.9, 40.38); face(N, "smug_grin", 40.38, 41.32); face(N, "smug", 41.32, 46)
 seat(N, 39.0, 40.25, .2, .25, **n(headPitch=-0.05, lean=-0.03), osc=[["headYaw", 0.2, 10, 0]])
 seat(N, 40.15, 46, .25, .3, **n(lArmP=0.3, rArmP=0.3, lArmR=0.95, rArmR=0.95, headRoll=0.1, lean=-0.04, headPitch=-0.06))
 # 14 boss's face: nothing. blink. blink. 15 over his shoulder: the noob, very pleased
@@ -201,9 +199,9 @@ for ia, ib, g, w in bad[:20]:
 script = {
     "fps": 60, "duration": DUR, "transitions": False, "autoFrame": False, "motionBlur": False, "handheld": 0, "ease": "quad",
     "captionStyle": "gneef", "mainCharacter": N, "faces": FACES, "propSpecular": 0.03,
-    "lighting": "skit",
+    "lighting": "skit", "environment": {"groundY": -2}, "shadowCenter": [2, 4, 0], "shadowBox": 18,
     "lightingOverrides": {"grade": {"globalSaturation": 5, "shadowsHue": 25, "shadowsDensity": 6, "highlightsHue": 40, "highlightsDensity": 8}, "ambient": 0.45, "ambientSky": "#F3EEE6", "ambientGround": "#B7A999", "key": 1.25, "keyColor": "#FFE9CC", "keyDir": [0.42, -0.5, 0.75],
-                          "fill": 0.42, "fillColor": "#EEF1FA", "rim": 0.35, "shadowDarkness": 0.3, "exposure": 1.05, "vignette": 1.7, "grain": 2},
+                          "fill": 0.42, "fillColor": "#EEF1FA", "rim": 0.35, "shadowDarkness": 0.3, "shadowBias": 0.003, "shadowNormalBias": 0.08, "exposure": 1.05, "vignette": 1.7, "grain": 2},
     "characters": {
         N: {**cast.noob(), "position": office.CAND, "rotationY": round(PI, 5), "autoWalk": False, "faceY": 0.1},
         I: {**cast.interviewer(), "position": office.BOSS, "rotationY": 0, "autoWalk": False},

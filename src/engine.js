@@ -1006,10 +1006,11 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   sun.specular = Color3.FromHexString(L.keyColor).scale(0.6);
   const shadow = new B.ShadowGenerator(2048, sun);
   shadow.usePercentageCloserFiltering = true; shadow.filteringQuality = B.ShadowGenerator.QUALITY_HIGH;
-  shadow.bias = 0.001; shadow.normalBias = 0.02; shadow.darkness = L.shadowDarkness;
+  shadow.bias = L.shadowBias ?? 0.001; shadow.normalBias = L.shadowNormalBias ?? 0.02;   // raise both (lightingOverrides) if a flat top shows fine stripes under a low sun shadow.darkness = L.shadowDarkness;
   // the shadow map covers a 60-stud box around the camera target (the world can be large)
   sun.autoUpdateExtends = false; sun.autoCalcShadowZBounds = false;
-  Object.assign(sun, { orthoLeft: -30, orthoRight: 30, orthoTop: 30, orthoBottom: -30, shadowMinZ: 1, shadowMaxZ: 160 });
+  const sbx = S_.shadowBox ?? 30;   // "shadowBox": half-size in studs; smaller = finer shadows (a single room with "shadowCenter")
+  Object.assign(sun, { orthoLeft: -sbx, orthoRight: sbx, orthoTop: sbx, orthoBottom: -sbx, shadowMinZ: 1, shadowMaxZ: 160 });
   SUN = sun;
   // fill from the camera side, rim from behind for bright edges
   const fill = new B.DirectionalLight('fill', new Vector3(...L.fillDir).normalize(), scene);
@@ -1040,7 +1041,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   const gm = new B.StandardMaterial('groundMat', scene);
   gm.diffuseColor = Color3.FromHexString(env.ground); // plain, no stud texture
   gm.specularColor = new Color3(1, 1, 1).scale(0.5 * (S_.propSpecular ?? 0.1));
-  ground.material = gm; ground.receiveShadows = true;
+  ground.material = gm; ground.receiveShadows = true; ground.position.y = env.groundY ?? 0;   // environment.groundY: sink the outdoor ground under a room's own floor
 
   // props: box (default), wedge (Roblox WedgePart: tall at the back -z, slope down to the front +z), cylinder or sphere; optional id, show [t0, t1], keys [{t, pos, rotY, ease}],
   // fall {t, spin}, glow colour, alpha (glass), noShadow
@@ -1619,7 +1620,8 @@ function draw3d(t) {
     }
   }
   spaceBg(t);
-  if (SUN) SUN.position = new Vector3(...cam.target).subtract(SUN.direction.scale(80));
+  if (SUN) SUN.position = new Vector3(...(S_.shadowCenter || cam.target))   // "shadowCenter": [x, y, z]: keep the shadow map still (one room), so shadow edges don't crawl with the camera
+   .subtract(SUN.direction.scale(80));
   if (FILL && S_.cameraFill !== false) { // fill from the camera: faces toward the lens never sit in deep shadow; stronger and warmer when the shot looks into the sun
     const fwd = new Vector3(...cam.target).subtract(camera.position).normalize();
     FILL.direction = fwd.add(new Vector3(0, -0.12, 0)).normalize();

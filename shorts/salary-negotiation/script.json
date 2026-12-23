@@ -9,21 +9,22 @@
  "captionStyle": "gneef",
  "mainCharacter": "noob",
  "faces": {
-  "smug_shut": "/shorts/salary-negotiation/faces/smug_shut.png",
-  "smug_talk": "/shorts/salary-negotiation/faces/smug_talk.png",
   "smug_grin": "/shorts/salary-negotiation/faces/smug_grin.png",
-  "angry_shut": "/shorts/salary-negotiation/faces/angry_shut.png",
-  "angry_talk": "/shorts/salary-negotiation/faces/angry_talk.png",
-  "nerv_shut": "/shorts/salary-negotiation/faces/nerv_shut.png",
-  "nerv_talk": "/shorts/salary-negotiation/faces/nerv_talk.png",
   "grin": "/shorts/salary-negotiation/faces/grin.png",
   "curve": "/shorts/salary-negotiation/faces/curve.png",
-  "blink_smug": "/shorts/salary-negotiation/faces/blink_smug.png",
-  "scared_shut": "/shorts/salary-negotiation/faces/scared_shut.png",
-  "scared_talk": "/shorts/salary-negotiation/faces/scared_talk.png"
+  "blink_smug": "/shorts/salary-negotiation/faces/blink_smug.png"
  },
  "propSpecular": 0.03,
  "lighting": "skit",
+ "environment": {
+  "groundY": -2
+ },
+ "shadowCenter": [
+  2,
+  4,
+  0
+ ],
+ "shadowBox": 18,
  "lightingOverrides": {
   "grade": {
    "globalSaturation": 5,
@@ -46,6 +47,8 @@
   "fillColor": "#EEF1FA",
   "rim": 0.35,
   "shadowDarkness": 0.3,
+  "shadowBias": 0.003,
+  "shadowNormalBias": 0.08,
   "exposure": 1.05,
   "vignette": 1.7,
   "grain": 2
@@ -254,21 +257,21 @@
   },
   {
    "char": "noob",
-   "face": "smug_shut",
+   "face": "smug",
    "start": 4.45,
    "end": 5.12
   },
   {
    "char": "noob",
-   "face": "smug_talk",
+   "face": "smug_grin",
    "start": 5.12,
    "end": 5.8
   },
   {
    "char": "noob",
-   "face": "smug_shut",
+   "face": "smug",
    "start": 5.8,
-   "end": 9.374
+   "end": 6.192
   },
   {
    "char": "noob",
@@ -366,13 +369,13 @@
   },
   {
    "char": "noob",
-   "face": "smug_talk",
+   "face": "smug_grin",
    "start": 10.54,
    "end": 11.52
   },
   {
    "char": "noob",
-   "face": "smug_shut",
+   "face": "smug",
    "start": 11.52,
    "end": 15.6
   },
@@ -396,19 +399,13 @@
   },
   {
    "char": "boss",
-   "face": "nerv_shut",
-   "start": 12.0,
-   "end": 13.1
-  },
-  {
-   "char": "boss",
-   "face": "nerv_talk",
+   "face": "grin",
    "start": 13.1,
    "end": 14.5
   },
   {
    "char": "boss",
-   "face": "nerv_shut",
+   "face": "curve",
    "start": 14.5,
    "end": 15.6
   },
@@ -420,17 +417,17 @@
    "fadeIn": 0.3,
    "fadeOut": 0.2,
    "p": {
-    "lArmP": 1.632,
-    "rArmP": 1.632,
+    "lArmP": 1.581,
+    "rArmP": 1.581,
     "lArmX": -0.45,
     "rArmX": 0.45,
     "lArmZ": 0.12,
     "rArmZ": 0.12,
-    "lean": 0.06,
-    "headYaw": -0.42,
-    "headPitch": 0.03,
-    "lLegP": 1.6308,
-    "rLegP": 1.6308
+    "lean": 0.03,
+    "headYaw": -0.24,
+    "headPitch": -0.05,
+    "lLegP": 1.6008,
+    "rLegP": 1.6008
    }
   },
   {
@@ -555,31 +552,31 @@
   },
   {
    "char": "boss",
-   "face": "smug_shut",
+   "face": "smug",
    "start": 20.9,
    "end": 21.9
   },
   {
    "char": "boss",
-   "face": "smug_talk",
+   "face": "smug_grin",
    "start": 21.9,
    "end": 22.45
   },
   {
    "char": "boss",
-   "face": "smug_shut",
+   "face": "smug",
    "start": 22.45,
    "end": 22.96
   },
   {
    "char": "boss",
-   "face": "smug_talk",
+   "face": "smug_grin",
    "start": 22.96,
    "end": 24.3
   },
   {
    "char": "boss",
-   "face": "smug_shut",
+   "face": "smug",
    "start": 24.3,
    "end": 24.9
   },
@@ -642,19 +639,19 @@
   },
   {
    "char": "noob",
-   "face": "nerv_shut",
-   "start": 24.6,
+   "face": "curve",
+   "start": 25.9,
    "end": 27.08
   },
   {
    "char": "noob",
-   "face": "nerv_talk",
+   "face": "grin",
    "start": 27.08,
    "end": 28.72
   },
   {
    "char": "noob",
-   "face": "nerv_shut",
+   "face": "smug",
    "start": 28.72,
    "end": 29.4
   },
@@ -662,38 +659,20 @@
    "char": "noob",
    "anim": "seat",
    "start": 25.1,
-   "end": 25.95,
-   "fadeIn": 0.3,
-   "fadeOut": 0.25,
+   "end": 26.95,
+   "fadeIn": 0.5,
+   "fadeOut": 0.3,
    "p": {
-    "lArmP": 1.53,
-    "rArmP": 1.53,
+    "lArmP": 1.496,
+    "rArmP": 1.496,
     "lArmR": 0.03,
     "rArmR": 0.03,
-    "lean": 0.0,
-    "headYaw": 0.4,
-    "headPitch": 0.02,
-    "lLegP": 1.5708,
-    "rLegP": 1.5708
-   }
-  },
-  {
-   "char": "noob",
-   "anim": "seat",
-   "start": 25.8,
-   "end": 26.8,
-   "fadeIn": 0.25,
-   "fadeOut": 0.25,
-   "p": {
-    "lArmP": 1.53,
-    "rArmP": 1.53,
-    "lArmR": 0.03,
-    "rArmR": 0.03,
-    "lean": 0.0,
-    "headYaw": -0.4,
-    "headPitch": 0.02,
-    "lLegP": 1.5708,
-    "rLegP": 1.5708
+    "lean": -0.02,
+    "headYaw": 0.16,
+    "headPitch": -0.1,
+    "headRoll": 0.07,
+    "lLegP": 1.5508,
+    "rLegP": 1.5508
    }
   },
   {
@@ -724,9 +703,15 @@
   },
   {
    "char": "boss",
-   "face": "angry_talk",
+   "face": "smug_grin",
    "start": 30.3,
    "end": 32.2
+  },
+  {
+   "char": "boss",
+   "face": "smug",
+   "start": 32.2,
+   "end": 32.6
   },
   {
    "char": "boss",
@@ -779,39 +764,33 @@
   },
   {
    "char": "noob",
-   "face": "scared_shut",
-   "start": 32.2,
+   "face": "flat",
+   "start": 33.0,
+   "end": 33.13
+  },
+  {
+   "char": "noob",
+   "face": "smug",
+   "start": 33.46,
    "end": 39.28
   },
   {
-   "char": "noob",
-   "face": "flat",
-   "start": 33.4,
-   "end": 33.53
-  },
-  {
-   "char": "noob",
-   "face": "flat",
-   "start": 33.75,
-   "end": 33.88
-  },
-  {
    "char": "boss",
-   "face": "angry_shut",
+   "face": "smug",
    "start": 34.4,
    "end": 36.58
   },
   {
    "char": "boss",
-   "face": "angry_talk",
+   "face": "smug_grin",
    "start": 36.58,
    "end": 37.55
   },
   {
    "char": "boss",
-   "face": "angry_shut",
+   "face": "smug",
    "start": 37.55,
-   "end": 41.7
+   "end": 41.6
   },
   {
    "char": "boss",
@@ -837,41 +816,48 @@
    "char": "noob",
    "anim": "seat",
    "start": 38.1,
-   "end": 39.0,
-   "fadeIn": 0.25,
+   "end": 39.1,
+   "fadeIn": 0.4,
    "fadeOut": 0.25,
    "p": {
     "lArmP": 0.42,
     "rArmP": 0.42,
     "lArmR": 0.03,
     "rArmR": 0.03,
-    "lean": 0.0,
-    "headYaw": -0.4,
-    "lLegP": 1.5708,
-    "rLegP": 1.5708
+    "lean": -0.03,
+    "headRoll": -0.1,
+    "headPitch": -0.06,
+    "lLegP": 1.5408,
+    "rLegP": 1.5408
    }
   },
   {
    "char": "noob",
-   "face": "smug_talk",
+   "face": "blink_smug",
+   "start": 38.5,
+   "end": 38.63
+  },
+  {
+   "char": "noob",
+   "face": "smug_grin",
    "start": 39.28,
    "end": 39.9
   },
   {
    "char": "noob",
-   "face": "smug_shut",
+   "face": "smug",
    "start": 39.9,
    "end": 40.38
   },
   {
    "char": "noob",
-   "face": "smug_talk",
+   "face": "smug_grin",
    "start": 40.38,
    "end": 41.32
   },
   {
    "char": "noob",
-   "face": "smug_grin",
+   "face": "smug",
    "start": 41.32,
    "end": 46
   },
@@ -1474,136 +1460,16 @@
  "props": [
   {
    "size": [
-    2.96,
-    0.4,
-    22.0
-   ],
-   "pos": [
-    -8.5,
-    -0.2,
-    0
-   ],
-   "color": "#67737F",
-   "floor": true,
-   "noShadow": true
-  },
-  {
-   "size": [
-    2.96,
-    0.4,
-    22.0
-   ],
-   "pos": [
-    -5.5,
-    -0.2,
-    0
-   ],
-   "color": "#6E7A86",
-   "floor": true,
-   "noShadow": true
-  },
-  {
-   "size": [
-    2.96,
-    0.4,
-    22.0
-   ],
-   "pos": [
-    -2.5,
-    -0.2,
-    0
-   ],
-   "color": "#67737F",
-   "floor": true,
-   "noShadow": true
-  },
-  {
-   "size": [
-    2.96,
-    0.4,
-    22.0
-   ],
-   "pos": [
-    0.5,
-    -0.2,
-    0
-   ],
-   "color": "#6E7A86",
-   "floor": true,
-   "noShadow": true
-  },
-  {
-   "size": [
-    2.96,
-    0.4,
-    22.0
-   ],
-   "pos": [
-    3.5,
-    -0.2,
-    0
-   ],
-   "color": "#67737F",
-   "floor": true,
-   "noShadow": true
-  },
-  {
-   "size": [
-    2.96,
-    0.4,
-    22.0
-   ],
-   "pos": [
-    6.5,
-    -0.2,
-    0
-   ],
-   "color": "#6E7A86",
-   "floor": true,
-   "noShadow": true
-  },
-  {
-   "size": [
-    2.96,
-    0.4,
-    22.0
-   ],
-   "pos": [
-    9.5,
-    -0.2,
-    0
-   ],
-   "color": "#67737F",
-   "floor": true,
-   "noShadow": true
-  },
-  {
-   "size": [
-    2.96,
-    0.4,
-    22.0
-   ],
-   "pos": [
-    12.5,
-    -0.2,
-    0
-   ],
-   "color": "#6E7A86",
-   "floor": true,
-   "noShadow": true
-  },
-  {
-   "size": [
-    24.0,
-    0.3,
-    22.0
+    25.2,
+    0.6,
+    23.2
    ],
    "pos": [
     2,
-    -0.6,
+    -0.3,
     0
    ],
-   "color": "#3C444C",
+   "color": "#67737F",
    "floor": true,
    "noShadow": true
   },
