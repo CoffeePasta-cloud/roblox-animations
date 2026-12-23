@@ -106,7 +106,7 @@ M.append(mound(AX, Y, AZ, [(24.6, .5, .02), (28, .85, .16)], [24.6, C_PIPE], n=3
 glass(.35, 1.0, D); M.append(mound(.35, Y + .8, 1.0, [(0, .42, .95)], D, n=300, size=[.045, .045, .26])); M.append(mound(.35, Y, .95, [(0, .8, .16)], D, n=250))
 
 # grated cheese falling from the grater
-fall = lambda s, e, r, y, hy=4.1: {"start": s, "end": e, "rate": r, "box": [AX, hy, AZ, .9, .1, .4], "v": [0, -1.5, 0], "vj": [.35, .5, .35], "surfaces": [[-4, 4, -4, 4, y]], "size": [.05, .05, .34], "shadow": True}
+fall = lambda s, e, r, y, hy=4.1: {"start": s, "end": e, "rate": r, "box": [AX, hy, AZ, .9, .1, .4], "v": [0, -1.5, 0], "vj": [.35, .5, .35], "surfaces": [[-4, 4, -4, 4, y]], "size": [.05, .05, .34], "shadow": True, "show": [s, e]}
 S = [fall(6.7, C_SOUP, 260, TH + .7), fall(13.3, C_GLASS, 240, TH + .9), fall(22.3, 25.5, 200, TH + .9, 4.55)]
 # the jet from the pipe into his mouth
 NZ = [1.75, 4.42, -.75]                             # nozzle mouth
