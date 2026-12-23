@@ -240,7 +240,7 @@ const FEMALE_OUTFITS = new Set(['femaleStudent', 'teacher', 'mom']);
 // Clothing: atlases baked from Roblox character OBJ exports by tools/clothing-bake.py (864x720, a 144 px row per part,
 // a 144 px slot per face with an 8 px edge-repeat gutter, 64 px per stud; transparent where the OBJ texture was skin, so the character keeps its own skin colours).
 // Per character: "outfit": "maleStudent" | "femaleStudent" | "teacher" | "mom" | "/path/atlas.png".
-export const OUTFITS = { maleStudent: '/assets/clothing/male_student.png', femaleStudent: '/assets/clothing/f_student.png', teacher: '/assets/clothing/teacher.png', mom: '/assets/clothing/mom.png', dad: '/assets/clothing/dad.png' };
+export const OUTFITS = { maleStudent: '/assets/clothing/male_student.png', femaleStudent: '/assets/clothing/f_student.png', teacher: '/assets/clothing/teacher.png', mom: '/assets/clothing/mom.png', dad: '/assets/clothing/dad.png', waiter: '/assets/clothing/waiter.png' };
 const OUTFIT_IMG = {}, OUTFIT_ROW = { torso: 0, larm: 1, rarm: 2, lleg: 3, rleg: 4 };
 // the main character wears the male student uniform unless its "outfit" says otherwise (false = none)
 function outfitOf(id, cfg) { const main = S_.mainCharacter ?? Object.keys(S_.characters || {})[0]; return cfg.outfit !== undefined ? cfg.outfit : id === main ? 'maleStudent' : null; }
@@ -616,6 +616,24 @@ export const ANIMS = {
     headPitch: 0.42 + 0.03 * S(t * 1.3), headYaw: 0.04 * S(t * 0.7), headRoll: 0.04 }),   // sitting, phone up in the right hand, screen to her face (with the "phoneHandR" accessory)
   sitPhone: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, rArmP: 1.3, rArmR: 0.0, rArmX: 0.9, rArmZ: 0.2, lArmP: 1.3, lArmR: 0.0, lArmX: -0.9, lArmZ: 0.2, lean: 0.06,
     rArmT: 0.03 * S(t * 6), headPitch: 0.4 + 0.03 * S(t * 1.3), headYaw: 0.04 * S(t * 0.7), headRoll: 0.04 }),   // both fists together in front of the chest (shoulders moved in), phone upright between them, screen to the face
+  // standing, grating over something in front of him: the right fist holds the grater level ahead ("armP"), the left one slides a
+  // wedge back and forth on top of it ("rate" strokes/s, "still": true = just holding both ready). Pair with "carry" + "upright" props
+  grate: (t, d, a = {}) => { const s = a.still ? 0 : S(t * 2 * PI * (a.rate ?? 2.8)), P = a.armP ?? 1.85;
+    return pose({ rArmP: P, rArmR: 0.1, rArmX: 0.85, lArmP: P + 0.3, lArmR: 0.15, lArmX: -0.9, lArmZ: 0.1 + 0.3 * s, lean: 0.06 + 0.02 * s, twist: 0.03 * s,
+      headPitch: (a.down ?? 0.22) + 0.03 * s, headYaw: a.look || 0, headRoll: 0.02 * s }); },
+  // standing with a tool in each hand, held low in front; "look" yaw (+ = his left) toward who he talks to, a small polite bow of the head
+  present: (t, d, a = {}) => pose({ rArmP: 1.25 + 0.03 * S(t * 2.1), lArmP: 1.3 + 0.03 * S(t * 2.1 + 1), rArmR: 0.05, lArmR: 0.05, rArmX: 0.25, lArmX: -0.25, lean: 0.05, headYaw: (a.look || 0) + 0.03 * S(t * 1.4), headPitch: (a.down ?? 0.05) + 0.02 * S(t * 1.9), headRoll: 0.05 * S(t * 1.1) }),
+  // standing, both arms ahead round a big hose / nozzle at chest height, body braced and shaking with the pressure ("power", 0 = calm)
+  hose: (t, d, a = {}) => { const k = a.power ?? 0, j = k * S(t * 43) * 0.02; return pose({ lArmP: 1.32 + j, rArmP: 1.32 - j, lArmR: 0.02, rArmR: 0.02, lean: 0.06 + 0.04 * k + j,
+      headYaw: a.look || 0, headPitch: a.down ?? 0, headRoll: 0.5 * j, rootY: 0.4 * j }); },
+  // seated customer: hands on the table; "look" yaw (+ = his left), "down" pitch, "tilt" roll, "back" lean back, all eased in over "in" s;
+  // "point": "l" | "r" raises that arm to point ahead at the table ("pP", "pR"); "mouth": points at his own mouth with it; "bounce": happy bouncing
+  dine: (t, d, a = {}) => { const k = quadIO(Math.min(1, t / (a.in ?? 0.25))), q = { rootY: -1.0 + (a.bounce ? 0.07 * Math.abs(S(t * 9)) : 0), lLegP: PI / 2, rLegP: PI / 2, lArmP: 1.05, rArmP: 1.05, lArmR: 0.08, rArmR: 0.08,
+      lean: 0.08 - (a.back || 0) * k, headYaw: (a.look || 0) * k + 0.03 * S(t * 1.6), headPitch: (a.down || 0) * k + 0.02 * S(t * 1.9), headRoll: (a.tilt || 0) * k + (a.bounce ? 0.09 * S(t * 9) : 0.015 * S(t * 1.2)) };
+    if (a.point) { const b = a.point + 'Arm', w = S(t * 8) * 0.07; q[b + 'P'] = lerp(1.05, (a.pP ?? 1.35) + w, k); q[b + 'R'] = lerp(0.08, a.pR ?? -0.1, k); }
+    if (a.mouth) { const b = a.mouth + 'Arm', w = S(t * 9) * 0.06; q[b + 'P'] = lerp(1.05, 2.25 + w, k); q[b + 'R'] = lerp(0.08, 0.75, k); }
+    if (a.up) { q.lArmP = lerp(1.05, 0.3, k); q.rArmP = lerp(1.05, 0.3, k); q.lArmR = lerp(0.08, 2.5 + 0.22 * S(t * 10), k); q.rArmR = lerp(0.08, 2.5 - 0.22 * S(t * 10), k); }   // both arms up, waving
+    return pose(q); },
   shocked: (t) => pose({ lArmP: 0.6, rArmP: 0.6, lArmR: 0.5, rArmR: 0.5, lean: -0.12, headPitch: -0.15, rootY: 0.02 * S(t * 30) }),
 };
 
@@ -683,11 +701,11 @@ const CAPTION_STYLES = {
 let SUB = CAPTION_STYLES.gneef;
 
 function activeWord(lines, t) {
-  for (const ln of lines) {
-    const ws = ln.words;
+  for (const [li, ln] of lines.entries()) {
+    const ws = ln.words, cut = lines[li + 1]?.start ?? Infinity;   // the next speaker's first word replaces this line's last one
     for (let i = 0; i < ws.length; i++) {
       const next = ws[i + 1];
-      const hold = next ? Math.min(next.start, ws[i].end + 0.6) : ws[i].end + 0.35;
+      const hold = next ? Math.min(next.start, ws[i].end + 0.6) : Math.min(ws[i].end + 0.35, Math.max(cut, ws[i].end - 0.05));
       if (t >= ws[i].start && t < hold) return { word: ws[i], char: ln.char, idx: i };
     }
   }
@@ -1015,7 +1033,9 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   };
   (L.practical || []).forEach((l, i) => mkPoint(l.offset.map((v, k) => v + (c0[k] || 0)), l, i));
   (script.lights || []).forEach((l, i) => mkPoint(l.pos, l, 'x' + i));
-  GLOW = null; if (L.glow) { const gl = GLOW = new B.GlowLayer('glow', scene, { mainTextureSamples: 2 }); gl.intensity = L.glow; gl.addExcludedMesh(sky); }
+  GLOW = null; if (L.glow) { const gl = GLOW = new B.GlowLayer('glow', scene, { mainTextureSamples: 2 }); gl.intensity = L.glow; gl.addExcludedMesh(sky);
+    // shreds and mounds are self-lit but must not glow - drawn black in the glow pass (not excluded: they still hide the glows behind them)
+    gl.customEmissiveColorSelector = (mesh, sub, mat, out) => { const e = mat.emissiveColor, k = mesh.metadata?.noGlow || !e ? 0 : (mat.emissiveTexture?.level ?? 1); if (k) out.set(e.r * k, e.g * k, e.b * k, mat.alpha); else out.set(0, 0, 0, 1); }; }
   MOTES = [];
   if (L.particles?.count) {
     const pc = L.particles, mm = new B.StandardMaterial('mote', scene);
@@ -1145,6 +1165,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   for (const [id, cfg] of Object.entries(script.characters || {})) if (outfitOf(id, cfg)) { const u = OUTFITS[outfitOf(id, cfg)] || outfitOf(id, cfg); try { await loadOutfit(u); } catch (e) { console.error('outfit ' + u + ': ' + e.message); } }
   for (const [id, cfg] of Object.entries(script.characters || {})) chars[id] = new Character(id, cfg, scene, faceTex, shadow);
   RIPPLE_INIT();
+  buildShreds(script, shadow);
 
   camera = new B.FreeCamera('cam', new Vector3(0, 4.5, 9), scene);
   camera.minZ = 0.3; camera.maxZ = 1000; // near plane 0.3 keeps depth precise enough for the anti z-fighting offsets camera.fovMode = B.Camera.FOVMODE_VERTICAL_FIXED;
@@ -1197,6 +1218,72 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   await scene.whenReadyAsync();
 }
 
+// ---------- Shreds: grated cheese, confetti, rain of anything small (thin instances, one draw call per emitter) ----------
+// script "shreds": [{ start, end, rate (per s), box: [x, y, z, dx, dy, dz] (where they are born, full widths), v: [vx, vy, vz], vj (random part of v),
+//   g (default 16), size: [w, h, l], color | colors: [...], life (s, a jet) , surfaces: [[x0, x1, z0, z1, y], ...] (they land there; first hit), stay (true = lie there),
+//   show: [t0, t1] }]
+// script "mounds": [{ pos: [x, y, z], keys: [{ t, r, h }] (radius or [rx, rz], height), n (shreds on its surface), size, color, core, show, attach: { char, joint } }]
+//   a growing heap: a lumpy dome covered in shreds; "attach" sits it on a character's joint (pos then in character studs, e.g. y 5.2 = head top)
+let SHREDS = [], MOUNDS = [];
+function shredMesh(name, colors, n, emis, shadow, seed) {
+  const m = B.MeshBuilder.CreateBox(name, { size: 1 }, scene), mt = new B.StandardMaterial(name + 'M', scene);
+  mt.diffuseColor = Color3.White(); mt.specularColor = new Color3(0.05, 0.05, 0.05); m.material = mt; m.receiveShadows = true; m.alwaysSelectAsActiveMesh = true;
+  const base = Color3.FromHexString(colors[0]); mt.emissiveColor = colors.length > 1 ? new Color3(emis, emis, emis) : base.scale(emis);
+  const mats = new Float32Array(16 * n), cols = new Float32Array(4 * n);
+  for (let i = 0; i < n; i++) { const c = Color3.FromHexString(colors[Math.floor(rand(i * 3.7 + seed) * colors.length)]), k = 0.82 + 0.3 * rand(i * 1.9 + seed + 5); cols.set([Math.min(1, c.r * k), Math.min(1, c.g * k), Math.min(1, c.b * k), 1], i * 4); }
+  m.thinInstanceSetBuffer('matrix', mats, 16, false); m.thinInstanceSetBuffer('color', cols, 4, true);
+  m.metadata = { noGlow: true }; if (shadow) shadow.addShadowCaster(m);
+  return { m, mats };
+}
+function buildShreds(script, shadow) {
+  SHREDS = (script.shreds || []).map((c0, e) => {
+    const c = { g: 16, v: [0, -1, 0], vj: [0.4, 0.4, 0.4], size: [0.05, 0.05, 0.34], ...c0, start: parseT(c0.start), end: parseT(c0.end), show: c0.show ? c0.show.map(parseT) : null };
+    const n = Math.max(1, Math.round(c.rate * (c.end - c.start))), sd = e * 1009 + 17, P = [], R = (i, k) => rand(i * 9.13 + k * 3.7 + sd) - 0.5;
+    for (let i = 0; i < n; i++) {
+      const b = c.box, p0 = [b[0] + b[3] * R(i, 1), b[1] + b[4] * R(i, 2), b[2] + b[5] * R(i, 3)], v = [0, 1, 2].map(k => c.v[k] + 2 * c.vj[k] * R(i, 4 + k));
+      let land = c.life ?? 9, hit = null;
+      for (const s of c.surfaces || []) { const y0 = p0[1] - s[4]; if (y0 < 0) continue; const T = (v[1] + Math.sqrt(v[1] * v[1] + 2 * c.g * y0)) / c.g, x = p0[0] + v[0] * T, z = p0[2] + v[2] * T;
+        if (T < land && x > s[0] && x < s[1] && z > s[2] && z < s[3]) { land = T; hit = [x, s[4] + 0.02 + 0.05 * (R(i, 8) + 0.5), z]; } }
+      P.push({ t0: c.start + (i + R(i, 9)) / c.rate, p0, v, land, hit, r: [6.28 * R(i, 10), 6.28 * R(i, 11), 6.28 * R(i, 12)], w: [14 * R(i, 13), 14 * R(i, 14)], s: 0.75 + 0.6 * (R(i, 15) + 0.5) });
+    }
+    return { c, P, ...shredMesh('shreds' + e, c.colors || [c.color || '#FFC83A'], n, c.emis ?? 0.28, c.shadow ? shadow : null, sd) };
+  });
+  MOUNDS = (script.mounds || []).map((c0, e) => {
+    const c = { n: 500, size: [0.05, 0.05, 0.36], color: '#FFC83A', core: '#D8961C', ...c0, show: c0.show ? c0.show.map(parseT) : null, keys: c0.keys.map(k => ({ ...k, t: parseT(k.t), r: Array.isArray(k.r) ? k.r : [k.r, k.r] })) };
+    const NA = 28, NR = 9, pos = [], idx = [], sd = e * 733 + 5, bump = (a, u) => 1 + (c.lump ?? 0.09) * (S(a * 3 + sd) + S(a * 5 + u * 6 + sd * 2)) * u, prof = (u) => Math.pow(Math.max(0, 1 - Math.pow(u, 1.7)), 0.85);
+    for (let i = 0; i <= NR; i++) for (let k = 0; k < NA; k++) { const u = i / NR, a = k / NA * 2 * PI, q = u * bump(a, u); pos.push(Math.cos(a) * q, prof(u) * (1 + 0.06 * S(a * 4 + u * 9 + sd)), S(a) * q); }
+    for (let i = 0; i < NR; i++) for (let k = 0; k < NA; k++) { const a = i * NA + k, b = i * NA + (k + 1) % NA, d = a + NA, f = b + NA; idx.push(a, b, d, b, f, d); }
+    const g = new B.Mesh('mound' + e, scene), vd = new B.VertexData(), nn = []; B.VertexData.ComputeNormals(pos, idx, nn); if (nn[1] < 0) for (let i = 0; i < nn.length; i++) nn[i] = -nn[i];
+    vd.positions = pos; vd.indices = idx; vd.normals = nn; vd.applyToMesh(g);
+    const gm = new B.StandardMaterial('moundM' + e, scene), cc = Color3.FromHexString(c.core); gm.diffuseColor = cc; gm.emissiveColor = cc.scale(0.22); gm.specularColor = Color3.Black(); gm.backFaceCulling = false; g.material = gm; g.receiveShadows = true; shadow.addShadowCaster(g); g.metadata = { noGlow: true };
+    const Q = []; for (let i = 0; i < c.n; i++) { const r = (k) => rand(i * 7.31 + k * 2.9 + sd), u = Math.sqrt(r(1)) * 1.04, a = r(2) * 2 * PI, q = u * bump(a, u); Q.push({ x: Math.cos(a) * q, z: S(a) * q, h: prof(u) * (1 + 0.06 * S(a * 4 + u * 9 + sd)), ry: r(3) * 6.28, rz: (r(4) - 0.5) * 1.5, s: 0.7 + 0.7 * r(5), u, a }); }
+    const o = { c, g, Q, ...shredMesh('moundS' + e, [c.color], c.n, c.emis ?? 0.28, shadow, sd) };
+    if (c.attach) { const j = chars[c.attach.char].j[c.attach.joint || 'neck'], pv = PIVOT[c.attach.joint || 'neck']; g.parent = o.m.parent = j; c.pos = c.pos.map((v, k) => v - pv[k]); }
+    return o;
+  });
+}
+const _sm = new B.Matrix(), _sq = new Quaternion(), _sv = new Vector3(), _ss = new Vector3();
+function animateShreds(t) {
+  const cp = camera.position, near = (x, y, z, d = 2.2) => (x - cp.x) ** 2 + (y - cp.y) ** 2 + (z - cp.z) ** 2 < d * d;   // closer to the lens than d studs ("lens")
+  const put = (mats, i, x, y, z, yaw, pit, rol, s, sz) => { Quaternion.RotationYawPitchRollToRef(yaw, pit, rol, _sq); _ss.set(sz[0], sz[1], sz[2] * s); _sv.set(x, y, z); B.Matrix.ComposeToRef(_ss, _sq, _sv, _sm); _sm.copyToArray(mats, i * 16); };
+  for (const o of SHREDS) {
+    const { c, P, m, mats } = o, on = t >= c.start && (!c.show || (t >= c.show[0] && t < c.show[1])); m.setEnabled(on); if (!on) continue;
+    P.forEach((p, i) => { // every shred keeps its own slot (and colour); not born yet / gone = scaled to nothing
+      const a = t - p.t0, landed = a >= p.land;
+      if (a < 0 || (landed && (!c.stay || !p.hit))) mats.fill(0, i * 16, i * 16 + 16);
+      else if (landed) put(mats, i, p.hit[0], p.hit[1], p.hit[2], p.r[0], 0.1 * p.r[1], 0.1 * p.r[2], p.s, c.size);
+      else { const x = p.p0[0] + p.v[0] * a, y = p.p0[1] + p.v[1] * a - 0.5 * c.g * a * a, z = p.p0[2] + p.v[2] * a; if (near(x, y, z, c.lens)) mats.fill(0, i * 16, i * 16 + 16); else put(mats, i, x, y, z, p.r[0] + p.w[0] * a, p.r[1] + p.w[1] * a, p.r[2], p.s, c.size); }
+    });
+    m.thinInstanceBufferUpdated('matrix');
+  }
+  for (const o of MOUNDS) {
+    const { c, g, Q, m, mats } = o, k = samplePath(c.keys, t, ['r', 'h'], easeQuad), on = (!c.show || (t >= c.show[0] && t < c.show[1])) && k.h > 0.01; g.setEnabled(on); m.setEnabled(on); if (!on) continue;
+    g.position.set(...c.pos); g.scaling.set(k.r[0], k.h, k.r[1]);
+    Q.forEach((q, i) => put(mats, i, c.pos[0] + q.x * k.r[0], c.pos[1] + q.h * k.h + 0.02, c.pos[2] + q.z * k.r[1], q.ry, q.rz * 0.6, q.rz, q.s, c.size));
+    m.thinInstanceBufferUpdated('matrix');
+  }
+}
+
 function propState(p, t) {
   let pos = p.pos, rotY = p.rotY || 0, rx = 0, rz = 0;
   if (p.keys) { const s = samplePath(p.keys, t, ['pos', 'rotY', 'rotX', 'rotZ']); pos = s.pos; rotY = s.rotY; if (p.rotKeys) { rx = s.rotX - (p.rotX || 0); rz = s.rotZ - (p.rotZ || 0); } }
@@ -1221,7 +1308,9 @@ function carriedPose(p, t) {
   const { qj, grip } = handFrame(c);
   let q, pos;
   if (ph._L) { q = qj.multiply(ph._L.q); pos = grip.add(rotV(ph._L.off, qj)); }   // "rest" phase: solved so it lands on its rest pose at release
-  else {
+  else if (ph.upright) {   // "upright": true - stays level, turned only with the character (a grater, a tray), whatever the arm does
+    const qb = Quaternion.RotationAxis(B.Axis.Y, chars[c.char].root.rotation.y); q = qb.multiply(Quaternion.RotationYawPitchRoll(ph.yaw || 0, ph.pitch || 0, ph.roll || 0)); pos = grip.add(rotV(ph.at, qb));
+  } else {
     const qf = qj.multiply(Quaternion.RotationAxis(B.Axis.X, ph.pitch || 0));
     q = qf.multiply(Quaternion.RotationAxis(B.Axis.Y, ph.yaw || 0)).multiply(Quaternion.RotationAxis(B.Axis.Z, ph.roll || 0));
     pos = grip.add(rotV(ph.at, qj)).add(rotV(ph.off, qf));
@@ -1541,6 +1630,7 @@ function poseAt(t) {
   camera.setTarget(new Vector3(...cam.target));
   if (cam.roll) camera.rotation.z += cam.roll;
   if (cam.shake) camera.rotation.z += 0.01 * cam.shake * S(t * 37);
+  animateShreds(t);   // after the camera: shreds right in front of the lens are left out
   return cam;
 }
 
