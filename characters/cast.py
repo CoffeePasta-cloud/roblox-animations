@@ -33,6 +33,12 @@ def mom(extra=()):
             "colors": skin()}
 
 
+def interviewer(extra=()):
+    """The interviewer: black suit, white shirt and tie, short neat hair (salary-negotiation)."""
+    return {"outfit": "guySuit", "accessories": ["shortHair", *extra], 
+            "colors": {**skin("#D9A57F"), "skin": "#BE7448"}}   # skin: deeper, so the hands on the outfit texture match the head
+
+
 def dad_thumbs_up(show):
     """Dad's thumbs-up fist over his right hand (pair with the peekThumb / thumbsUp actions), visible for show=[t0, t1]."""
     return {"preset": "thumbsUpHand", "color": SKIN, "show": show}

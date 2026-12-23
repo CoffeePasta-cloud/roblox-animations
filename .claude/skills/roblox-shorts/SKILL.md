@@ -305,6 +305,8 @@ Colour check on a finished video: `python3 tools/color-check.py shorts/<name>/<n
   - `gneef` (default, measured from Gneef's shorts): the word as spoken, not uppercased, in white Montserrat ExtraBold at about 86 px. It has a thin dark outline and a soft shadow, sits at 68% height, and drops trailing punctuation.
   - `bold`: uppercase Montserrat Black, 118 px, thick outline, pop-in, 62% height.
   - Edit `CAPTION_STYLES` in `src/engine.js` to change either style.
+- **User's own dialogue clip** (`shorts/salary-negotiation/build_script.py`): no TTS; the build script writes `build/timeline.json` with word times measured on the clip, and the clip itself as `build/voice.wav`. For a deadpan skit: hard cuts on the song's beat (`"in": "cut"`, `"transitions": false`, `"handheld": 0`), each shot creeping in (~0.27 studs/s, `"moveEase": "linear"`) with a slow roll (`rollTo` ~0.75 degrees per second, direction varied).
+- **Any seated pose**: `anim: "seat"` with `"p": { pose values }` over the plain sit and `"osc": [[key, amp, rad/s, phase]]` for small loops; breathing is built in. Shot `"hide": ["<id>"]` turns a character off for that shot (e.g. the one whose place the camera takes).
 - **Adding an animation**: add a function to `ANIMS` in `src/engine.js`. It returns `pose({...})` with radians. Arm and leg `P` values are forward pitch, `R` values are outward roll. `headPitch` > 0 looks down, `lean` > 0 leans forward, `rootY` raises the body.
 
 ## Camera and animation playbook (learned on the bedroom short)
@@ -364,7 +366,8 @@ Everything below was tuned with the user shot by shot; start every new hand-stag
 - `scripts/render-parallel.sh shorts/<name> [N]`: the full render in N parallel chunks (default one per core; `render.mjs --from A --to B` each) joined with the audio. A single render keeps only one core busy, so this is about N times faster. Use it for every full render.
 - `scripts/make.mjs`: runs both steps.
 - `sets/bedroom.py`: the bedroom set as a module (`from sets.bedroom import *`: `PROPS`, `P()`, `box()`, every measurement, `VIEWS`).
-- `characters/cast.py`: the recurring cast's looks (`cast.noob()`, `cast.dad()`, `cast.mom()`, `cast.dad_thumbs_up(show)`, `cast.slipper_in_hand(show)`); the scene adds position, scale and timing.
+- `sets/office.py`: an interview office (`office.build(duration)`, `office.make_images()`, seats at `office.BOSS` / `office.CAND`): desk, wide window over a city, poster, ticking clock. Used by `shorts/salary-negotiation`.
+- `characters/cast.py`: the recurring cast's looks (`cast.noob()`, `cast.dad()`, `cast.mom()`, `cast.interviewer()` (black suit, `guySuit`), `cast.dad_thumbs_up(show)`, `cast.slipper_in_hand(show)`); the scene adds position, scale and timing.
 - `tools/make_slipper.py`, `tools/make_crack.py`: procedural slipper GLBs and the wall-crack decal + normal map.
 - **Screen shake**: `"shakes": [{ "t", "amp", "len", "freq" }]` in script.json shakes the camera round `t` (sideways, up and roll; `amp` ~0.012–0.05, decaying over `len` s). Grow it on each repeat (inhales before a sneeze).
 - **Impact frame**: `"impact": { "start", "end", "fps": 24, "grow": [t0, t1], "fade": [t0, t1], "len": [20, 900], "dir": "right", "edge": 40, "dark": 24, "line": 1.5 }` turns the image two-tone after it is drawn: outlines (Sobel edges over `edge`) and dark marks (faces, luminance under `dark`) black, everything else white. Every black mark streaks along `dir` (away from the hit), from `len[0]` to `len[1]` px over `grow`, then fades to pure white over `fade`. It is drawn on its own 24 fps clock with fresh jitter each drawing, while the video runs at 60 fps. Pair it with a hard cut to the one being hit; captions turn two-tone too.

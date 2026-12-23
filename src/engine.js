@@ -70,6 +70,8 @@ const ACCESSORIES = {
   roundGlasses: { file: '/assets/accessories/round_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.35], rotY: Math.PI , faceWear: true },
   dadHair: { file: '/assets/accessories/dad_hair.glb', joint: 'neck', top: 5.54, offset: [0, 0, 0.03], rotY: Math.PI },        // from assets/clothing/src/dad.obj (Handle2)
   dadGlasses: { file: '/assets/accessories/dad_glasses.glb', joint: 'neck', top: 4.9, offset: [0, 0, 0.15], rotY: Math.PI, faceWear: true }, // (Handle1)
+  guyHair1: { file: '/assets/accessories/guy_hair_1.glb', joint: 'neck', top: 5.383, offset: [-0.064, 0, 0.03], rotY: Math.PI },   // dark messy fringe (user's avatar export)
+  guyHair2: { file: '/assets/accessories/guy_hair_2.glb', joint: 'neck', top: 5.389, offset: [0.063, 0, -0.097], rotY: Math.PI },   // dark swept hair (user's avatar export)
   phoneHandR: { file: '/assets/accessories/phone_hand.glb', joint: 'rsh', top: 2.02, offset: [-1.5, 0, 0.3] }, // upright in the right fist alone, screen to the face (sitScroll)
   phoneHand: { file: '/assets/accessories/phone_hand.glb', joint: 'rsh', top: 2.02, offset: [-0.9, 0, 0.3] }, // the phone held upright between both fists, screen to the face, with sitPhone
   phone: { file: '/assets/accessories/phone.glb', joint: 'rsh', top: 2.35, offset: [-1.5, 0, 0.12] }, // a smartphone in the right fist, extending past it (screen up when the arm points ahead: sitPhone); give it "show"
@@ -240,7 +242,8 @@ const FEMALE_OUTFITS = new Set(['femaleStudent', 'teacher', 'mom']);
 // Clothing: atlases baked from Roblox character OBJ exports by tools/clothing-bake.py (864x720, a 144 px row per part,
 // a 144 px slot per face with an 8 px edge-repeat gutter, 64 px per stud; transparent where the OBJ texture was skin, so the character keeps its own skin colours).
 // Per character: "outfit": "maleStudent" | "femaleStudent" | "teacher" | "mom" | "/path/atlas.png".
-export const OUTFITS = { maleStudent: '/assets/clothing/male_student.png', femaleStudent: '/assets/clothing/f_student.png', teacher: '/assets/clothing/teacher.png', mom: '/assets/clothing/mom.png', dad: '/assets/clothing/dad.png' };
+export const OUTFITS = { maleStudent: '/assets/clothing/male_student.png', femaleStudent: '/assets/clothing/f_student.png', teacher: '/assets/clothing/teacher.png', mom: '/assets/clothing/mom.png', dad: '/assets/clothing/dad.png',
+  guySuit: '/assets/clothing/guy_suit.png' };   // black suit, white shirt, tie (user's avatar export)
 const OUTFIT_IMG = {}, OUTFIT_ROW = { torso: 0, larm: 1, rarm: 2, lleg: 3, rleg: 4 };
 // the main character wears the male student uniform unless its "outfit" says otherwise (false = none)
 function outfitOf(id, cfg) { const main = S_.mainCharacter ?? Object.keys(S_.characters || {})[0]; return cfg.outfit !== undefined ? cfg.outfit : id === main ? 'maleStudent' : null; }
@@ -473,6 +476,11 @@ export const ANIMS = {
   facepalm: (t) => pose({ rArmP: 2.35, rArmR: -0.6, headPitch: 0.35, lean: 0.12, headYaw: 0.05 * S(t * 3) }),
   scared: (t) => pose({ lArmP: 1.2, rArmP: 1.2, lArmR: -0.2, rArmR: -0.2, lean: -0.15, rootY: 0.02 * S(t * 40), headPitch: -0.1 }),
   laugh: (t) => pose({ lean: -0.15 + 0.08 * S(t * 16), headPitch: -0.3 + 0.1 * S(t * 16), lArmP: 0.3, rArmP: 0.3, rootY: 0.04 * S(t * 16) }),
+  // seated, any pose: "p" = pose values over the plain sit, "osc" = [[key, amp, rad/s, phase], ...] small loops on top (breathing is built in)
+  seat: (t, d, a = {}) => { const q = pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.6, rArmP: 0.6, ...(a.p || {}) }), T = t + a.start;
+    q.lean += 0.01 * S(T * 1.9); q.headPitch += 0.012 * S(T * 1.9 + 0.8); q.headYaw += 0.012 * S(T * 0.9);
+    for (const [k, amp, f, ph] of a.osc || []) q[k] += amp * S(t * f + (ph || 0));
+    return q; },
   sit: () => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.6, rArmP: 0.6 }),
   // seated, both arms raised out to the sides (hopping up onto a chair; add "armDrag" on the character for the swing)
   sitArmsOut: (t, d, a = {}) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmR: a.lUp ? 0.15 : 0.85, rArmR: 0.85, lArmP: a.lUp ? 2.9 : 0.25, rArmP: 0.25, headPitch: -0.08 }),   // "lUp": left hand held up high (carrying something past a table edge)
@@ -682,16 +690,17 @@ const CAPTION_STYLES = {
 };
 let SUB = CAPTION_STYLES.gneef;
 
-function activeWord(lines, t) {
+function activeWord(lines, t) { // the most recently started word wins, so a new speaker's word replaces the last one's hold
+  let best = null;
   for (const ln of lines) {
     const ws = ln.words;
     for (let i = 0; i < ws.length; i++) {
       const next = ws[i + 1];
       const hold = next ? Math.min(next.start, ws[i].end + 0.6) : ws[i].end + 0.35;
-      if (t >= ws[i].start && t < hold) return { word: ws[i], char: ln.char, idx: i };
+      if (t >= ws[i].start && t < hold && (!best || ws[i].start >= best.word.start)) best = { word: ws[i], char: ln.char, idx: i };
     }
   }
-  return null;
+  return best;
 }
 
 function drawSubtitle(g, aw, t, color) {
@@ -1534,7 +1543,7 @@ function poseAt(t) {
         const perp = Math.hypot(...w.map((v, k) => v - s * u[k]));
         if (s > -0.8 && s < dl - 1.0 && perp < 1.7 * sc) block = true;
       }
-      c.root.setEnabled(keepSet.has(id) || !block);
+      c.root.setEnabled(!cur?.hide?.includes(id) && (keepSet.has(id) || !block));   // shot "hide": [ids]: off for that shot (someone the camera stands inside)
     }
   }
   camera.fov = (cam.fov || 40) * PI / 180;

@@ -1,0 +1,44 @@
+1
+00:00:00,180 --> 00:00:01,450
+What's your salary expectation?
+
+2
+00:00:05,140 --> 00:00:05,780
+What's your budget?
+
+3
+00:00:06,980 --> 00:00:07,920
+We don't have a budget.
+
+4
+00:00:10,560 --> 00:00:11,480
+What's the market rate?
+
+5
+00:00:13,140 --> 00:00:14,450
+A little down at the moment.
+
+6
+00:00:17,920 --> 00:00:19,820
+I believe I bring a lot to the table.
+
+7
+00:00:21,920 --> 00:00:24,250
+Possibly. But it's a pretty standard role.
+
+8
+00:00:27,100 --> 00:00:28,680
+I want to get back to you on this.
+
+9
+00:00:29,740 --> 00:00:32,160
+Well, we'd much rather have an initial number.
+
+10
+00:00:36,600 --> 00:00:37,500
+What's your current salary?
+
+11
+00:00:39,300 --> 00:00:41,280
+Can't say. Signed an NDA.
+
