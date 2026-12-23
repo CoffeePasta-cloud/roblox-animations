@@ -93,10 +93,11 @@ def restaurant():
         P([0.36, 0.55, 0.36], [1.45 * math.cos(a), 10.55, 2.6 + 1.45 * math.sin(a)], None, shape="sphere", glow="#FFE2AC")
 
     # tables: cloth top + skirt, a candle; chairs
-    def chair(x, z, rot, col="#8E2F3C"):
+    def chair(x, z, rot, col="#8E2F3C", low=False):         # low: a short back, so a sitter's head can hang over it
         i = f"rc{len(PROPS)}"; P([2.0, 0.4, 1.9], [x, SEAT - 0.2, z], col, id=i, rotY=rot, noCollide=True)
         ch = lambda size, pos, c, **k: P(size, pos, c, parent=i, noCollide=True, **k)
-        ch([2.0, 3.0, 0.34], [0, 1.75, -0.92], WOOD); ch([1.56, 2.3, 0.46], [0, 1.75, -0.9], col)
+        h, y = (1.75, 1.125) if low else (3.0, 1.75)
+        ch([2.0, h, 0.34], [0, y, -0.92], WOOD); ch([1.56, h - 0.7, 0.46], [0, y, -0.9], col)
         for sx in (-1, 1):
             for sz in (-1, 1):
                 ch([0.2, SEAT - 0.4, 0.2], [sx * 0.85, -(SEAT - 0.4) / 2 - 0.2, sz * 0.8], WOOD_D)
@@ -110,7 +111,7 @@ def restaurant():
         if candle:
             cx, cz = candle
             P([0.6, 0.12, 0.6], [cx, TH + 0.06, cz], GOLD, shape="cylinder"); P([0.22, 0.9, 0.22], [cx, TH + 0.55, cz], "#FBF6E8", shape="cylinder"); P([0.14, 0.3, 0.14], [cx, TH + 1.16, cz], None, shape="sphere", glow="#FFC45A")
-    table(TX0, TX1, TZ0, TZ1); chair(0, CZ, 0)
+    table(TX0, TX1, TZ0, TZ1); chair(0, CZ, 0, low=True)
     for x, z in ((-8.0, -5.8), (6.2, -6.6), (-8.2, 3.4)):
         table(x - 1.7, x + 1.7, z - 1.5, z + 1.5, (x, z)); chair(x, z - 2.4, 0); chair(x, z + 2.4, PI)
         P([1.3, 0.08, 1.3], [x + 0.8, TH + 0.04, z + 0.6], "#FFFFFF", shape="cylinder"); P([1.3, 0.08, 1.3], [x - 0.8, TH + 0.04, z - 0.6], "#FFFFFF", shape="cylinder")

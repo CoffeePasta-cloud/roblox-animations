@@ -1,7 +1,8 @@
 """When the waiter offers cheese on top: a posh noob keeps saying yes. The user's own audio (audio/skit.mp3), word for word.
 
 Run: python3 shorts/cheese-please/build_script.py   then   scripts/render-parallel.sh shorts/cheese-please
-Hard cuts only (no transitions), handheld camera all the way. Beats: pasta -> soup -> water -> straight into the mouth -> raining cheese.
+Hard cuts only (no transitions), handheld camera all the way. Beats: pasta -> soup -> water -> up on a chair, grating straight into his mouth ->
+the shot from above ("it's raining cheese") -> buried. The heaps never grow on screen: they are bigger after each cut.
 """
 import json
 import math
@@ -11,7 +12,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, "..", "..")
 sys.path[:0] = [ROOT, os.path.join(ROOT, "tools")]
-from sets.restaurant import restaurant, LIGHTS, TH, YSEAT, CZ, TX0, TX1, TZ0, TZ1  # noqa: E402
+from sets.restaurant import restaurant, LIGHTS, SEAT, TH, YSEAT, CZ, TX0, TX1, TZ0, TZ1  # noqa: E402
 from characters import cast  # noqa: E402
 from zfight import zfight_check  # noqa: E402
 
@@ -54,9 +55,16 @@ LINES = [
 ]
 
 # ============================================================ cuts (all hard) and food swaps, each on a cut
-C_SOUP, C_GLASS, C_PIPE, C_RAIN = 8.25, 16.6, 29.2, 35.15
-C_WHY2, C_HAT, C_VERY, C_END, T_DUMP = 21.8, 37.05, 38.65, 39.9, 40.38
+C_SOUP, C_GLASS, C_CHAIR = 8.25, 16.6, 29.2
+C_WHY2, C_TOP, C_BDAY, C_VERY, C_END, C_BURY = 21.8, 35.15, 37.05, 38.65, 39.9, 40.5
+T_OPEN = 31.2                                        # the grating into his mouth starts
 AX, AZ = 0.5, -0.45                                  # the spot under the grater
+HAT = False                                          # a birthday hat on "this is my birthday"
+CWX, CWZ = 2.72, CZ - .1                             # the waiter's chair, at the customer's left
+CWX2 = CWX + 1.1                                     # ... a bit further out for the shot from above, so the grater leaves his face free
+TURN = .7                                            # he and the chair face the camera a bit while he answers
+GM = [-.05, 6.2, CWZ - .55]                         # under the grater, over his mouth
+MOUTH = [0, 5.38, CZ - .62]
 Y = TH + 0.02
 
 
@@ -91,57 +99,57 @@ def mound(x, y, z, keys, show, **kw):
 
 
 M = []
-# pasta: under the grater, then pushed aside with its heap
-A, B, C, D, E = [-1, C_SOUP], [C_SOUP, C_GLASS], [C_GLASS, C_PIPE], [C_PIPE, 99], None
-M += plate(AX, AZ, A); M.append(mound(AX, Y + .12, AZ, [(6.0, .5, .3), (7.0, .85, .9), (8.25, .98, 1.25)], [6.9, C_SOUP], n=1300))
+# The heaps only change size on a cut. Pasta: under the grater, then pushed aside with its heap
+A, B, C, D = [-1, C_SOUP], [C_SOUP, C_GLASS], [C_GLASS, C_CHAIR], [C_CHAIR, 99]
+heap = lambda x, y, z, r, h, show, **kw: M.append(mound(x, y, z, [(0, r, h)], show, **kw))
+THIN = dict(n=300, size=[.045, .045, .26])
+M += plate(AX, AZ, A); heap(AX, Y + .12, AZ, .88, .65, [6.95, C_SOUP], n=1100)
 for s, x, z in ((B, -2.0, -.2), (C, -2.3, -.5), (D, -2.3, -.5)):
-    M += plate(x, z, s); M.append(mound(x, Y + .12, z, [(0, 1.0, 1.7)], s, n=800))
+    M += plate(x, z, s); heap(x, Y + .12, z, 1.0, 1.7, s, n=800)
 # soup
-soup(AX, AZ, B); M.append(mound(AX, Y + .55, AZ, [(13.3, .3, .02), (14.8, .8, .5), (16.6, .92, .95)], [13.2, C_GLASS], n=800))
+soup(AX, AZ, B); heap(AX, Y + .55, AZ, .6, .35, [13.6, 15.2], n=500); heap(AX, Y + .55, AZ, .92, .95, [15.2, C_GLASS], n=800)
 for s in (C, D):
-    soup(-1.25, .78, s); M.append(mound(-1.25, Y + .55, .78, [(0, .95, 1.25)], s, n=600))
+    soup(-1.25, .78, s); heap(-1.25, Y + .55, .78, .95, 1.25, s, n=600)
 # water
-glass(AX, AZ, C); M.append(mound(AX, Y + .8, AZ, [(22.4, .3, .02), (24.0, .37, .35), (26.5, .44, .8)], [22.5, C_PIPE], n=300, size=[.045, .045, .26]))
-M.append(mound(AX, Y, AZ, [(24.6, .5, .02), (28, .85, .16)], [24.6, C_PIPE], n=300))
-glass(.35, 1.0, D); M.append(mound(.35, Y + .8, 1.0, [(0, .42, .95)], D, n=300, size=[.045, .045, .26])); M.append(mound(.35, Y, .95, [(0, .8, .16)], D, n=250))
+glass(AX, AZ, C); heap(AX, Y + .8, AZ, .36, .3, [C_WHY2, 23.65], **THIN)
+heap(AX, Y + .8, AZ, .44, .8, [23.65, C_CHAIR], **THIN); heap(AX, Y, AZ, .85, .16, [23.65, C_CHAIR], n=300)
+glass(.35, 1.0, D); heap(.35, Y + .8, 1.0, .42, .95, D, **THIN); heap(.35, Y, .95, .8, .16, D, n=250)
 
-# grated cheese falling from the grater
-fall = lambda s, e, r, y, hy=4.1: {"start": s, "end": e, "rate": r, "box": [AX, hy, AZ, .9, .1, .4], "v": [0, -1.5, 0], "vj": [.35, .5, .35], "surfaces": [[-4, 4, -4, 4, y]], "size": [.05, .05, .34], "shadow": True, "show": [s, e]}
-S = [fall(6.7, C_SOUP, 260, TH + .7), fall(13.3, C_GLASS, 240, TH + .9), fall(22.3, 25.5, 200, TH + .9, 4.55)]
-# the jet from the pipe into his mouth
-NZ = [1.75, 4.42, -.75]                             # nozzle mouth
-MOUTH = [.42, 4.93, CZ + .78]
-jd = [MOUTH[i] - NZ[i] for i in range(3)]; JL = .16
-S.append({"start": 31.2, "end": C_RAIN, "rate": 2600, "box": [NZ[0], NZ[1], NZ[2], .1, .55, .55], "v": [jd[0] / JL, jd[1] / JL + .8, jd[2] / JL], "vj": [.8, 1.2, 1.2], "g": 10, "life": JL, "size": [.06, .06, .36], "show": [31.25, C_RAIN]})
-S.append({"start": 31.3, "end": C_RAIN, "rate": 260, "box": [*MOUTH, .3, .3, .2], "v": [.6, 1.6, 2.2], "vj": [2.2, 1.4, 1.2], "surfaces": [[TX0, TX1, TZ0, TZ1, TH]], "stay": True, "show": [31.25, C_RAIN]})   # spills off his face
-# raining cheese (already falling when the shot starts), and what has settled
-floors = [[TX0, TX1, TZ0, TZ1, TH], [-14, 14, -11, 13, .1]]
-S.append({"start": C_RAIN - 2, "end": 42, "rate": 700, "box": [0, 12.5, 0, 17, 1, 15], "v": [0, -5, 0], "vj": [.4, 1.5, .4], "g": 5, "surfaces": floors, "stay": True, "size": [.075, .075, .5], "lens": 3.6, "show": [C_RAIN, 99]})
-S.append({"start": C_HAT, "end": 39.5, "rate": 90, "box": [0, 8.6, -1.2, 7, .6, 4], "v": [0, -1.2, 0], "vj": [.8, .5, .8], "g": 2.2, "surfaces": floors, "stay": True, "size": [.17, .02, .12],
-          "colors": ["#E8364F", "#35A7E8", "#54C45E", "#B45CE0", "#FFFFFF"], "show": [C_HAT, 99]})
-R0 = [C_RAIN, 99]
-for x, z, r, h in ((-6, -5, 4, 1.4), (6.5, -4.5, 3.6, 1.7), (-7, 4, 3.4, 1.2), (5.5, 2.6, 2.4, .9), (-2.6, -6.5, 3.5, 1.5), (3, -7.5, 3.4, 1.7), (9, 1, 3, 1.3)):
-    M.append(mound(x, 0, z, [(C_RAIN, r * .8, h * .6), (41, r, h * 1.3)], R0, n=500, size=[.08, .08, .55]))
-M.append(mound(-.7, TH - .02, .1, [(C_RAIN, 2.3, .28), (40, 2.6, .5)], R0, n=1700))
-HEAD = lambda who, h: {"pos": [0, 5.17, 0], "keys": [{"t": C_RAIN, "r": .56, "h": h * .6}, {"t": 40, "r": .62, "h": h}], "show": R0, "n": 160, "attach": {"char": who, "joint": "neck"}}
-M.append(HEAD(W, .55))
-nh = HEAD(N, .3); nh["show"] = [C_RAIN, C_HAT]; M.append(nh)
-for sx in (-1, 1):                                   # on the waiter's shoulders
-    M.append({"pos": [1.5 * sx, 3.98, 0], "keys": [{"t": 0, "r": .48, "h": .28}], "show": R0, "n": 90, "attach": {"char": W, "joint": "root"}})
-# the last helping: a whole load lands on him mid-sentence
-S.append({"start": T_DUMP - .25, "end": T_DUMP + .45, "rate": 3600, "box": [0, 9.6, CZ + .5, 3.6, 1.4, 2.6], "v": [0, -14, 0], "vj": [.6, 2, .6], "g": 30, "surfaces": [[-4, 4, -6, 4, TH + .6]], "size": [.09, .09, .6], "lens": 3.4, "show": [T_DUMP - .25, 99]})
-M.append(mound(0, 1.4, CZ + .5, [(T_DUMP, 1.6, .3), (T_DUMP + .16, 2.3, 3.4), (T_DUMP + .34, 2.9, 5.0), (T_DUMP + .5, 3.1, 4.75)], [T_DUMP + .02, 99], n=2600, size=[.085, .085, .6], lump=.07))
-P([1, 1, 1], [0, 9.5, CZ + .5], model="/assets/accessories/party_hat.glb", scale=1.05, show=[T_DUMP + .3, 99], id="hat_top",
-  keys=[{"t": T_DUMP + .3, "pos": [0, 9.5, CZ + .6]}, {"t": T_DUMP + .62, "pos": [.1, 6.0, CZ + .6], "rotZ": -.18, "ease": "in"}, {"t": T_DUMP + .74, "pos": [.1, 6.25, CZ + .6], "rotZ": -.1, "ease": "out"}, {"t": T_DUMP + .86, "pos": [.12, 6.0, CZ + .6], "rotZ": -.24, "ease": "in"}])
+# grated cheese: particles born under the blade of the grater, falling onto the food / into his mouth
+def grated(t0, t1, at, to, show, rate=300, **kw):
+    return {"start": t0, "end": t1, "rate": rate, "box": [*at, .95, .04, .4], "v": [0, -.4, 0], "vj": [.2, .3, .2], "g": 8, "to": to, "surfaces": [[-5, 5, -6, 4, to[1]]], "size": [.055, .055, .3],
+            "shadow": True, "show": show, **kw}
 
-# grater (right fist) and wedge (left fist), kept level; the pipe
-TOOLS = [[-1, C_PIPE]]
-for name, joint, at, pitch, sc in (("cheese_grater", "rsh", [0, .05, .05], .1, .9), ("cheese_wedge", "lsh", [0, -.1, .1], .1, .72)):
-    P([1, 1, 1], [0, -20, 0], model=f"/assets/props/{name}.glb", scale=sc, show=[-1, C_PIPE], carry={"char": W, "joint": joint, "grip": [0, -1.6, 0], "phases": [{"from": -1, "upright": True, "at": at, "pitch": pitch}]})
-AIM = math.atan2(MOUTH[2] - NZ[2], NZ[0] - MOUTH[0])  # turn of the pipe about y so its mouth (-x) looks at his mouth
-P([1, 1, 1], NZ, model="/assets/props/cheese_pipe.glb", rotY=AIM, rotZ=-math.asin(jd[1] / math.dist(NZ, MOUTH)), show=[C_PIPE, C_RAIN])
-# the giant wheel of cheese it is plugged into
-P([3.8, 2.0, 3.8], [6.6, 1.2, 3.0], "#E8A425", shape="cylinder", show=[C_PIPE, C_RAIN]); P([3.95, .5, 3.95], [6.6, 1.2, 3.0], "#C8391F", shape="cylinder", show=[C_PIPE, C_RAIN])
+
+WX, WZ = 2.95, 0.0                                   # where the waiter stands to grate
+GZ = WZ - .56                                        # the blade, in the three rounds at the table
+S = [grated(6.95 - .6, C_SOUP, [.2, 4.54, GZ], [AX, TH + .6, AZ, 1.0, .9], [6.95, C_SOUP]), grated(13.6 - .5, C_GLASS, [.2, 4.54, GZ], [AX, TH + .8, AZ, .9, .8], [13.6, C_GLASS]),
+     grated(C_WHY2 - .5, 25.5, [.25, 4.64, GZ], [AX, TH + 1.2, AZ, .5, .45], [C_WHY2, 25.5], 240)]
+# up on the chair: into his open mouth
+S.append(grated(T_OPEN, C_TOP, GM, [*MOUTH, .3, .22], [T_OPEN, C_TOP], 300, lens=.9))
+S.append(grated(C_TOP - .8, C_VERY, [GM[0] + 1.1, GM[1], GM[2]], [*MOUTH, .28, .2], [C_TOP, C_VERY], 170, lens=.9))
+for x, z, r, h in ((.0, CZ + 1.15, 1.0, .35), (-.2, .2, 1.4, .3)):              # what missed, from the second shot on
+    heap(x, TH - .02, z, r, h, [C_TOP, C_BURY], n=500)
+# "Oh, that is-": the next cut finds him under all of it
+heap(0, 1.4, CZ + 1.1, 2.9, 3.75, [C_BURY, 99], n=2600, size=[.085, .085, .6], lump=.07)
+heap(-.7, TH - .02, .1, 2.6, .6, [C_BURY, 99], n=1700)
+M.append({"pos": [0, 5.17, 0], "keys": [{"t": 0, "r": .6, "h": .26}], "show": [C_BURY, 99], "n": 170, "attach": {"char": N, "joint": "neck"}})
+S.append(grated(C_BURY - .8, 42, [GM[0], GM[1] + .52, GM[2]], [0, 5.95, CZ + .1, .8, .6], [C_BURY, 99], 320))
+
+GR = [(6.95, C_SOUP), (13.6, C_GLASS), (C_WHY2, 25.5)]   # grating rounds: he steps in and out on the cuts
+# grater (right fist) and wedge (left fist), kept level
+HELD, ON = [0, -.1, .1], [-.42, -.42, .3]               # the wedge: in his fist / rubbing on the grater
+RUB = [(-1, HELD)] + [x for a, b in GR for x in ((a, ON), (b, HELD))] + [(T_OPEN, [-.42, .08, .3]), (C_VERY, HELD), (C_END, [-.42, .08, .3])]
+for name, joint, at, pitch, sc in (("cheese_grater", "rsh", [(-1, [0, .05, .05])], .1, .9), ("cheese_wedge", "lsh", RUB, .1, .72)):
+    P([1, 1, 1], [0, -20, 0], model=f"/assets/props/{name}.glb", scale=sc, show=[-1, 99], id=name, carry={"char": W, "joint": joint, "grip": [0, -1.6, 0], "phases": [{"from": t, "upright": True, "at": a, "pitch": pitch} for t, a in at]})
+# the waiter's chair, at the customer's left
+ch = lambda size, pos, c: P(size, pos, c, parent="stand", show=[C_CHAIR, 99])
+P([2.0, .4, 1.9], [CWX, SEAT - .2, CWZ], "#8E2F3C", id="stand", rotY=-PI / 2 + TURN, show=[C_CHAIR, 99],
+  keys=[{"t": t, "pos": [x, SEAT - .2, CWZ], "rotY": -PI / 2 + (TURN if t in (0, C_VERY) else 0), "ease": "step"} for t, x in ((0, CWX), (T_OPEN, CWX), (C_TOP, CWX2), (C_VERY, CWX), (C_END, CWX))])
+ch([2.0, 3.0, .34], [0, 1.75, -.92], "#6B432A"); ch([1.56, 2.3, .46], [0, 1.75, -.9], "#8E2F3C")
+for sx in (-1, 1):
+    for sz in (-1, 1):
+        ch([.2, SEAT - .4, .2], [sx * .85, -(SEAT - .4) / 2 - .2, sz * .8], "#54331F")
 
 Q = [p for p in PROPS if "model" not in p]
 over = lambda a, b: max(a.get("show", [-9, 999])[0], b.get("show", [-9, 999])[0]) < min(a.get("show", [-9, 999])[1], b.get("show", [-9, 999])[1])   # on screen together
@@ -150,37 +158,34 @@ print(f"[z-fight] {len(bad)} pairs, {len(PROPS)} props", *[(Q[a]["size"], Q[a]["
 
 # ============================================================ characters
 SK = "#CC8E69"
-WX, WZ = 2.95, -.55
 WY = -PI / 2 + .02                                   # the waiter faces the plate
 chars = {
-    N: {**cast.noob([{"file": "/assets/accessories/party_hat.glb", "joint": "neck", "top": 6.62, "offset": [0, 0, 0], "show": [C_HAT, T_DUMP + .3]}]),
+    N: {**cast.noob([{"file": "/assets/accessories/party_hat.glb", "joint": "neck", "top": 6.62, "offset": [0, 0, 0], "show": [C_BDAY, 99]}] if HAT else []),
         "position": [0, YSEAT, CZ], "rotationY": 0, "faceY": .12},
     W: {"position": [3.85, 0, -.7], "rotationY": -PI / 2 + .5, "scale": 1.12, "outfit": "waiter", "face": "waiter", "talkFace": "/assets/faces/waiter_talk.png",
         "accessories": [{"preset": "shortHair", "color": "#5A3A26"}], "colors": {"head": SK, "arms": SK, "skin": SK, "torso": "#1E1E24", "legs": "#17171C"}, "autoWalk": False},
 }
-PX, PZ = 3.75, -1.4                                  # with the pipe
-PYAW = -.74                                          # behind the pipe, across it from the camera
 step = lambda c, t, pos, yaw: {"char": c, "t": t, "pos": pos, "yaw": yaw, "ease": "step", "faceDir": False}
 turn = lambda c, t, yaw, pos: {"char": c, "t": t, "pos": pos, "yaw": yaw, "faceDir": False, "ease": "quad"}
 HOME = [WX, 0, WZ]
 IDLE, IYAW = [3.85, 0, -.7], -PI / 2 + .5             # between rounds he stands back from the table, half turned to the camera
-GR = [(6.95, C_SOUP), (13.6, C_GLASS), (C_WHY2, 25.5)]   # grating rounds: he steps in and out on the cuts
 moves = []
 for a, b in GR:
     moves += [step(W, a, HOME, WY), step(W, b, [IDLE[0] + (.75 if b >= C_GLASS else 0), 0, IDLE[2]], IYAW)]
-moves += [step(W, C_PIPE, [PX, 0, PZ], PYAW), step(W, C_RAIN, [3.3, 0, -1.6], -.45)]
+moves += [step(W, C_CHAIR, [CWX, SEAT, CWZ], -PI / 2 + TURN)] + [step(W, t, [x, SEAT, CWZ], -PI / 2 + r) for t, x, r in ((T_OPEN, CWX, 0), (C_TOP, CWX2, 0), (C_VERY, CWX, TURN), (C_END, CWX, 0))]
 
 ACT = []
-act = lambda c, anim, s, e, fade=.2, **kw: ACT.append({"char": c, "anim": anim, "start": s, "end": e, "fade": fade, **kw})
+act = lambda c, anim, s, e, fade=.2, **kw: ACT.append({"char": c, "anim": anim, "start": s - (0 if fade else .005), "end": e, "fade": fade, **kw})
 face = lambda c, f, s, e: ACT.append({"char": c, "face": f, "start": s, "end": e})
 # waiter: tools held ready, grating in three rounds
-act(W, "present", -1, C_PIPE, 0, look=-.2)                                       # tools held low, looking at the customer (his right)
+act(W, "present", -1, C_CHAIR, 0, look=-.2)                                       # tools held low, looking at the customer (his right)
 act(W, "nod", 5.8, 6.4)
-for (a, b), t0, r, P1 in zip(GR, (6.95, 13.6, 22.2), (3.4, 3.0, 3.2), (1.6, 1.6, 1.88)):
+for (a, b), t0, r, P1 in zip(GR, (6.95, 13.6, C_WHY2), (3.4, 3.0, 3.2), (2.02, 2.02, 2.12)):
     act(W, "grate", a, b, 0, still=True, armP=P1, down=0, look=.4)
     act(W, "grate", t0, b, .2, fadeOut=0, armP=P1, rate=r, look=.55)
-act(W, "hose", C_PIPE, 31.2, 0, power=0, look=-.1); act(W, "hose", 31.2, C_RAIN, .1, power=1)
-act(W, "nod", 38.75, 39.6, .15)
+act(W, "present", C_CHAIR, T_OPEN, 0, look=.2, down=.08)                         # up on the chair
+act(W, "grate", T_OPEN, C_VERY, 0, armP=1.75, over=.12, down=.3, rate=3.4); act(W, "present", C_VERY, C_END, 0, look=.2, down=.08); act(W, "grate", C_END, C_BURY, 0, armP=1.75, over=.12, down=.3, rate=3.4)
+act(W, "grate", C_BURY, 99, 0, armP=2.05, over=.12, down=.3, rate=3.4)                       # grating over his mouth
 face(W, "waiter_flat", 7.1, C_SOUP); face(W, "waiter_flat", 14, C_GLASS); face(W, "waiter_flat", 19.5, 20.5); face(W, "waiter_flat", 31.15, 38.7); face(W, "waiter_flat", 39.95, 99)
 
 # customer
@@ -191,19 +196,18 @@ act(N, "dine", 5.75, C_SOUP, .2, look=.3, down=.3)
 act(N, "dine", C_SOUP, 10.2, .1, look=.8, down=-.12, tilt=.08)
 act(N, "dine", 10.2, 12.0, .2, look=.35, down=.05, point="l", pP=1.35, pR=-.35)
 act(N, "dine", 13.4, C_GLASS, .2, look=.12, down=.22, bounce=True)
-act(N, "dine", C_GLASS, 19.6, .1, look=.8, down=-.12)
-act(N, "dine", 19.6, C_WHY2, .15, look=.1, down=-.2, tilt=.28)                    # thinks about it
+act(N, "dine", C_GLASS, C_WHY2, .1, look=.45, down=-.1, tilt=.1)
 act(N, "dine", C_WHY2, 23.65, .1, look=.45, down=-.08, bounce=True)
 act(N, "dine", 23.65, 25.5, .15, fadeOut=0, look=.75, down=-.1, tilt=.06)
 act(N, "dine", 25.45, 27.2, .02, look=.3, down=-.08, tilt=-.1, point="l", pP=1.5, pR=-.1)
-act(N, "dine", 27.1, C_PIPE, .15, look=.35, down=-.1, mouth="r")
-act(N, "dine", C_PIPE, 31.2, .1, look=.45, down=-.12); act(N, "dine", 31.2, C_RAIN, .1, look=.42, down=-.12, bounce=True)
-act(N, "dine", C_RAIN, C_VERY, .1, down=-.3, up=True, bounce=True)
-act(N, "dine", C_VERY, 99, .1, look=.1, down=-.15, up=True)
+act(N, "dine", 27.1, C_CHAIR, .15, look=.35, down=-.1, mouth="r")
+UP = dict(look=0, down=-1.15, back=.35)              # head right back, mouth to the ceiling
+act(N, "dine", C_CHAIR, C_END, 0, **{"in": .01}, **UP)
+act(N, "dine", C_END, 99, 0, **{"in": .01}, look=0, down=-.1)
 face(N, "happy", 0, 2.45); face(N, "smug", 5.75, 7.1); face(N, "shocked", 7.1, 7.7); face(N, "joy", 7.7, C_SOUP)
 face(N, "joy", 12.0, 14.05); face(N, "laugh", 14.05, 15.45); face(N, "joy", 15.45, C_GLASS)
-face(N, "happy", C_GLASS, 19.6); face(N, "flat", 19.6, 20.45); face(N, "flat", 21.15, C_WHY2); face(N, "laugh", C_WHY2, 23.6)
-face(N, "happy", C_PIPE, 31.2); face(N, "laugh", 31.2, C_RAIN); face(N, "laugh", C_RAIN, C_HAT); face(N, "laugh", C_HAT, 38.6); face(N, "joy", 38.6, 39.9)
+face(N, "smug_scared", C_GLASS, C_WHY2); face(N, "laugh", C_WHY2, 23.6)      # cheese in his water?!
+face(N, "joy_open", C_CHAIR, C_END); face(N, "shocked", C_BURY, 99)
 
 # ============================================================ shots: hard cuts, placed cameras, handheld
 shots = []
@@ -229,19 +233,20 @@ shot(11.98, W, [-.4, 4.9, 3.0], [3.5, 5.0, -.7], 44)                            
 shot(13.6, N, [-1.5, 5.5, 5.4], [.95, 4.75, -1.4], 52)                                # cheese into the soup
 shot(15.2, N, [-.4, 5.0, 1.6], [.1, 4.8, CZ], 48)
 shot(C_GLASS, W, [.4, 4.1, 2.6], [4.35, 5.0, -.7], 46)                            # "Would you also like some"
-shot(17.85, None, [-.1, 5.0, 3.0], [.7, 4.05, -.5], 38)                            # "in your water, sir?"
-shot(19.5, N, [0, 5.2, 1.6], [0, 5.15, CZ], 42, {"endFov": 31, "moveEase": "linear"})   # thinks... "Why..."
+shot(17.85, N, [.1, 4.95, 3.0], [.25, 4.7, CZ], 46)                                # "in your water, sir?": his face over the glass
+shot(19.5, N, [.5, 5.2, 1.6], [0, 5.15, CZ], 40, {"endFov": 31, "moveEase": "linear"})  # smug eyes, scared mouth: "Why..."
 shot(C_WHY2, N, [-.6, 5.5, 2.0], [.2, 5.0, CZ], 48)                                # "that sounds delightful"
 shot(23.65, N, [-1.3, 5.9, 4.4], [.5, 4.55, -1.4], 52)                             # grating into the glass
 shot(25.5, N, [-.9, 5.0, 1.6], [.1, 4.95, CZ], 48)                                 # "could you just pipe it"
 shot(27.15, N, [.1, 5.15, .9], [-.15, 5.0, CZ], 50, {"endFov": 42})                  # "straight into my mouth?"
-shot(C_PIPE, W, [.9, 6.0, 5.0], [2.9, 4.75, -1.2], 54)                               # the pipe
-shot(31.2, N, [.9, 5.4, 8.4], [1.9, 4.7, -1.5], 56)                               # full blast
-shot(33.1, N, [-.3, 5.0, 1.2], [.35, 5.0, CZ], 50)                                 # mouth full
-shot(C_RAIN, N, [.4, 5.0, 11.0], [.6, 5.0, -1.5], 56)                              # raining cheese
-shot(C_HAT, N, [.3, 5.0, 2.6], [0, 5.25, CZ], 50)                                  # birthday hat
-shot(C_VERY, W, [1.9, 4.7, 3.4], [3.3, 5.0, -1.6], 44)                             # "Very good, sir."
-shot(C_END, N, [.2, 5.0, 5.2], [.2, 5.0, CZ], 52)                                  # "Oh, that is-"
+shot(C_CHAIR, W, [3.9, 7.6, 6.2], [1.35, 5.1, CZ], 60)                             # up on the chair: "Without hesitation, sir."
+shot(T_OPEN, N, [-3.5, 8.3, 1.3], [.55, 6.2, CZ], 56)                         # grating into his mouth
+shot(33.1, N, [-1.7, 6.6, -.9], [.1, 5.75, CZ - .5], 52)                           # close: it goes in
+shot(C_TOP, N, [-.1, 10.4, CZ + .1], [.05, 5.4, CZ - .35], 44)                     # from above: "it's raining cheese"
+shot(C_BDAY, N, [-1.1, 8.3, CZ + .9], [.1, 5.4, CZ - .5], 44)
+shot(C_VERY, W, [-.6, 7.2, .9], [2.5, 7.3, CWZ], 50)                             # "Very good, sir."
+shot(C_END, N, [-.4, 5.3, .7], [0, 5.1, CZ], 50)                                   # "Oh, that is-"
+shot(C_BURY, N, [-.9, 6.2, 6.6], [.6, 5.7, CZ], 56)                                # under all of it
 for s in shots:
     if s["focus"] is None:
         s["focus"] = [AX, TH, AZ]
@@ -251,7 +256,7 @@ script = {
     "transitions": False, "autoFrame": False, "handheld": 1.3, "ease": "quad", "propSpecular": .05,
     "mainCharacter": N, "lighting": "skit",
     "characters": chars, "moves": moves, "actions": ACT, "shots": shots, "shreds": S, "mounds": M,
-    "shakes": [{"t": round(31.2 + .2 * i, 2), "amp": .008, "len": .3} for i in range(19)] + [{"t": T_DUMP + .02, "amp": .05, "len": .6}],
+    "shakes": [],
     "lightingOverrides": {"ambient": .5, "ambientSky": "#DCC8AC", "ambientGround": "#7A604A", "key": 1.15, "keyColor": "#FFB478", "keyDir": [-.35, -.8, -.75],
                           "fill": .3, "fillColor": "#FFDDB8", "rim": .15, "rimColor": "#FFC890", "shadowDarkness": .3, "exposure": .92, "vignette": 1.6,
                           "bloom": {"threshold": .85, "weight": .25}, "glow": .45,

@@ -619,7 +619,7 @@ export const ANIMS = {
   // standing, grating over something in front of him: the right fist holds the grater level ahead ("armP"), the left one slides a
   // wedge back and forth on top of it ("rate" strokes/s, "still": true = just holding both ready). Pair with "carry" + "upright" props
   grate: (t, d, a = {}) => { const s = a.still ? 0 : S(t * 2 * PI * (a.rate ?? 2.8)), P = a.armP ?? 1.85;
-    return pose({ rArmP: P, rArmR: 0.1, rArmX: 0.85, lArmP: P + 0.3, lArmR: 0.15, lArmX: -0.9, lArmZ: 0.1 + 0.3 * s, lean: 0.06 + 0.02 * s, twist: 0.03 * s,
+    return pose({ rArmP: P, rArmR: 0.1, rArmX: 0.85, lArmP: P + (a.over ?? 0.42), lArmR: 0.1, lArmX: -1.25, lArmZ: 0.1 + 0.3 * s, lean: 0.06 + 0.02 * s, twist: 0.03 * s,
       headPitch: (a.down ?? 0.22) + 0.03 * s, headYaw: a.look || 0, headRoll: 0.02 * s }); },
   // standing with a tool in each hand, held low in front; "look" yaw (+ = his left) toward who he talks to, a small polite bow of the head
   present: (t, d, a = {}) => pose({ rArmP: 1.25 + 0.03 * S(t * 2.1), lArmP: 1.3 + 0.03 * S(t * 2.1 + 1), rArmR: 0.05, lArmR: 0.05, rArmX: 0.25, lArmX: -0.25, lean: 0.05, headYaw: (a.look || 0) + 0.03 * S(t * 1.4), headPitch: (a.down ?? 0.05) + 0.02 * S(t * 1.9), headRoll: 0.05 * S(t * 1.1) }),
@@ -1221,6 +1221,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
 // ---------- Shreds: grated cheese, confetti, rain of anything small (thin instances, one draw call per emitter) ----------
 // script "shreds": [{ start, end, rate (per s), box: [x, y, z, dx, dy, dz] (where they are born, full widths), v: [vx, vy, vz], vj (random part of v),
 //   g (default 16), size: [w, h, l], color | colors: [...], life (s, a jet) , surfaces: [[x0, x1, z0, z1, y], ...] (they land there; first hit), stay (true = lie there),
+//   to: [x, y, z, dx, dz] (they all head for this spot, spread over dx x dz: grated into a mouth, poured into a glass),
 //   show: [t0, t1] }]
 // script "mounds": [{ pos: [x, y, z], keys: [{ t, r, h }] (radius or [rx, rz], height), n (shreds on its surface), size, color, core, show, attach: { char, joint } }]
 //   a growing heap: a lumpy dome covered in shreds; "attach" sits it on a character's joint (pos then in character studs, e.g. y 5.2 = head top)
@@ -1241,6 +1242,7 @@ function buildShreds(script, shadow) {
     const n = Math.max(1, Math.round(c.rate * (c.end - c.start))), sd = e * 1009 + 17, P = [], R = (i, k) => rand(i * 9.13 + k * 3.7 + sd) - 0.5;
     for (let i = 0; i < n; i++) {
       const b = c.box, p0 = [b[0] + b[3] * R(i, 1), b[1] + b[4] * R(i, 2), b[2] + b[5] * R(i, 3)], v = [0, 1, 2].map(k => c.v[k] + 2 * c.vj[k] * R(i, 4 + k));
+      if (c.to) { const q = c.to, y0 = p0[1] - q[1], T = (v[1] + Math.sqrt(v[1] * v[1] + 2 * c.g * y0)) / c.g; v[0] = (q[0] + (q[3] || 0) * R(i, 4) - p0[0]) / T; v[2] = (q[2] + (q[4] || 0) * R(i, 6) - p0[2]) / T; }   // aimed
       let land = c.life ?? 9, hit = null;
       for (const s of c.surfaces || []) { const y0 = p0[1] - s[4]; if (y0 < 0) continue; const T = (v[1] + Math.sqrt(v[1] * v[1] + 2 * c.g * y0)) / c.g, x = p0[0] + v[0] * T, z = p0[2] + v[2] * T;
         if (T < land && x > s[0] && x < s[1] && z > s[2] && z < s[3]) { land = T; hit = [x, s[4] + 0.02 + 0.05 * (R(i, 8) + 0.5), z]; } }
