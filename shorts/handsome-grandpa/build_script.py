@@ -64,7 +64,10 @@ def add_set(props, windows):
 
 
 # ============================================================ living room (x 0)
-LR = living_room(lamp=(12.4, -9.3), tv=W3 + "tv.png")
+LR = living_room(lamp=(12.4, -9.3))
+for p in LR:
+    if p.get("id") == "tv":                                      # a plain white screen
+        del p["glow"]; p.update(color="#FFFFFF", flat=True)
 for x, c in ((8.3, "#C98B6B"), (10.6, "#7FA7C9")):               # two small pictures by the sofa wall
     LR.append({"size": [1.7, 2.1, 0.12], "pos": [x, 7.4, 10.94], "color": "#6B4A33"}); LR.append({"size": [1.35, 1.75, 0.06], "pos": [x, 7.4, 10.85], "color": c})
 # ============================================================ classroom (z -120)
@@ -305,7 +308,7 @@ act("mom", "point", T_MOM + 0.12, T_FB + 0.5, 0.16)
 act("grandpa", "sit", -5, 99, 0.01); act("grandpa", "sitAsleep", -5, T_SNAP, 0.01, tilt=TIP)
 for k in range(4):                                               # solid Zs drifting up from his head
     symbol("z", [-0.66, 5.6, 5.5], T_GP + 0.5 * k, T_GP + 1.1 + 0.5 * k, 0.46, 0.9, yaw=PI, sway=0.1, spin=0.4)
-    symbol("z", [-0.3, 5.6, 4.35], T_TV - 0.85 + 0.42 * k, min(T_GP, T_TV + 0.35 + 0.42 * k), 0.72, 2.3 if k < 3 else 0.8, yaw=0.0, sway=0.1, spin=0.4)
+    symbol("z", [-0.3, 5.6, 4.35], T_TV - 0.85 + 0.42 * k, min(T_GP, T_TV + 0.35 + 0.42 * k), 0.66, 1.3 * (min(T_GP, T_TV + 0.35 + 0.42 * k) - (T_TV - 0.85 + 0.42 * k)), yaw=0.0, sway=0.1, spin=0.4)
 # --- then (1): he walks up the school path, girls on both sides
 step("young", T_FB - 0.6, yd(0, -11.6), 0); go("young", T_FACE - 0.02, yd(0, -4.2), 0)
 for i, (x, z) in enumerate(((-3.1, -8.0), (3.1, -8.6), (-3.1, -12.0), (3.1, -12.8), (-3.2, -15.8))):

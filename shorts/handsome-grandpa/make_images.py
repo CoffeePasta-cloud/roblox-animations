@@ -51,10 +51,6 @@ def exam(graded):
 
 exam(False).save(os.path.join(HERE, "exam_blank.png")); exam(True).save(os.path.join(HERE, "exam_100.png"))
 
-tv = Image.open(os.path.join(HERE, "tv_source.jpg")).convert("RGB")                   # on TV: the user's picture, cut to the screen's shape (7.5 x 3.95)
-h = round(tv.width * 3.95 / 7.5); tv = tv.crop((0, 72, tv.width, 72 + h)).resize((1240, round(1240 * 3.95 / 7.5)), Image.LANCZOS).filter(ImageFilter.UnsharpMask(2, 60, 2)).point(lambda v: round(255 * (v / 255) ** 0.68))
-tv.save(os.path.join(HERE, "tv.png"))
-
 im = Image.new("RGBA", (512, 512), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
 d.polygon(HEART(256, 236, 225), fill="#B3123F"); d.polygon(HEART(256, 234, 200), fill="#FF4F81"); d.ellipse([120, 110, 200, 180], fill="#FFC2D4"); im.save(os.path.join(HERE, "heart.png"))
 im = Image.new("RGBA", (512, 512), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
