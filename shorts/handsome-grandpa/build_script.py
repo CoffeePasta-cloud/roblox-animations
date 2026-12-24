@@ -311,6 +311,7 @@ YL = {"light": {"keyDir": [-0.45, -0.75, -0.62], "key": 1.15, "keyColor": "#FFE6
 GL = {"light": {"keyDir": [0.35, -1, -0.55], "key": 0.95, "keyColor": "#FFF0DA", "ambient": 0.52, "ambientSky": "#FFF6EA", "ambientGround": "#C49A6A", "fill": 0.18, "fillColor": "#FFF0E0", "rim": 0.2, "rimDir": [0.4, -0.4, 0.9], "exposure": 0.92}}
 KL = {"light": {"keyDir": [1, -0.32, 0.3], "key": 1.7, "keyColor": "#FFB770", "ambient": 0.6, "ambientSky": "#D9C6AC", "ambientGround": "#8A735C", "fill": 0.32, "fillColor": "#FFE4C8", "rim": 0.15, "rimDir": [1, -0.3, 0.4], "exposure": 1.0}}
 HL = {"light": {}}
+BL = {"light": {"fill": 0.8, "fillColor": "#EAEEFA", "ambientGround": "#C9C6C4"}}   # grandpa from behind: his grey hair must not turn brown
 WH = lambda d: {"in": "whip", "whipLen": 0.22, "whipEase": "inOutBack", "whipDir": d}
 ALLG = [f"g{i}" for i in range(5)] + ["b0"]
 sh = lambda t, focus, pos, target, fov, **kw: {"start": t, "type": "medium", "focus": focus, "pos": pos, "target": target, "fov": fov, "move": "static", "handheld": 0.35, "sway": 0.04, **kw}
@@ -319,8 +320,8 @@ shots = [
     sh(0, "noob", [7.6, 4.4, 9.4], [8.25, 3.6, 0], 54, endPos=[7.8, 4.3, 8.7], require=["mom"], follow=False, intro={"back": 1.0, "up": 0.3, "dur": 1.0}),
     sh(T_IN, "noob", [MX - 0.95, 3.95, 0.1], [NX - 1.9, 3.5, 0], 58, endPos=[MX - 0.6, 3.85, 0.05], follow=False, **WH("right")),
     sh(T_MOM, "mom", [7.7, 4.7, 6.4], [6.0, 4.15, 0.3], 50, endPos=[7.4, 4.65, 5.9], follow=False, **WH("left")),
-    sh(T_TV, "grandpa", [1.15, 7.1, 10.4], [0.15, 4.7, -4], 52, endPos=[0.95, 6.9, 9.9], follow=False, **WH("left")),
-    sh(T_GP, "grandpa", [0.7, 4.7, 0.2], [0, 4.95, 5], 42, endPos=[0.2, 4.85, 1.3], endFov=27, moveT=[T_WAKE + 0.45, T_FB], moveEase="in", follow=False, **WH("up")),
+    sh(T_TV, "grandpa", [1.15, 7.1, 10.4], [0.15, 4.7, -4], 52, endPos=[0.95, 6.9, 9.9], follow=False, **WH("left"), **BL),
+    sh(T_GP, "grandpa", [0.7, 4.7, 0.2], [0, 4.95, 5], 42, endPos=[0.2, 4.85, 1.3], endFov=27, moveT=[T_WAKE + 0.45, T_FB], moveEase="in", follow=False, **WH("up"), **HL),
     # then
     sh(T_FB, "young", yd(0.8, 3.4, 1.7), yd(0, -8, 4.4), 56, endPos=yd(0.4, 3.0, 2.3), endTarget=yd(0, -4.5, 4.0), require=ALLG, follow=False, moveEase="linear", **YL),
     sh(T_FACE, "young", yd(0.9, 0.9, 4.5), yd(0, -4.2, 4.6), 42, endPos=yd(-0.4, 0.5, 4.6), endFov=38, moveEase="linear", follow=False, **WH("right")),

@@ -1411,7 +1411,12 @@
    "in": "whip",
    "whipLen": 0.22,
    "whipEase": "inOutBack",
-   "whipDir": "left"
+   "whipDir": "left",
+   "light": {
+    "fill": 0.8,
+    "fillColor": "#EAEEFA",
+    "ambientGround": "#C9C6C4"
+   }
   },
   {
    "start": 3.8,
@@ -1446,7 +1451,8 @@
    "in": "whip",
    "whipLen": 0.22,
    "whipEase": "inOutBack",
-   "whipDir": "up"
+   "whipDir": "up",
+   "light": {}
   },
   {
    "start": 5.45,
