@@ -35,14 +35,14 @@ def mom(extra=()):
 
 def grandpa(extra=()):
     """Grandpa today: the user's grandpa model (plaid shirt, dark trousers, white hair round a bald head). Loves pulling weird faces."""
-    return {"outfit": "grandpa", "face": "sleepy", "accessories": ["grandpaHair", *extra], "colors": skin()}
+    return {"outfit": "grandpa", "face": "grandpa_sleep", "accessories": ["grandpaHair", *extra], "colors": skin()}
 
 
 def young_grandpa(outfit="maleStudent", extra=()):
-    """Grandpa in his school days: black cool hair, calm handsome face, school uniform (or outfit="jersey" on the court)."""
+    """Grandpa in his school days: the user's black hair (youngHair), calm handsome face, school uniform (or outfit="jersey" on the court)."""
     if outfit == "jersey":
         outfit = "/assets/clothing/jersey.png"
-    return {"outfit": outfit, "face": "cool", "accessories": ["coolHair", *extra], "colors": skin()}
+    return {"outfit": outfit, "face": "cool", "faceY": 0.08, "accessories": ["youngHair", *extra], "colors": skin()}
 
 
 def dad_thumbs_up(show):

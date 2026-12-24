@@ -75,6 +75,7 @@ const ACCESSORIES = {
   phone: { file: '/assets/accessories/phone.glb', joint: 'rsh', top: 2.35, offset: [-1.5, 0, 0.12] }, // a smartphone in the right fist, extending past it (screen up when the arm points ahead: sitPhone); give it "show"
   thumbsUpHand: { file: '/assets/accessories/thumbs_up_hand.glb', joint: 'rsh', top: 2.6, offset: [-1.5, 0, 0.53] }, // user's thumbs-up fist over the end of the right arm (thumb forward at rest, up when the arm points ahead); give it "show": [t0, t1] and "color"
   grandpaHair: { file: '/assets/accessories/grandpa_hair.glb', joint: 'neck', top: 5.109, offset: [0.003, 0, -0.187], rotY: Math.PI }, // the user's grandpa: white hair round the back and sides (assets/clothing/src/grandpa.obj, group handle)
+  youngHair: { file: '/assets/accessories/young_hair.glb', normal: '/assets/accessories/young_hair_n.png', joint: 'neck', top: 5.765, offset: [0.0438, 0, -0.0365], rotY: Math.PI / 2 }, // young grandpa: the user's black hair (src/young_hair.obj, tinted with its Kd), placed as in the export
   scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI + 51 * Math.PI / 180 , faceWear: true },   // R faces forward, turned 51° so the long end sits on the noob's left
 };
 
@@ -387,6 +388,7 @@ class Character {
         if (pr.img || a.texture) { const tx = new B.Texture(a.texture || pr.img, scene, false, a.flipV ?? false); tx.hasAlpha = !!a.alpha; mt.diffuseTexture = tx; mt.useAlphaFromDiffuseTexture = !!a.alpha; } // opaque unless the accessory sets alpha: true
         else if (pr.color) mt.diffuseColor = new Color3(...pr.color.slice(0, 3));
         if (a.color) mt.diffuseColor = Color3.FromHexString(a.color);
+        if (a.normal) mt.bumpTexture = new B.Texture(a.normal, scene, false, false);
         mt.specularColor = new Color3(0.08, 0.08, 0.08); mt.backFaceCulling = !pr.doubleSided; // OBJ accessories are rewound outward by tools/obj-to-glb.py, so culling hides only inner faces
         m.material = mt; m.parent = this.j[a.joint || 'root']; m.receiveShadows = true; m.metadata = { faceWear: !!a.faceWear, show: a.show ? a.show.map(parseT) : null }; shadow.addShadowCaster(m);
       });
@@ -577,7 +579,11 @@ export const ANIMS = {
     ...(a.still ? { lArmP: 0.6, rArmP: 0.6 } : { lArmP: 2.85 + 0.2 * s, rArmP: 2.85 - 0.2 * s, lArmR: 0.06, rArmR: 0.06 }), headRoll: 0.2 * h, headYaw: 0.1 * h, headPitch: -0.04 }); },
   // basketball: run-up jump and one-handed slam. "slam" (s into the action): the right arm comes down; hangs on the rim until the end
   dunk: (t, d, a = {}) => { const sl = a.slam ?? 0.5, up = quadIO(Math.min(1, t / (sl * 0.6))), dn = Math.min(1, Math.max(0, (t - sl) / 0.09));
-    return pose({ rArmP: 0.6 + 2.45 * up - 0.75 * dn, lArmP: 0.5 * up, lArmR: 0.9 * up, lLegP: 0.95 * up - 0.5 * dn, rLegP: -0.55 * up + 0.3 * dn, lean: -0.12 * up + 0.24 * dn, headPitch: -0.3 * up + 0.2 * dn }); },
+    return pose({ rArmP: 0.6 + 2.45 * up - 0.75 * dn, lArmP: 0.5 * up, lArmR: 0.9 * up, lLegP: 0.95 * up - 0.5 * dn, rLegP: -0.55 * up + 0.3 * dn, lean: -0.12 * up + 0.24 * dn, headPitch: (a.head ?? -0.3) * up + 0.2 * dn, headYaw: (a.look ?? 0) * up }); },
+  // holding a picture frame up in front with both hands on its sides (pair with a prop carried by "root"); "p": how high the arms are
+  holdFrame: (t, d, a = {}) => pose({ lArmP: a.p ?? 1.05, rArmP: a.p ?? 1.05, lArmR: a.r ?? 0, rArmR: a.r ?? 0, headPitch: a.head ?? -0.1, headYaw: a.look ?? 0, headRoll: 0.05 * S(t * 2.2), rootY: 0.02 * S(t * 3.4) }),
+  // a cool head tilt at the camera (for a wink): tilts at "at" with a small overshoot
+  winkTilt: (t, d, a = {}) => { const u = easeOutBack(Math.min(1, Math.max(0, (t - (a.at ?? 0.3)) / 0.28))); return pose({ headRoll: -0.07 + (a.tilt ?? 0.36) * u, headYaw: 0.1 * u, headPitch: 0.05 * u, lArmR: 0.08, rArmR: 0.08, twist: 0.06 * u, rootY: 0.012 * S(t * 2.4) }); },
   // the handsome pose: a hand at the chin, the other arm relaxed, head a little tilted; and running a hand through the hair
   chinPose: (t) => pose({ rArmP: 1.95, rArmR: -0.5, lArmP: 0.12, lArmR: 0.12, headRoll: 0.09, headYaw: 0.06, headPitch: -0.03 + 0.015 * S(t * 2), rootY: 0.01 * S(t * 2) }),
   hairFlick: (t) => { const u = quadIO(Math.min(1, t / 0.45)), v = quadIO(Math.min(1, Math.max(0, (t - 0.45) / 0.4))); return pose({ rArmP: 2.5 * u - 0.5 * v, rArmR: 0.15 + 0.75 * v, headRoll: -0.16 * u + 0.3 * v, headPitch: 0.08 * u - 0.16 * v, headYaw: 0.12 * u - 0.2 * v, lArmR: 0.1 }); },
@@ -1046,6 +1052,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   const gm = new B.StandardMaterial('groundMat', scene);
   gm.diffuseColor = Color3.FromHexString(env.ground); // plain, no stud texture
   gm.specularColor = new Color3(1, 1, 1).scale(0.5 * (S_.propSpecular ?? 0.1));
+  ground.position.y = env.groundY ?? 0;   // lower it for indoor sets, so it can't show through or fight with a floor at y 0
   ground.material = gm; ground.receiveShadows = true;
 
   // props: box (default), wedge (Roblox WedgePart: tall at the back -z, slope down to the front +z), cylinder or sphere; optional id, show [t0, t1], keys [{t, pos, rotY, ease}],
@@ -1420,7 +1427,25 @@ function animateWater(w, t) {
     r.m.position.set(x, w.top + 0.06, z); r.m.scaling.set(R, 1, R); r.m.material.alpha = 0.7 * (1 - age) * Math.min(1, age * 5);
   }
 }
-function poseAt(t) {
+// "slowmo": [{ start, end, rates: [[t (video s), rate], ...] }]: between start and end the scene (characters, props) runs at "rate"
+// times normal speed, eased linearly between the listed times; the camera, music, text and effects keep real time.
+// At "end" the scene jumps back to real time, so put it on a cut. Actions, moves and props inside are timed in scene time.
+function sceneTime(t) {
+  for (const m of S_.slowmo || []) {
+    const a = parseT(m.start), b = parseT(m.end); if (t < a || t >= b) continue;
+    const R = m.rates.map(([x, r]) => [parseT(x), r]); let s = a, x0 = a, r0 = R[0][1];
+    for (const [x, r] of [...R, [b, R[R.length - 1][1]]]) {
+      if (x <= x0) { r0 = r; continue; }
+      const x1 = Math.min(x, t), r1 = r0 + (r - r0) * (x1 - x0) / (x - x0); s += (x1 - x0) * (r0 + r1) / 2;
+      if (x >= t) return s;
+      x0 = x; r0 = r;
+    }
+    return s;
+  }
+  return t;
+}
+function poseAt(tv) {
+  let t = sceneTime(tv);
   for (const id in chars) charState(id, t);
   for (const id in chars) for (const m of chars[id].root.getChildMeshes(false)) { const sw = m.metadata?.show; if (sw) m.setEnabled(t >= sw[0] && t < sw[1]); } // accessories with "show": [t0, t1]
   for (const p of PROPS) {
@@ -1433,6 +1458,7 @@ function poseAt(t) {
   }
   for (const w of WATERS) animateWater(w, t);
   for (const o of MOTES) o.m.position.set(o.x + 0.4 * S(t * 0.5 + o.ph), o.y + 0.3 * S(t * 0.7 + o.ph * 2) + 0.15 * t, o.z + 0.4 * S(t * 0.4 + o.ph * 3));
+  t = tv;   // the camera runs in real time
   let cam;
   if (SHOTS) {
     let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++;

@@ -5,6 +5,8 @@ python3 tools/face-mix.py clean <in.png> <out.png>
 python3 tools/face-mix.py mix <out.png> <eyes face|none> <mouth face|none> [--eyes-dy N] [--mouth-dy N] [--mouth-scale S]
     Eyes = the part of the first face above its eye/mouth gap, mouth = the part of the second below its gap
     (the widest empty horizontal band in the middle of the face). Faces are names in assets/faces (or paths), "none" leaves it out.
+python3 tools/face-mix.py wink <out.png> <open face> <closed face> [--right]
+    A wink: the closed eye (and half of the face) on the picture's left, or right with --right; the rest from the open face. Full size.
 """
 import os
 import sys
@@ -42,6 +44,16 @@ def clean(src, dst):
         out[edge, :3] = 0
         im = Image.fromarray(out, "RGBA")
     im.resize((S, S), Image.LANCZOS).save(dst)
+
+
+def wink(dst, open_face, closed, right=False):
+    path = lambda n: n if os.path.exists(n) else os.path.join(ROOT, "assets", "faces", n + ".png")
+    a, b = Image.open(path(open_face)).convert("RGBA"), Image.open(path(closed)).convert("RGBA")
+    b = b.resize(a.size, Image.LANCZOS) if b.size != a.size else b
+    w, h = a.size
+    box = (w // 2, 0, w, h) if right else (0, 0, w // 2, h)
+    a.paste(b.crop(box), box[:2])
+    a.save(dst)
 
 
 def gap(im):
@@ -84,6 +96,8 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if a[0] == "clean":
         clean(a[1], a[2])
+    elif a[0] == "wink":
+        wink(a[1], a[2], a[3], "--right" in a)
     else:
         kw = {}
         for k in ("--eyes-dy", "--mouth-dy", "--mouth-scale"):

@@ -12,19 +12,40 @@ bold = lambda s: ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans
 HEART = lambda cx, cy, r: [(cx + r * math.sin(a) ** 3, cy - r * (13 * math.cos(a) - 5 * math.cos(2 * a) - 2 * math.cos(3 * a) - math.cos(4 * a)) / 16) for a in [i * math.pi / 60 for i in range(120)]]
 
 
+pen = lambda s: ImageFont.truetype(os.path.join(ROOT, "assets/fonts/Caveat-Bold.ttf"), s)                    # his handwriting
+marker = lambda s: ImageFont.truetype(os.path.join(ROOT, "assets/fonts/CoveredByYourGrace.ttf"), s)        # the teacher's
+printed = lambda s: ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf", s)
+
+
+def write(im, x, y, text, font, fill, rnd, stroke=0, gap=1.0):
+    """Handwriting: every letter a little off in height, size and tilt; y = the line it sits on."""
+    for ch in text:
+        f = font(int(rnd.uniform(0.94, 1.07) * write.size)); w = f.getlength(ch); n = int(write.size * 2)
+        if ch != " ":
+            g = Image.new("RGBA", (n * 2, n * 2), (0, 0, 0, 0)); ImageDraw.Draw(g).text((n, n), ch, font=f, fill=fill, anchor="ls", stroke_width=stroke, stroke_fill=fill)
+            g = g.rotate(rnd.uniform(-6, 6), center=(n, n), resample=Image.BICUBIC); im.paste(g, (int(x - n), int(y - n + rnd.uniform(-0.05, 0.05) * write.size)), g)
+        x += w * gap * rnd.uniform(0.96, 1.06)
+    return x
+
+
 def exam(graded):
-    im = Image.new("RGB", (900, 1200), "#FBF7EA"); d = ImageDraw.Draw(im)
-    d.text((60, 40), "MATH EXAM", font=bold(64), fill="#1E1E26"); d.line([60, 130, 840, 130], fill="#1E1E26", width=5)
-    d.text((60, 145), "Name: Grandpa, age 17", font=hand(56), fill="#2457C5")
-    rows = ["1)  12 x 12 = 144", "2)  x² = 81,  x = 9", "3)  √196 = 14", "4)  7! = 5040", "5)  3x + 5 = 20,  x = 5", "6)  2¹⁰ = 1024"]
-    for i, r in enumerate(rows):
-        y = 420 + 122 * i
-        d.line([60, y + 92, 840, y + 92], fill="#C9D3E6", width=3); d.text((70, y + 10), r, font=hand(66), fill="#2A2A33")
-        if graded: d.line([(690, y + 50), (720, y + 82), (790, y + 6)], fill="#D81E2C", width=13, joint="curve")
+    """Only the questions are printed; the title, the name, the answers and the marks are written by hand."""
+    im = Image.new("RGB", (900, 1200), "#FBF7EA"); d = ImageDraw.Draw(im); r = random.Random(8); INK, RED = "#1F3FA8", "#D81E2C"
+    write.size = 118; write(im, 60, 128, "Math Exam", pen, "#23232C", r, 1); d.line([(58, 146), (300, 141), (560, 147), (842, 142)], fill="#23232C", width=5, joint="curve")
+    write.size = 76; write(im, 62, 222, "Name: Grandpa, age 17", pen, INK, r)
+    rows = [("1)  12 × 12 =", "144"), ("2)  x² = 81", "x = 9"), ("3)  √196 =", "14"), ("4)  7! =", "5040"), ("5)  3x + 5 = 20", "x = 5"), ("6)  2¹⁰ =", "1024")]
+    for i, (q, a) in enumerate(rows):
+        y = 452 + 117 * i
+        d.line([60, y + 92, 840, y + 92], fill="#C9D3E6", width=3); d.text((66, y + 74), q, font=printed(46), fill="#2A2A33", anchor="ls")
+        write.size = 104; write(im, 66 + printed(46).getlength(q) + 30, y + 76, a, pen, INK, r, 1)
+        if graded:
+            k = r.randrange(-8, 9); d.line([(700, y + 50 + k), (726, y + 84 + k), (752, y + 44), (806, y - 4 + k)], fill=RED, width=12, joint="curve")
     if graded:
-        lay = Image.new("RGBA", (620, 300), (0, 0, 0, 0)); q = ImageDraw.Draw(lay)
-        q.text((40, 20), "100", font=bold(190), fill="#D81E2C"); q.ellipse([8, 8, 490, 282], outline="#D81E2C", width=13); q.text((500, 60), "A+", font=bold(80), fill="#D81E2C")
-        lay = lay.rotate(8, expand=True, resample=Image.BICUBIC); im.paste(lay, (240, 170), lay)
+        lay = Image.new("RGBA", (700, 330), (0, 0, 0, 0)); q = ImageDraw.Draw(lay)
+        write.size = 200; write(lay, 92, 200, "100", marker, RED, r, 5, 1.32); write.size = 150; write(lay, 455, 190, "A+", marker, RED, r, 3, 1.1)
+        ring = [(218 + (182 + 7 * math.sin(2.3 * a)) * math.cos(a) + 3 * a, 140 + (98 + 5 * math.sin(1.7 * a)) * math.sin(a) - 2 * a) for a in [-2.2 + 6.9 * k / 90 for k in range(91)]]   # one quick loop, its ends overlapping
+        q.line(ring, fill=RED, width=11, joint="curve")
+        lay = lay.rotate(5, expand=True, resample=Image.BICUBIC); im.paste(lay, (230, 188), lay)
     return im
 
 
