@@ -33,6 +33,26 @@ def mom(extra=()):
             "colors": skin()}
 
 
+def bow_at(x, y, z, yaw, roll, scale=0.72):
+    """The red ribbon on a female character's left temple, turned outward (granny wears the same one as when she was young)."""
+    from scipy.spatial.transform import Rotation
+    q = [round(float(v), 4) for v in Rotation.from_euler("zxy", [roll, -18, yaw], degrees=True).as_quat()]
+    return {"file": "/assets/accessories/bow.glb", "joint": "neck", "scale": scale, "at": [x, y, z], "q": q}
+
+
+def granny(extra=()):
+    """Granny: grey bun, round glasses, her red bow, plum dress (female torso), warm wrinkly smile."""
+    return {"outfit": "/assets/clothing/granny.png", "body": "female", "face": "granny", "colors": skin(),
+            "accessories": ["bunHair", "roundGlasses", bow_at(0.60, 1.30, 0.36, 34, -28), *extra]}
+
+
+def young_granny(extra=(), hair="#826650"):
+    """Granny as a schoolgirl: long side-swept light-brown hair that moves in the wind, the red bow, sailor uniform (female torso)."""
+    return {"outfit": "femaleStudent", "body": "female", "face": "pretty", "faceY": 0.06, "colors": skin(),
+            "accessories": [{"preset": "blondeHair2", "color": hair, "wind": {"amp": 0.10, "rate": 0.55, "push": [0.05, -0.04]}},
+                            bow_at(0.62, 1.22, 0.42, 32, -28), *extra]}
+
+
 def dad_thumbs_up(show):
     """Dad's thumbs-up fist over his right hand (pair with the peekThumb / thumbsUp actions), visible for show=[t0, t1]."""
     return {"preset": "thumbsUpHand", "color": SKIN, "show": show}

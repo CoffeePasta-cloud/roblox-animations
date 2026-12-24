@@ -371,17 +371,21 @@ class Character {
       if (!A) continue;
       const sc = a.scale ?? 1, cx = (A.min[0] + A.max[0]) / 2, cz = (A.min[2] + A.max[2]) / 2, pv = PIVOT[a.joint || 'root'], o = a.offset || [0, 0, 0];
       const ry = a.rotY || 0, cs = Math.cos(ry), sn = Math.sin(ry);
+      const sq = a.at ? new Quaternion(...(a.q || [0, 0, 0, 1])) : null;   // socket form: the model's own origin at "at" (joint-local studs), turned by "q" (tools/grip.py solves both for a pose)
       A.prims.forEach((pr, k) => {
         const P = new Float32Array(pr.P.length);
-        for (let i = 0; i < P.length; i += 3) {
+        if (sq) for (let i = 0; i < P.length; i += 3) { const v = rotV([pr.P[i] * sc, pr.P[i + 1] * sc, pr.P[i + 2] * sc], sq); P[i] = v.x + a.at[0]; P[i + 1] = v.y + a.at[1]; P[i + 2] = v.z + a.at[2]; }
+        else for (let i = 0; i < P.length; i += 3) {
           const x = (pr.P[i] - cx) * sc * (a.mirrorX ? -1 : 1), y = (pr.P[i + 1] - A.max[1]) * sc, z = (pr.P[i + 2] - cz) * sc;
           P[i] = cs * x + sn * z + o[0] - pv[0]; P[i + 1] = y + (a.top ?? pv[1]) + o[1] - pv[1]; P[i + 2] = -sn * x + cs * z + o[2] - pv[2];
         }
-        let Nn = pr.N; if (Nn && (ry || a.mirrorX)) { Nn = new Float32Array(pr.N); for (let i = 0; i < Nn.length; i += 3) { const x = pr.N[i] * (a.mirrorX ? -1 : 1), z = pr.N[i + 2]; Nn[i] = cs * x + sn * z; Nn[i + 2] = -sn * x + cs * z; } }
+        let Nn = pr.N; if (Nn && sq) { Nn = new Float32Array(pr.N); for (let i = 0; i < Nn.length; i += 3) { const v = rotV([pr.N[i], pr.N[i + 1], pr.N[i + 2]], sq); Nn[i] = v.x; Nn[i + 1] = v.y; Nn[i + 2] = v.z; } }
+        else if (Nn && (ry || a.mirrorX)) { Nn = new Float32Array(pr.N); for (let i = 0; i < Nn.length; i += 3) { const x = pr.N[i] * (a.mirrorX ? -1 : 1), z = pr.N[i + 2]; Nn[i] = cs * x + sn * z; Nn[i + 2] = -sn * x + cs * z; } }
         const m = new B.Mesh(id + 'acc' + ai + (k ? '.' + k : ''), scene), vd = new B.VertexData();
         vd.positions = P; if (Nn) vd.normals = Nn; if (pr.UV) vd.uvs = pr.UV; vd.indices = pr.I || [...Array(P.length / 3).keys()];
         if (!Nn) { const nn = []; B.VertexData.ComputeNormals(P, vd.indices, nn); vd.normals = nn; }
-        vd.applyToMesh(m);
+        vd.applyToMesh(m, !!a.wind);
+        if (a.wind) (this.windy ??= []).push({ m, P0: Float32Array.from(P), ...a.wind });
         const mt = new B.StandardMaterial(id + 'accMat' + k, scene);
         if (pr.img || a.texture) { const tx = new B.Texture(a.texture || pr.img, scene, false, a.flipV ?? false); tx.hasAlpha = !!a.alpha; mt.diffuseTexture = tx; mt.useAlphaFromDiffuseTexture = !!a.alpha; } // opaque unless the accessory sets alpha: true
         else if (pr.color) mt.diffuseColor = new Color3(...pr.color.slice(0, 3));
@@ -396,6 +400,18 @@ class Character {
   accList() {
     const main = S_.mainCharacter ?? Object.keys(S_.characters || {})[0];
     return this.cfg.accessories ?? (this.id === main ? ['scarf'] : []);
+  }
+  // accessory "wind": { amp (studs at the tips, 0.12), rate (0.9 waves/s), from (joint-local y where the hair starts to move, 0.35), len (studs down to full amp, 2.4), push: [x, z] steady lean, t: [t0, t1] }
+  setWind(t) {
+    for (const w of this.windy || []) {
+      if (!this.root.isEnabled() || !w.m.isEnabled() || (w.t && (t < parseT(w.t[0]) || t >= parseT(w.t[1])))) continue;
+      const P0 = w.P0, P = w.buf ??= new Float32Array(P0.length), A = w.amp ?? 0.12, f = (w.rate ?? 0.9) * 2 * PI, y0 = w.from ?? 0.35, L = w.len ?? 2.4, [px, pz] = w.push || [0, 0];
+      for (let i = 0; i < P0.length; i += 3) {
+        const x = P0[i], y = P0[i + 1], z = P0[i + 2], d = Math.min(1.3, Math.max(0, (y0 - y) / L)), k = d * d * (3 - 1.2 * d) / 1.8, ph = f * t - y * -1.5 + x * 0.9;
+        P[i] = x + k * (px + A * (S(ph) + 0.35 * S(2.1 * ph + z * 2))); P[i + 1] = y + k * A * 0.25 * S(ph + 1); P[i + 2] = z + k * (pz + A * 0.6 * S(ph * 0.8 + 2 + x));
+      }
+      w.m.updateVerticesData(B.VertexBuffer.PositionKind, P);
+    }
   }
   setPencil(t) {
     for (const p of this.pencils) {
@@ -459,7 +475,15 @@ const COVER = { P: 2.67, R: 1.05 };   // both hands over the mouth (sneeze "cove
 const OH_NO = { lArmP: 2.75, rArmP: 2.75, lArmR: 0.5, rArmR: 0.5, lLegP: PI / 2, rLegP: PI / 2, headPitch: -0.08, lean: -0.04 };   // both hands on the head
 const SMACK = { lo: 0.2, hi: 1.25, rR: -0.3, lP: 0.72, lR: -0.55 };   // slipperSmack: right arm pitch range and roll, left arm pitch and roll
 const PEEK_FACE = (t) => ({ tilt: 0.45, lLegR: -0.62, rLegR: 0.45, rootY: 0.16, rArmP: -0.3, rArmR: 1.55, lArmR: 0.1, headYaw: -1.2, headRoll: -0.15, headPitch: 0.03 + 0.015 * S(t * 1.7) });
+const KEYS_ANIM = (t, d, a) => { // "keys": [{ t (s into the action), ease, any pose value }], a value not given stays as in the key before
+  const ks = a._K ??= a.keys.reduce((l, k) => { l.push({ ...(l.at(-1) || pose()), ...k }); return l; }, []);
+  let i = 0; while (i + 1 < ks.length && ks[i + 1].t <= t) i++;
+  const p = ks[i], q = ks[i + 1] || p, u = q === p ? 0 : (EASE[q.ease] || quadIO)(Math.min(1, Math.max(0, (t - p.t) / Math.max(1e-3, q.t - p.t))));
+  const o = Object.fromEntries(KEYS.map(k => [k, p[k] + (q[k] - p[k]) * u]));
+  const br = a.breathe ?? 1; o.rootY += 0.02 * br * S(t * 2.4); o.headPitch += 0.015 * br * S(t * 1.6); o.lArmP += 0.015 * br * S(t * 2.1); o.rArmP += 0.015 * br * S(t * 2.1 + 0.4); return o;
+};
 export const ANIMS = {
+  keys: KEYS_ANIM,
   idle: (t) => pose({ rootY: 0.03 * S(t * 2.2), lArmR: 0.05 + 0.03 * S(t * 2.2), rArmR: 0.05 + 0.03 * S(t * 2.2), headPitch: 0.03 * S(t * 1.1) }),
   wave: (t) => pose({ rArmP: 0.2, rArmR: 2.45 + 0.3 * S(t * 11), headRoll: 0.12, headYaw: -0.1, lArmR: 0.08 }),
   point: (t) => pose({ rArmP: 1.45 + 0.03 * S(t * 3), rArmR: 0.45, lean: 0.05, headPitch: -0.05 }),
@@ -726,7 +750,7 @@ function drawSkitText(g, t) {
     g.textAlign = 'center'; g.font = '800 46px Montserrat';
     const words = S_.title.split(' '), rows = []; let cur = '';
     for (const w of words) { const n = cur ? cur + ' ' + w : w; if (g.measureText(n).width > 640 && cur) { rows.push(cur); cur = w; } else cur = n; }
-    rows.push(cur);
+    rows.push(cur); if (S_.title.includes('\n')) rows.splice(0, rows.length, ...S_.title.split('\n'));   // your own line breaks
     rows.forEach((r, k) => sh(() => g.fillText(r, W / 2, H * 0.085 + k * 56)));
   }
   for (const l of LABELS) if (t >= l.start && t < l.end) { g.textAlign = 'left'; g.font = '800 54px Montserrat'; sh(() => g.fillText(l.text, W * 0.075, H * 0.19)); }
@@ -1031,7 +1055,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   const gm = new B.StandardMaterial('groundMat', scene);
   gm.diffuseColor = Color3.FromHexString(env.ground); // plain, no stud texture
   gm.specularColor = new Color3(1, 1, 1).scale(0.5 * (S_.propSpecular ?? 0.1));
-  ground.material = gm; ground.receiveShadows = true;
+  ground.material = gm; ground.receiveShadows = true; ground.position.y = env.groundY ?? 0;   // "environment": { "groundY": -0.15 } drops it under sets whose own floor top is at 0 (else the two flicker)
 
   // props: box (default), wedge (Roblox WedgePart: tall at the back -z, slope down to the front +z), cylinder or sphere; optional id, show [t0, t1], keys [{t, pos, rotY, ease}],
   // fall {t, spin}, glow colour, alpha (glass), noShadow
@@ -1256,6 +1280,12 @@ function placeCarried(p, t) {
   } else r = carriedPose(p, t);
   p.m.position.copyFrom(r.pos); p.m.rotationQuaternion = r.q;
 }
+// "bake": { t0, fps, v: [x, y, z, qx, qy, qz, qw, ...] }: a recorded motion (a physics simulation, one row of 7 per frame); holds its first / last row outside it
+function placeBaked(p, t) {
+  const b = p.bake, n = b.v.length / 7, f = Math.min(n - 1, Math.max(0, (t - parseT(b.t0)) * b.fps)), i = Math.min(n - 1, Math.floor(f + 1e-4)), j = Math.min(n - 1, i + 1), u = Math.max(0, f - i), v = b.v;
+  p.m.position.set(...[0, 1, 2].map(k => lerp(v[i * 7 + k], v[j * 7 + k], u)));
+  const q = (r) => new Quaternion(v[r * 7 + 3], v[r * 7 + 4], v[r * 7 + 5], v[r * 7 + 6]); p.m.rotationQuaternion = Quaternion.Slerp(q(i), q(j), u);
+}
 function headAt(id, t) { // world position of a character's head at t (leaves the pose at t)
   charState(id, t); const n = chars[id].j.neck, chain = []; for (let q = n; q; q = q.parent) chain.unshift(q);
   chain.forEach(q => q.computeWorldMatrix(true)); return n.getAbsolutePosition().clone();
@@ -1368,7 +1398,7 @@ function charState(id, t) {
     const fade = Math.max(a.fade ?? 0.3, 1e-3), qc = (x) => quadIO(Math.min(1, Math.max(0, x))), w = Math.min(qc((t - a.start) / Math.max(a.fadeIn ?? fade, 1e-3)), qc((a.end - t) / Math.max(a.fadeOut ?? fade, 1e-3)));   // fadeIn / fadeOut override fade
     if (w <= 0) continue;
     const q = ANIMS[a.anim]((t - a.start) * (a.speed || 1), a.end - a.start, a);   // speed: play the animation faster (2 = twice)
-    for (const k of KEYS) p[k] = lerp(p[k], q[k], w);
+    for (const k of a.only || KEYS) p[k] = lerp(p[k], q[k], w);   // "only": [pose values this action drives], e.g. the arms while the legs walk
   }
   if (cfg.bob !== false) for (const ln of TL.lines) if (ln.char === id) for (const wd of ln.words) { // head bob per spoken word
     const u = (t - wd.start) / Math.max(0.12, wd.end - wd.start);
@@ -1411,6 +1441,7 @@ function poseAt(t) {
     p.m.setEnabled(vis);
     if (vis && p.carry) { placeCarried(p, t); continue; }
     if (vis && p.throw) { placeThrown(p, t); continue; }
+    if (vis && p.bake) { placeBaked(p, t); continue; }
     if (vis && (p.keys || p.fall)) { const q = propState(p, t); p.m.position.set(...q.pos); p.m.rotation.set(q.rx + (p.rotX || 0), q.rotY, q.rz + (p.rotZ || 0)); }
     else if (vis && !p._placed && !p.child) { p.m.position.set(...p.pos); p.m.rotation.y = p.rotY || 0; p._placed = true; }
   }
@@ -1418,7 +1449,7 @@ function poseAt(t) {
   for (const o of MOTES) o.m.position.set(o.x + 0.4 * S(t * 0.5 + o.ph), o.y + 0.3 * S(t * 0.7 + o.ph * 2) + 0.15 * t, o.z + 0.4 * S(t * 0.4 + o.ph * 3));
   let cam;
   if (SHOTS) {
-    let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++;
+    let i = shotIndex(t);
     const sh = SHOTS[i], end = SHOTS[i + 1]?.start ?? TL.duration;
     const u = Math.min(1, Math.max(0, (t - sh.start) / Math.max(0.01, end - sh.start)));
     let w = sh.moveEase === 'linear' && !sh.moveT ? u : S_?.ease === 'quad' ? blend(u) : backIO(u);
@@ -1524,7 +1555,7 @@ function poseAt(t) {
   camera.position.set(...cam.pos);
   { // hide characters standing between the camera and what the shot looks at
     const P = cam.pos, Tg = cam.target, dv = Tg.map((v, k) => v - P[k]), dl = Math.hypot(...dv) || 1, u = dv.map(v => v / dl);
-    const cur = SHOTS ? SHOTS.find((s, i) => s.start <= t && !(SHOTS[i + 1]?.start <= t)) : null;
+    const cur = SHOTS ? SHOTS[shotIndex(t)] : null;
     const keepSet = new Set([cur?.track, cur?.focus, ...(cur?.require || [])].filter(x => typeof x === 'string'));
     for (const id in chars) {
       const c = chars[id], q = charPos(id, t), sc = c.cfg.scale || 1;
@@ -1534,7 +1565,7 @@ function poseAt(t) {
         const perp = Math.hypot(...w.map((v, k) => v - s * u[k]));
         if (s > -0.8 && s < dl - 1.0 && perp < 1.7 * sc) block = true;
       }
-      c.root.setEnabled(keepSet.has(id) || !block);
+      c.root.setEnabled(keepSet.has(id) || !block); if (c.windy) c.setWind(t);
     }
   }
   camera.fov = (cam.fov || 40) * PI / 180;
@@ -1588,7 +1619,8 @@ function floatMath(g, t) {
   }
   g.restore();
 }
-const shotIndex = (t) => { let i = 0; while (SHOTS && i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++; return i; };
+let FORCE_SHOT = null;   // set while a dissolve draws the other side of its cut
+const shotIndex = (t) => { if (FORCE_SHOT !== null) return FORCE_SHOT; let i = 0; while (SHOTS && i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++; return i; };
 // motion blur across motion transitions: S_.transitionBlur = { win (s each side of the cut), samples, shutter (s) }
 function blurAt(t) {
   const tb = S_.transitionBlur; if (!tb || !SHOTS) return null;
@@ -1599,7 +1631,7 @@ let LAST_CAM = null;
 function draw3d(t) {
   const cam = poseAt(t); LAST_CAM = cam;
   if (SHOTS && SHOTS.some(s => s.light)) { // per-shot "light": overrides that hold from that shot on (sun, ambient, exposure) - a different room after a cut
-    let lo = null; for (const s of SHOTS) { if (s.start > t) break; if (s.light) lo = s.light; }
+    let lo = null; for (const s of SHOTS.slice(0, shotIndex(t) + 1)) if (s.light) lo = s.light;
     if (lo !== LCUR) {
       LCUR = lo; const L = { ...LBASE, ...(lo || {}) };
       HEMI.intensity = L.ambient; HEMI.diffuse = Color3.FromHexString(L.ambientSky); HEMI.groundColor = Color3.FromHexString(L.ambientGround);
@@ -1759,10 +1791,57 @@ function drawImpact(t) {
   for (let i = 0; i < N; i++) { const v = out[i] ? 0 : 255; px[4 * i] = px[4 * i + 1] = px[4 * i + 2] = v; px[4 * i + 3] = 255; }
   out2d.putImageData(id, 0, 0);
 }
+// ---------- flashbacks ----------
+const layer = (n) => { const L = (layer.c ??= {}); if (!L[n]) { L[n] = document.createElement('canvas'); L[n].width = W; L[n].height = H; } return L[n]; };
+// shot "in": "memory" (length "inLen", 0.8 s): a dissolve through the cut with a watery ripple and a warm glow, both sides still moving
+function drawDissolve(t) {
+  if (!SHOTS) return false;
+  const i = SHOTS.findIndex((s, k) => k > 0 && s.in === 'memory' && Math.abs(t - s.start) < (s.inLen ?? 0.8) / 2); if (i < 0) return false;
+  const s = SHOTS[i], L = s.inLen ?? 0.8, u = (t - (s.start - L / 2)) / L, a = quadIO(u), bump = Math.sin(PI * u);
+  const A = layer('disA'), g = A.getContext('2d');
+  FORCE_SHOT = i - 1; draw3d(t); g.clearRect(0, 0, W, H); g.drawImage(glCanvas, 0, 0, W, H); if (SHOTS[i - 1].memory) memoryLook(g, t, SHOTS[i - 1].memory, 1);
+  FORCE_SHOT = i; draw3d(t); const Bc = layer('disB'), h = Bc.getContext('2d'); h.clearRect(0, 0, W, H); h.drawImage(glCanvas, 0, 0, W, H); if (s.memory) memoryLook(h, t, s.memory, 1);
+  FORCE_SHOT = null;
+  h.globalAlpha = 1 - a; h.drawImage(A, 0, 0); h.globalAlpha = 1;
+  const amp = (s.ripple ?? 26) * bump, st = 4;                        // ripple: rows slide sideways on a travelling wave
+  for (let y = 0; y < H; y += st) { const dx = amp * Math.sin(y / 95 + t * 13) + amp * 0.4 * Math.sin(y / 41 - t * 9), z = 1 + 2 * amp / W; out2d.drawImage(Bc, 0, y, W, st, W / 2 - W * z / 2 + dx, y, W * z, st); }
+  out2d.save(); out2d.globalCompositeOperation = 'screen'; out2d.fillStyle = `rgba(255,236,205,${0.55 * bump * bump})`; out2d.fillRect(0, 0, W, H); out2d.restore();
+  return true;
+}
+// shot "memory": true | { sepia 0.22, glow 0.34, haze 0.55, grain 0.05 }: the soft, warm look of a memory (a blurred glow, cream haze closing in on the edges, drifting dust)
+function memoryLook(g, t, o, k) {
+  o = o === true ? {} : o; const c = g.canvas, T = layer('memT'), q = T.getContext('2d');
+  q.filter = `sepia(${(o.sepia ?? 0.22) * k}) saturate(${1 + 0.12 * k}) brightness(${1 + 0.05 * k}) contrast(${1 - 0.05 * k})`; q.clearRect(0, 0, W, H); q.drawImage(c, 0, 0); q.filter = 'none';
+  g.clearRect(0, 0, W, H); g.drawImage(T, 0, 0);
+  const S1 = layer('memS'), r = S1.getContext('2d'); r.clearRect(0, 0, W, H); r.filter = 'blur(6px) brightness(0.95)'; r.drawImage(T, 0, 0, W / 4, H / 4); r.filter = 'none';   // glow: a small blurred copy, screened back
+  g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = (o.glow ?? 0.34) * k; g.imageSmoothingQuality = 'high'; g.drawImage(S1, 0, 0, W / 4, H / 4, 0, 0, W, H); g.restore();
+  g.save(); g.translate(W / 2, H * 0.48); g.scale(1, H / W * 0.92);
+  const v = g.createRadialGradient(0, 0, W * 0.40, 0, 0, W * 0.74); v.addColorStop(0, 'rgba(255,240,214,0)'); v.addColorStop(1, `rgba(255,238,210,${(o.haze ?? 0.55) * k})`); g.fillStyle = v; g.fillRect(-W, -W, 2 * W, 2 * W); g.restore();
+  g.save(); for (let i = 0; i < (o.dust ?? 26); i++) { // soft specks of dust floating in the light
+    const sp = 0.012 + 0.02 * rand(i + 50), x = ((rand(i) + t * sp * (rand(i + 9) < 0.5 ? -1 : 1)) % 1 + 1) % 1, y = ((rand(i + 20) - t * sp * 0.8) % 1 + 1) % 1, R = 3 + 7 * rand(i + 70);
+    const al = 0.30 * k * (0.5 + 0.5 * Math.sin(t * (1 + rand(i + 33)) + i)); g.fillStyle = `rgba(255,248,226,${al})`; g.beginPath(); g.arc(x * W, y * H, R, 0, 2 * PI); g.fill(); }
+  g.restore();
+}
+// "emotes": [{ char, text ("?", "!") or icon: "heart", start, end, at: [dx, dy, dz] (studs from the head centre), size (px), color, spread }]: a mark that pops up by a head and follows it
+function drawEmotes(g, t) {
+  for (const [i, e] of (S_.emotes || []).entries()) {
+    const a = parseT(e.start), b = parseT(e.end); if (t < a || t >= b || !chars[e.char]) continue;
+    const c = chars[e.char], n = c.j.neck, chain = []; for (let q = n; q; q = q.parent) chain.unshift(q); chain.forEach(q => q.computeWorldMatrix(true));
+    const sc = c.cfg.scale || 1, o = e.at || [0.9, 1.6, 0], u = t - a, vm = camera.getViewMatrix().m, r = o[0] * sc, w = n.getAbsolutePosition().add(new Vector3(vm[0] * r, vm[4] * r + o[1] * sc + (e.rise || 0) * u, vm[8] * r));   // at: [toward the right of the screen, up]
+    const s = Vector3.Project(w, B.Matrix.Identity(), scene.getTransformMatrix(), camera.viewport.toGlobal(W, H)); if (s.z < 0 || s.z > 1) continue;
+    const k = easeOutBack(Math.min(1, u / 0.28)) * Math.min(1, (b - t) / 0.12), R = e.size ?? 170;
+    g.save(); g.translate(s.x, s.y); g.rotate((e.rot ?? 0.14) + 0.10 * Math.sin(t * 5 + i)); g.scale(k, k); g.lineJoin = 'round'; g.shadowColor = 'rgba(0,0,0,0.35)'; g.shadowBlur = 14; g.shadowOffsetY = 5;
+    if (e.icon === 'heart') { const h = R / 32; g.beginPath(); for (let j = 0; j <= 60; j++) { const q = j / 60 * 2 * PI; g.lineTo(16 * Math.sin(q) ** 3 * h, -(13 * Math.cos(q) - 5 * Math.cos(2 * q) - 2 * Math.cos(3 * q) - Math.cos(4 * q)) * h); } g.closePath();
+      g.fillStyle = e.color || '#F2386A'; g.strokeStyle = '#FFFFFF'; g.lineWidth = R * 0.09; g.stroke(); g.shadowColor = 'transparent'; g.fill(); }
+    else { g.font = `900 ${R}px Montserrat`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeStyle = '#1B1B20'; g.lineWidth = R * 0.16; g.strokeText(e.text, 0, 0); g.shadowColor = 'transparent'; g.fillStyle = e.color || '#FFFFFF'; g.fillText(e.text, 0, 0); }
+    g.restore();
+  }
+}
 export function renderAt(t) {
   t = impactT(t);
   const tb = blurAt(t), n = tb ? (tb.samples ?? 8) : 1, sh = tb ? (tb.shutter ?? 1 / 30) : 0;
   out2d.clearRect(0, 0, W, H);
+  if (drawDissolve(t)) { drawEmotes(out2d, t); drawSkitText(out2d, t); return outCanvas.toDataURL('image/jpeg', 0.93); }
   for (let k = 0; k < n; k++) { // running average of sub-frames over the shutter
     draw3d(n > 1 ? t + sh * (k / (n - 1) - 0.5) : t);
     out2d.globalAlpha = 1 / (k + 1); out2d.drawImage(glCanvas, 0, 0, W, H);
@@ -1787,7 +1866,9 @@ export function renderAt(t) {
     if (sh.in === 'white' && t - sh.start < b) wh = Math.max(wh, 1 - smooth((t - sh.start) / b));
     if (wh > 0) { out2d.fillStyle = `rgba(250,250,250,${wh * 0.95})`; out2d.fillRect(0, 0, W, H); }
   }
+  if (curShot(t)?.memory) memoryLook(out2d, t, curShot(t).memory, 1);
   floatMath(out2d, t);
+  drawEmotes(out2d, t);
   drawSkitText(out2d, t);
   const aw = activeWord(TL.lines, t);
   if (S_.captions !== false) drawSubtitle(out2d, aw, t, aw ? (S_.characters?.[aw.char]?.subtitleColor || '#FFFFFF') : '#fff');
@@ -1819,7 +1900,7 @@ export function checkContacts(step = 1 / 15, tol = 0.05) {
   const found = new Map(), label = (p) => p.id || `prop ${PROPS.indexOf(p)} [${p.size.map(v => +v.toFixed(2)).join('x')} @ ${p.pos.map(v => +v.toFixed(2)).join(',')}]`;
   for (let t = 0; t <= TL.duration + 1e-6; t += step) {
     poseAt(t); updateWorld();
-    const props = PROPS.filter(p => p.m.isEnabled() && !p.water && !p.decal);
+    const props = PROPS.filter(p => p.m.isEnabled() && !p.water && !p.decal && !p.noContact);   // "noContact": loose bits meant to touch (letters, petals)
     for (const id in chars) {
       const c = chars[id]; if (!c.root.isEnabled()) continue;
       for (const m of c.root.getChildMeshes(false)) {

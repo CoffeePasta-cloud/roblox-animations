@@ -354,6 +354,21 @@ Everything below was tuned with the user shot by shot; start every new hand-stag
 - **Outfit skin = head colour**: skin baked into a clothing atlas renders more orange than the head. Make it transparent with `python3 tools/clear_skin.py assets/clothing/<x>.png "#RRGGBB"` (the baked skin colour) so the character's own skin colour shows; `dad.png` is done this way. Check new outfits next to the head in neutral light.
 - **More poses**: `sitOhNo` (sitting, both hands on the head, trembling), `dodgeBack` (from that, flung onto its back in 0.12 s; raise y ~0.25 so the scarf clears the blanket), `enterSide` (stepping in side-on, torso and head turned right), `gasp`, `slipperSmack` (pair with the `slipper_hand.glb` accessory on `rsh`: `"top": 2.45, "offset": [-0.76, 0, 0.67], "rotY": 1.0`). For arms raised above the shoulder, the roll sign flips: positive roll brings the hands in toward the head.
 
+## Flashback and love-story kit (from `shorts/grandma-photo/build_script.py`, a 17 s music skit)
+
+- **Keyframed acting**: `{"char", "anim": "keys", "start", "end", "keys": [{"t": <s into the action>, "ease", ...pose values}], "breathe": 1}`. Any pose value (`lArmP`, `headYaw`, `twist`, `rootY`, ...); one that a key leaves out carries over from the key before. Use it instead of writing a new `ANIMS` function for a one-off gesture. `"only": ["lArmP", ...]` on any action limits it to those values (hold the arms while the legs walk).
+- **Hands together in front**: arms ~1 rad forward with `lArmR/rArmR -0.66`, `lArmX -0.26`, `rArmX 0.26`. Roll barely moves the hands once the arms point level.
+- **Object in a hand, exactly placed**: `tools/grip.py`: `{"file", "joint": "rsh", **grip("rsh", <the pose>, [x, y, z], [rx, ry, rz])}` works out the joint-local `at` / `q` so the object sits at that place (character studs) in that pose, then it moves with the hand. Give one object two grips with two `show` windows (rose behind the back, then held out) and switch in the middle of the swing.
+- **Hair in the wind**: `"wind": {"amp", "rate", "push": [x, z]}` on a hair accessory sways the lengths and leaves the top still.
+- **Flashback**: shot `"in": "memory"` (`inLen`, `ripple`) melts the old shot into the new one with a ripple and a warm glow; `"memory": true` or `{"sepia", "glow", "haze", "grain", "dust"}` on every flashback shot gives the dreamy look. Match the cut: same head size, angle, closed-eye smile and one shared prop (the red bow) on both characters.
+- **Emotes**: script `"emotes": [{"char", "text": "?" | "icon": "heart", "start", "end", "at": [toward screen right, up], "size", "rot", "rise"}]`, drawn over the picture. `at` is in studs from the neck; keep it under ~1.5 to the side or it leaves the frame.
+- **Title line breaks**: `"title": "first line\nsecond line"`.
+- **Physics**: `letters_sim.py` (pybullet, `uv pip install pybullet`) bakes rigid bodies to 60 fps props: `"bake": {"t0", "fps", "v": [x, y, z, qx, qy, qz, qw, ...]}`. `simulate()` = a burst out of a locker, `heap()` = a heap round a character over a hidden mound. Results are cached in `build/`. Mark such loose bits `"noContact": true`.
+- **Ground flicker**: a set whose floor top is at y 0 fights the engine's ground plane. Set `"environment": {"groundY": -0.15}`.
+- **Sets**: `sets/living_room.py` (`living_room(ox)`: armchair, sofa, TV, tree, bookcase), `sets/school_hallway.py` (`hallway(ox, open_keys, lz)`: lockers, one hollow with a hinged door `ldoor`), `sets/cherry_courtyard.py` (`courtyard(ox)`: cherry tree, path, school front). Each returns `(props, A)`; put `A["light"]` on the first shot in that place and all `A["lights"]` in the script.
+- **Props and faces**: `tools/make_memory_props.py [portrait.png]` (envelopes, rose, heart, petal, blossom puffs, `bow.glb`, and the aged print `photo.glb` from a portrait render), `tools/make_love_faces.py` (`pretty`, `pretty_wow`, `pretty_smile`, `love`, `shy`, `granny`), `tools/make_granny_outfit.py`. Looks: `cast.granny()`, `cast.young_granny()`.
+- **Several people in one narrow frame**: put the lead on one side and stack the others on the other side at growing distance, each nearer to the centre, camera at head height, so every face shows.
+
 ## Files
 
 - `src/engine.js`: Babylon scene, rig split, rounded parts, face, animations, camera, captions. `renderAt(t)` is deterministic.
