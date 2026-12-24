@@ -10,24 +10,8 @@
  "motionBlurOn": "in",
  "mainCharacter": "noob",
  "lighting": "skit",
- "title": "When you ask mom who the handsome boy is",
- "labels": [
-  {
-   "start": 3.175,
-   "end": 5.45,
-   "text": "Grandpa now:"
-  },
-  {
-   "start": 5.45,
-   "end": 14.375,
-   "text": "grandpa during his highschool:"
-  },
-  {
-   "start": 15.3625,
-   "end": 16.1438,
-   "text": "Grandpa now:"
-  }
- ],
+ "title": "grandpa during his highschool:",
+ "labels": [],
  "characters": {
   "noob": {
    "outfit": false,

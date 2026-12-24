@@ -425,8 +425,8 @@ MEM = "sepia(0.22) saturate(1.12) brightness(1.03)"              # the look of t
 script = {
     "fps": 60, "duration": DUR, "captions": False, "transitions": False, "autoFrame": False, "ease": "quad", "propSpecular": 0,
     "motionBlur": 1, "motionBlurOn": "in", "mainCharacter": "noob", "lighting": "skit",
-    "title": "" if PHOTO else "When you ask mom who the handsome boy is",
-    "labels": [] if PHOTO else [{"start": T_TV, "end": T_FB, "text": "Grandpa now:"}, {"start": T_FB, "end": T_SNAP - 0.05, "text": "grandpa during his highschool:"}, {"start": T_GP2, "end": T_END, "text": "Grandpa now:"}],
+    "title": "" if PHOTO else "grandpa during his highschool:",
+    "labels": [],
     "characters": chars, "moves": moves, "actions": A, "shots": shots, "props": PROPS,
     "slowmo": [] if PHOTO else [{"start": T_GYM, "end": T_EXAM, "rates": slow_rates()}],
     "environment": {"groundY": -1.5, "ground": "#93BE6C", "sky": ["#7DB9EC", "#FDEBDD"], "fog": True},
