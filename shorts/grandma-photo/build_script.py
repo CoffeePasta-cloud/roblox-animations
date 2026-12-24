@@ -359,7 +359,7 @@ if PORTRAIT:                                                     # the picture o
 script = {
     "fps": 60, "duration": 1.0 if PORTRAIT else DUR, "captions": False, "transitions": False, "autoFrame": False, "ease": "quad", "sway": 0 if PORTRAIT else 0.045,
     "motionBlur": 1, "motionBlurOn": "in", "propSpecular": 0.03,
-    "title": "" if PORTRAIT else "When you ask mom who's\nthe girl in the old photo",
+    "title": "" if PORTRAIT else "grandma during her highschool:",
     "lighting": "skit", "mainCharacter": "noob", "characters": chars, "moves": moves, "actions": A, "shots": shots, "emotes": emotes, "shakes": shakes,
     "environment": {"sky": ["#8EC3EE", "#FBE9D2"], "ground": "#8FBF66", "groundY": -0.15},
     "lightingOverrides": {**HA["light"], "shadowDarkness": 0.28, "vignette": 1.4, "bloom": {"threshold": 0.85, "weight": 0.25, "kernel": 64}, "glow": 0.5,
