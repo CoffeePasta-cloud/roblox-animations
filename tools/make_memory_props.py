@@ -2,7 +2,7 @@
 assets/props/   envelope_{white,pink,cream}.glb  love letter lying flat (1.15 x 0.05 x 0.78, flap + heart seal on +y, address on -y)
                 rose.glb   a red rose, stem along +y, origin at the grip (bloom top y ~1.35, stem end y -0.55)
                 heart.glb  a puffy pink heart facing +z (1 stud wide), petal.glb  a cherry-blossom petal lying flat, blossom0/1.glb  puffs of cherry blossom
-                photo.glb  an old portrait print facing +z (2.2 x 2.9), origin at its centre; only when photo.png is given
+                photo.glb  an old portrait in a carved wooden frame, facing +z (2.36 x 3.04), origin at its centre; only when photo.png is given
 assets/accessories/bow.glb  a red hair ribbon bow facing +z, origin at the knot
 Use them on a character with the socket form of an accessory: {"file", "joint", "at": [x, y, z], "q": [x, y, z, w]} (see tools/grip.py)."""
 import io
@@ -163,6 +163,8 @@ def bow():
             return (s * (0.03 + 0.15 * v) + (2 * u - 1) * w, -0.03 - 0.34 * v - (0.05 * abs(2 * u - 1) if v > 0.99 else 0), 0.015 + 0.02 * math.sin(v * 5))
         grid(cloth, tail, 4, 8)
     grid(knot, lambda u, v: (0.07 * math.cos(math.pi * (v - 0.5)) * math.sin(2 * math.pi * u), 0.085 * math.sin(math.pi * (v - 0.5)), 0.05 + 0.085 * math.cos(math.pi * (v - 0.5)) * math.cos(2 * math.pi * u)), 12, 8)
+    for p in (cloth, knot):                                     # bent backwards round the head, so the loops and tails lie on the hair instead of sticking out
+        p.P = [[x, y, z - 0.50 * (x * x + y * y)] for x, y, z in p.P]
     finish(os.path.join(ACC, "bow.glb"), [(cloth, grad("#E3233A", "#B3122A")), (knot, flat("#9E0F24"))])
 
 
@@ -201,22 +203,30 @@ def age(img, seed=4):
 
 
 def photo(src):
-    W, H, D = 2.2, 2.9, 0.05; k = 360; w, h = int(W * k), int(H * k); m, mb = int(0.13 * k), int(0.42 * k)
+    """The aged portrait behind glass, in a cream mat and a walnut frame with a gilt inner lip."""
+    W, H, B_ = 2.36, 3.04, 0.24; k = 360; w, h = int((W - 2 * B_) * k), int((H - 2 * B_) * k); m, mb = int(0.10 * k), int(0.30 * k)
     im = Image.open(src).convert("RGB"); iw, ih = w - 2 * m, h - m - mb; s = max(iw / im.width, ih / im.height)
     im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS); x0, y0 = (im.width - iw) // 2, (im.height - ih) // 2
     im = age(im.crop((x0, y0, x0 + iw, y0 + ih)))
     card = Image.new("RGB", (w, h), "#EFE3C8"); n = np.random.default_rng(1).normal(0, 3, (h, w, 1)); card = Image.fromarray(np.clip(np.asarray(card) + n, 0, 255).astype(np.uint8))
-    card.paste(im, (m, m)); d = ImageDraw.Draw(card, "RGBA")
-    d.text((w - m - 8, h - mb / 2 - 2), "1965", font=ImageFont.truetype(os.path.join(ROOT, "assets", "fonts", "PatrickHand.ttf"), 96), fill=(96, 66, 44, 235), anchor="rm")
-    d.line([(w * 0.80, 0), (w, h * 0.13)], fill=(255, 250, 235, 150), width=4); d.line([(w * 0.80, 4), (w, h * 0.13 + 4)], fill=(120, 90, 60, 80), width=3)   # corner crease
-    for q in range(26):                                                             # yellowed edges
-        d.rectangle([q, q, w - 1 - q, h - 1 - q], outline=(150, 108, 60, int(70 * (1 - q / 26) ** 2)))
-    back = Image.new("RGB", (w // 2, h // 2), "#D9C8A4")
-    x, y, z = W / 2, H / 2, D / 2; f, b, e = Part(), Part(), Part()
-    face4(f, [(-x, -y, z), (x, -y, z), (x, y, z), (-x, y, z)]); face4(b, [(x, -y, -z), (-x, -y, -z), (-x, y, -z), (x, y, -z)])
-    face4(e, [(x, -y, z), (x, -y, -z), (x, y, -z), (x, y, z)]); face4(e, [(-x, -y, -z), (-x, -y, z), (-x, y, z), (-x, y, -z)])
-    face4(e, [(-x, y, z), (x, y, z), (x, y, -z), (-x, y, -z)]); face4(e, [(-x, -y, -z), (x, -y, -z), (x, -y, z), (-x, -y, z)])
-    finish(os.path.join(PROPS, "photo.glb"), [(f, png(card)), (b, png(back)), (e, flat("#CDBB95"))])
+    card.paste(im, (m, m)); d = ImageDraw.Draw(card, "RGBA"); d.rectangle([m - 3, m - 3, m + iw + 2, m + ih + 2], outline=(150, 118, 76, 255), width=4)
+    d.text((w / 2, h - mb / 2), "1965", font=ImageFont.truetype(os.path.join(ROOT, "assets", "fonts", "PatrickHand.ttf"), 84), fill=(96, 66, 44, 235), anchor="mm")
+    for q in range(22):                                                             # the frame's shadow on the mat
+        d.rectangle([q, q, w - 1 - q, h - 1 - q], outline=(70, 44, 24, int(110 * (1 - q / 22) ** 2)))
+    sheen = Image.new("RGBA", (w, h), (0, 0, 0, 0)); g = ImageDraw.Draw(sheen)     # two streaks of light on the glass
+    g.polygon([(w * 0.70, 0), (w * 0.86, 0), (w * 0.44, h), (w * 0.28, h)], fill=(255, 255, 255, 26)); g.polygon([(w * 0.90, 0), (w * 0.94, 0), (w * 0.52, h), (w * 0.48, h)], fill=(255, 255, 255, 26))
+    card = Image.alpha_composite(card.convert("RGBA"), sheen.filter(ImageFilter.GaussianBlur(5))).convert("RGB")
+    wood, dark, gilt, pic, back = Part(), Part(), Part(), Part(), Part(); z0 = -0.09
+    prof = [(0.0, z0, wood), (0.0, 0.05, wood), (0.035, 0.095, dark), (0.055, 0.080, wood), (0.12, 0.115, wood), (0.175, 0.075, gilt), (0.200, 0.090, gilt), (0.215, 0.060, gilt), (B_, 0.012, None)]   # (in from the outer edge, z, what the strip after it is made of)
+    ring = lambda i, z: [(-W / 2 + i, -H / 2 + i, z), (W / 2 - i, -H / 2 + i, z), (W / 2 - i, H / 2 - i, z), (-W / 2 + i, H / 2 - i, z)]
+    for (i0, a0, mt), (i1, a1, _) in zip(prof, prof[1:]):
+        A_, C_ = ring(i0, a0), ring(i1, a1)
+        for q in range(4):
+            r = (q + 1) % 4; L = (W if q % 2 == 0 else H) / 0.9; face4(mt, [A_[q], A_[r], C_[r], C_[q]], ((0, 0.05), (L, 0.05), (L, 0.95), (0, 0.95)))
+    q = ring(B_, 0.012); face4(pic, q); q = ring(0, z0); face4(back, [q[1], q[0], q[3], q[2]])
+    rng = np.random.default_rng(6); g = np.array(Image.new("RGB", (512, 64), "#7A4B2C")).astype(float)     # wood grain along the strips
+    g *= (1 + 0.10 * np.sin(np.linspace(0, 40, 64) + rng.normal(0, 0.5, 64)) + rng.normal(0, 0.05, 64))[:, None, None] * (1 + 0.05 * np.sin(np.linspace(0, 4 * math.pi, 512)))[None, :, None]
+    finish(os.path.join(PROPS, "photo.glb"), [(pic, png(card)), (wood, png(Image.fromarray(np.clip(g, 0, 255).astype(np.uint8)))), (dark, flat("#4A2A17")), (gilt, grad("#E9C46E", "#B98A35")), (back, flat("#8E6B46"))])
 
 
 if __name__ == "__main__":

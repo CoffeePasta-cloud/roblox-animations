@@ -2,7 +2,7 @@
 
 living_room(ox=0) -> (props, A). Room x -14..14, z -11 (TV wall) .. 11, floor y 0, ceiling 12; A holds the anchors:
 "armchair" (seat position for a sitting character: pos + yaw), "lights" (point lights), "light" (the key light for shots here).
-Sofa at z 4.8 facing the TV, armchair with a side table (vase, framed photo) on the left, tree in the right corner by the TV."""
+Sofa at z 4.8 facing the TV, granny's armchair with a side table (vase) and her wool on the left, Christmas tree in the right corner by the TV."""
 import math
 
 PI = math.pi
@@ -105,7 +105,7 @@ def living_room(ox=0.0):
     TX, TZ = AX + 0.1, AZ - 3.7
     L([1.9, 0.2, 1.9], [TX, 2.6, TZ], "#7A5636", shape="cylinder", noCollide=True); L([0.4, 2.3, 0.4], [TX, 1.35, TZ], "#66472D", shape="cylinder", noCollide=True); L([1.3, 0.14, 1.3], [TX, 0.19, TZ], "#66472D", shape="cylinder", noCollide=True)
     L([0.42, 0.95, 0.42], [TX + 0.15, 3.18, TZ + 0.3], "#CFE3E8", shape="cylinder", noCollide=True)
-    LX_, LZ_ = AX - 3.6, AZ + 3.4
+    LX_, LZ_ = AX - 3.4, AZ + 5.0
     L([1.2, 0.12, 1.2], [LX_, 0.08, LZ_], "#5B4636", shape="cylinder"); L([0.16, 6.4, 0.16], [LX_, 3.3, LZ_], "#5B4636", shape="cylinder")
     L([2.0, 1.6, 2.0], [LX_, 7.0, LZ_], None, shape="cylinder", glow="#E8B772")
     frame(2.4, 8.4, 2.0, 1.9, "#A9825E", side=-1); frame(8.6, 6.4, 1.8, 2.3, "#8FA7B8", side=-1); frame(8.7, 9.3, 1.7, 1.7, "#C9A06A", side=-1)
@@ -114,17 +114,21 @@ def living_room(ox=0.0):
         z = Z0 + 1.0 + i * 1.42; L([0.24, 0.24, 0.24], [X0 + 0.3, 10.7 - 0.45 * math.sin(math.pi * ((i % 5) / 4)), z], None, shape="sphere", glow=["#FFD48A", "#FF9A7A", "#FFE7B0"][i % 3])
     for i in range(18):
         x = X0 + 1.4 + i * 1.5; L([0.24, 0.24, 0.24], [x, 10.7 - 0.45 * math.sin(math.pi * ((i % 5) / 4)), Z0 + 0.3], None, shape="sphere", glow=["#FFD48A", "#FF9A7A", "#FFE7B0"][i % 3])
-    # Christmas tree in the right corner by the TV
-    TX_, TZ_ = 8.4, -7.6
-    L([0.8, 1.2, 0.8], [TX_, 0.6, TZ_], "#6B4A33", shape="cylinder")
-    for i, (d, h) in enumerate(((5.0, 1.0), (4.5, 1.0), (4.0, 1.0), (3.5, 1.0), (3.0, 1.0), (2.4, 1.0), (1.8, 1.0), (1.2, 1.0))):
-        L([d, h, d], [TX_, 1.6 + i * 0.92, TZ_], "#2F6B3B" if i % 2 else "#3A7F48", shape="cylinder")
-    for i in range(26):
-        a = i * 2.4; lv = i % 8; r = (5.0 - 0.53 * lv) / 2 + 0.06
-        L([0.34, 0.34, 0.34], [TX_ + r * math.cos(a), 1.55 + 0.92 * lv, TZ_ + r * math.sin(a)], None, shape="sphere", glow=["#FF5A4D", "#FFD447", "#7CC4FF", "#FF8AD8"][i % 4])
-    L([0.8, 0.8, 0.8], [TX_, 9.2, TZ_], None, shape="sphere", glow="#FFE680")
-    for x, z, w, h, c, r in ((-2.0, 2.6, 1.6, 1.1, "#D9473B", "#F5E6B8"), (-0.1, 3.3, 1.3, 0.9, "#3B7DD8", "#FFFFFF"), (-3.2, 1.0, 1.1, 1.3, "#4C9A5B", "#F2C94C")):
-        L([w, h, w * 0.8], [TX_ + x, h / 2 + 0.13, TZ_ + z], c); L([0.2, h + 0.02, w * 0.8 + 0.1], [TX_ + x, h / 2 + 0.18, TZ_ + z], r)
+    # Christmas tree in the right corner by the TV (tools/make_home_props.py), gifts under it
+    TX_, TZ_ = 8.4, -7.5
+    for f, kw in (("tree", {}), ("balls", {"specular": 0.6}), ("lights", {"glow": True, "noShadow": True})):
+        L([4.6, 9.4, 4.6], [TX_, 0.0, TZ_], model=f"/assets/props/xmas_{f}.glb", noContact=True, **kw)
+    for x, z, w, h, c, r, yaw in ((-2.2, 2.3, 1.7, 1.2, "#C93A3F", "#F5E6B8", 0.15), (-0.1, 3.2, 1.4, 0.95, "#3B7DD8", "#FFFFFF", -0.2), (-3.4, 0.5, 1.15, 1.45, "#4C9A5B", "#F2C94C", 0.3), (1.9, 2.4, 1.2, 0.8, "#E9D3A6", "#C93A3F", 0.35)):
+        X, Z, q = TX_ + x, TZ_ + z, dict(rotY=yaw)
+        for a, y0, y1, b, col in ((w, 0.13, h + 0.13, w * 0.8, c), (w + 0.07, h - 0.05, h + 0.19, w * 0.8 + 0.07, c), (0.22, 0.20, h + 0.24, w * 0.8 + 0.14, r), (w + 0.14, 0.27, h + 0.29, 0.22, r)):   # box, lid, two ribbons
+            L([a, y1 - y0, b], [X, (y0 + y1) / 2, Z], col, **q)
+        L([1, 0.3, 1], [X, h + 0.27, Z], model="/assets/props/gift_bow.glb", noContact=True, rotY=yaw + 0.5)
+    # granny's wool: a ball on the armrest by her left hand, a basket of more on the floor
+    L([0.84, 0.84, 0.84], [AX + 1.0, 3.12, AZ - 1.85], model="/assets/props/yarn_ball.glb", scale=0.84, noContact=True)
+    BX, BZ_ = AX + 3.0, AZ - 2.6
+    L([1.7, 0.9, 1.7], [BX, 0.58, BZ_], "#B98A55", shape="cylinder"); L([1.84, 0.16, 1.84], [BX, 1.05, BZ_], "#A47742", shape="cylinder"); L([1.5, 0.1, 1.5], [BX, 1.14, BZ_], "#6E4E2C", shape="cylinder")
+    for i, (x, z, d) in enumerate(((-0.32, 0.18, 0.80), (0.36, 0.22, 0.74), (0.02, -0.36, 0.78))):
+        L([d, d, d], [BX + x, 1.32, BZ_ + z], model="/assets/props/yarn_ball.glb", scale=d, rotY=i * 2.0, noContact=True)
     A = {"armchair": {"pos": [ox + AX + 0.35, 1.6, AZ], "yaw": PI / 2}, "vase": [ox + TX + 0.15, 3.66, TZ + 0.3], "sofa_z": SZ,
          "lights": [{"pos": [ox + LX_ + 0.6, 6.0, LZ_ - 0.4], "color": "#FFC27A", "intensity": 0.9, "range": 11},
                     {"pos": [ox + 1.5, 8.5, 2.5], "color": "#FFDDB0", "intensity": 0.5, "range": 18},

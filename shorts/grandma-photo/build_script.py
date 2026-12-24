@@ -1,10 +1,10 @@
 """Old photo: the kid finds a photo of a beautiful girl and asks mom who she is; mom points at granny; her younger days.
 
 Music-led, no voice. 96 BPM: beat n is at 0.06 + 0.6255 n, cuts sit on the beats; the flashback starts on beat 8 (5.06 s, "home").
-  0.0  the kid runs up to mom with the photo           5.06  the photo comes alive: young granny under the cherry tree
-  1.3  the photo, his face above it: "?"               6.3   school corridor, every boy staring
-  2.6  mom smiles and points                           7.6   a boy gives her a rose / 8.8 she smells it
-  3.8  granny in her armchair, push in                10.1   her locker: walks up / 11.3 it rattles / 12.6 love letters burst out / 13.8 her face / 15.1 waist-deep
+  0.0  the kid walks up to mom with the framed photo   5.06  the photo comes alive: young granny under the cherry tree
+  1.3  the photo, his :3 face above it: "?"            6.3   school corridor, every boy staring
+  2.6  mom smiles and points                           7.6   a boy kneels and gives her a rose / 9.4 she smells it
+  3.8  granny knitting, three-quarter view, push in   10.7   her locker: walks up, it rattles / 12.6 love letters burst out / 13.8 her face / 15.1 waist-deep
 
 Run (from the repo root):
   .venv/bin/python shorts/grandma-photo/build_script.py --portrait && node scripts/render.mjs shorts/grandma-photo/portrait --still 0.5   # 1. the photo's picture
@@ -35,8 +35,8 @@ B = lambda n: round(0.06 + 0.6255 * n, 3)
 
 # ============================================================ timing (beats)
 T_ASK, T_MOM, T_GRAN, T_BACK = B(2), B(4), B(6), B(8)          # the photo close-up, mom, granny, flashback
-T_HALL, T_ROSE, T_ROSE2 = B(10), B(12), B(14)                  # corridor, the rose, her close-up
-T_LOCK, T_RATTLE, T_BURST, T_FACE, T_PILE = B(16), B(18), B(20), B(22), B(24)  # locker, rattling door, letters, her face, the pile
+T_HALL, T_ROSE, T_ROSE2 = B(10), B(12), B(15)                  # corridor, the rose, her close-up
+T_LOCK, T_RATTLE, T_BURST, T_FACE, T_PILE = B(17), B(18.3), B(20), B(22), B(24)  # the locker (one shot: she walks up, the door rattles), letters, her face, the pile
 DUR = B(27.2)
 T_OPEN = T_BURST + 0.10                                         # the door flies open just after the cut lands
 
@@ -89,11 +89,22 @@ SKINB = "#CC8E69"
 KID = 0.80
 CLASP = {"lArmR": -0.66, "rArmR": -0.66, "lArmX": -0.26, "rArmX": 0.26}   # with the arms ~1 rad forward: both hands together in front
 HOLD = {"rArmP": 1.35, "lArmP": 1.35, "rArmR": 0.0, "lArmR": 0.0}
-PHOTO = {"file": "/assets/props/photo.glb", "joint": "rsh", **grip("rsh", HOLD, [0, 3.05, 1.52], [-14, 0, 0])}
-GIVE = {"rArmP": 1.5, "rArmR": -0.05}
-ROSE_G = {"file": "/assets/props/rose.glb", "joint": "rsh", "scale": 1.25, **grip("rsh", GIVE, [-1.5, 3.75, 1.62], [6, 0, 0])}
+PHOTO = {"file": "/assets/props/photo.glb", "joint": "rsh", **grip("rsh", HOLD, [0, 2.84, 1.54], [-14, 0, 0])}
+GIVE = {"rArmP": 2.05, "rArmR": -0.06}
+ROSE_G = {"file": "/assets/props/rose.glb", "joint": "rsh", "scale": 1.25, **grip("rsh", GIVE, [-1.5, 4.62, 1.44], [12, 0, 0])}
 BACK = {"rArmP": -0.72, "rArmR": -0.42}
 ROSE_B = {"file": "/assets/props/rose.glb", "joint": "rsh", "scale": 1.25, **grip("rsh", BACK, [-0.95, 2.45, -1.45], [-14, 0, 6])}   # hidden behind his back
+KNIT = {"lArmP": 0.98, "rArmP": 0.98, "lArmR": -0.66, "rArmR": -0.66, "lArmX": -0.30, "rArmX": 0.30, "lArmY": 0.16, "rArmY": 0.16}
+
+
+def needle(side, base, tip):
+    """A knitting needle in her left ("l") or right fist, from its knob end to its tip (character studs, while she holds KNIT)."""
+    from scipy.spatial.transform import Rotation
+    d = [b_ - a_ for a_, b_ in zip(base, tip)]; q, _ = Rotation.align_vectors([d], [[0, 1, 0]])
+    return {"file": f"/assets/accessories/knit_needle_{side}.glb", "joint": side + "sh", **grip(side + "sh", KNIT, base, q.as_euler("xyz", degrees=True))}
+
+
+WOOL = [needle("l", [0.86, 3.06, 1.46], [-0.34, 3.82, 2.02]), needle("r", [-0.86, 3.06, 1.50], [0.36, 3.86, 1.92]), {"file": "/assets/accessories/knit_scarf.glb", "joint": "root", "at": [0, -3, 0]}]
 SNIFF = {"rArmP": 1.62, "rArmR": -0.62}
 ROSE_H = {"file": "/assets/props/rose.glb", "joint": "rsh", "scale": 1.25, **grip("rsh", SNIFF, [-0.62, 2.95, 1.42], [-14, 0, -6])}
 boy = lambda acc, **kw: {"outfit": "maleStudent", "face": "neutral", "colors": {"head": SKINB, "arms": SKINB, "skin": SKINB}, "accessories": acc, "bob": False, **kw}
@@ -105,11 +116,11 @@ OFF = lambda i: [500.0 + 20 * i, 0, 500.0]
 LETTER = lambda m, at, q, **kw: {"file": f"/assets/props/envelope_{m}.glb", "joint": "neck", "at": at, "q": q, **kw}
 
 chars = {
-    "noob": {**cast.noob([PHOTO]), "position": [-0.4, 0, -7.2], "rotationY": 0.9, "scale": KID, "headScale": 1.1, "faceY": 0.12, "bob": False},
+    "noob": {**cast.noob([PHOTO]), "position": [0.0, 0, -7.6], "rotationY": 0.6, "scale": KID, "headScale": 1.1, "faceY": 0.12, "bob": False},
     "mom": {**cast.mom(), "position": MOMP, "rotationY": -2.75, "bob": False},
-    "granny": {**cast.granny(), "position": AC["pos"], "rotationY": AC["yaw"], "bob": False},
+    "granny": {**cast.granny(WOOL), "position": AC["pos"], "rotationY": AC["yaw"], "bob": False},
     "girl": {**cast.young_granny([{**ROSE_H, "show": [T_ROSE2, T_LOCK]}]), "position": [GX, 0.1, GZ], "rotationY": 0.0, "bob": False},
-    "guy": {**boy(["shortHair", {**ROSE_B, "show": [T_ROSE - 0.5, round(T_ROSE + 0.33, 3)]}, {**ROSE_G, "show": [round(T_ROSE + 0.33, 3), T_ROSE2]}]), "position": OFF(1), "rotationY": 0},
+    "guy": {**boy(["shortHair", {**ROSE_B, "show": [T_ROSE - 0.5, round(T_ROSE + 0.55, 3)]}, {**ROSE_G, "show": [round(T_ROSE + 0.55, 3), T_ROSE2]}]), "position": OFF(1), "rotationY": 0},
     "b1": {**boy(["coolHair"]), "position": OFF(3), "rotationY": 0},
     "b2": {**boy([{"preset": "coolHair", "color": "#6B4226"}]), "position": OFF(4), "rotationY": 0},
     "b3": {**boy(["redCap"]), "position": OFF(5), "rotationY": 0},
@@ -121,17 +132,19 @@ move = lambda c, t, pos, yaw, ease="quad", **kw: moves.append({"char": c, "t": r
 act = lambda c, anim, s, e, fade=0.25, **kw: A.append({"char": c, "anim": anim, "start": round(s, 3), "end": round(e, 3), "fade": fade, **kw})
 face = lambda c, f, s, e: A.append({"char": c, "face": f, "start": round(s, 3), "end": round(e, 3)})
 ARMS = ["lArmP", "lArmR", "rArmP", "rArmR", "lArmX", "rArmX", "lArmT", "rArmT", "rArmY", "rArmZ", "lArmY", "lArmZ"]
+LEGS = ["rootY", "lLegP", "lLegY", "lLegZ", "rLegP", "rLegY", "rLegZ"]
 aim = lambda a, b: round(math.atan2(b[0] - a[0], b[2] - a[2]), 4)
 
-# ---------- the kid runs up with the photo held out in front of him
-YK = aim(KIDP, MOMP)
-move("noob", 0.02, [-0.4, 0, -7.2], aim([-0.4, 0, -7.2], KIDP), "linear", faceDir=False)
-move("noob", 0.92, KIDP, YK, "out")
+# ---------- the kid walks up with the photo held out in front of him: one steady walk (already going when the video starts), a soft stop
+YK = aim(KIDP, MOMP); WALK, T_STOP = 3.0, 0.98; W0 = [0.0, 0, -7.6]; YW = aim(W0, KIDP)
+back = lambda t: [round(KIDP[0] - math.sin(YW) * WALK * t, 3), 0.13, round(KIDP[2] - math.cos(YW) * WALK * t, 3)]      # where he is t seconds of walking before the stop
+step("noob", -0.99, back(T_STOP - 0.15 + 0.95), YW)
+move("noob", T_STOP - 0.30, back(0.15), YW, "linear", faceDir=False); move("noob", T_STOP, KIDP, YK, "out", faceDir=False)
 act("noob", "keys", -1, DUR, 0.01, only=ARMS, breathe=0.6, keys=[{"t": 0, **HOLD}])
 act("noob", "keys", 0.75, DUR, 0.3, only=["headPitch", "headYaw", "headRoll", "lean", "rootY"], breathe=1.0,
     keys=[{"t": 0, "headPitch": -0.10}, {"t": T_ASK - 0.75 + 0.25, "headPitch": -0.14}, {"t": T_ASK - 0.75 + 0.55, "headPitch": -0.10, "headRoll": 0.30, "ease": "outBack"},
           {"t": T_ASK - 0.75 + 0.95, "headPitch": -0.10, "headRoll": 0.30}, {"t": T_ASK - 0.75 + 1.2, "headPitch": -0.10, "headRoll": 0.12}])
-face("noob", "happy", -1, T_ASK - 0.05); face("noob", "ooh", T_ASK - 0.05, DUR)
+face("noob", "cat", -1, DUR)
 emotes.append({"char": "noob", "text": "?", "start": T_ASK + 0.38, "end": T_MOM + 0.02, "at": [0.86, 1.22], "size": 210, "rot": 0.16})
 
 # ---------- mom: turns to him, looks at the photo, beams, points at granny
@@ -146,18 +159,26 @@ act("mom", "keys", 0.3, DUR, 0.4, breathe=1.0, keys=[
     {"t": P0 - 0.3 + 0.50, "headYaw": 0.50, "lArmR": 1.44}, {"t": P0 - 0.3 + 0.9, "headYaw": 0.45, "lArmR": 1.38}])
 face("mom", "happy", -1, T_ASK); face("mom", "ooh", T_ASK, T_MOM + 0.28); face("mom", "joy", T_MOM + 0.28, DUR)
 
-# ---------- granny: hands in her lap, looks up at us, tilts her head
+# ---------- granny: knitting in her armchair, smiling down at it; the needles tick, a loop over every second one
 act("granny", "sit", -1, DUR, 0.01)
-act("granny", "keys", -1, DUR, 0.01, breathe=0.6, keys=[
-    {"t": 0, "rootY": -1.0, "lLegP": PI / 2, "rLegP": PI / 2, "lArmP": 0.92, "rArmP": 0.92, "lArmR": -0.42, "rArmR": -0.42, "lArmX": -0.12, "rArmX": 0.12, "lArmY": 0.10, "rArmY": 0.10, "headPitch": 0.22, "headYaw": -0.25},
-    {"t": T_GRAN + 1.12, "headPitch": 0.22, "headYaw": -0.25}, {"t": T_GRAN + 1.55, "headPitch": -0.03, "headYaw": 0.0, "headRoll": 0.0, "ease": "quad"}, {"t": T_GRAN + 2.2, "headRoll": 0.07}])
+SIDE = 0.76                                                     # three-quarter: how far round from her front the camera stands
+GP = 0.24                                                        # her head, bent over the wool (the girl's too, so one face melts into the other)
+KN, n = [], int((T_HALL - T_GRAN + 0.6) / 0.09)
+for i in range(n + 1):
+    a = 2 * PI * i * 0.09 * 1.9; hook = max(0.0, math.sin(a / 2)) ** 3
+    KN.append({"t": round(i * 0.09, 3), "ease": "linear", "rootY": -1.0, "lLegP": PI / 2, "rLegP": PI / 2, **KNIT, "lArmP": KNIT["lArmP"] + 0.035 * math.sin(a), "rArmP": KNIT["rArmP"] + 0.075 * math.sin(a + 2.2),
+               "rArmT": 0.13 * math.sin(a + 0.6), "lArmT": 0.07 * math.sin(a + 2.6), "rArmX": KNIT["rArmX"] - 0.07 * hook, "rArmY": KNIT["rArmY"] + 0.05 * math.sin(a),
+               "headPitch": GP + 0.02 * math.sin(a / 2), "headRoll": 0.04 * math.sin(a / 4), "headYaw": 0.0})
+KN = [{**{k: v for k, v in KN[0].items() if k != "t"}, "t": 0}] + [{**k, "t": round(k["t"] + T_GRAN + 1 - 0.4, 3)} for k in KN]
+act("granny", "keys", -1, DUR, 0.01, breathe=0.4, keys=KN)
 
 # ---------- the photo comes alive: eyes closed like granny's smile, then she opens them and turns to us
 if not PORTRAIT:
+    step("girl", T_BACK - 0.7, [GX, 0.1, GZ], -SIDE); move("girl", T_BACK + 1.12, [GX, 0.1, GZ], -0.16, "quad", turn=0.72, faceDir=True)
     act("girl", "keys", T_BACK - 0.6, T_HALL, 0.01, breathe=1.0, keys=[
-        {"t": 0, "headPitch": -0.03, "headRoll": 0.07, "lArmR": 0.06, "rArmR": 0.06, "lArmP": 0.35, "rArmP": 0.35},
-        {"t": 0.95, "headPitch": -0.03, "headRoll": 0.07}, {"t": 1.45, "headPitch": -0.06, "headRoll": -0.10, "headYaw": 0.10, "lArmP": 0.55, "rArmP": 0.55, "lArmR": -0.25, "rArmR": -0.25}])
-    face("girl", "pretty_smile", T_BACK - 0.7, T_BACK + 0.52)
+        {"t": 0, "headPitch": GP, "lArmR": 0.06, "rArmR": 0.06, "lArmP": 0.55, "rArmP": 0.55}, {"t": 0.86, "headPitch": GP},
+        {"t": 1.50, "headPitch": -0.05, "headRoll": -0.09, "headYaw": 0.06, "lArmP": 0.55, "rArmP": 0.55, "lArmR": -0.25, "rArmR": -0.25}])
+    face("girl", "lashes_joy", T_BACK - 0.7, T_BACK + 0.58)
 
 # ---------- corridor: she walks, the boys' heads follow, hearts pop
 step("girl", T_HALL - 0.02, [HX - 1.45, 0, -8.8], 0.0)
@@ -171,26 +192,40 @@ for i, (b, (x, z, s)) in enumerate(BOYS.items()):
     face(b, "ooh", T_HALL - 0.1, T_HALL + 0.32 + 0.12 * i); face(b, "love", T_HALL + 0.32 + 0.12 * i, T_ROSE)
     emotes.append({"char": b, "icon": "heart", "start": T_HALL + 0.36 + 0.12 * i, "end": T_ROSE - 0.02, "at": [0.1 * s, 1.75], "size": 120 - 18 * i, "rot": 0.12 * s, "rise": 0.5})
 
-# ---------- the rose: he brings it out from behind his back and bows; she takes it and smells it
-GUYP, GIRLP = [CX - 0.35, 0.12, 4.95], [CX + 0.55, 0.1, 1.1]
+# ---------- the rose: he drops on one knee, brings it out from behind his back and holds it up to her
+GUYP, GIRLP = [CX - 1.22, 0.145, 4.45], [CX + 1.12, 0.14, 1.45]
 YB = aim(GUYP, GIRLP)
 step("girl", T_ROSE - 0.02, GIRLP, aim(GIRLP, GUYP)); step("guy", T_ROSE - 0.02, GUYP, YB)
-R0 = T_ROSE + 0.30
-act("guy", "keys", T_ROSE - 0.02, T_LOCK, 0.01, breathe=0.7, keys=[
-    {"t": 0, "rArmP": -0.72, "rArmR": -0.42, "lArmR": 0.03, "headPitch": 0.05}, {"t": R0 - T_ROSE, "rArmP": -0.76, "rArmR": -0.42, "headPitch": 0.02},
-    {"t": R0 - T_ROSE + 0.30, "rArmP": 1.40, "rArmR": 0.10, "lean": 0.10, "headPitch": 0.25, "ease": "outBack"},
-    {"t": R0 - T_ROSE + 0.55, "rArmP": 1.22, "rArmR": 0.0, "lean": 0.20, "headPitch": 0.42}, {"t": T_ROSE2 - T_ROSE + 0.02, "rArmP": 1.20, "rArmR": 0.0, "lean": 0.20, "headPitch": 0.42},
-    {"t": T_ROSE2 - T_ROSE + 0.4, "rArmP": 0.3, "rArmR": 0.03, "lean": 0.0, "headPitch": 0.0}])
-face("guy", "shy", T_ROSE - 0.1, T_ROSE2 + 0.3); face("guy", "love", T_ROSE2 + 0.3, T_LOCK)
+
+
+def kneel(u):
+    """R6 on one knee, u 0 standing .. 1 down: the left leg folds back until its front lies on the ground, the right one swings out in front,
+    foot flat on the ground, its top sticking out as the knee. Neither ever dips into the floor on the way."""
+    drop = lambda a: 2 * math.cos(a) + 0.5 * math.sin(a)          # how high a leg turned by a holds its hip
+    root = -1.0 * u; rh = 2.0 - 1.5 * u; lo, hi = 0.0 if u == 0 else 0.245, PI / 2
+    for _ in range(40):                                           # the back leg's angle that puts it exactly on the ground
+        mid = (lo + hi) / 2; lo, hi = (mid, hi) if drop(mid) > rh else (lo, mid)
+    al = lo if u else 0.0; af = 0.36 * min(1.0, u * 1.4)
+    return {"rootY": root, "lLegP": -al, "lLegY": rh - 2.0 - root, "lLegZ": 0.5 * u, "rLegP": af, "rLegY": drop(af) - 2.0 - root, "rLegZ": 0.98 * u}
+
+
+K0, K1 = T_ROSE + 0.10, T_ROSE + 0.52                            # going down
+smooth = lambda x: x * x * (3 - 2 * x)
+act("guy", "keys", T_ROSE - 0.02, T_LOCK, 0.01, only=LEGS, breathe=0, keys=[{"t": 0, **kneel(0)}] + [{"t": round(K0 - T_ROSE + (K1 - K0) * i / 12, 3), "ease": "linear", **kneel(smooth(i / 12))} for i in range(13)])
+R0 = T_ROSE + 0.52
+act("guy", "keys", T_ROSE - 0.02, T_LOCK, 0.01, only=[*ARMS, "headPitch", "headYaw", "headRoll"], breathe=0.7, keys=[
+    {"t": 0, **BACK, "lArmR": 0.03, "headPitch": 0.05}, {"t": R0 - T_ROSE, **BACK, "lArmP": -0.20, "lArmR": 0.12, "headPitch": 0.10},
+    {"t": R0 - T_ROSE + 0.34, **GIVE, "lArmP": -0.35, "lArmR": 0.22, "headPitch": -0.22, "ease": "outBack"}, {"t": R0 - T_ROSE + 0.7, **GIVE, "lArmP": -0.35, "lArmR": 0.22, "headPitch": -0.26, "headRoll": 0.05}])
+face("guy", "shy", T_ROSE - 0.1, T_LOCK)
 act("girl", "keys", T_ROSE - 0.02, T_ROSE2, 0.01, keys=[
-    {"t": 0, "headPitch": 0.02, "lArmR": 0.05, "rArmR": 0.05}, {"t": R0 - T_ROSE + 0.18, "headPitch": 0.02},
-    {"t": R0 - T_ROSE + 0.45, "headPitch": -0.02, "lean": -0.05, "lArmP": 0.85, "rArmP": 0.85, **CLASP, "headRoll": 0.05, "ease": "outBack"}, {"t": 1.3, "headPitch": 0.05, "headRoll": 0.12}])
-face("girl", "pretty_wow", R0 + 0.15, T_ROSE2)
+    {"t": 0, "headPitch": 0.02, "lArmR": 0.05, "rArmR": 0.05}, {"t": K1 - T_ROSE, "headPitch": 0.20}, {"t": R0 - T_ROSE + 0.18, "headPitch": 0.20},
+    {"t": R0 - T_ROSE + 0.48, "headPitch": 0.14, "lean": -0.05, "lArmP": 0.95, "rArmP": 0.95, **CLASP, "headRoll": 0.05, "ease": "outBack"}, {"t": 1.35, "headPitch": 0.18, "headRoll": 0.05}, {"t": 1.85, "headPitch": 0.20, "headRoll": 0.16}])
+face("girl", "lashes_wow", R0 + 0.15, R0 + 0.95)
 S0 = T_ROSE2
 act("girl", "keys", S0, T_LOCK, 0.01, breathe=0.8, keys=[
     {"t": 0, **SNIFF, "lArmP": 1.35, "lArmR": -0.55, "headPitch": 0.12, "headRoll": 0.05}, {"t": 0.30, "headPitch": 0.10, "headRoll": 0.06},
     {"t": 0.62, "rArmP": 1.74, "rArmR": -0.60, "headPitch": 0.24, "headRoll": 0.14, "ease": "quad"}, {"t": 1.25, "headPitch": 0.16, "headRoll": 0.20}])
-face("girl", "pretty_smile", S0 + 0.36, T_LOCK)
+face("girl", "lashes_joy", S0 + 0.36, T_LOCK)
 for i, (dx, dt, sz) in enumerate(((1.25, 0.45, 130), (-1.15, 0.62, 100), (1.05, 0.85, 90))):
     emotes.append({"char": "girl", "icon": "heart", "start": S0 + dt, "end": T_LOCK - 0.02, "at": [dx, 0.95 + 0.25 * i], "size": sz, "rot": 0.2 * (1 if dx > 0 else -1), "rise": 0.5})
 
@@ -198,10 +233,11 @@ for i, (dx, dt, sz) in enumerate(((1.25, 0.45, 130), (-1.15, 0.62, 100), (1.05, 
 step("guy", T_LOCK - 0.01, OFF(1), 0)
 for i, b in enumerate(BOYS):
     step(b, T_ROSE + 0.1, OFF(3 + i), 0)
-step("girl", T_LOCK - 0.02, [LGX - 0.5, 0, LGZ - 3.3], 0.25)
-move("girl", T_LOCK + 0.72, [LGX, 0, LGZ], PI / 2, "linear", turn=0.30)
-act("girl", "keys", T_LOCK + 0.70, T_BURST - 0.02, 0.25, keys=[{"t": 0}, {"t": 0.5, "rArmP": 1.35, "rArmR": -0.12, "headPitch": 0.05, "ease": "outBack"}, {"t": T_RATTLE - T_LOCK - 0.70 + 0.22, "rArmP": 1.35, "rArmR": -0.12, "headPitch": 0.05},
-    {"t": T_RATTLE - T_LOCK - 0.70 + 0.55, "rArmP": 1.15, "rArmR": 0.05, "headRoll": 0.14, "lean": -0.06, "ease": "outBack"}, {"t": 1.9, "rArmP": 1.12, "rArmR": 0.05, "headRoll": 0.16, "lean": -0.06}])
+step("girl", T_LOCK - 0.02, [LGX - 0.25, 0, LGZ - 3.35], 0.075)
+move("girl", T_LOCK + 0.80, [LGX, 0, LGZ - 0.16], 0.075, "linear", faceDir=False); move("girl", T_LOCK + 1.0, [LGX, 0, LGZ], PI / 2, "out", faceDir=False)
+R_ = T_RATTLE - T_LOCK - 0.60                                    # (from the start of the action) when the door starts to rattle
+act("girl", "keys", T_LOCK + 0.60, T_BURST - 0.02, 0.25, only=[*ARMS, "headPitch", "headRoll", "lean"], keys=[{"t": 0}, {"t": 0.42, "rArmP": 1.35, "rArmR": -0.12, "headPitch": 0.05, "ease": "outBack"}, {"t": R_ + 0.24, "rArmP": 1.35, "rArmR": -0.12, "headPitch": 0.05},
+    {"t": R_ + 0.52, "rArmP": 1.15, "rArmR": 0.05, "headRoll": 0.14, "lean": -0.06, "ease": "outBack"}, {"t": 1.9, "rArmP": 1.12, "rArmR": 0.05, "headRoll": 0.16, "lean": -0.06}])
 q = T_OPEN - (T_BURST - 0.02)
 act("girl", "keys", T_BURST - 0.02, T_FACE, 0.01, keys=[
     {"t": 0, "rArmP": 1.35, "rArmR": 0.1, "headPitch": 0.02}, {"t": q, "rArmP": 1.35, "rArmR": 0.15},
@@ -210,7 +246,7 @@ act("girl", "keys", T_BURST - 0.02, T_FACE, 0.01, keys=[
 act("girl", "keys", T_FACE, T_PILE, 0.01, breathe=0.5, keys=[
     {"t": 0, "rootY": 0.05, "lArmP": 1.5, "lArmR": 0.15, "rArmP": 0.5, "rArmR": 0.16, "lean": -0.14, "headPitch": 0.02, "headYaw": -0.14, "twist": -0.46}, {"t": 0.45, "headPitch": 0.20, "headYaw": -0.20, "headRoll": 0.05, "lArmP": 1.6, "ease": "quad"},
     {"t": 0.95, "headPitch": -0.03, "headYaw": -0.26, "headRoll": -0.08, "lArmP": 1.35, "ease": "quad"}, {"t": 1.3, "headYaw": -0.26}])
-face("girl", "pretty_wow", T_OPEN + 0.03, T_PILE)
+face("girl", "lashes_wow", T_OPEN + 0.03, T_PILE)
 # the pile: waist-deep, she turns to us, giggles, a last letter lands on her head
 step("girl", T_PILE - 0.005, [LGX, 0, LGZ], -PI / 2 + 0.16)
 JOY = {"lArmP": 0.62, "rArmP": 0.62, "lArmR": 0.46, "rArmR": 0.46}
@@ -219,10 +255,10 @@ act("girl", "keys", T_PILE - 0.005, DUR + 1, 0.01, keys=[
     {"t": 0, "lArmP": 0.95, "rArmP": 0.95, "lArmR": 0.42, "rArmR": 0.42, "headPitch": 0.30}, {"t": 0.30, "headPitch": 0.30, "headYaw": 0.12}, {"t": 0.62, "headPitch": 0.02, "headYaw": 0.0, "lArmR": 0.55, "rArmR": 0.55, "lArmP": 1.05, "rArmP": 1.05, "ease": "quad"},
     {"t": 1.02, "headPitch": 0.0}, {"t": 1.10, "headPitch": 0.10, "rootY": -0.04, "ease": "quad"}, {"t": 1.30, **JOY, "rootY": 0.0, "headPitch": -0.02, "headRoll": 0.12, "ease": "outBack"},
     *({"t": 1.42 + 0.12 * i, "rootY": -0.04 if i % 2 == 0 else 0.0, "headRoll": 0.13 + 0.01 * i} for i in range(6))])
-face("girl", "pretty_wow", T_PILE - 0.01, T_PILE + 0.60); face("girl", "pretty", T_PILE + 0.60, T_LAND + 0.04); face("girl", "pretty_smile", T_LAND + 0.04, DUR + 1)
+face("girl", "lashes_wow", T_PILE - 0.01, T_PILE + 0.60); face("girl", "lashes", T_PILE + 0.60, T_LAND + 0.04); face("girl", "lashes_joy", T_LAND + 0.04, DUR + 1)
 for i, (dx, dt, sz) in enumerate(((1.45, 0.22, 150), (-1.45, 0.34, 120), (1.25, 0.5, 90))):
     emotes.append({"char": "girl", "icon": "heart", "start": T_LAND + dt, "end": DUR + 1, "at": [dx, 0.70 + 0.42 * i], "size": sz, "rot": 0.2 * (1 if dx > 0 else -1), "rise": 0.45})
-HEADL = {"at": [0.04, 1.56, 0.02], "q": [0.05, 0.28, 0.06, 0.957]}
+HEADL = {"at": [0.0, 1.515, 0.0], "q": [0.05, 0.28, 0.06, 0.957]}
 chars["girl"]["accessories"].append(LETTER("pink", HEADL["at"], HEADL["q"], show=[round(T_LAND, 3), DUR + 9]))
 
 # ============================================================ letters (physics), petals, loose bits
@@ -292,20 +328,19 @@ end = lambda c: {"endPos": c["pos"], "endTarget": c["target"]}
 W = lambda d: {"in": "whip", "whipLen": 0.22, "whipEase": "inOutBack", "whipDir": d}
 MEM = {"sepia": 0.20, "glow": 0.32, "haze": 0.50}
 GH, NH = [AC["pos"][0], 5.22, AC["pos"][2]], [GX, 4.62, GZ]       # granny's and the girl's heads
-MATCH = dict(ang=-0.20, dy=-0.10, ty=0.10)                        # the same framing on both, so one face melts into the other
+MATCH = dict(dy=0.10, ty=0.02)                                    # the same framing on both, three-quarter from her left, so one face melts into the other
 kh = [KIDP[0], 4.6 * KID, KIDP[2]]
 G2 = [GIRLP[0], 4.6, GIRLP[2]]; YG2 = aim(GIRLP, GUYP)
 shots = [
     {"start": 0, "focus": "noob", "require": ["mom"], "pos": [-3.3, 4.5, 4.0], "target": [-0.4, 3.1, -3.4], "endPos": [-4.7, 4.5, 1.9], "endTarget": [3.05, 3.15, -0.75], "fov": 60, "endFov": 58, "moveT": [0, 1.05], "moveEase": "quad", "light": HA["light"]},
     {"start": T_ASK, "focus": "noob", **cam([kh[0], 3.02, kh[2]], YK, 3.95, 0.10, 1.05, 0.12), **end(cam([kh[0], 3.02, kh[2]], YK, 3.55, 0.03, 0.95, 0.16)), "fov": 47, **W("down")},
     {"start": T_MOM, "focus": "mom", "pos": [-0.4, 4.7, -6.9], "target": [2.25, 3.85, 0.6], "endPos": [-0.7, 4.6, -6.5], "endTarget": [2.1, 3.95, 0.6], "fov": 52, **W("up")},
-    {"start": T_GRAN, "focus": "granny", **cam(GH, AC["yaw"], 7.2, 0.10, 0.10, -0.75), **end(cam(GH, AC["yaw"], 3.35, **MATCH)), "fov": 46, "endFov": 42, "moveT": [T_GRAN + 0.18, T_BACK + 0.35], "moveEase": "quad", **W("right")},
-    {"start": T_BACK, "focus": "girl", **cam(NH, 0, 3.35, **MATCH), **end(cam(NH, 0, 5.8, 0.16, -0.35, -0.75)), "fov": 42, "endFov": 45, "moveT": [T_BACK + 0.10, T_HALL + 0.1], "moveEase": "quad", "in": "memory", "inLen": 0.86, "ripple": 24, "memory": MEM, "light": YA["light"]},
+    {"start": T_GRAN, "focus": "granny", **cam([GH[0] + 0.95, 4.25, GH[2]], AC["yaw"], 8.4, SIDE + 0.02, 0.95), **end(cam(GH, AC["yaw"], 3.7, SIDE, **MATCH)), "fov": 46, "endFov": 42, "moveT": [T_GRAN + 0.55, T_BACK + 0.35], "moveEase": "quad", **W("right")},
+    {"start": T_BACK, "focus": "girl", **cam(NH, 0, 3.7, 0.0, **MATCH), **end(cam(NH, 0, 5.8, 0.16, -0.35, -0.75)), "fov": 42, "endFov": 45, "moveT": [T_BACK + 0.10, T_HALL + 0.1], "moveEase": "quad", "in": "memory", "inLen": 0.86, "ripple": 24, "memory": MEM, "light": YA["light"]},
     {"start": T_HALL, "focus": "girl", "require": list(BOYS), "pos": [HX + 0.1, 4.6, 2.4], "target": [HX, 3.7, -8.0], "endPos": [HX - 0.1, 4.5, 2.1], "endTarget": [HX - 0.05, 3.7, -8.0], "fov": 56, "endFov": 55, "memory": MEM, "light": SA["light"], **W("left")},
-    {"start": T_ROSE, "focus": "girl", "require": ["guy"], "pos": [CX + 6.7, 4.6, 10.6], "target": [CX + 0.05, 3.55, 3.05], "endPos": [CX + 6.4, 4.5, 9.8], "endTarget": [CX + 0.05, 3.6, 2.95], "fov": 57, "memory": MEM, "light": YA["light"], **W("right")},
+    {"start": T_ROSE, "focus": "girl", "require": ["guy"], "pos": [CX + 7.6, 3.7, 11.0], "target": [CX - 0.10, 2.75, 3.10], "endPos": [CX + 7.2, 3.5, 10.4], "endTarget": [CX - 0.05, 2.85, 3.0], "fov": 58, "memory": MEM, "light": YA["light"], **W("right")},
     {"start": T_ROSE2, "focus": "girl", **cam(G2, YG2, 4.9, 0.26, 0.05, -0.32), **end(cam(G2, YG2, 4.2, 0.32, 0.0, -0.22)), "fov": 44, "memory": MEM, **W("up")},
-    {"start": T_LOCK, "focus": "girl", "pos": [LK["x"] - 1.1, 4.9, LGZ + 7.2], "target": [LK["x"] - 1.9, 3.7, LGZ - 2.4], "endPos": [LK["x"] - 2.3, 4.8, LGZ + 8.0], "endTarget": [LK["x"] - 1.5, 3.8, LGZ - 0.4], "fov": 52, "memory": MEM, "light": SA["light"], **W("left")},
-    {"start": T_RATTLE, "focus": "ldoor", "require": ["girl"], "pos": [LK["x"] - 4.3, 4.8, LGZ + 4.9], "target": [LK["x"] - 0.35, 4.15, LGZ + 0.05], "endPos": [LK["x"] - 3.6, 4.7, LGZ + 4.1], "endTarget": [LK["x"] - 0.25, 4.2, LGZ + 0.05], "fov": 50, "memory": MEM, "in": "cut"},
+    {"start": T_LOCK, "focus": "girl", "require": ["ldoor"], "pos": [LK["x"] - 3.3, 4.9, LGZ + 7.6], "target": [LK["x"] - 1.7, 3.8, LGZ - 1.2], "endPos": [LK["x"] - 3.9, 4.8, LGZ + 6.9], "endTarget": [LK["x"] - 1.72, 4.05, LGZ + 0.05], "fov": 52, "endFov": 53, "moveT": [T_LOCK + 0.35, T_RATTLE + 0.45], "moveEase": "quad", "memory": MEM, "light": SA["light"], **W("left")},
     {"start": T_BURST, "focus": "girl", "pos": [LK["x"] - 1.0, 4.7, LGZ + 8.6], "target": [LK["x"] - 2.1, 3.5, LGZ], "endPos": [LK["x"] - 1.4, 5.0, LGZ + 9.4], "endTarget": [LK["x"] - 2.4, 3.1, LGZ], "fov": 50, "memory": MEM, **W("right")},
     {"start": T_FACE, "focus": "girl", "pos": [LK["x"] - 0.45, 4.7, LGZ + 3.9], "target": [LGX + 0.25, 4.3, LGZ - 0.05], "endPos": [LK["x"] - 0.6, 4.65, LGZ + 3.5], "endTarget": [LGX + 0.2, 4.4, LGZ - 0.05], "fov": 50, "memory": MEM, "in": "cut"},
     {"start": T_PILE, "focus": "girl", "pos": [LGX - 7.2, 4.5, LGZ + 1.2], "target": [LGX, 3.45, LGZ + 0.1], "endPos": [LGX - 6.75, 4.45, LGZ + 1.0], "endTarget": [LGX, 3.75, LGZ + 0.05], "fov": 54, "memory": MEM, **W("left")},

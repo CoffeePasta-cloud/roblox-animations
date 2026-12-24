@@ -1078,6 +1078,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
         const mt = new B.StandardMaterial('propModel' + i + '.' + k, scene);
         if (pr.img) { mt.diffuseTexture = new B.Texture(pr.img, scene, false, false); mt.diffuseTexture.anisotropicFilteringLevel = 8; }
         else if (pr.color) mt.diffuseColor = new Color3(...pr.color.slice(0, 3));
+        if (p.glow) { mt.emissiveTexture = mt.diffuseTexture; mt.emissiveColor = pr.img ? Color3.Black() : mt.diffuseColor.clone(); mt.disableLighting = true; }   // "glow": true on a model: it shines in its own colours (tree lights, a star)
         const sp = p.specular ?? 0.06; mt.specularColor = new Color3(sp, sp, sp); mt.specularPower = 24; mt.backFaceCulling = !pr.doubleSided;
         mm.material = mt; mm.parent = m; mm.receiveShadows = true; if (!p.noShadow) shadow.addShadowCaster(mm);
       });
@@ -1334,8 +1335,6 @@ function buildMoves() {
   }
 }
 let YAWS = {};
-// walking speed of a character at t (studs/s), for the automatic walk cycle
-function speedAt(id, t) { if (!MOVES[id]) return 0; const a = charPos(id, t - 0.04), b = charPos(id, t + 0.04); return Math.hypot(b.x - a.x, b.z - a.z) / 0.08; }
 // "floor": true props (roads, porches, room floors): characters standing on one are lifted onto its top
 let FLOORS = [];
 function floorLift(x, y, z) {
@@ -1351,23 +1350,32 @@ function floorLift(x, y, z) {
 // takes slow steps and the feet don't slide. Legs swing ±0.55 rad, arms ±0.4 opposite; the leg that swings forward
 // is lifted (0.32 up, 0.18 forward at mid-swing) and set back down; the body stays at the same height.
 const WALK_AMP = 0.55;
-function strideWalk(dist, sc) {
-  const half = 2 * 2 * sc * Math.sin(WALK_AMP), ph = PI * dist / half, s = S(ph);
-  const c = Math.cos(ph), lUp = Math.max(0, c), rUp = Math.max(0, -c); // a leg is lifted while it swings forward
-  return pose({ lArmP: -0.4 * s, rArmP: 0.4 * s, lLegP: WALK_AMP * s, rLegP: -WALK_AMP * s,
-    lLegY: 0.32 * lUp, lLegZ: 0.18 * lUp, rLegY: 0.32 * rUp, rLegZ: 0.18 * rUp,   // the body stays level (no bob)
+function strideWalk(ph, v) {
+  const s = S(ph), c = Math.cos(ph), k = RUN(v), A = SWING(v), arm = 0.4 + 0.6 * k;
+  const lUp = Math.max(0, c), rUp = Math.max(0, -c); // a leg is lifted while it swings forward
+  return pose({ lArmP: -arm * s, rArmP: arm * s, lLegP: A * s, rLegP: -A * s, lean: 0.16 * k, rootY: 0.14 * k * Math.abs(c),
+    lLegY: 0.32 * lUp, lLegZ: 0.18 * lUp, rLegY: 0.32 * rUp, rLegZ: 0.18 * rUp,   // the body stays level at a walk (no bob)
     lArmR: 0.04, rArmR: 0.04, twist: 0.04 * s });
 }
 const WALK_D = {};
-function walkDist(id, t) { // ground distance walked up to t (teleports skipped)
-  let tb = WALK_D[id];
-  if (!tb) {
-    const dt = 1 / 120, n = Math.ceil(((TL?.duration || 30) + 2) / dt); tb = WALK_D[id] = new Float32Array(n + 1);
+// One gait for every speed: the phase is the distance walked over the stride, so it never jumps when a character speeds
+// up, slows down or stops. Above ~6 studs/s the same steps grow into a run (longer swing, lean, bounce). The strength
+// follows the speed smoothed over 0.2 s, so the legs come together softly at a stop; a teleport starts a new stretch.
+const RUN = (v) => { const x = Math.min(1, Math.max(0, (v - 6) / 6)); return x * x * (3 - 2 * x); };
+const SWING = (v) => WALK_AMP + 0.35 * RUN(v);
+function gait(id, t) {
+  let G = WALK_D[id];
+  if (!G) {
+    const N = 120, n = Math.ceil(((TL?.duration || 30) + 2) * N), sc = chars[id].cfg.scale || 1, d = new Float32Array(n + 1), seg = new Int32Array(n + 1);
     let prev = charPos(id, -1);
-    for (let i = 1; i <= n; i++) { const q = charPos(id, -1 + i * dt), dd = Math.hypot(q.x - prev.x, q.z - prev.z); tb[i] = tb[i - 1] + (dd < 0.5 ? dd : 0); prev = q; }
+    for (let i = 1; i <= n; i++) { const q = charPos(id, -1 + i / N), dd = Math.hypot(q.x - prev.x, q.z - prev.z), cut = dd >= 0.5; d[i] = cut ? 0 : dd; seg[i] = seg[i - 1] + (cut ? 1 : 0); prev = q; }
+    let v = d.map(x => x * N);
+    for (let pass = 0; pass < 2; pass++) { const o = new Float32Array(n + 1); for (let i = 0; i <= n; i++) { let a = 0, c = 0; for (let k = -12; k <= 12; k++) { const j = i + k; if (j >= 0 && j <= n && seg[j] === seg[i]) { a += v[j]; c++; } } o[i] = a / c; } v = o; }
+    const ph = new Float32Array(n + 1); for (let i = 1; i <= n; i++) ph[i] = ph[i - 1] + PI * d[i] / (4 * sc * Math.sin(SWING(v[i])));
+    G = WALK_D[id] = { v, ph, N };
   }
-  const f = Math.max(0, Math.min(tb.length - 1.001, (t + 1) * 120)), i = Math.floor(f);
-  return tb[i] + (tb[i + 1] - tb[i]) * (f - i);
+  const f = Math.max(0, Math.min(G.v.length - 1.001, (t + 1) * G.N)), i = Math.floor(f), u = f - i;
+  return { v: lerp(G.v[i], G.v[i + 1], u), ph: lerp(G.ph[i], G.ph[i + 1], u) };
 }
 // "armDrag": n on a character: the arms lag its vertical motion like a damped spring (they drop as he shoots up and
 // fly out as he stops), on top of whatever pose the arms are in
@@ -1383,10 +1391,10 @@ function charState(id, t) {
   const { x, y, z, yaw } = charPos(id, t);
   const p = ANIMS.idle(t);
   { // walk cycle whenever the character moves (no "walk" action needed), stride matched to speed; blends in and out
-    const v = speedAt(id, t), hasLeg = ACTIONS.some(a => a.char === id && (a.anim === 'walk' || a.anim === 'run' || a.anim === 'sit' || a.anim === 'sitLook' || a.anim === 'sitWave' || a.anim === 'lieBack' || a.anim === 'lie' || a.anim === 'swim') && t >= a.start && t < a.end);
+    const { v, ph } = gait(id, t), hasLeg = ACTIONS.some(a => a.char === id && (a.anim === 'walk' || a.anim === 'run' || a.anim === 'sit' || a.anim === 'sitLook' || a.anim === 'sitWave' || a.anim === 'lieBack' || a.anim === 'lie' || a.anim === 'swim') && t >= a.start && t < a.end);
     if (v > 0.3 && !hasLeg && cfg.autoWalk !== false) {
       const w = Math.min(1, (v - 0.3) / 1.2);
-      const q = v > 9 ? ANIMS.run(t * Math.min(1.4, Math.max(0.7, v / 6))) : strideWalk(walkDist(id, t), cfg.scale || 1);
+      const q = strideWalk(ph, v);
       for (const k of KEYS) p[k] = lerp(p[k], q[k], w);
     }
     if (YAWS[id]) { // the head leads a turn by ~0.1 s
