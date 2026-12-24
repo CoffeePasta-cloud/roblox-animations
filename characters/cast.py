@@ -33,6 +33,18 @@ def mom(extra=()):
             "colors": skin()}
 
 
+def grandpa(extra=()):
+    """Grandpa today: the user's grandpa model (plaid shirt, dark trousers, white hair round a bald head). Loves pulling weird faces."""
+    return {"outfit": "grandpa", "face": "sleepy", "accessories": ["grandpaHair", *extra], "colors": skin()}
+
+
+def young_grandpa(outfit="maleStudent", extra=()):
+    """Grandpa in his school days: black cool hair, calm handsome face, school uniform (or outfit="jersey" on the court)."""
+    if outfit == "jersey":
+        outfit = "/assets/clothing/jersey.png"
+    return {"outfit": outfit, "face": "cool", "accessories": ["coolHair", *extra], "colors": skin()}
+
+
 def dad_thumbs_up(show):
     """Dad's thumbs-up fist over his right hand (pair with the peekThumb / thumbsUp actions), visible for show=[t0, t1]."""
     return {"preset": "thumbsUpHand", "color": SKIN, "show": show}

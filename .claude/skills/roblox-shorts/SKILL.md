@@ -364,6 +364,9 @@ Everything below was tuned with the user shot by shot; start every new hand-stag
 - `scripts/render-parallel.sh shorts/<name> [N]`: the full render in N parallel chunks (default one per core; `render.mjs --from A --to B` each) joined with the audio. A single render keeps only one core busy, so this is about N times faster. Use it for every full render.
 - `scripts/make.mjs`: runs both steps.
 - `sets/bedroom.py`: the bedroom set as a module (`from sets.bedroom import *`: `PROPS`, `P()`, `box()`, every measurement, `VIEWS`).
+- `sets/living_room.py`: the family living room as a module (`living_room(ox, oz, lamp, tv)`; `tv` = image on the screen).
+- **Grandpa** (`shorts/handsome-grandpa/build_script.py`): `cast.grandpa()` (the user's grandpa outfit, `grandpaHair`, `sleepy` face) and `cast.young_grandpa(outfit)` (black `coolHair`, `cool` face; `"jersey"` for basketball). The user draws his weird faces: `assets/faces/grandpa_weird1.png` ... `grandpa_weird6.png` are picked up when they exist, else the sleepy face shows.
+- **Flashback effects** in script.json (see `drawMemory` in `src/engine.js`): `"ripples"` (wavy dissolve), `"filters"` (CSS filter + haze over a time range), `"flashes"` (camera flash). More poses: `sitDoze`, `sitGoof`, `sitShowPaper`, `dunk`, `chinPose`, `hairFlick`. Decal props take `"unlit"` and `"billboard"` (hearts, Zzz, question mark).
 - `characters/cast.py`: the recurring cast's looks (`cast.noob()`, `cast.dad()`, `cast.mom()`, `cast.dad_thumbs_up(show)`, `cast.slipper_in_hand(show)`); the scene adds position, scale and timing.
 - `tools/make_slipper.py`, `tools/make_crack.py`: procedural slipper GLBs and the wall-crack decal + normal map.
 - **Screen shake**: `"shakes": [{ "t", "amp", "len", "freq" }]` in script.json shakes the camera round `t` (sideways, up and roll; `amp` ~0.012–0.05, decaying over `len` s). Grow it on each repeat (inhales before a sneeze).

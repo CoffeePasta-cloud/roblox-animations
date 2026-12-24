@@ -74,6 +74,7 @@ const ACCESSORIES = {
   phoneHand: { file: '/assets/accessories/phone_hand.glb', joint: 'rsh', top: 2.02, offset: [-0.9, 0, 0.3] }, // the phone held upright between both fists, screen to the face, with sitPhone
   phone: { file: '/assets/accessories/phone.glb', joint: 'rsh', top: 2.35, offset: [-1.5, 0, 0.12] }, // a smartphone in the right fist, extending past it (screen up when the arm points ahead: sitPhone); give it "show"
   thumbsUpHand: { file: '/assets/accessories/thumbs_up_hand.glb', joint: 'rsh', top: 2.6, offset: [-1.5, 0, 0.53] }, // user's thumbs-up fist over the end of the right arm (thumb forward at rest, up when the arm points ahead); give it "show": [t0, t1] and "color"
+  grandpaHair: { file: '/assets/accessories/grandpa_hair.glb', joint: 'neck', top: 5.109, offset: [0.003, 0, -0.187], rotY: Math.PI }, // the user's grandpa: white hair round the back and sides (assets/clothing/src/grandpa.obj, group handle)
   scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI + 51 * Math.PI / 180 , faceWear: true },   // R faces forward, turned 51° so the long end sits on the noob's left
 };
 
@@ -240,7 +241,7 @@ const FEMALE_OUTFITS = new Set(['femaleStudent', 'teacher', 'mom']);
 // Clothing: atlases baked from Roblox character OBJ exports by tools/clothing-bake.py (864x720, a 144 px row per part,
 // a 144 px slot per face with an 8 px edge-repeat gutter, 64 px per stud; transparent where the OBJ texture was skin, so the character keeps its own skin colours).
 // Per character: "outfit": "maleStudent" | "femaleStudent" | "teacher" | "mom" | "/path/atlas.png".
-export const OUTFITS = { maleStudent: '/assets/clothing/male_student.png', femaleStudent: '/assets/clothing/f_student.png', teacher: '/assets/clothing/teacher.png', mom: '/assets/clothing/mom.png', dad: '/assets/clothing/dad.png' };
+export const OUTFITS = { maleStudent: '/assets/clothing/male_student.png', femaleStudent: '/assets/clothing/f_student.png', teacher: '/assets/clothing/teacher.png', mom: '/assets/clothing/mom.png', dad: '/assets/clothing/dad.png', grandpa: '/assets/clothing/grandpa.png' };
 const OUTFIT_IMG = {}, OUTFIT_ROW = { torso: 0, larm: 1, rarm: 2, lleg: 3, rleg: 4 };
 // the main character wears the male student uniform unless its "outfit" says otherwise (false = none)
 function outfitOf(id, cfg) { const main = S_.mainCharacter ?? Object.keys(S_.characters || {})[0]; return cfg.outfit !== undefined ? cfg.outfit : id === main ? 'maleStudent' : null; }
@@ -568,6 +569,20 @@ export const ANIMS = {
     return pose({ lean: -a, rootY: -2 + Math.cos(a) + 0.03 + br, lLegP: PI / 2 - a, rLegP: PI / 2 - a, lArmP: 0.6 - 0.5 * u, rArmP: 0.6 - 0.55 * u, lArmR: 0.1 * u, rArmR: 0.1 * u, headPitch: 0.22 * u });
   },
   lie: (t) => pose({ lean: -PI / 2 + 0.06, rootY: -2.0 + 0.015 * S(t * 1.6), headPitch: 0.28, lArmR: 0.12, rArmR: 0.12, lArmP: 0.05 + 0.02 * S(t * 1.6), rArmP: 0.05 }),
+  // seated, dozing off: the head sinks forward over most of each "per" s, then jerks back up; "tilt": head falling to one side
+  sitDoze: (t, d, a = {}) => { const per = a.per ?? 1.6, u = (t % per) / per, k = u < 0.8 ? easeQuad(u / 0.8) : 1 - easeOutBack((u - 0.8) / 0.2);
+    return pose({ rootY: -1.0 + 0.015 * S(t * 2), lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.55, rArmP: 0.55, lArmR: 0.05, rArmR: 0.05, headPitch: (a.down ?? 0.42) * k, headRoll: (a.tilt ?? 0.22) * k }); },
+  // seated, pulling a funny face: both hands up beside the head waggling like antlers, head rocking ("still": hands stay down, only the head rocks)
+  sitGoof: (t, d, a = {}) => { const s = S(t * (a.rate ?? 13)), h = S(t * (a.rate ?? 13) / 2); return pose({ rootY: -1.0 + 0.03 * Math.abs(s), lLegP: PI / 2, rLegP: PI / 2,
+    ...(a.still ? { lArmP: 0.6, rArmP: 0.6 } : { lArmP: 2.85 + 0.2 * s, rArmP: 2.85 - 0.2 * s, lArmR: 0.06, rArmR: 0.06 }), headRoll: 0.2 * h, headYaw: 0.1 * h, headPitch: -0.04 }); },
+  // basketball: run-up jump and one-handed slam. "slam" (s into the action): the right arm comes down; hangs on the rim until the end
+  dunk: (t, d, a = {}) => { const sl = a.slam ?? 0.5, up = quadIO(Math.min(1, t / (sl * 0.6))), dn = Math.min(1, Math.max(0, (t - sl) / 0.09));
+    return pose({ rArmP: 0.6 + 2.45 * up - 0.75 * dn, lArmP: 0.5 * up, lArmR: 0.9 * up, lLegP: 0.95 * up - 0.5 * dn, rLegP: -0.55 * up + 0.3 * dn, lean: -0.12 * up + 0.24 * dn, headPitch: -0.3 * up + 0.2 * dn }); },
+  // the handsome pose: a hand at the chin, the other arm relaxed, head a little tilted; and running a hand through the hair
+  chinPose: (t) => pose({ rArmP: 1.95, rArmR: -0.5, lArmP: 0.12, lArmR: 0.12, headRoll: 0.09, headYaw: 0.06, headPitch: -0.03 + 0.015 * S(t * 2), rootY: 0.01 * S(t * 2) }),
+  hairFlick: (t) => { const u = quadIO(Math.min(1, t / 0.45)), v = quadIO(Math.min(1, Math.max(0, (t - 0.45) / 0.4))); return pose({ rArmP: 2.5 * u - 0.5 * v, rArmR: 0.15 + 0.75 * v, headRoll: -0.16 * u + 0.3 * v, headPitch: 0.08 * u - 0.16 * v, headYaw: 0.12 * u - 0.2 * v, lArmR: 0.1 }); },
+  // seated, holding a paper up beside the face in the right hand
+  sitShowPaper: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, rArmP: 1.75 + 0.03 * S(t * 3), rArmR: 0.2, lArmP: 1.5, lArmR: -0.2, headRoll: 0.1 + 0.03 * S(t * 2.4), headYaw: -0.08, headPitch: -0.04 }),
   sitSlump: (t) => pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.4, rArmP: 0.4, headPitch: 0.4, lean: 0.15 }),
   // skit gestures seen in the reference videos (continuous, so a held gesture still lives)
   talk: (t) => { const s = S(t * 5.5), c = S(t * 3.1); return pose({ rArmP: 0.75 + 0.3 * s, rArmR: 0.25 + 0.12 * c, lArmP: 0.35 + 0.15 * c, lArmR: 0.12, headRoll: 0.06 * s, headYaw: 0.08 * c, rootY: 0.02 * Math.abs(s) }); },
@@ -1063,6 +1078,8 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       tx.hasAlpha = true; tx.anisotropicFilteringLevel = 8; mt.diffuseTexture = tx; mt.useAlphaFromDiffuseTexture = true;
       if (p.normal) { mt.bumpTexture = new B.Texture(p.normal, scene, false, true); mt.bumpTexture.level = p.bump ?? 1; }
       mt.specularColor = new Color3(0.03, 0.03, 0.03); mt.zOffset = -2; m.material = mt; m.receiveShadows = true;
+      if (p.unlit) { mt.emissiveTexture = tx; mt.disableLighting = true; mt.diffuseColor = Color3.Black(); m.receiveShadows = false; if (GLOW) GLOW.addExcludedMesh(m); }   // "unlit": true: drawn at its own colours (hearts, sparkles, a TV picture)
+      if (p.billboard) m.billboardMode = B.Mesh.BILLBOARDMODE_ALL;   // "billboard": true: always faces the camera
     }
     if (p.model || p.decal) {
       if (p.rotZ) m.rotation.z = p.rotZ; if (p.rotX) m.rotation.x = p.rotX;
@@ -1759,6 +1776,28 @@ function drawImpact(t) {
   for (let i = 0; i < N; i++) { const v = out[i] ? 0 : 255; px[4 * i] = px[4 * i + 1] = px[4 * i + 2] = v; px[4 * i + 3] = 255; }
   out2d.putImageData(id, 0, 0);
 }
+// Flashback looks, drawn on the finished 3D frame (under the title):
+// "ripples": [{ t, len, amp (px) }]: the picture wobbles like water round t (the "going into a memory" effect), strongest at t
+// "filters": [{ start, end, css, fade, haze }]: a canvas filter over the picture, e.g. "sepia(0.3)"; "haze" (0-1): a soft cream glow round the edges
+// "flashes": [{ t, in, out, color }]: a full-screen flash peaking at t (a camera flash, or a dreamy fade to white)
+function drawMemory(t) {
+  const copy = () => { if (!BLUR_CANVAS) { BLUR_CANVAS = document.createElement('canvas'); BLUR_CANVAS.width = W; BLUR_CANVAS.height = H; }
+    const bc = BLUR_CANVAS.getContext('2d'); bc.clearRect(0, 0, W, H); bc.drawImage(outCanvas, 0, 0); return BLUR_CANVAS; };
+  for (const r of S_.ripples || []) {
+    const u = 1 - Math.abs(t - parseT(r.t)) / (r.len ?? 0.5); if (u <= 0) continue;
+    const a = (r.amp ?? 60) * smooth(u), src = copy(), st = 4;
+    for (let y = 0; y < H; y += st) { const o = a * S(y / H * 2 * PI * 4 + t * 14), k = 1 + 2 * a / W; out2d.drawImage(src, 0, y, W, st, W / 2 - W * k / 2 + o, y, W * k, st); }
+  }
+  for (const f of S_.filters || []) {
+    const a = parseT(f.start), b = parseT(f.end); if (t < a || t >= b) continue;
+    const src = copy(); out2d.save(); out2d.filter = f.css || 'none'; out2d.drawImage(src, 0, 0); out2d.restore();
+    if (f.haze) { const g = out2d.createRadialGradient(W / 2, H / 2, H * 0.28, W / 2, H / 2, H * 0.62); g.addColorStop(0, 'rgba(255,240,214,0)'); g.addColorStop(1, `rgba(255,240,214,${f.haze})`); out2d.fillStyle = g; out2d.fillRect(0, 0, W, H); }
+  }
+  for (const f of S_.flashes || []) {
+    const d = t - parseT(f.t), k = d < 0 ? 1 + d / (f.in ?? 0.2) : 1 - d / (f.out ?? 0.3); if (k <= 0) continue;
+    out2d.globalAlpha = smooth(k); out2d.fillStyle = f.color || '#FFFDF6'; out2d.fillRect(0, 0, W, H); out2d.globalAlpha = 1;
+  }
+}
 export function renderAt(t) {
   t = impactT(t);
   const tb = blurAt(t), n = tb ? (tb.samples ?? 8) : 1, sh = tb ? (tb.shutter ?? 1 / 30) : 0;
@@ -1787,6 +1826,7 @@ export function renderAt(t) {
     if (sh.in === 'white' && t - sh.start < b) wh = Math.max(wh, 1 - smooth((t - sh.start) / b));
     if (wh > 0) { out2d.fillStyle = `rgba(250,250,250,${wh * 0.95})`; out2d.fillRect(0, 0, W, H); }
   }
+  drawMemory(t);
   floatMath(out2d, t);
   drawSkitText(out2d, t);
   const aw = activeWord(TL.lines, t);
