@@ -590,13 +590,13 @@ export const ANIMS = {
   // seated, smug: chin up, head cocked and turned to the camera ("look"), leaning back a little
   sitSmug: (t, d, a = {}) => { const u = easeOutBack(Math.min(1, t / 0.4)); return pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.75, rArmP: 0.5, lArmR: -0.1, rArmR: 0.25, headYaw: (a.look ?? 0) * u, headRoll: (a.tilt ?? -0.2) * u + 0.02 * S(t * 2), headPitch: 0.06 * u + 0.015 * S(t * 2.6) }); },
   // sitting sideways on a window ledge (y = ledge top - 2), reading a book in the left hand; right leg stretched along the ledge, the left one drawn up:
-  // an R6 leg has no knee, so the whole leg stands on the ledge and its top end is the knee. From "at" s he looks up from the book, over at "look"
-  sillRead: (t, d, a = {}) => { const u = quadIO(Math.min(1, Math.max(0, (t - (a.at ?? 1)) / 0.38))), kp = a.knee ?? 0.42;
+  // an R6 leg has no knee, so the whole leg stands on the ledge and its top end is the knee. From "at" s he looks up from the book, over at "look"; from "smile" s his head tips further (pair with a happy face)
+  sillRead: (t, d, a = {}) => { const u = quadIO(Math.min(1, Math.max(0, (t - (a.at ?? 1)) / 0.38))), sm = quadIO(Math.min(1, Math.max(0, (t - (a.smile ?? 99)) / 0.25))), kp = a.knee ?? 1.0;
     return pose({ rootY: 0.03 + 0.008 * S(t * 2), rLegP: PI / 2, rLegY: 0.5, rLegZ: 0.4, lLegP: kp, lLegY: 2 * Math.cos(kp) + 0.5 * Math.sin(kp), lLegZ: 0.5 + 0.5 * Math.cos(kp),
       lArmP: (a.armP ?? 1.62) - 0.12 * u + 0.015 * S(t * 2), lArmR: a.armR ?? -0.12, rArmP: a.restP ?? 0.75, rArmR: a.restR ?? -0.12, rArmY: 0.1,
-      headPitch: 0.3 * (1 - u) + 0.02 * u + 0.02 * S(t * 1.7), headYaw: 0.16 * (1 - u) + (a.look ?? -0.9) * u, headRoll: (a.tilt ?? 0.14) * u }); },
+      headPitch: 0.3 * (1 - u) + 0.02 * u + 0.05 * sm + 0.02 * S(t * 1.7), headYaw: 0.16 * (1 - u) + (a.look ?? -0.9) * u, headRoll: (a.tilt ?? 0.14) * u + 0.16 * sm }); },
   // holding a picture frame up in front with both hands on its sides (pair with a prop carried by "root"); "p": how high the arms are
-  holdFrame: (t, d, a = {}) => pose({ lArmP: a.p ?? 1.05, rArmP: a.p ?? 1.05, lArmR: a.r ?? 0, rArmR: a.r ?? 0, headPitch: a.head ?? -0.1, headYaw: a.look ?? 0, headRoll: 0.05 * S(t * 2.2), rootY: 0.02 * S(t * 3.4) }),
+  holdFrame: (t, d, a = {}) => pose({ lArmP: a.p ?? 1.05, rArmP: a.p ?? 1.05, lArmR: a.r ?? 0, rArmR: a.r ?? 0, lArmX: a.x ?? 0, rArmX: -(a.x ?? 0), headPitch: a.head ?? -0.1, headYaw: a.look ?? 0, headRoll: 0.05 * S(t * 2.2), rootY: 0.02 * S(t * 3.4) }),
   // a cool head tilt at the camera (for a wink): tilts at "at" with a small overshoot
   winkTilt: (t, d, a = {}) => { const u = easeOutBack(Math.min(1, Math.max(0, (t - (a.at ?? 0.3)) / 0.28))); return pose({ headRoll: -0.07 + (a.tilt ?? 0.36) * u, headYaw: 0.1 * u, headPitch: 0.05 * u, lArmR: 0.08, rArmR: 0.08, twist: 0.06 * u, rootY: 0.012 * S(t * 2.4) }); },
   // the handsome pose: a hand at the chin, the other arm relaxed, head a little tilted; and running a hand through the hair
@@ -1098,8 +1098,9 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       m = B.MeshBuilder.CreatePlane('prop' + i, { width: p.size[0], height: p.size[1], sideOrientation: B.Mesh.FRONTSIDE }, scene);
       const mt = new B.StandardMaterial('propDecal' + i, scene), tx = new B.Texture(p.decal, scene, false, true, B.Texture.TRILINEAR_SAMPLINGMODE);
       tx.hasAlpha = true; tx.anisotropicFilteringLevel = 8; mt.diffuseTexture = tx; mt.useAlphaFromDiffuseTexture = true;
+      if (p.unlit && !p.billboard) tx.uScale = -1;   // pictures and letters that don't turn to the camera came out mirrored
       if (p.normal) { mt.bumpTexture = new B.Texture(p.normal, scene, false, true); mt.bumpTexture.level = p.bump ?? 1; }
-      mt.specularColor = new Color3(0.03, 0.03, 0.03); mt.zOffset = -2; m.material = mt; m.receiveShadows = true;
+      mt.specularColor = new Color3(0.03, 0.03, 0.03); mt.zOffset = p.zOffset ?? -2; m.material = mt; m.receiveShadows = true;
       if (p.unlit) { mt.emissiveTexture = tx; mt.disableLighting = true; mt.diffuseColor = Color3.Black(); m.receiveShadows = false; if (GLOW) GLOW.addExcludedMesh(m); }   // "unlit": true: drawn at its own colours (hearts, sparkles, a TV picture)
       if (p.billboard) m.billboardMode = B.Mesh.BILLBOARDMODE_ALL;   // "billboard": true: always faces the camera
     }

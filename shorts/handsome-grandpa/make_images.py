@@ -51,16 +51,8 @@ def exam(graded):
 
 exam(False).save(os.path.join(HERE, "exam_blank.png")); exam(True).save(os.path.join(HERE, "exam_100.png"))
 
-tv = Image.new("RGB", (760, 400), "#C9C9C9"); d = ImageDraw.Draw(tv)               # an old black-and-white western
-for y in range(260): d.line([0, y, 760, y], fill=(150 + y // 4,) * 3)
-d.ellipse([500, 50, 620, 170], fill="#F4F4F4"); d.polygon([(0, 270), (130, 130), (260, 270)], fill="#6E6E6E"); d.polygon([(180, 270), (340, 90), (500, 270)], fill="#5A5A5A")
-d.rectangle([0, 260, 760, 400], fill="#8C8C8C")
-for x in (250, 520):                                                                  # two cowboys
-    d.rectangle([x - 26, 210, x + 26, 300], fill="#1C1C1C"); d.ellipse([x - 22, 165, x + 22, 212], fill="#2A2A2A"); d.rectangle([x - 48, 172, x + 48, 184], fill="#101010"); d.rectangle([x - 24, 142, x + 24, 176], fill="#101010")
-    d.rectangle([x - 24, 300, x - 5, 360], fill="#1C1C1C"); d.rectangle([x + 5, 300, x + 24, 360], fill="#1C1C1C")
-d.line([276, 235, 330, 232], fill="#1C1C1C", width=14); d.line([494, 235, 440, 232], fill="#1C1C1C", width=14)
-random.seed(3)
-for _ in range(14): x = random.randrange(760); d.line([x, 0, x + 1, 400], fill="#DDDDDD", width=1)
+tv = Image.open(os.path.join(HERE, "tv_source.jpg")).convert("RGB")                   # on TV: the user's picture, cut to the screen's shape (7.5 x 3.95)
+h = round(tv.width * 3.95 / 7.5); tv = tv.crop((0, 72, tv.width, 72 + h)).resize((1240, round(1240 * 3.95 / 7.5)), Image.LANCZOS).filter(ImageFilter.UnsharpMask(2, 60, 2)).point(lambda v: round(255 * (v / 255) ** 0.68))
 tv.save(os.path.join(HERE, "tv.png"))
 
 im = Image.new("RGBA", (512, 512), (0, 0, 0, 0)); d = ImageDraw.Draw(im)

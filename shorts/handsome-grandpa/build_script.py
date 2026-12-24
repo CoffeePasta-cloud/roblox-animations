@@ -34,9 +34,10 @@ rnd = random.Random(5)
 T_IN, T_MOM, T_TV, T_GP = B(2), B(3.5), B(5), B(6)               # photo insert, mom points, TV from behind, grandpa's face
 T_FB = 5.45                                                      # "home": the flashback
 T_FACE, T_GYM, T_AIR, T_EXAM, T_CLASS, T_SILL = B(10.5), B(12), B(13), B(16.5), B(18), B(19.5)
-T_SNAP, T_GP2, T_END, DUR = B(22.5), B(24), B(25.5), 17.1833    # back to the photo, grandpa smirks, the noob's face; DUR: the song's own length
+T_SNAP, T_GP2, T_END, DUR = B(23), B(24.5), B(25.75), 17.1833    # back to the photo, grandpa smirks, the noob's face; DUR: the song's own length
 PRES = [[-1, T_FB], [T_SNAP, 99]]
-FY, FZ, LOOK = -0.1, 1.2, 0.0
+FY, FZ, LOOK = 0.05, 1.3, 0.0
+HOLD = {"p": 1.15, "r": -0.3, "x": -0.36}                          # both hands in on the small frame's sides
 
 PROPS = []
 
@@ -238,12 +239,13 @@ for w0, w1 in YWIN:                                                             
 add_set(LR, PRES); add_set(CLS, [[T_EXAM, T_SILL]]); add_set(SILL, [[T_SILL, T_SNAP]]); add_set(GYM, [[T_GYM, T_EXAM]]); add_set(YARD, YWIN)
 
 
-def symbol(kind, pos, t0, t1, size=0.75, rise=2.0, yaw=0.0, sway=0.3, spin=0.35, shadow=False):
-    """A solid 3D heart / z / question / sparkle in the scene itself: floats up, rocks and turns (facing yaw), can go behind things."""
+def symbol(kind, pos, t0, t1, size=0.75, rise=2.0, yaw=0.0, sway=0.3, spin=0.45):
+    """A flat picture (heart / z / question / sparkle .png) standing in the scene itself, like a paper cut-out: it has its own place and direction
+    (yaw: the way it faces, 0 = +z), drifts up, rocks and turns, and passes behind heads. Not a billboard and not a 3D model."""
     n = 5; ph = pos[0] * 1.7 + pos[2]
-    P([size, size, size], pos, None, model=f"/assets/props/{kind}.glb", scale=size, pop=0.16, show=[round(t0, 3), round(t1, 3)], noCollide=True, noShadow=not shadow, specular=0.25,
+    P([size, size], pos, None, decal=W3 + kind + ".png", unlit=True, zOffset=0, pop=0.16, show=[round(t0, 3), round(t1, 3)], noCollide=True,
       keys=[{"t": round(t0 + (t1 - t0) * k / n, 3), "pos": [round(pos[0] + sway * math.sin(k * 1.4 + ph), 3), round(pos[1] + rise * k / n, 3), pos[2]],
-             "rotY": round(yaw + spin * math.sin(k * 1.1 + ph), 3), "rotZ": round(0.16 * math.sin(k * 1.3 + ph + 1), 3), "ease": "linear"} for k in range(n + 1)])
+             "rotY": round(PI + yaw + spin * math.sin(k * 1.1 + ph), 3), "rotZ": round(0.16 * math.sin(k * 1.3 + ph + 1), 3), "ease": "linear"} for k in range(n + 1)])
 
 
 heart = lambda pos, t0, t1, size=0.75, rise=2.0, **kw: symbol("heart", pos, t0, t1, size, rise, **kw)
@@ -275,9 +277,9 @@ yaw_to = lambda a, b: round(math.atan2(b[0] - a[0], b[2] - a[2]), 4)
 yd, gm, cl = (lambda x, z, y=0.0: [YX + x, y, z]), (lambda x, z, y=0.0: [GX + x, y, z]), (lambda x, z, y=0.0: [CX + x, y, CZ + z])
 
 # --- now: the noob holds the photo up to mom
-act("noob", "holdFrame", -5, 99, 0.01)
+act("noob", "holdFrame", -5, 99, 0.01, **HOLD)
 face("noob", "cat", -1, T_FB)
-FW, FH, GRIP = 1.6, 1.92, [0, FY, FZ]                           # the frame's outer size; its centre from the noob's torso joint (his own studs): between his hands
+FW, FH, GRIP = 1.0, 1.2, [0, FY, FZ]                           # the frame's outer size; its centre from the noob's torso joint (his own studs): between his hands
 
 
 def framed(size, off, color=None, **kw):
@@ -286,13 +288,13 @@ def framed(size, off, color=None, **kw):
       carry={"char": "noob", "joint": "root", "grip": GRIP, "phases": [{"from": 0, "at": [0, 0, 0], "pitch": -0.16, "yaw": PI / 2, "roll": PI / 2}]}, **kw)
 
 
-BAR = 0.17
+BAR = 0.105
 framed([FH - 0.06, FW - 0.06, 0.08], (0, 0, -0.05), "#3A2416")                              # back board
 framed([FH - 2 * BAR + 0.04, FW - 2 * BAR + 0.04, 0.05], (0, 0, 0.03), None, image=W3 + "photo.png")
 for s in (-1, 1):
-    framed([BAR, FW, 0.2], (s * (FH - BAR) / 2, 0, 0.03), "#7A4A22"); framed([FH - 2 * BAR, BAR - 0.01, 0.17], (0, s * (FW - BAR) / 2, 0.03), "#7A4A22")
-    framed([0.05, FW - 2 * BAR + 0.1, 0.12], (s * (FH / 2 - BAR - 0.02), 0, 0.05), "#E2B65A"); framed([FH - 2 * BAR, 0.05, 0.1], (0, s * (FW / 2 - BAR - 0.02), 0.05), "#E2B65A")   # gold inner edge
-symbol("question", [NX - 0.66, 4.3, -0.4], 0.2, T_IN + 0.05, 0.72, 0.12, yaw=-0.75, sway=0.05, spin=0.3, shadow=True)
+    framed([BAR, FW, 0.16], (s * (FH - BAR) / 2, 0, 0.03), "#7A4A22"); framed([FH - 2 * BAR, BAR - 0.01, 0.13], (0, s * (FW - BAR) / 2, 0.03), "#7A4A22")
+    framed([0.036, FW - 2 * BAR - 0.01, 0.11], (s * (FH / 2 - BAR - 0.02), 0, 0.05), "#E2B65A"); framed([FH - 2 * BAR, 0.036, 0.09], (0, s * (FW / 2 - BAR - 0.02), 0.05), "#E2B65A")   # gold inner edge
+symbol("question", [NX - 0.66, 4.3, -0.4], 0.2, T_IN + 0.05, 0.95, 0.12, yaw=-0.6, sway=0.05, spin=0.35)
 # mom looks, then turns and points at grandpa
 face("mom", "ooh", 0.45, T_MOM + 0.1); face("mom", "joy", T_MOM + 0.1, 99)
 POINT = yaw_to([MX, 0.12, 0], SOFA) + 0.25
@@ -302,8 +304,8 @@ act("mom", "point", T_MOM + 0.12, T_FB + 0.5, 0.16)
 # grandpa sleeps in front of the TV: his head has tipped over to one side and stays there
 act("grandpa", "sit", -5, 99, 0.01); act("grandpa", "sitAsleep", -5, T_SNAP, 0.01, tilt=TIP)
 for k in range(4):                                               # solid Zs drifting up from his head
-    symbol("z", [-0.66, 5.6, 5.5], T_GP + 0.5 * k, T_GP + 1.1 + 0.5 * k, 0.29, 0.9, yaw=PI, sway=0.1, spin=0.4)
-    symbol("z", [-0.3, 5.6, 4.35], T_TV - 0.85 + 0.42 * k, min(T_GP, T_TV + 0.35 + 0.42 * k), 0.46, 2.3 if k < 3 else 0.8, yaw=0.0, sway=0.1, spin=0.4)
+    symbol("z", [-0.66, 5.6, 5.5], T_GP + 0.5 * k, T_GP + 1.1 + 0.5 * k, 0.46, 0.9, yaw=PI, sway=0.1, spin=0.4)
+    symbol("z", [-0.3, 5.6, 4.35], T_TV - 0.85 + 0.42 * k, min(T_GP, T_TV + 0.35 + 0.42 * k), 0.72, 2.3 if k < 3 else 0.8, yaw=0.0, sway=0.1, spin=0.4)
 # --- then (1): he walks up the school path, girls on both sides
 step("young", T_FB - 0.6, yd(0, -11.6), 0); go("young", T_FACE - 0.02, yd(0, -4.2), 0)
 for i, (x, z) in enumerate(((-3.1, -8.0), (3.1, -8.6), (-3.1, -12.0), (3.1, -12.8), (-3.2, -15.8))):
@@ -317,7 +319,7 @@ step("young", T_FACE, yd(0, -4.2), 0)
 T_WINK = T_FACE + 0.32
 act("young", "winkTilt", T_FACE - 0.02, T_GYM + 0.2, 0.12, at=T_WINK - T_FACE - 0.08)
 face("young", "young_wink", T_WINK, T_GYM)
-heart([YX - 1.0, 4.05, -3.35], T_WINK + 0.04, T_WINK + 0.75, 0.4, 0.75, sway=0.06); symbol("sparkle", [YX + 1.15, 5.45, -3.6], T_WINK + 0.06, T_WINK + 0.6, 0.55, 0.05, sway=0, spin=0.5)
+heart([YX + 0.72, 3.95, -3.3], T_WINK + 0.04, T_WINK + 0.75, 0.4, 0.75, sway=0.06); symbol("sparkle", [YX + 1.15, 5.45, -3.6], T_WINK + 0.06, T_WINK + 0.6, 0.55, 0.05, sway=0, spin=0.5)
 # (3) the dunk
 step("youngB", T_GYM - 0.4, gm(-4.4, HZ - 1.9), PI / 2)
 go("youngB", T_JUMP, gm(4.2, HZ - 1.9), PI / 2, faceDir=False)
@@ -349,11 +351,12 @@ for i, (c, x, z, an) in enumerate((("g1", -2.75, 6.1, "hug"), ("g0", 2.9, 6.3, "
 for c in ("g3",):
     step(c, T_EXAM - 0.05, OFF(3), 0)
 # (5) reading on the window ledge, cherry trees outside; he looks up from the book, over at the camera, FLASH
-T_FLASH, T_LOOK = T_SNAP - 0.06, T_SILL + 0.85
+T_FLASH, T_LOOK = T_SNAP - 0.06, T_SILL + 0.7
+T_SMILE = T_LOOK + 0.62                                         # he has seen the camera: both eyes shut in a happy smile
 SEAT = [CX - 17.55, LT - 2.0, CZ + WZ + 2.95]                    # his back to the window post, legs along the ledge
 step("young", T_SILL, SEAT, PI)
-act("young", "sillRead", T_SILL - 0.02, T_SNAP + 0.1, 0.01, at=T_LOOK - T_SILL, look=-0.95, restP=-0.22, restR=0.1)
-face("young", "cool", T_SILL, 99)
+act("young", "sillRead", T_SILL - 0.02, T_SNAP + 0.1, 0.01, at=T_LOOK - T_SILL, look=-0.95, tilt=0.12, smile=T_SMILE - T_SILL, restP=-0.22, restR=0.1)
+face("young", "cool", T_SILL, T_SMILE); face("young", "smile", T_SMILE, 99)
 P([2.0, 1.5, 0.3], [0, 0, 0], None, model="/assets/props/book_open.glb", id="book", noCollide=True, show=[T_SILL, T_SNAP],
   carry={"char": "young", "joint": "lsh", "grip": [0, -1.95, 0], "phases": [{"from": 0, "at": [0, 0, 0], "pitch": 1.62 + 0.25, "off": [-0.55, 0.7, 0.14]}]})
 for i in range(5):
@@ -363,8 +366,8 @@ step("b0", T_SILL, OFF(12), 0)
 # --- back to now: the noob looks from the photo to grandpa
 step("young", T_SNAP + 0.2, OFF(10), 0); step("youngB", T_EXAM + 0.2, OFF(11), 0)
 T_SEE = T_SNAP + 0.42                                            # it sinks in
-face("noob", "ooh", T_SNAP - 0.1, T_SEE); face("noob", "shocked", T_SEE, T_GP2); face("noob", "flat_frown", T_GP2, 99)
-act("noob", "holdFrame", T_SEE, T_GP2, 0.12, look=LOOK, head=0.0)
+face("noob", "ooh", T_SNAP - 0.1, T_SEE); face("noob", "shocked", T_SEE, T_GP2); face("noob", "flat_sweat", T_GP2, 99)
+act("noob", "holdFrame", T_SEE, T_GP2, 0.12, look=LOOK, head=0.0, **HOLD)
 act("mom", "idle", T_SNAP - 0.2, 99, 0.1)
 # grandpa is awake, and smirks
 act("grandpa", "sitSmug", T_SNAP, 99, 0.01, tilt=-0.2, look=-0.12); face("grandpa", "smirk", T_SNAP, 99)
@@ -383,9 +386,9 @@ ALLG = [f"g{i}" for i in range(5)] + ["b0"]
 sh = lambda t, focus, pos, target, fov, **kw: {"start": t, "type": "medium", "focus": focus, "pos": pos, "target": target, "fov": fov, "move": "static", "handheld": 1, "sway": 0.04, **kw}
 YP = yd(0, -4.2)
 ASKP, ASKT = [MX - 0.75, 4.2, 0.0], [NX - 0.6, 2.95, 0.0]            # from where mom looks: his face above, the framed photo below
-PHC, PHT = [NX - 3.0, 3.0, 0.0], [NX - 0.9, 2.2, 0.0]              # the photo alone fills the picture
+PHC, PHT = [NX - 2.28, 2.7, 0.0], [NX - 0.98, 2.33, 0.0]              # the photo alone fills the picture
 shots = [
-    sh(0, "noob", [5.9, 4.6, 4.5], [9.25, 3.1, 0.15], 47, endPos=[6.1, 4.5, 4.25], require=["mom"], follow=False, intro={"back": 1.0, "up": 0.3, "dur": 1.0}),   # over mom's shoulder: his face over the framed photo
+    sh(0, "noob", [6.0, 4.5, 4.3], [9.45, 3.25, 0.1], 47, endPos=[6.2, 4.4, 4.05], require=["mom"], follow=False, intro={"back": 1.0, "up": 0.3, "dur": 1.0}),   # over mom's shoulder: his face over the framed photo
     sh(T_IN, "noob", ASKP, ASKT, 58, endPos=[ASKP[0] + 0.45, ASKP[1] - 0.05, 0], follow=False, **WH("right")),
     sh(T_MOM, "mom", [7.7, 4.7, 6.4], [6.0, 4.15, 0.3], 50, endPos=[7.4, 4.65, 5.9], follow=False, **WH("left")),
     sh(T_TV, "grandpa", [0.55, 7.1, 10.4], [-0.55, 4.7, -4], 52, endPos=[0.4, 6.9, 9.9], follow=False, **WH("left"), **BL),
@@ -423,7 +426,7 @@ script = {
     "fps": 60, "duration": DUR, "captions": False, "transitions": False, "autoFrame": False, "ease": "quad", "propSpecular": 0,
     "motionBlur": 1, "motionBlurOn": "in", "mainCharacter": "noob", "lighting": "skit",
     "title": "" if PHOTO else "When you ask mom who the handsome boy is",
-    "labels": [] if PHOTO else [{"start": T_TV, "end": T_FB, "text": "Grandpa now:"}, {"start": T_FB, "end": T_SNAP - 0.05, "text": "Grandpa during his highschool:"}, {"start": T_GP2, "end": T_END, "text": "Grandpa now:"}],
+    "labels": [] if PHOTO else [{"start": T_TV, "end": T_FB, "text": "Grandpa now:"}, {"start": T_FB, "end": T_SNAP - 0.05, "text": "grandpa during his highschool:"}, {"start": T_GP2, "end": T_END, "text": "Grandpa now:"}],
     "characters": chars, "moves": moves, "actions": A, "shots": shots, "props": PROPS,
     "slowmo": [] if PHOTO else [{"start": T_GYM, "end": T_EXAM, "rates": slow_rates()}],
     "environment": {"groundY": -1.5, "ground": "#93BE6C", "sky": ["#7DB9EC", "#FDEBDD"], "fog": True},
