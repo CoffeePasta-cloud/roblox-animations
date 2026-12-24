@@ -578,8 +578,23 @@ export const ANIMS = {
   sitGoof: (t, d, a = {}) => { const s = S(t * (a.rate ?? 13)), h = S(t * (a.rate ?? 13) / 2); return pose({ rootY: -1.0 + 0.03 * Math.abs(s), lLegP: PI / 2, rLegP: PI / 2,
     ...(a.still ? { lArmP: 0.6, rArmP: 0.6 } : { lArmP: 2.85 + 0.2 * s, rArmP: 2.85 - 0.2 * s, lArmR: 0.06, rArmR: 0.06 }), headRoll: 0.2 * h, headYaw: 0.1 * h, headPitch: -0.04 }); },
   // basketball: run-up jump and one-handed slam. "slam" (s into the action): the right arm comes down; hangs on the rim until the end
-  dunk: (t, d, a = {}) => { const sl = a.slam ?? 0.5, up = quadIO(Math.min(1, t / (sl * 0.6))), dn = Math.min(1, Math.max(0, (t - sl) / 0.09));
-    return pose({ rArmP: 0.6 + 2.45 * up - 0.75 * dn, lArmP: 0.5 * up, lArmR: 0.9 * up, lLegP: 0.95 * up - 0.5 * dn, rLegP: -0.55 * up + 0.3 * dn, lean: -0.12 * up + 0.24 * dn, headPitch: (a.head ?? -0.3) * up + 0.2 * dn, headYaw: (a.look ?? 0) * up }); },
+  // never symmetrical: the body leans and turns into the shot, the left arm sweeps out, one knee tucked, the other leg trailing out to the side
+  dunk: (t, d, a = {}) => { const sl = a.slam ?? 0.5, up = quadIO(Math.min(1, t / (sl * 0.6))), dn = Math.min(1, Math.max(0, (t - sl) / 0.09)), w = quadIO(Math.min(1, t / sl)), m = 1 - 0.6 * dn;
+    return pose({ rArmP: 0.6 + 2.45 * up - 0.75 * dn, rArmR: 0.14 * up, lArmP: 0.2 * up - 0.5 * w * m, lArmR: (0.55 + 0.75 * w) * up * m + 0.2 * dn, lLegP: (0.5 + 0.45 * w) * up - 0.65 * dn, lLegR: 0.1 * up, lLegY: 0.3 * w * m, rLegP: -0.35 * up - 0.35 * w * m, rLegR: 0.3 * w * m,
+      lean: -0.12 * up + 0.24 * dn, tilt: ((a.tilt ?? 0.2) * up + 0.07 * w) * m, twist: (a.twist ?? -0.3) * (up - 0.55 * w) * m, headPitch: (a.head ?? -0.3) * up + 0.2 * dn, headYaw: (a.look ?? 0) * up, headRoll: (a.roll ?? 0) * (0.35 + 0.65 * w) * up }); },
+  // cheering off balance: one arm punching higher than the other, the body and head tipping ("side": 1 | -1)
+  cheerTilt: (t, d, a = {}) => { const s = a.side ?? 1, k = S(t * 6), h = 2.95 + 0.2 * S(t * 12), l = 1.7 + 0.35 * S(t * 9); const o = s > 0 ? { rArmP: h, rArmR: 0.15, lArmR: l, lArmP: 0.4 } : { lArmP: h, lArmR: 0.15, rArmR: l, rArmP: 0.4 };
+    return pose({ ...o, tilt: s * (0.13 + 0.06 * k), twist: s * 0.22, headRoll: s * (0.16 + 0.07 * k), headPitch: -0.12, rootY: 0.22 * Math.abs(k), [s > 0 ? 'lLegR' : 'rLegR']: 0.22 * Math.abs(k), [s > 0 ? 'lLegP' : 'rLegP']: 0.35 * Math.abs(k) }); },
+  // asleep on a chair: the head has tipped over to one side and stays there, only a slow breath
+  sitAsleep: (t, d, a = {}) => pose({ rootY: -1.0 + 0.008 * S(t * 1.8), lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.55, rArmP: 0.55, lArmR: 0.05, rArmR: 0.05, headPitch: a.down ?? 0.16, headRoll: a.tilt ?? 0.42 }),
+  // seated, smug: chin up, head cocked and turned to the camera ("look"), leaning back a little
+  sitSmug: (t, d, a = {}) => { const u = easeOutBack(Math.min(1, t / 0.4)); return pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.75, rArmP: 0.5, lArmR: -0.1, rArmR: 0.25, headYaw: (a.look ?? 0) * u, headRoll: (a.tilt ?? -0.2) * u + 0.02 * S(t * 2), headPitch: 0.06 * u + 0.015 * S(t * 2.6) }); },
+  // sitting sideways on a window ledge (y = ledge top - 2), reading a book in the left hand; right leg stretched along the ledge, the left one drawn up:
+  // an R6 leg has no knee, so the whole leg stands on the ledge and its top end is the knee. From "at" s he looks up from the book, over at "look"
+  sillRead: (t, d, a = {}) => { const u = quadIO(Math.min(1, Math.max(0, (t - (a.at ?? 1)) / 0.38))), kp = a.knee ?? 0.42;
+    return pose({ rootY: 0.03 + 0.008 * S(t * 2), rLegP: PI / 2, rLegY: 0.5, rLegZ: 0.4, lLegP: kp, lLegY: 2 * Math.cos(kp) + 0.5 * Math.sin(kp), lLegZ: 0.5 + 0.5 * Math.cos(kp),
+      lArmP: (a.armP ?? 1.62) - 0.12 * u + 0.015 * S(t * 2), lArmR: a.armR ?? -0.12, rArmP: a.restP ?? 0.75, rArmR: a.restR ?? -0.12, rArmY: 0.1,
+      headPitch: 0.3 * (1 - u) + 0.02 * u + 0.02 * S(t * 1.7), headYaw: 0.16 * (1 - u) + (a.look ?? -0.9) * u, headRoll: (a.tilt ?? 0.14) * u }); },
   // holding a picture frame up in front with both hands on its sides (pair with a prop carried by "root"); "p": how high the arms are
   holdFrame: (t, d, a = {}) => pose({ lArmP: a.p ?? 1.05, rArmP: a.p ?? 1.05, lArmR: a.r ?? 0, rArmR: a.r ?? 0, headPitch: a.head ?? -0.1, headYaw: a.look ?? 0, headRoll: 0.05 * S(t * 2.2), rootY: 0.02 * S(t * 3.4) }),
   // a cool head tilt at the camera (for a wink): tilts at "at" with a small overshoot
@@ -1453,6 +1468,7 @@ function poseAt(tv) {
     p.m.setEnabled(vis);
     if (vis && p.carry) { placeCarried(p, t); continue; }
     if (vis && p.throw) { placeThrown(p, t); continue; }
+    if (vis && p.pop && p.show) { const w = p.pop === true ? 0.18 : p.pop, k = Math.min(1, (t - p.show[0]) / w), q = Math.min(1, (p.show[1] - t) / w); p.m.scaling.setAll(Math.max(0.001, easeOutBack(Math.max(0, k)) * quadIO(Math.max(0, q)))); }   // "pop": grows in and shrinks out (s) over its "show" span
     if (vis && (p.keys || p.fall)) { const q = propState(p, t); p.m.position.set(...q.pos); p.m.rotation.set(q.rx + (p.rotX || 0), q.rotY, q.rz + (p.rotZ || 0)); }
     else if (vis && !p._placed && !p.child) { p.m.position.set(...p.pos); p.m.rotation.y = p.rotY || 0; p._placed = true; }
   }
