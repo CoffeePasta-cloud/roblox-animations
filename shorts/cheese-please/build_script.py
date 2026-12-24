@@ -47,8 +47,8 @@ LINES = [
     line(N, ("Why...", 20.5, 21.1), ("why,", 21.85, 22.12), ("that", 22.14, 22.38), ("sounds", 22.38, 22.74), ("delightful.", 22.74, 23.5)),
     line(N, ("Once", 23.8, 24.14), ("you're", 24.14, 24.36), ("done", 24.36, 24.52), ("with", 24.52, 24.72), ("that,", 24.72, 24.88), ("my", 24.88, 25.08), ("good", 25.08, 25.26), ("man,", 25.26, 25.48),
          ("could", 25.5, 25.66), ("you", 25.66, 25.84), ("just", 25.84, 26.08), ("pipe", 26.08, 26.36), ("it", 26.36, 26.62), ("straight", 27.2, 27.5), ("into", 27.5, 27.86), ("my", 27.86, 28.4), ("mouth?", 28.4, 29.0)),
-    line(W, ("Without", 29.3, 29.8), ("hesitation,", 29.8, 30.6), ("sir.", 30.68, 31.1)),
-    line(N, ("Oh,", 31.4, 31.8), ("yes.", 31.8, 32.4), ("Excellent.", 33.6, 35.0)),
+    line(W, ("Without", 29.3, 29.8), ("hesitation,", 29.8, 30.6), ("sir.", 30.72, 31.0)),
+    line(N, ("Oh,", 31.07, 31.4), ("most", 31.5, 31.94), ("excellent.", 31.95, 33.3)),
     line(N, ("Oh,", 35.2, 35.6), ("it's", 35.62, 35.94), ("raining", 35.94, 36.26), ("cheese", 36.26, 36.76), ("and", 36.8, 37.08), ("this", 37.08, 37.22), ("is", 37.22, 37.38), ("my", 37.38, 37.56), ("birthday.", 37.56, 38.04), ("Huh.", 38.1, 38.55)),
     line(W, ("Very", 38.75, 39.2), ("good,", 39.2, 39.56), ("sir.", 39.56, 39.88)),
 ]
@@ -57,7 +57,7 @@ LINES = [
 C_SOUP, C_GLASS, C_LADDER = 8.25, 16.6, 29.2
 C_WHY2, C_TOP, C_BDAY, C_VERY, C_END = 21.8, 35.15, 37.05, 38.65, 39.9
 T_WEIRD = 19.5                                       # the waiter has asked: weirded out
-T_OPEN = 31.2                                        # the grating into his mouth starts
+T_OPEN = 31.03                                       # the grating into his mouth starts
 AX, AZ = 0.5, -0.45                                  # the spot under the grater
 HAT = False                                          # a birthday hat on "this is my birthday"
 LH = 2.7                                             # top of the step ladder
@@ -177,7 +177,7 @@ SK = "#CC8E69"
 WY = -PI / 2 + .02                                   # the waiter faces the plate
 chars = {
     N: {**cast.noob([{"file": "/assets/accessories/party_hat.glb", "joint": "neck", "top": 6.62, "offset": [0, 0, 0], "show": [C_BDAY, 99]}] if HAT else []),
-        "position": [0, YSEAT, CZ], "rotationY": 0, "faceY": .12},
+        "position": [0, YSEAT, CZ], "rotationY": 0, "faceY": .12, "hideLegs": [C_LADDER, 99]},
     W: {"position": [3.85, 0, -.7], "rotationY": -PI / 2 + .5, "scale": 1.12, "outfit": "waiter", "face": "waiter", "talkFace": "/assets/faces/waiter_talk.png",
         "accessories": [{"preset": "shortHair", "color": "#5A3A26"}], "colors": {"head": SK, "arms": SK, "skin": SK, "torso": "#1E1E24", "legs": "#17171C"}, "autoWalk": False},
 }
@@ -201,7 +201,7 @@ for (a, b), t0, r, P1 in zip(GR, (6.95, 13.6, C_WHY2), (3.4, 3.0, 3.2), (1.95, 1
     act(W, "grate", t0, b, .2, fadeOut=0, armP=P1, rate=r, look=.55)
 act(W, "present", C_LADDER, T_OPEN, 0, look=.2, down=.08)                        # up on the ladder
 act(W, "grate", T_OPEN, 99, 0, armP=1.62, down=.3, rate=3.4); act(W, "grate", C_VERY, C_END, 0, armP=1.62, down=-.05, look=.2, rate=3.4)                       # grating over his mouth, till the end
-face(W, "waiter_flat", 7.1, C_SOUP); face(W, "waiter_flat", 14, C_GLASS); face(W, "waiter_flat", 19.5, 20.5); face(W, "waiter_flat", 31.15, 38.7); face(W, "waiter_flat", 39.95, 99)
+face(W, "waiter_flat", 7.1, C_SOUP); face(W, "waiter_flat", 14, C_GLASS); face(W, "waiter_flat", 19.5, 20.5); face(W, "waiter_flat", T_OPEN, 38.7); face(W, "waiter_flat", 39.95, 99)
 
 # customer
 act(N, "dine", -1, 99, 0)

@@ -23,7 +23,11 @@
     -2.75
    ],
    "rotationY": 0,
-   "faceY": 0.12
+   "faceY": 0.12,
+   "hideLegs": [
+    29.2,
+    99
+   ]
   },
   "waiter": {
    "position": [
@@ -139,7 +143,7 @@
   },
   {
    "char": "waiter",
-   "t": 31.2,
+   "t": 31.03,
    "pos": [
     2.75,
     2.7,
@@ -260,7 +264,7 @@
    "char": "waiter",
    "anim": "present",
    "start": 29.195,
-   "end": 31.2,
+   "end": 31.03,
    "fade": 0,
    "look": 0.2,
    "down": 0.08
@@ -268,7 +272,7 @@
   {
    "char": "waiter",
    "anim": "grate",
-   "start": 31.195,
+   "start": 31.025000000000002,
    "end": 99,
    "fade": 0,
    "armP": 1.62,
@@ -307,7 +311,7 @@
   {
    "char": "waiter",
    "face": "waiter_flat",
-   "start": 31.15,
+   "start": 31.03,
    "end": 38.7
   },
   {
@@ -1001,7 +1005,7 @@
    ]
   },
   {
-   "start": 31.2,
+   "start": 31.03,
    "type": "medium",
    "focus": "noob",
    "pos": [
@@ -1444,7 +1448,7 @@
    ]
   },
   {
-   "start": 31.2,
+   "start": 31.03,
    "end": 35.15,
    "rate": 700,
    "box": [
@@ -1489,13 +1493,13 @@
    ],
    "shadow": true,
    "show": [
-    31.2,
+    31.03,
     35.15
    ],
    "lens": 0.9
   },
   {
-   "start": 31.2,
+   "start": 31.03,
    "end": 35.15,
    "rate": 170,
    "box": [
@@ -1555,7 +1559,7 @@
    ],
    "shadow": true,
    "show": [
-    31.2,
+    31.03,
     35.15
    ],
    "lens": 1.2
@@ -10403,7 +10407,7 @@
       "pitch": 0.06
      },
      {
-      "from": 31.2,
+      "from": 31.03,
       "upright": true,
       "at": [
        -0.5,
@@ -10445,7 +10449,7 @@
      "ease": "step"
     },
     {
-     "t": 31.2,
+     "t": 31.03,
      "pos": [
       2.75,
       2.62,

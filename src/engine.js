@@ -1496,6 +1496,7 @@ function animateWater(w, t) {
 }
 function poseAt(t) {
   for (const id in chars) charState(id, t);
+  for (const id in chars) if (chars[id].cfg.hideLegs) { const h = chars[id].cfg.hideLegs.map(parseT), on = !(t >= h[0] && t < h[1]); chars[id].j.lhip.setEnabled(on); chars[id].j.rhip.setEnabled(on); }   // "hideLegs": [t0, t1]
   for (const id in chars) for (const m of chars[id].root.getChildMeshes(false)) { const sw = m.metadata?.show; if (sw) m.setEnabled(t >= sw[0] && t < sw[1]); } // accessories with "show": [t0, t1]
   for (const p of PROPS) {
     const vis = !p.show || (t >= p.show[0] && t < p.show[1]);
