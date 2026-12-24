@@ -47,7 +47,7 @@ def granny(extra=()):
 
 def young_granny(extra=(), hair="#826650"):
     """Granny as a schoolgirl: long side-swept light-brown hair that moves in the wind, the red bow, sailor uniform (female torso)."""
-    return {"outfit": "femaleStudent", "body": "female", "face": "lashes", "colors": skin(),
+    return {"outfit": "femaleStudent", "body": "female", "face": "lashes_pink", "colors": skin(),
             "accessories": [{"preset": "blondeHair2", "color": hair, "wind": {"amp": 0.10, "rate": 0.55, "push": [0.05, -0.04]}},
                             bow_on([0.576, 1.194, 0.373], [-0.3565, 0.4138, 0.0319, 0.837]), *extra]}
 

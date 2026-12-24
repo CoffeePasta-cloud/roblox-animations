@@ -1,11 +1,14 @@
 """Faces for love-story shorts, drawn over the user's own faces where one exists: python3 tools/make_love_faces.py
-lashes_wow    the open eyes of the user's "lashes" + the open mouth of "lashes_joy" (young granny, surprised)
+lashes_pink, lashes_joy_pink   the user's "lashes" and "lashes_joy" with the black cheek scratches taken off and the pink blush on (young granny)
+lashes_wow    the open eyes of "lashes" + the open mouth of "lashes_joy", same pink blush (surprised)
 love          heart eyes + the mouth of the user's "laugh" (boys staring at her)
 shy           the user's "laugh" eyes (><), wobbly mouth, blush (a nervous confession)
 granny        the user's "happy" closed eyes and smile + blush and laugh lines"""
 import math
 import os
 
+import numpy as np
+from scipy import ndimage
 from PIL import Image, ImageDraw, ImageFilter
 
 F = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "faces")
@@ -57,7 +60,20 @@ def part(im, y0, y1):
     o = Image.new("RGBA", im.size, (0, 0, 0, 0)); box = (0, int(y0 * S), S, int(y1 * S)); o.paste(im.crop(box), box); return o
 
 
-save(Image.alpha_composite(part(user("lashes"), 0, 0.66), part(user("lashes_joy"), 0.68, 1)), "lashes_wow")
+def no_scratches(name):
+    """The user's face without its black blush lines: the separate little strokes low on the outer cheeks."""
+    a = np.array(Image.open(os.path.join(F, name + ".png")).convert("RGBA")); n = a.shape[0]
+    lab, _ = ndimage.label(a[..., 3] > 0, np.ones((3, 3)))
+    for i, (y, x) in enumerate(ndimage.find_objects(lab), 1):
+        if y.start > 0.55 * n and y.stop < 0.67 * n and (x.stop < 0.14 * n or x.start > 0.82 * n):
+            a[lab == i] = 0
+    return Image.fromarray(a).resize((S, S), Image.LANCZOS)
+
+
+PINK = dict(y=0.632, dx=0.285)
+eyes, joy = no_scratches("lashes"), no_scratches("lashes_joy")
+save(blush(eyes, **PINK), "lashes_pink"); save(blush(joy, **PINK), "lashes_joy_pink")
+save(blush(Image.alpha_composite(part(eyes, 0, 0.66), part(joy, 0.68, 1)), **PINK), "lashes_wow")
 
 im, d = new()
 for s in (-1, 1):
