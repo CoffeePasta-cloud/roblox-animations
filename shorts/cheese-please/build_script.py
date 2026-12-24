@@ -217,7 +217,7 @@ act(N, "dine", 23.65, 25.5, .15, fadeOut=0, look=.75, down=-.1, tilt=.06)
 act(N, "dine", 25.45, 27.2, .02, look=.3, down=-.08, tilt=-.1, point="l", pP=1.5, pR=-.1)
 act(N, "dine", 27.1, C_LADDER, .15, look=.35, down=-.1, mouth="r")
 UP = dict(look=0, down=-1.15, back=.35)              # head right back, mouth to the ceiling
-act(N, "dine", C_LADDER, 99, 0, **{"in": .01}, **UP)
+act(N, "dine", C_LADDER, 99, 0, **{"in": .001}, **UP)
 face(N, "happy", 0, 2.45); face(N, "excited", 3.58, 5.75); face(N, "smug", 5.75, 7.1); face(N, "shocked", 7.1, 7.7); face(N, "joy", 7.7, C_SOUP)
 face(N, "excited", 9.74, 12.0); face(N, "joy", 12.0, 14.05); face(N, "laugh", 14.05, 15.45); face(N, "joy", 15.45, C_GLASS)
 face(N, "happy", C_GLASS, T_WEIRD); face(N, "smug_scared", T_WEIRD, C_WHY2); face(N, "laugh", C_WHY2, 23.6)      # all smiles while he is asked, then: cheese in his water?!
