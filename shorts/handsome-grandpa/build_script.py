@@ -376,7 +376,7 @@ face("noob", "ooh", T_SNAP - 0.1, T_SEE); face("noob", "shocked", T_SEE, T_GP2);
 act("noob", "holdFrame", T_SEE, T_GP2, 0.12, look=LOOK, head=0.0, **HOLD)
 act("mom", "idle", T_SNAP - 0.2, 99, 0.1)
 # grandpa is awake, and smirks at the noob, who stands to his right (screen left to right: +x)
-act("grandpa", "sitSmug", T_SNAP, 99, 0.01, tilt=-0.1, look=-0.72, twist=-0.16); face("grandpa", "smirk", T_SNAP, 99)
+act("grandpa", "sitSmug", T_SNAP, 99, 0.01, tilt=-0.1, look=-0.86, twist=-0.2); face("grandpa", "smirk", T_SNAP, 99)
 
 # ============================================================ shots
 LIV = {}
@@ -413,7 +413,8 @@ shots = [
     sh(T_SILL, "young", cl(-8.9, -4.6, 6.4), cl(-17.6, -1.95, 5.75), 50, endPos=cl(-9.8, -4.5, 6.3), endTarget=cl(-17.6, -1.75, 5.85), moveEase="linear", follow=False, **WH("left"), **WL),
     # now
     sh(T_SNAP, "noob", PHC, PHT, 34, endPos=ASKP, endTarget=ASKT, endFov=58, moveT=[T_SNAP + 0.12, T_SEE], moveEase="quad", follow=False, **HL),
-    sh(T_GP2, "grandpa", [4.4, 5.4, -6.9], [0.1, 3.95, 5], 39, endPos=[3.9, 5.3, -6.2], moveEase="linear", follow=False, **WH("left"), **SL),
+    # through the noob's eyes: grandpa on the sofa turns his head and smirks right at him
+    sh(T_GP2, "grandpa", [NX - 0.9, 3.95, 0.35], [0.1, 3.85, 5.45], 40, endPos=[NX - 1.35, 3.95, 0.55], moveEase="linear", follow=False, **WH("left"), **SL),
     sh(T_END, "noob", [NX - 3.0, 3.8, 0.25], [NX, 3.5, 0.0], 42, endPos=[NX - 2.75, 3.75, 0.1], endFov=36, moveEase="linear", follow=False, **WH("right"), **HL),
 ]
 if PHOTO:                                                        # only the picture for the old photo: him in the flash pose
