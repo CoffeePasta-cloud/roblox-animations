@@ -4,7 +4,9 @@ import math
 import os
 import random
 
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from scipy.spatial import cKDTree
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, "..", "..")
 hand = lambda s: ImageFont.truetype(os.path.join(ROOT, "assets/fonts/PatrickHand.ttf"), s)
@@ -28,9 +30,23 @@ def write(im, x, y, text, font, fill, rnd, stroke=0, gap=1.0):
     return x
 
 
+def tick(im, x, y, rnd, fill):
+    """A check mark from a quick felt pen: pressed hard in the elbow, thinning out in a long flick; no two alike. (x, y) = the elbow."""
+    d = ImageDraw.Draw(im); u = rnd.uniform; s = u(0.88, 1.15); lean = u(-9, 9)
+    a, e, f = (x - u(30, 44) * s, y - u(26, 44) * s), (x, y), (x + u(74, 104) * s, y - u(84, 122) * s + lean)
+    c1, c2 = (x - u(20, 26) * s, y - u(16, 24) * s), (x + u(16, 30) * s, y - u(48, 66) * s)
+    q = lambda p0, p1, p2, t: [(1 - t) ** 2 * p0[i] + 2 * t * (1 - t) * p1[i] + t * t * p2[i] for i in (0, 1)]
+    for k in range(260):
+        t = k / 130; (px, py), w = (q(a, c1, e, t), 3.6 + 4.6 * t ** 0.7) if t < 1 else (q(e, c2, f, t - 1), 8.2 - 6.2 * (t - 1) ** 1.3)
+        w += 0.5 * math.sin(k * 0.31 + x); d.ellipse([px - w, py - w, px + w, py + w], fill=fill)
+
+
+GRAIN = np.random.default_rng(4).normal(0, 1.6, (1200, 900, 1)) + np.asarray(Image.fromarray((np.random.default_rng(5).random((30, 22)) * 255).astype(np.uint8)).resize((900, 1200), Image.BICUBIC), float)[..., None] / 255 * 7 - 5   # paper fibres
+
+
 def exam(graded):
     """Only the questions are printed; the title, the name, the answers and the marks are written by hand."""
-    im = Image.new("RGB", (900, 1200), "#FBF7EA"); d = ImageDraw.Draw(im); r = random.Random(8); INK, RED = "#1F3FA8", "#D81E2C"
+    im = Image.new("RGB", (900, 1200), "#FBF7EA"); im = Image.fromarray(np.clip(np.asarray(im, float) + GRAIN, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im); r, rt = random.Random(8), random.Random(3); INK, RED = "#1F3FA8", "#D81E2C"
     write.size = 118; write(im, 60, 128, "Math Exam", pen, "#23232C", r, 1); d.line([(58, 146), (300, 141), (560, 147), (842, 142)], fill="#23232C", width=5, joint="curve")
     write.size = 76; write(im, 62, 222, "Name: Grandpa, age 17", pen, INK, r)
     rows = [("1)  12 × 12 =", "144"), ("2)  x² = 81", "x = 9"), ("3)  √196 =", "14"), ("4)  7! =", "5040"), ("5)  3x + 5 = 20", "x = 5"), ("6)  2¹⁰ =", "1024")]
@@ -39,7 +55,7 @@ def exam(graded):
         d.line([60, y + 92, 840, y + 92], fill="#C9D3E6", width=3); d.text((66, y + 74), q, font=printed(46), fill="#2A2A33", anchor="ls")
         write.size = 104; write(im, 66 + printed(46).getlength(q) + 30, y + 76, a, pen, INK, r, 1)
         if graded:
-            k = r.randrange(-8, 9); d.line([(700, y + 50 + k), (726, y + 84 + k), (752, y + 44), (806, y - 4 + k)], fill=RED, width=12, joint="curve")
+            r.randrange(-8, 9); tick(im, 728 + rt.uniform(-16, 16), y + 80 + rt.uniform(-10, 8), rt, RED)
     if graded:
         lay = Image.new("RGBA", (700, 330), (0, 0, 0, 0)); q = ImageDraw.Draw(lay)
         write.size = 200; write(lay, 92, 200, "100", marker, RED, r, 5, 1.32); write.size = 150; write(lay, 455, 190, "A+", marker, RED, r, 3, 1.1)
@@ -84,11 +100,27 @@ for r in (3, 4):
     for c in (0, 1): tile(r, c, 128, 64, leg, swap=True)
     tile(r, 2, 64, 64, fill(BLK)); tile(r, 3, 64, 64, fill(RED))
 A.save(os.path.join(ROOT, "assets/clothing/jersey.png"))
-print("images done")
 
-# the girls' face: heart eyes, open smile
+# the girls' faces: heart eyes over the mouths of the user's own faces
 K = 2048; im = Image.new("RGBA", (K, K), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
 for x in (680, 1368): d.polygon(HEART(x, 860, 232), fill=(150, 10, 45, 255)); d.polygon(HEART(x, 860, 208), fill=(240, 50, 90, 255))
-m = [(780, 1260), (1268, 1260), (1200, 1460), (1024, 1544), (848, 1460)]
-d.polygon(m, fill=(120, 30, 40, 255)); d.line(m + m[:2], fill=(12, 12, 12, 255), width=28, joint="curve"); d.ellipse([928, 1422, 1120, 1518], fill=(240, 120, 140, 255))
-im.resize((1024, 1024), Image.LANCZOS).save(os.path.join(ROOT, "assets/faces/heart_eyes.png"))
+eyes = im.resize((1024, 1024), Image.LANCZOS)
+for name, k in (("laugh", 1.05), ("cat", 1.0), ("joy", 1.25)):
+    src = Image.open(os.path.join(ROOT, "assets/faces", name + ".png")).convert("RGBA").resize((1024, 1024), Image.LANCZOS)
+    mouth = src.crop((0, 555, 1024, 1024)); mouth.putalpha(mouth.getchannel("A").point(lambda v: v if v > 24 else 0)); mouth = mouth.crop(mouth.getbbox())
+    mouth = mouth.resize((round(mouth.width * k), round(mouth.height * k)), Image.LANCZOS); f = eyes.copy()
+    f.alpha_composite(mouth, (512 - mouth.width // 2, 700 - mouth.height // 2 + (25 if name == "laugh" else 0))); f.save(os.path.join(ROOT, "assets/faces", f"heart_{name}.png"))
+
+# the basketball: orange pebbled leather, black seams (longitude x latitude, for the "image" of a sphere prop)
+W, H = 2048, 1024
+lon, lat = np.meshgrid((np.arange(W) + 0.5) / W * 2 * np.pi, (0.5 - (np.arange(H) + 0.5) / H) * np.pi)
+X, Y, Z = np.cos(lat) * np.cos(lon), np.sin(lat), np.cos(lat) * np.sin(lon)
+n = 9000; k = np.arange(n) + 0.5; ph = np.arccos(1 - 2 * k / n); th = np.pi * (1 + 5 ** 0.5) * k                          # evenly spread pebbles
+dist = cKDTree(np.c_[np.cos(th) * np.sin(ph), np.cos(ph), np.sin(th) * np.sin(ph)]).query(np.c_[X.ravel(), Y.ravel(), Z.ravel()], workers=-1)[0].reshape(H, W)
+peb = np.clip(1.1 - dist / 0.021, 0, 1)
+col = np.array([150, 62, 18.]) + peb[..., None] * np.array([84, 52, 22.])
+arc = np.abs(X) - (0.46 + 0.36 * Y * Y / np.maximum(Y * Y + Z * Z, 1e-6))                                                 # the two curved seams, bulging to the middle
+seam = np.minimum(np.minimum(np.abs(np.arcsin(np.clip(X, -1, 1))), np.abs(np.arcsin(np.clip(Y, -1, 1)))), np.abs(arc) / np.sqrt(np.maximum(1 - X * X, 0.05)))
+a = np.clip((0.046 - seam) / 0.006, 0, 1)[..., None]
+Image.fromarray((col * (1 - a) + np.array([24, 17, 15.]) * a).astype(np.uint8)).save(os.path.join(ROOT, "assets/props/basketball.jpg"), quality=92)
+print("images done")

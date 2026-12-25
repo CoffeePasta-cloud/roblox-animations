@@ -145,8 +145,8 @@ for sx in (-1, 1):
     C([0.14, 1.44, 0.14], [KX + sx * 0.9, 0.72, KZ + 1.45], "#A9A79F", noCollide=True); C([0.14, 3.3, 0.14], [KX + sx * 0.9, 1.65, KZ + 3.36], "#A9A79F", noCollide=True)
 T_MARK = T_EXAM + 0.4                                           # the grade lands on the paper
 PX, PZ = CX + KX, CZ + KZ
-C([2.0, 0.05, 1.5], [KX, DT + 0.04, KZ - 0.1], None, image=W3 + "exam_blank.png", rotY=PI / 2 + 0.06, show=[T_EXAM - 1, T_MARK], noCollide=True)
-C([2.0, 0.05, 1.5], [KX, DT + 0.04, KZ - 0.1], None, image=W3 + "exam_100.png", rotY=PI / 2 + 0.06, show=[T_MARK, T_CLASS], noCollide=True)
+C([2.0, 0.05, 1.5], [KX, DT + 0.035, KZ - 0.1], None, shape="paper", curl=[0.045, 0.0, 0.14], image=W3 + "exam_blank.png", rotY=PI / 2 + 0.06, show=[T_EXAM - 1, T_MARK], noCollide=True)
+C([2.0, 0.05, 1.5], [KX, DT + 0.035, KZ - 0.1], None, shape="paper", curl=[0.045, 0.0, 0.14], image=W3 + "exam_100.png", rotY=PI / 2 + 0.06, show=[T_MARK, T_CLASS], noCollide=True)
 # ============================================================ gym (x 120): court along x, hoop at +x, bleachers on the -z side
 GX = 120.0
 GYM = []
@@ -199,11 +199,11 @@ def slow_rates():
 
 
 SX, SY = 7.7, 4.35                                              # his feet (x, y) at the slam
-G([1.0, 1.0, 1.0], [0, 0, 0], "#E07A2C", shape="sphere", id="ball", noCollide=True, show=[T_GYM - 0.5, T_SLAM + 0.05],
+G([1.0, 1.0, 1.0], [0, 0, 0], None, image="/assets/props/basketball.jpg", shape="sphere", id="ball", noCollide=True, show=[T_GYM - 0.5, T_SLAM + 0.05],
   carry={"char": "youngB", "joint": "rsh", "grip": [0, -2.2, 0.12], "phases": [{"from": 0, "at": [0, 0, 0]}]})
-G([1.0, 1.0, 1.0], [HX - 0.1, HY - 0.1, HZ], "#E07A2C", shape="sphere", id="ball2", noCollide=True, show=[T_SLAM + 0.05, T_EXAM],
-  keys=[{"t": T_SLAM + 0.05, "pos": [GX + HX - 0.1, HY - 0.1, HZ]}, {"t": T_SLAM + 0.55, "pos": [GX + HX, 0.5, HZ], "ease": "in"},
-        {"t": T_SLAM + 0.75, "pos": [GX + HX + 0.4, 2.2, HZ + 0.3], "ease": "out"}, {"t": T_SLAM + 0.95, "pos": [GX + HX + 0.8, 0.5, HZ + 0.6], "ease": "in"}])
+G([1.0, 1.0, 1.0], [HX - 0.1, HY - 0.1, HZ], None, image="/assets/props/basketball.jpg", shape="sphere", id="ball2", noCollide=True, show=[T_SLAM + 0.05, T_EXAM],
+  keys=[{"t": T_SLAM + 0.05, "pos": [GX + HX - 0.1, HY - 0.1, HZ]}, {"t": T_SLAM + 0.55, "pos": [GX + HX, 0.5, HZ], "rotX": 2.2, "rotZ": 1.0, "ease": "in"},
+        {"t": T_SLAM + 0.75, "pos": [GX + HX + 0.4, 2.2, HZ + 0.3], "rotX": 3.6, "rotZ": 1.6, "ease": "out"}, {"t": T_SLAM + 0.95, "pos": [GX + HX + 0.8, 0.5, HZ + 0.6], "rotX": 5.0, "rotZ": 2.2, "ease": "in"}])
 # ============================================================ school yard with cherry trees (x -160)
 YX = -160.0
 YARD = []
@@ -258,7 +258,7 @@ NX, MX = 10.1, 6.9                                               # noob and mom 
 SKINS = ["#F1C9A5", "#EAB892", "#CC8E69", "#F6D5B8", "#B97A56"]
 HAIR = ["blondeHair", "blackHair", "longHair", "blondeHair2", {"preset": "bunHair", "color": "#5A3423"}]
 OFF = lambda i: [200.0 + 6 * i, 0, 200.0]
-girl = lambda i: {"outfit": "femaleStudent", "body": "female", "face": "heart_eyes", "accessories": [HAIR[i]], "position": OFF(i), "rotationY": 0,
+girl = lambda i: {"outfit": "femaleStudent", "body": "female", "face": ("heart_laugh", "heart_cat", "heart_joy")[i % 3], "accessories": [HAIR[i]], "position": OFF(i), "rotationY": 0,
                   "colors": {k: SKINS[i] for k in ("head", "arms", "legs", "skin")}}
 SOFA = [0.0, 1.5, 5.05]
 TIP = -0.42                                                      # how far his sleeping head is tipped
@@ -344,7 +344,7 @@ for i, (x, z, sd, yw) in enumerate(((-3.6, 0.2, 1, 0.3), (-5.4, 3.0, -1, -0.2), 
 step("young", T_EXAM - 0.05, cl(KX, KZ + 2.35, 1.12), PI)
 act("young", "sitShowPaper", T_EXAM - 0.1, T_SILL, 0.01)
 face("young", "cool", T_EXAM - 0.1, T_CLASS + 0.5); face("young", "smile", T_CLASS + 0.5, T_SILL)
-P([1.8, 0.04, 1.35], [0, 0, 0], None, image=W3 + "exam_100.png", id="paper", noCollide=True, show=[T_CLASS, T_SILL],
+P([1.8, 0.04, 1.35], [0, 0, 0], None, shape="paper", curl=[0.16, 0.12, 0.16], image=W3 + "exam_100.png", id="paper", noCollide=True, show=[T_CLASS, T_SILL],
   carry={"char": "young", "joint": "rsh", "grip": [0, -1.95, 0.2], "phases": [{"from": 0, "at": [0, 0, 0], "pitch": 1.75, "yaw": PI / 2, "roll": PI / 2, "off": [-0.22, 0.75, 0.1]}]})
 for i, (c, x, z, an) in enumerate((("g1", -2.75, 6.1, "hug"), ("g0", 2.9, 6.3, "cheer"), ("b0", 0.15, 7.4, "shocked"), ("g4", -5.6, 7.8, "waveBig"), ("g2", 5.6, 8.0, "hug"))):
     step(c, T_EXAM - 0.05, cl(KX + x, KZ + z), yaw_to([x, 0, z], [0, 0, 2.4])); act(c, an, T_EXAM - 0.05, T_SILL, 0.05, speed=1 + 0.08 * i)
@@ -384,6 +384,7 @@ CL = {"light": {"keyDir": [-0.55, -1.0, 0.55], "key": 1.75, "keyColor": "#FFC988
 WL = {"light": {"keyDir": [0.3, -1.0, 0.45], "key": 1.75, "keyColor": "#FFE6C8", "ambient": 0.5, "ambientSky": "#FFF0E6", "ambientGround": "#C9A88E", "fill": 0.85, "fillColor": "#FFEBDC", "rim": 1.8, "rimColor": "#FFD9E4", "rimDir": [0.9, -0.3, -0.1], "exposure": 0.98}}   # on the ledge: soft spring sun from outside
 HL = {"light": {}}
 BL = {"light": {"fill": 0.8, "fillColor": "#EAEEFA", "ambientGround": "#C9C6C4"}}   # grandpa from behind: his grey hair must not turn brown
+SL = {"light": {"ambient": 0.72, "ambientGround": "#A08A72", "fill": 0.26, "fillColor": "#FFE6CC"}}   # grandpa on the sofa, all of him: the dark sofa and clothes must read
 WH = lambda d: {"in": "whip", "whipLen": 0.22, "whipEase": "inOutBack", "whipDir": d}
 ALLG = [f"g{i}" for i in range(5)] + ["b0"]
 sh = lambda t, focus, pos, target, fov, **kw: {"start": t, "type": "medium", "focus": focus, "pos": pos, "target": target, "fov": fov, "move": "static", "handheld": 1, "sway": 0.04, **kw}
@@ -408,8 +409,8 @@ shots = [
     sh(T_SILL, "young", cl(-8.9, -4.6, 6.4), cl(-17.6, -1.95, 5.75), 50, endPos=cl(-9.8, -4.5, 6.3), endTarget=cl(-17.6, -1.75, 5.85), moveEase="linear", follow=False, **WH("left"), **WL),
     # now
     sh(T_SNAP, "noob", PHC, PHT, 34, endPos=ASKP, endTarget=ASKT, endFov=58, moveT=[T_SNAP + 0.12, T_SEE], moveEase="quad", follow=False, **HL),
-    sh(T_GP2, "grandpa", [0.45, 4.6, -0.6], [0, 5.05, 5], 40, endPos=[0.2, 4.7, 0.3], endFov=36, moveEase="linear", follow=False, **WH("left")),
-    sh(T_END, "noob", [NX - 3.0, 3.8, 0.25], [NX, 3.5, 0.0], 42, endPos=[NX - 2.75, 3.75, 0.1], endFov=36, moveEase="linear", follow=False, **WH("right")),
+    sh(T_GP2, "grandpa", [1.7, 5.5, -7.6], [0, 3.95, 5], 39, endPos=[1.3, 5.4, -6.9], moveEase="linear", follow=False, **WH("left"), **SL),
+    sh(T_END, "noob", [NX - 3.0, 3.8, 0.25], [NX, 3.5, 0.0], 42, endPos=[NX - 2.75, 3.75, 0.1], endFov=36, moveEase="linear", follow=False, **WH("right"), **HL),
 ]
 if PHOTO:                                                        # only the picture for the old photo: him in the flash pose
     ts = 1

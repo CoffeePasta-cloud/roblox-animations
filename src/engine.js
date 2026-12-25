@@ -192,6 +192,22 @@ function meshFromSoup(name, pos, normals, scene, uvs) {
 }
 
 // Roblox WedgePart: a triangular prism, full height at -z, sloping to zero height at +z
+// "shape": "paper": a thin sheet (size [w, _, d], "image" on its +y side, laid out like on a box's top) with a soft bend:
+// "curl": [both long edges up, the -x end up, one corner up] in studs
+function paperMesh(name, size, curl, scene) {
+  const box = B.MeshBuilder.CreateBox('tmp', { width: 1, height: 1, depth: 1, faceUV: [0, 1, 2, 3, 4, 5].map(() => new B.Vector4(0, 0, 1, 1)) }, scene);
+  const P = box.getVerticesData('position'), N = box.getVerticesData('normal'), U = box.getVerticesData('uv'), top = {}; box.dispose();
+  for (let v = 0; v < P.length / 3; v++) if (N[3 * v + 1] > 0.9) top[(P[3 * v] > 0 ? 1 : 0) + ',' + (P[3 * v + 2] > 0 ? 1 : 0)] = [U[2 * v], U[2 * v + 1]];
+  const nx = 28, nz = 22, pos = [], uv = [], idx = [], nor = [], at = (a, b, k) => (1 - a) * ((1 - b) * top['0,0'][k] + b * top['0,1'][k]) + a * ((1 - b) * top['1,0'][k] + b * top['1,1'][k]);
+  for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) {
+    const a = i / nx, b = j / nz, e = 2 * b - 1, c = Math.max(0, (1 - a) + b - 1.25) / 0.75;
+    pos.push((a - 0.5) * size[0], curl[0] * e * e + curl[1] * (1 - a) ** 2.2 + curl[2] * c * c, (b - 0.5) * size[2]); uv.push(at(a, b, 0), at(a, b, 1));
+  }
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const q = i * (nz + 1) + j; idx.push(q, q + nz + 1, q + 1, q + 1, q + nz + 1, q + nz + 2); }
+  B.VertexData.ComputeNormals(pos, idx, nor); if (nor[1] < 0) for (let k = 0; k < nor.length; k++) nor[k] = -nor[k];
+  const vd = new B.VertexData(); vd.positions = pos; vd.indices = idx; vd.normals = nor; vd.uvs = uv;
+  const m = new B.Mesh(name, scene); vd.applyToMesh(m); return m;
+}
 function wedgeMesh(name, size, scene) {
   const [x, y, z] = size.map(v => v / 2);
   const v = [[-x, -y, z], [x, -y, z], [-x, -y, -z], [x, -y, -z], [-x, y, -z], [x, y, -z]];
@@ -1112,11 +1128,12 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       continue;
     }
     m = sh === 'cylinder' ? B.MeshBuilder.CreateCylinder('prop' + i, { diameter: p.size[0], height: p.size[1], tessellation: 28 }, scene)
-      : sh === 'sphere' ? B.MeshBuilder.CreateSphere('prop' + i, { diameterX: p.size[0], diameterY: p.size[1], diameterZ: p.size[2], segments: 16 }, scene)
+      : sh === 'sphere' ? B.MeshBuilder.CreateSphere('prop' + i, { diameterX: p.size[0], diameterY: p.size[1], diameterZ: p.size[2], segments: p.image ? 32 : 16 }, scene)
+      : sh === 'paper' ? paperMesh('prop' + i, p.size, p.curl || [0.1, 0.05, 0.1], scene)
       : sh === 'wedge' ? wedgeMesh('prop' + i, gs, scene)
       : B.MeshBuilder.CreateBox('prop' + i, { width: gs[0], height: gs[1], depth: gs[2], ...(p.image ? { faceUV: [0, 1, 2, 3, 4, 5].map(k => k === 4 ? new B.Vector4(0, 0, 1, 1) : new B.Vector4(0.002, 0.002, 0.004, 0.004)) } : {}) }, scene);
     // "image": a PNG drawn on the box's top face (+y): paper, book pages, screens; the other faces take its corner pixel
-    const mk = [p.color, p.glow, p.alpha, p.flat, p.image].join('|');
+    const mk = [p.color, p.glow, p.alpha, p.flat, p.image, sh === 'paper'].join('|');
     let pm = matCache[mk];
     if (!pm) {
       pm = matCache[mk] = new B.StandardMaterial('propMat' + i, scene); pm.diffuseColor = Color3.FromHexString(p.color || '#A3A2A5');
@@ -1125,13 +1142,15 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       if (p.flat) { pm.emissiveColor = Color3.FromHexString(p.color || '#A3A2A5'); pm.disableLighting = true; pm.diffuseColor = Color3.Black(); } // evenly lit, no bloom (ceilings)
       if (p.alpha !== undefined) { pm.alpha = p.alpha; pm.specularColor = new Color3(0.9, 0.9, 0.9); pm.specularPower = 64; }
       if (p.image) { const tx = new B.Texture(p.image, scene, false, false); tx.anisotropicFilteringLevel = 8; pm.diffuseTexture = tx; pm.diffuseColor = Color3.White(); pm.specularColor = new Color3(0.04, 0.04, 0.04); }
+      if (sh === 'paper') { pm.backFaceCulling = false; pm.twoSidedLighting = true; }
     }
     m.material = pm; m.receiveShadows = !p.glow && !p.flat; if (p.flat && GLOW) GLOW.addExcludedMesh(m);
     if (!p.glow && !p.noShadow && p.alpha === undefined) shadow.addShadowCaster(m);
     if (p.rotZ) m.rotation.z = p.rotZ; if (p.rotX) m.rotation.x = p.rotX;
-    const keys = p.keys ? [{ t: -1e9, pos: p.pos, rotY: p.rotY || 0 }, ...p.keys.map(k => ({ ...k, t: parseT(k.t) }))] : null;
-    if (keys) for (let k = 1; k < keys.length; k++) { keys[k].pos ??= keys[k - 1].pos; keys[k].rotY ??= keys[k - 1].rotY; }
-    PROPS.push({ ...p, m, keys, show: p.show ? p.show.map(parseT) : null, fall: p.fall ? { ...p.fall, t: parseT(p.fall.t) } : null });
+    const ball = sh === 'sphere' && !!p.image;   // a textured ball: its keys may turn it on every axis (it rolls)
+    const keys = p.keys ? [{ t: -1e9, pos: p.pos, rotY: p.rotY || 0, rotX: p.rotX || 0, rotZ: p.rotZ || 0 }, ...p.keys.map(k => ({ ...k, t: parseT(k.t) }))] : null;
+    if (keys) for (let k = 1; k < keys.length; k++) for (const f of ['pos', 'rotY', 'rotX', 'rotZ']) keys[k][f] ??= keys[k - 1][f];
+    PROPS.push({ ...p, m, keys, rotKeys: ball && !!keys, show: p.show ? p.show.map(parseT) : null, fall: p.fall ? { ...p.fall, t: parseT(p.fall.t) } : null });
   }
   // "water": true props: an animated wave surface on top (crests lighter, glossy), the box below darkened as depth;
   // characters and "wake": true props floating in it get expanding ripple rings
