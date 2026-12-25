@@ -743,7 +743,23 @@ function drawSubtitle(g, aw, t, color) {
 // text about 3.5% of the frame height, with a soft dark shadow and no outline; it never changes. A speaker label
 // ("Mom:", "Grandpa:", "Mom & Dad:") sits left-aligned at ~8% x, ~19% y, a little bigger, for that character's part.
 // A small channel watermark sits bottom-right at ~94% height. There are no spoken captions.
+// "overlays": [{ start, end, image, alpha, y: [y0, y1] (px at start and end), mode ("screen") }]: a picture over the frame (code reflected in a screen)
+const OVER_IMG = {};
+let OVER_CV = null;
+function drawOverlays(g, t) {
+  for (const o of S_.overlays || []) if (t >= o.start && t < o.end) {
+    const im = OVER_IMG[o.image], [a, b] = o.y || [0, 0]; g.save(); g.globalAlpha = o.alpha ?? 0.2; g.globalCompositeOperation = o.mode || 'screen';
+    if (o.clear) {   // keep a soft oval of the picture free (his face): [x, y, rx, ry, how much shows inside]
+      const [cx, cy, rx, ry, k = 0] = o.clear, c = OVER_CV || (OVER_CV = Object.assign(document.createElement('canvas'), { width: W, height: H })), q = c.getContext('2d');
+      q.globalCompositeOperation = 'source-over'; q.fillStyle = '#000'; q.fillRect(0, 0, W, H); q.drawImage(im, 0, a + (b - a) * (t - o.start) / (o.end - o.start), W, im.height * W / im.width);
+      q.save(); q.translate(cx, cy); q.scale(rx, ry); const gr = q.createRadialGradient(0, 0, 0.7, 0, 0, 1.15); gr.addColorStop(0, `rgba(0,0,0,${1 - k})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      q.fillStyle = gr; q.beginPath(); q.arc(0, 0, 1.15, 0, 7); q.fill(); q.restore(); g.drawImage(c, 0, 0);
+    } else g.drawImage(im, 0, a + (b - a) * (t - o.start) / (o.end - o.start), W, im.height * W / im.width);
+    g.restore();
+  }
+}
 function drawSkitText(g, t) {
+  drawOverlays(g, t);
   const sh = (fn) => { g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 8; g.shadowOffsetY = 2; fn(); g.shadowColor = 'transparent'; };
   g.save(); g.textBaseline = 'middle'; g.fillStyle = '#FFFFFF';
   if (S_.title) {
@@ -984,6 +1000,7 @@ function studTexture(hex) {
 export async function setup(script, timeline, rigUrl, faceUrl) {
   S_ = script; TL = timeline;
   await loadRig(rigUrl);
+  for (const o of script.overlays || []) { const im = new Image(); im.src = o.image; await im.decode(); OVER_IMG[o.image] = im; }
   if (script.star?.img) { const im = new Image(); im.src = script.star.img; await im.decode(); STAR_IMG = im; }
   await document.fonts.load('900 100px Montserrat'); await document.fonts.load('60px "Patrick Hand"'); await document.fonts.load('800 100px Montserrat');
 
@@ -1067,6 +1084,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     const eps = 0.003 * (1 + (i * 7) % 5), gs = p.size.map(v => v + eps);
     const sh = p.shape || 'box';
     let m;
+    if (p.cloth) { PROPS.push({ ...p, m: buildCloth(p, i, shadow), noCollide: true, noContact: true, pos: p.pos || [0, 0, 0], show: p.show ? p.show.map(parseT) : null }); continue; }
     if (p.model) { // "model": GLB url (built like an accessory), origin and axes as in the file, times "scale"
       const A = await loadAccessory(p.model), sc = p.scale ?? 1;
       m = new B.TransformNode('prop' + i, scene);
@@ -1170,6 +1188,11 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   for (const [id, cfg] of Object.entries(script.characters || {})) if (outfitOf(id, cfg)) { const u = OUTFITS[outfitOf(id, cfg)] || outfitOf(id, cfg); try { await loadOutfit(u); } catch (e) { console.error('outfit ' + u + ': ' + e.message); } }
   for (const [id, cfg] of Object.entries(script.characters || {})) chars[id] = new Character(id, cfg, scene, faceTex, shadow);
   RIPPLE_INIT();
+  if (GLOW && L.glowChars === false) {   // "glowChars": false: skin (partly self-lit) gives no halo, so faces stay crisp in dim rooms; accessories come in later, so ask by ancestry
+    const roots = new Set(Object.values(chars).map(c => c.root)), own = new Map(), isChar = (m) => { if (!own.has(m.uniqueId)) { let n = m; while (n && !roots.has(n)) n = n.parent; own.set(m.uniqueId, !!n); } return own.get(m.uniqueId); };
+    GLOW.customEmissiveColorSelector = (mesh, sub, mat, out) => { const e = mat.emissiveColor; if (isChar(mesh)) out.set(0, 0, 0, 1); else out.set(e?.r ?? 0, e?.g ?? 0, e?.b ?? 0, mat.alpha ?? 1); };
+    GLOW.customEmissiveTextureSelector = (mesh, sub, mat) => isChar(mesh) ? null : mat.emissiveTexture;
+  }
 
   camera = new B.FreeCamera('cam', new Vector3(0, 4.5, 9), scene);
   camera.minZ = 0.3; camera.maxZ = 1000; // near plane 0.3 keeps depth precise enough for the anti z-fighting offsets camera.fovMode = B.Camera.FOVMODE_VERTICAL_FIXED;
@@ -1441,12 +1464,40 @@ function animateWater(w, t) {
     r.m.position.set(x, w.top + 0.06, z); r.m.scaling.set(R, 1, R); r.m.material.alpha = 0.7 * (1 - age) * Math.min(1, age * 5);
   }
 }
+// shot "headLock": { char, pos: [0, 1, 5.6], look: [0, 0.3, 0], fov }: a camera bolted to a character's head (a SnorriCam). pos and look
+// are in the head's own frame (character studs from the neck joint, +z out of the face), so the head never moves or turns in
+// the picture: the world moves round it. Handheld, sway and transitions do not apply. "ease" etc. are ignored.
+function headLock(cam, sh) {
+  const hl = sh?.headLock; if (!hl) return;
+  const c = chars[hl.char ?? sh.focus], n = c.j.neck, chain = []; for (let q = n; q; q = q.parent) chain.unshift(q);
+  chain.forEach(q => q.computeWorldMatrix(true));
+  const q = new Quaternion(), o = new Vector3(), sc = c.cfg.scale || 1; n.getWorldMatrix().decompose(undefined, q, o);
+  const at = (v) => o.add(rotV(new Vector3(...v).scale(sc), q)), P = at(hl.pos || [0, 1, 5.6]), T = at(hl.look || [0, 0.3, 0]);
+  const back = P.subtract(T).normalize(), up0 = rotV(new Vector3(0, 1, 0), q), x = Vector3.Cross(up0, back).normalize(), y = Vector3.Cross(back, x);
+  camera.updateUpVectorFromRotation = true; cam.pos = P.asArray(); cam.target = T.asArray(); cam.fov = hl.fov ?? cam.fov; cam.roll = 0; cam.whip = null;
+  cam.quat = Quaternion.RotationQuaternionFromAxis(x, y, back);
+}
+// "cloth": { nx, nz, t0, fps, v: [frame, ...] } on a prop: a recorded cloth (tools/cloth.py), nx * nz world points per frame
+function buildCloth(p, i, shadow) {
+  const { nx, nz, v } = p.cloth, m = new B.Mesh('prop' + i, scene), vd = new B.VertexData(), I = [], uv = [];
+  for (let a = 0; a < nx; a++) for (let b = 0; b < nz; b++) { uv.push(a / (nx - 1), b / (nz - 1)); if (a && b) { const k = a * nz + b; I.push(k, k - 1, k - nz, k - 1, k - nz - 1, k - nz); } }
+  vd.positions = Float32Array.from(v[0]); vd.indices = I; vd.uvs = uv; const N = []; B.VertexData.ComputeNormals(vd.positions, I, N); vd.normals = N; vd.applyToMesh(m, true);
+  const mt = new B.StandardMaterial('cloth' + i, scene); mt.diffuseColor = Color3.FromHexString(p.color || '#4F74B8'); mt.specularColor = Color3.Black();
+  if (p.texture) { mt.diffuseTexture = new B.Texture(p.texture, scene, false, false); mt.diffuseColor = Color3.White(); }
+  mt.backFaceCulling = false; mt.twoSidedLighting = true; m.material = mt; m.receiveShadows = true; m.alwaysSelectAsActiveMesh = true; shadow.addShadowCaster(m); return m;
+}
+function placeCloth(p, t) {
+  const c = p.cloth, f = Math.min(c.v.length - 1, Math.max(0, (t - parseT(c.t0)) * c.fps)), i = Math.floor(f + 1e-4), j = Math.min(c.v.length - 1, i + 1), u = Math.max(0, f - i);
+  const P = Float32Array.from(c.v[i], (a, k) => a + (c.v[j][k] - a) * u), N = [];
+  B.VertexData.ComputeNormals(P, p.m.getIndices(), N); p.m.updateVerticesData(B.VertexBuffer.PositionKind, P); p.m.updateVerticesData(B.VertexBuffer.NormalKind, N);
+}
 function poseAt(t) {
   for (const id in chars) charState(id, t);
   for (const id in chars) for (const m of chars[id].root.getChildMeshes(false)) { const sw = m.metadata?.show; if (sw) m.setEnabled(t >= sw[0] && t < sw[1]); } // accessories with "show": [t0, t1]
   for (const p of PROPS) {
     const vis = !p.show || (t >= p.show[0] && t < p.show[1]);
     p.m.setEnabled(vis);
+    if (p.cloth) { if (vis) placeCloth(p, t); continue; }
     if (vis && p.carry) { placeCarried(p, t); continue; }
     if (vis && p.throw) { placeThrown(p, t); continue; }
     if (vis && p.bake) { placeBaked(p, t); continue; }
@@ -1560,6 +1611,7 @@ function poseAt(t) {
     else { const hl = Math.hypot(d[0], d[2]), l = Math.hypot(hl, d[1]), p0 = Math.atan2(d[1], hl), p = Math.max(-1.45, Math.min(1.45, p0 + (dir === 'up' ? a : -a)));
       cam.target = [cam.pos[0] + d[0] / hl * Math.cos(p) * l, cam.pos[1] + Math.sin(p) * l, cam.pos[2] + d[2] / hl * Math.cos(p) * l]; }
   }
+  if (SHOTS) headLock(cam, SHOTS[shotIndex(t)]);
   camera.position.set(...cam.pos);
   { // hide characters standing between the camera and what the shot looks at
     const P = cam.pos, Tg = cam.target, dv = Tg.map((v, k) => v - P[k]), dl = Math.hypot(...dv) || 1, u = dv.map(v => v / dl);
@@ -1573,10 +1625,13 @@ function poseAt(t) {
         const perp = Math.hypot(...w.map((v, k) => v - s * u[k]));
         if (s > -0.8 && s < dl - 1.0 && perp < 1.7 * sc) block = true;
       }
-      c.root.setEnabled(keepSet.has(id) || !block); if (c.windy) c.setWind(t);
+      const sw = c.cfg.show, on = !sw || (t >= parseT(sw[0]) && t < parseT(sw[1]));   // character "show": [t0, t1]: only there in that window
+      c.root.setEnabled(on && (!!cur?.headLock || keepSet.has(id) || !block)); if (c.windy) c.setWind(t);
     }
   }
   camera.fov = (cam.fov || 40) * PI / 180;
+  if (cam.quat) { camera.rotationQuaternion = cam.quat; return cam; }   // headLock: the full rotation of the head, roll included
+  if (camera.rotationQuaternion) { camera.rotationQuaternion = null; camera.upVector.set(0, 1, 0); }
   camera.setTarget(new Vector3(...cam.target));
   if (cam.roll) camera.rotation.z += cam.roll;
   if (cam.shake) camera.rotation.z += 0.01 * cam.shake * S(t * 37);
