@@ -119,7 +119,10 @@ for z in (-3.86, 3.86):
     S_([0.45, 7.35, 0.24], [-19.0, 7.43, z], "#FFFFFF")
 for k in range(4):                                               # curtain, drawn to the far side
     S_([0.5, 8.3 - 0.07 * k, 0.5], [-18.35 + 0.12 * (k % 2), 8.05 + 0.1 * k, -4.5 + 0.38 * k], "#F6EFE2", shape="cylinder")
+S_([3.5, 8.0, 0], [-18.45, 12.3, 5.9], "#FFFDF8", shape="curtain", along=[0, -1], out=[-1, 0], folds=6, fold=0.17, sway=1.5, wave=0.34, rate=0.4, hang=1.0, alpha=0.93,
+   shade="#C9BDB6", push={"by": 1.35, "a": [0.58, 0.76], "v": [0.12, 0.42]})      # the other curtain, behind him: a slow breeze carries it out through the open window
 S_([0.12, 0.12, 9.4], [-18.35, 12.42, 0], "#C9C6BF")
+S_([1, 90, 150], [-62, 20, 0], "#FFFFFF", flat=True, noShadow=True)                                    # the sky out there is white with light
 S_([60, 1, 90], [-51, -1.5, 0], "#93BE6C", noShadow=True)
 for i, (x, z, h) in enumerate(((-27.5, -8.0, 7.5), (-29.5, 1.5, 9.0), (-34, -17, 8.5), (-36, -6, 10.0), (-38, 9, 9.0), (-30.5, 11.5, 8.0), (-44, -26, 10))):   # cherry trees
     S_([1.0, h + 1, 1.0], [x, h / 2 - 1, z], "#6E4B3A", shape="cylinder")
@@ -372,8 +375,8 @@ T_SEE = T_SNAP + 0.42                                            # it sinks in
 face("noob", "ooh", T_SNAP - 0.1, T_SEE); face("noob", "shocked", T_SEE, T_GP2); face("noob", "flat_sweat", T_GP2, 99)
 act("noob", "holdFrame", T_SEE, T_GP2, 0.12, look=LOOK, head=0.0, **HOLD)
 act("mom", "idle", T_SNAP - 0.2, 99, 0.1)
-# grandpa is awake, and smirks
-act("grandpa", "sitSmug", T_SNAP, 99, 0.01, tilt=-0.2, look=-0.12); face("grandpa", "smirk", T_SNAP, 99)
+# grandpa is awake, and smirks at the noob, who stands to his right (screen left to right: +x)
+act("grandpa", "sitSmug", T_SNAP, 99, 0.01, tilt=-0.1, look=-0.72, twist=-0.16); face("grandpa", "smirk", T_SNAP, 99)
 
 # ============================================================ shots
 LIV = {}
@@ -381,7 +384,8 @@ YL = {"light": {"keyDir": [-0.45, -0.75, -0.62], "key": 1.15, "keyColor": "#FFE6
 GL = {"light": {"keyDir": [0.35, -1, -0.55], "key": 0.95, "keyColor": "#FFF0DA", "ambient": 0.52, "ambientSky": "#FFF6EA", "ambientGround": "#C49A6A", "fill": 0.18, "fillColor": "#FFF0E0", "rim": 0.2, "rimDir": [0.4, -0.4, 0.9], "exposure": 0.92}}
 KL = {"light": {"keyDir": [1, -0.32, 0.3], "key": 1.7, "keyColor": "#FFB770", "ambient": 0.6, "ambientSky": "#D9C6AC", "ambientGround": "#8A735C", "fill": 0.32, "fillColor": "#FFE4C8", "rim": 0.15, "rimDir": [1, -0.3, 0.4], "exposure": 1.0}}
 CL = {"light": {"keyDir": [-0.55, -1.0, 0.55], "key": 1.75, "keyColor": "#FFC988", "ambient": 0.24, "ambientSky": "#8FA6D8", "ambientGround": "#5A4636", "fill": 0.65, "fillColor": "#FFE0BC", "rim": 1.5, "rimColor": "#BFD8FF", "rimDir": [0.9, -0.35, 0.35], "exposure": 0.98}}   # the dunk: warm spotlight on the face, cool rim light from behind, dark gym
-WL = {"light": {"keyDir": [0.3, -1.0, 0.45], "key": 1.75, "keyColor": "#FFE6C8", "ambient": 0.5, "ambientSky": "#FFF0E6", "ambientGround": "#C9A88E", "fill": 0.85, "fillColor": "#FFEBDC", "rim": 1.8, "rimColor": "#FFD9E4", "rimDir": [0.9, -0.3, -0.1], "exposure": 0.98}}   # on the ledge: soft spring sun from outside
+WL = {"light": {"keyDir": [0.3, -1.0, 0.45], "key": 0.6, "keyColor": "#FFE9D2", "ambient": 0.25, "ambientSky": "#E9E4F2", "ambientGround": "#9A8478", "fill": 0.42, "fillColor": "#FFEBDC", "rim": 1.9, "rimColor": "#FFE6EA", "rimDir": [0.9, -0.3, -0.1], "exposure": 1.42,
+                "bloom": {"threshold": 0.76, "weight": 0.4}, "glow": 0.6}}   # on the ledge: dazzling spring light outside, the classroom a little dark, more bloom
 HL = {"light": {}}
 BL = {"light": {"fill": 0.8, "fillColor": "#EAEEFA", "ambientGround": "#C9C6C4"}}   # grandpa from behind: his grey hair must not turn brown
 SL = {"light": {"ambient": 0.72, "ambientGround": "#A08A72", "fill": 0.26, "fillColor": "#FFE6CC"}}   # grandpa on the sofa, all of him: the dark sofa and clothes must read
@@ -409,7 +413,7 @@ shots = [
     sh(T_SILL, "young", cl(-8.9, -4.6, 6.4), cl(-17.6, -1.95, 5.75), 50, endPos=cl(-9.8, -4.5, 6.3), endTarget=cl(-17.6, -1.75, 5.85), moveEase="linear", follow=False, **WH("left"), **WL),
     # now
     sh(T_SNAP, "noob", PHC, PHT, 34, endPos=ASKP, endTarget=ASKT, endFov=58, moveT=[T_SNAP + 0.12, T_SEE], moveEase="quad", follow=False, **HL),
-    sh(T_GP2, "grandpa", [1.7, 5.5, -7.6], [0, 3.95, 5], 39, endPos=[1.3, 5.4, -6.9], moveEase="linear", follow=False, **WH("left"), **SL),
+    sh(T_GP2, "grandpa", [4.4, 5.4, -6.9], [0.1, 3.95, 5], 39, endPos=[3.9, 5.3, -6.2], moveEase="linear", follow=False, **WH("left"), **SL),
     sh(T_END, "noob", [NX - 3.0, 3.8, 0.25], [NX, 3.5, 0.0], 42, endPos=[NX - 2.75, 3.75, 0.1], endFov=36, moveEase="linear", follow=False, **WH("right"), **HL),
 ]
 if PHOTO:                                                        # only the picture for the old photo: him in the flash pose
@@ -419,7 +423,7 @@ if PHOTO:                                                        # only the pict
     moves, A = [{"char": "young", "t": 0, "pos": yd(0, -4.2), "yaw": 0, "ease": "step", "faceDir": False}], []
     act("young", "chinPose", -1, 9, 0.01); face("young", "cool", -1, 9)
 
-static = lambda L: [p for p in L if "keys" not in p and "carry" not in p and "decal" not in p]
+static = lambda L: [p for p in L if "keys" not in p and "carry" not in p and "decal" not in p and p.get("shape") != "curtain"]
 bad = [b for L in (LR, SILL, [p for p in CLS if p.get("image") is None], GYM, YARD) for b in zfight_check(static(L))]   # each set on its own (they are never on screen together)
 for b in bad[:12]:
     print("[z-fight]", *b)
@@ -436,7 +440,7 @@ script = {
     "environment": {"groundY": -1.5, "ground": "#93BE6C", "sky": ["#7DB9EC", "#FDEBDD"], "fog": True},
     "ripples": [] if PHOTO else [{"t": T_FB, "len": 0.55, "amp": 55}],
     "flashes": [] if PHOTO else [{"t": T_FB, "in": 0.32, "out": 0.4, "color": "#FFF6E6"}, {"t": T_FLASH, "in": 0.05, "out": 0.4, "color": "#FFFFFF"}],
-    "filters": [] if PHOTO else [{"start": a, "end": b, "css": c, "haze": h} for a, b, c, h in ((T_FB, T_AIR, MEM, 0.42), (T_AIR, T_EXAM, "contrast(1.14) saturate(1.18)", 0), (T_EXAM, T_SNAP, MEM, 0.42))],
+    "filters": [] if PHOTO else [{"start": a, "end": b, "css": c, "haze": h} for a, b, c, h in ((T_FB, T_AIR, MEM, 0.42), (T_AIR, T_EXAM, "contrast(1.14) saturate(1.18)", 0), (T_EXAM, T_SILL, MEM, 0.42), (T_SILL, T_SNAP, "sepia(0.1) saturate(1.1)", 0.12))],
     "shakes": [{"t": V_SLAM, "amp": 0.03, "len": 0.45}, {"t": T_MARK, "amp": 0.02, "len": 0.3}],
     "lightingOverrides": {"ambient": 0.5, "ambientSky": "#C9B59A", "ambientGround": "#7A6550", "key": 1.15, "keyColor": "#FFBE80", "keyDir": [0.55, -0.6, -0.6],
                           "fill": 0.2, "fillColor": "#FFE2C6", "fillDir": [0.7, -0.3, 0.6], "rim": 0.12, "rimColor": "#FFC890", "rimDir": [0.4, -0.3, 1.0],

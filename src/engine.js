@@ -192,6 +192,32 @@ function meshFromSoup(name, pos, normals, scene, uvs) {
 }
 
 // Roblox WedgePart: a triangular prism, full height at -z, sloping to zero height at +z
+// "shape": "curtain": a sheer curtain in a slow breeze. size [width, height, 0]; "pos" = its top corner on the fixed side; "along" / "out": world
+// directions [x, z] of its width and of the breeze. "folds", "fold" (depth), "sway" (how far the free edge drifts, studs), "wave" (how deep the waves are),
+// "rate" (waves per second), "hang" (1.4: only the hem moves much; 1: all of it), "push": { by, a: [a0, a1], v: [v0, v1] } leads the cloth out through an open window (a: 0 fixed side - 1 free edge, v: 0 top - 1 hem).
+// Its shading follows the folds and ignores the lights (light shines through it).
+function curtainMesh(name, p, scene) {
+  const nx = 90, ny = 44, idx = []; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const q = i * (ny + 1) + j; idx.push(q, q + 1, q + ny + 1, q + 1, q + ny + 2, q + ny + 1); }
+  const n = (nx + 1) * (ny + 1), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 4).fill(1), m = new B.Mesh(name, scene), vd = new B.VertexData();
+  vd.positions = pos; vd.indices = idx; vd.normals = nor; vd.colors = col; vd.applyToMesh(m, true);
+  const mt = new B.StandardMaterial(name + 'M', scene); mt.emissiveColor = Color3.White(); mt.diffuseColor = Color3.Black(); mt.specularColor = Color3.Black(); mt.disableLighting = true; mt.backFaceCulling = false; mt.alpha = p.alpha ?? 0.9;
+  m.material = mt; m.hasVertexAlpha = false; m.useVertexColors = true; m.alwaysSelectAsActiveMesh = true; return { m, nx, ny, idx, pos, nor, col, base: Color3.FromHexString(p.color || '#FFFFFF'), shade: Color3.FromHexString(p.shade || '#B9AFA6') };
+}
+function animateCurtain(p, t) {
+  const c = p.cloth, { nx, ny, pos, nor, col } = c, [w, h] = p.size, A = p.along, O = p.out, F = p.folds ?? 7, fd = p.fold ?? 0.16, R = 2 * PI * (p.rate ?? 0.3), sway = p.sway ?? 0.9, wv = p.wave ?? 0.3, P = p.push;
+  const ss = (x, [a, b]) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+  for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) {
+    const a = i / nx, v = j / ny, k = 3 * (i * (ny + 1) + j), hang = v ** (p.hang ?? 1.4) * (0.25 + 0.75 * a);
+    const al = a * w + sway * hang * (0.55 + 0.45 * S(R * t - 1.6 * v)) + 0.05 * S(2 * PI * F * a + 1.2);
+    const dp = fd * (1 - 0.35 * v) * S(2 * PI * F * a + 0.9 * v * S(R * 0.8 * t + 3 * a)) + wv * hang * (S(R * t - 4.2 * v - 2.4 * a) + 0.45 * S(1.7 * R * t - 7.5 * v - 4.5 * a + 1)) + (P ? P.by * ss(a, P.a) * ss(v, P.v) : 0);
+    pos[k] = p.pos[0] + A[0] * al + O[0] * dp; pos[k + 1] = p.pos[1] - h * v + 0.28 * hang * v * (0.6 + 0.4 * S(R * t - 1.6 * v + 0.8)); pos[k + 2] = p.pos[2] + A[1] * al + O[1] * dp;
+  }
+  B.VertexData.ComputeNormals(pos, c.idx, nor);
+  const L = [A[0] * 0.75 + O[0] * 0.6, 0.28, A[1] * 0.75 + O[1] * 0.6];
+  for (let q = 0; q < pos.length / 3; q++) { let d = nor[3 * q] * L[0] + nor[3 * q + 1] * L[1] + nor[3 * q + 2] * L[2]; const n0 = nor[3 * q] * O[0] + nor[3 * q + 2] * O[1]; if (n0 < 0) d = -d;
+    const u = Math.min(1, Math.max(0, 0.45 + 0.6 * d)), g = Color3.Lerp(c.shade, c.base, u); col[4 * q] = g.r; col[4 * q + 1] = g.g; col[4 * q + 2] = g.b; }
+  c.m.updateVerticesData('position', pos); c.m.updateVerticesData('normal', nor); c.m.updateVerticesData('color', col); c.m.refreshBoundingInfo();
+}
 // "shape": "paper": a thin sheet (size [w, _, d], "image" on its +y side, laid out like on a box's top) with a soft bend:
 // "curl": [both long edges up, the -x end up, one corner up] in studs
 function paperMesh(name, size, curl, scene) {
@@ -604,7 +630,7 @@ export const ANIMS = {
   // asleep on a chair: the head has tipped over to one side and stays there, only a slow breath
   sitAsleep: (t, d, a = {}) => pose({ rootY: -1.0 + 0.008 * S(t * 1.8), lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.55, rArmP: 0.55, lArmR: 0.05, rArmR: 0.05, headPitch: a.down ?? 0.16, headRoll: a.tilt ?? 0.42 }),
   // seated, smug: chin up, head cocked and turned to the camera ("look"), leaning back a little
-  sitSmug: (t, d, a = {}) => { const u = easeOutBack(Math.min(1, t / 0.4)); return pose({ rootY: -1.0, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.75, rArmP: 0.5, lArmR: -0.1, rArmR: 0.25, headYaw: (a.look ?? 0) * u, headRoll: (a.tilt ?? -0.2) * u + 0.02 * S(t * 2), headPitch: 0.06 * u + 0.015 * S(t * 2.6) }); },
+  sitSmug: (t, d, a = {}) => { const u = easeOutBack(Math.min(1, Math.max(0, t - (a.at ?? 0)) / 0.4)); return pose({ rootY: -1.0, twist: (a.twist ?? 0) * u, lLegP: PI / 2, rLegP: PI / 2, lArmP: 0.75, rArmP: 0.5, lArmR: -0.1, rArmR: 0.25, headYaw: (a.look ?? 0) * u, headRoll: (a.tilt ?? -0.2) * u + 0.02 * S(t * 2), headPitch: 0.06 * u + 0.015 * S(t * 2.6) }); },
   // sitting sideways on a window ledge (y = ledge top - 2), reading a book in the left hand; right leg stretched along the ledge, the left one drawn up:
   // an R6 leg has no knee, so the whole leg stands on the ledge and its top end is the knee. From "at" s he looks up from the book, over at "look"; from "smile" s his head tips further (pair with a happy face)
   sillRead: (t, d, a = {}) => { const u = quadIO(Math.min(1, Math.max(0, (t - (a.at ?? 1)) / 0.38))), sm = quadIO(Math.min(1, Math.max(0, (t - (a.smile ?? 99)) / 0.25))), kp = a.knee ?? 1.0;
@@ -1127,6 +1153,10 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       PROPS.push({ ...p, m, keys, rotKeys: !!keys, noCollide: true, show: p.show ? p.show.map(parseT) : null, fall: null });
       continue;
     }
+    if (sh === 'curtain') {
+      const c = curtainMesh('prop' + i, p, scene); c.m.setEnabled(false); if (GLOW) GLOW.addExcludedMesh(c.m);
+      PROPS.push({ ...p, m: c.m, cloth: c, noCollide: true, show: p.show ? p.show.map(parseT) : null, keys: null, fall: null }); continue;
+    }
     m = sh === 'cylinder' ? B.MeshBuilder.CreateCylinder('prop' + i, { diameter: p.size[0], height: p.size[1], tessellation: 28 }, scene)
       : sh === 'sphere' ? B.MeshBuilder.CreateSphere('prop' + i, { diameterX: p.size[0], diameterY: p.size[1], diameterZ: p.size[2], segments: p.image ? 32 : 16 }, scene)
       : sh === 'paper' ? paperMesh('prop' + i, p.size, p.curl || [0.1, 0.05, 0.1], scene)
@@ -1486,6 +1516,7 @@ function poseAt(tv) {
   for (const p of PROPS) {
     const vis = !p.show || (t >= p.show[0] && t < p.show[1]);
     p.m.setEnabled(vis);
+    if (p.cloth) { if (vis) animateCurtain(p, t); continue; }
     if (vis && p.carry) { placeCarried(p, t); continue; }
     if (vis && p.throw) { placeThrown(p, t); continue; }
     if (vis && p.pop && p.show) { const w = p.pop === true ? 0.18 : p.pop, k = Math.min(1, (t - p.show[0]) / w), q = Math.min(1, (p.show[1] - t) / w); p.m.scaling.setAll(Math.max(0.001, easeOutBack(Math.max(0, k)) * quadIO(Math.max(0, q)))); }   // "pop": grows in and shrinks out (s) over its "show" span
@@ -1685,7 +1716,8 @@ function draw3d(t) {
       SUN.direction = new Vector3(...L.keyDir).normalize(); SUN.intensity = L.key; SUN.diffuse = Color3.FromHexString(L.keyColor); SUN.specular = SUN.diffuse.scale(0.6);
       FILL_BASE = { i: L.fill, c: Color3.FromHexString(L.fillColor) }; FILL.intensity = L.fill; FILL.diffuse = FILL_BASE.c.clone();
       RIM.direction = new Vector3(...L.rimDir).normalize(); RIM.intensity = L.rim;
-      if (PIPE) PIPE.imageProcessing.exposure = L.exposure;
+      if (PIPE) { PIPE.imageProcessing.exposure = L.exposure; if (L.bloom) { PIPE.bloomThreshold = L.bloom.threshold; PIPE.bloomWeight = L.bloom.weight; } }
+      if (GLOW && L.glow) GLOW.intensity = L.glow;
     }
   }
   spaceBg(t);
@@ -1928,6 +1960,7 @@ export function checkContacts(step = 1 / 15, tol = 0.05) {
         if (!m.getTotalVertices() || !m.isEnabled() || m === c.faceMesh || m.name.includes('btn')) continue;
         const A = obb(m), part = m.name.slice(id.length);
         for (const p of props) {
+          if (p.cloth) continue;
           for (const pm of (p.model ? p.m.getChildMeshes(false) : [p.m])) {
             if (!m.getBoundingInfo().boundingBox.intersectsMinMax(pm.getBoundingInfo().boundingBox.minimumWorld, pm.getBoundingInfo().boundingBox.maximumWorld)) continue;
             const dp = depth(A, obb(pm)); if (dp <= tol) continue;

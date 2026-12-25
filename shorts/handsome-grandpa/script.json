@@ -1136,8 +1136,9 @@
    "start": 14.425,
    "end": 99,
    "fade": 0.01,
-   "tilt": -0.2,
-   "look": -0.12
+   "tilt": -0.1,
+   "look": -0.72,
+   "twist": -0.16
   },
   {
    "char": "grandpa",
@@ -1669,21 +1670,26 @@
      -1.0,
      0.45
     ],
-    "key": 1.75,
-    "keyColor": "#FFE6C8",
-    "ambient": 0.5,
-    "ambientSky": "#FFF0E6",
-    "ambientGround": "#C9A88E",
-    "fill": 0.85,
+    "key": 0.6,
+    "keyColor": "#FFE9D2",
+    "ambient": 0.25,
+    "ambientSky": "#E9E4F2",
+    "ambientGround": "#9A8478",
+    "fill": 0.42,
     "fillColor": "#FFEBDC",
-    "rim": 1.8,
-    "rimColor": "#FFD9E4",
+    "rim": 1.9,
+    "rimColor": "#FFE6EA",
     "rimDir": [
      0.9,
      -0.3,
      -0.1
     ],
-    "exposure": 0.98
+    "exposure": 1.42,
+    "bloom": {
+     "threshold": 0.76,
+     "weight": 0.4
+    },
+    "glow": 0.6
    }
   },
   {
@@ -1728,12 +1734,12 @@
    "type": "medium",
    "focus": "grandpa",
    "pos": [
-    1.7,
-    5.5,
-    -7.6
+    4.4,
+    5.4,
+    -6.9
    ],
    "target": [
-    0,
+    0.1,
     3.95,
     5
    ],
@@ -1742,9 +1748,9 @@
    "handheld": 1,
    "sway": 0.04,
    "endPos": [
-    1.3,
-    5.4,
-    -6.9
+    3.9,
+    5.3,
+    -6.2
    ],
    "moveEase": "linear",
    "follow": false,
@@ -34385,6 +34391,51 @@
   },
   {
    "size": [
+    3.5,
+    8.0,
+    0
+   ],
+   "pos": [
+    -18.45,
+    12.3,
+    -118.1
+   ],
+   "color": "#FFFDF8",
+   "shape": "curtain",
+   "along": [
+    0,
+    -1
+   ],
+   "out": [
+    -1,
+    0
+   ],
+   "folds": 6,
+   "fold": 0.17,
+   "sway": 1.5,
+   "wave": 0.34,
+   "rate": 0.4,
+   "hang": 1.0,
+   "alpha": 0.93,
+   "shade": "#C9BDB6",
+   "push": {
+    "by": 1.35,
+    "a": [
+     0.58,
+     0.76
+    ],
+    "v": [
+     0.12,
+     0.42
+    ]
+   },
+   "show": [
+    12.2375,
+    14.425
+   ]
+  },
+  {
+   "size": [
     0.12,
     0.12,
     9.4
@@ -34395,6 +34446,25 @@
     -124.0
    ],
    "color": "#C9C6BF",
+   "show": [
+    12.2375,
+    14.425
+   ]
+  },
+  {
+   "size": [
+    1,
+    90,
+    150
+   ],
+   "pos": [
+    -62.0,
+    20,
+    -124.0
+   ],
+   "color": "#FFFFFF",
+   "flat": true,
+   "noShadow": true,
    "show": [
     12.2375,
     14.425
@@ -57993,9 +58063,15 @@
   },
   {
    "start": 10.3625,
-   "end": 14.425,
+   "end": 12.2375,
    "css": "sepia(0.22) saturate(1.12) brightness(1.03)",
    "haze": 0.42
+  },
+  {
+   "start": 12.2375,
+   "end": 14.425,
+   "css": "sepia(0.1) saturate(1.1)",
+   "haze": 0.12
   }
  ],
  "shakes": [
