@@ -375,6 +375,7 @@ T_SEE = T_SNAP + 0.42                                            # it sinks in
 face("noob", "ooh", T_SNAP - 0.1, T_SEE); face("noob", "shocked", T_SEE, T_GP2); face("noob", "flat_sweat", T_GP2, 99)
 act("noob", "holdFrame", T_SEE, T_GP2, 0.12, look=LOOK, head=0.0, **HOLD)
 act("mom", "idle", T_SNAP - 0.2, 99, 0.1)
+step("mom", T_GP2 - 0.03, OFF(14), 0)                             # out of the way: the camera swings round right where she stood
 # grandpa is awake, and smirks at the noob, who stands to his right (screen left to right: +x)
 act("grandpa", "sitSmug", T_SNAP, 99, 0.01, tilt=-0.1, look=-0.86, twist=-0.2); face("grandpa", "smirk", T_SNAP, 99)
 

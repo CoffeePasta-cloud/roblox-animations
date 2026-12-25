@@ -783,6 +783,18 @@
    "yaw": 0,
    "ease": "step",
    "faceDir": false
+  },
+  {
+   "char": "mom",
+   "t": 15.333,
+   "pos": [
+    284.0,
+    0,
+    200.0
+   ],
+   "yaw": 0,
+   "ease": "step",
+   "faceDir": false
   }
  ],
  "actions": [
