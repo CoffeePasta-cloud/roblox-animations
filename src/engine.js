@@ -1388,7 +1388,7 @@ function gait(id, t) {
     G = WALK_D[id] = { v, ph, N };
   }
   const f = Math.max(0, Math.min(G.v.length - 1.001, (t + 1) * G.N)), i = Math.floor(f), u = f - i;
-  return { v: lerp(G.v[i], G.v[i + 1], u), ph: lerp(G.ph[i], G.ph[i + 1], u) };
+  return { v: lerp(G.v[i], G.v[i + 1], u), ph: lerp(G.ph[i], G.ph[i + 1], u) + (chars[id].cfg.gait?.off || 0) };
 }
 // "armDrag": n on a character: the arms lag its vertical motion like a damped spring (they drop as he shoots up and
 // fly out as he stops), on top of whatever pose the arms are in
@@ -1407,7 +1407,8 @@ function charState(id, t) {
     const { v, ph } = gait(id, t), hasLeg = ACTIONS.some(a => a.char === id && (a.anim === 'walk' || a.anim === 'run' || a.anim === 'sit' || a.anim === 'sitLook' || a.anim === 'sitWave' || a.anim === 'lieBack' || a.anim === 'lie' || a.anim === 'swim') && t >= a.start && t < a.end);
     if (v > 0.3 && !hasLeg && cfg.autoWalk !== false) {
       const w = Math.min(1, (v - 0.3) / 1.2);
-      const q = strideWalk(ph, v);
+      const q = strideWalk(ph, v), gv = cfg.gait;
+      if (gv) { q.lArmP *= gv.arm ?? 1; q.rArmP *= gv.arm ?? 1; q.lArmR += gv.wide ?? 0; q.rArmR += gv.wide ?? 0; q.twist *= gv.twist ?? 1; q.rootY += (gv.bob ?? 0) * Math.abs(Math.cos(ph)); q.tilt += (gv.sway ?? 0) * S(ph); q.lean += gv.lean ?? 0; }   // "gait": { off (phase, rad), arm, wide, twist, bob, sway, lean }: everyone walks their own way
       for (const k of KEYS) p[k] = lerp(p[k], q[k], w);
     }
     if (YAWS[id]) { // the head leads a turn by ~0.1 s
@@ -1488,6 +1489,8 @@ function poseAt(t) {
       const a = sh.orbit * PI / 180 * (sh.orbitEase === 'linear' ? u : w), dx = cam.pos[0] - cam.target[0], dz = cam.pos[2] - cam.target[2];
       cam.pos = [cam.target[0] + dx * Math.cos(a) - dz * Math.sin(a), cam.pos[1], cam.target[2] + dx * Math.sin(a) + dz * Math.cos(a)];
     }
+    if (nx?.in === 'memory' && nx.memZoom) { const L = nx.inLen ?? 0.8, k = Math.min(1, Math.max(0, (t - nx.start + L / 2) / L)); z *= 1 + nx.memZoom * k * k; }            // "memZoom": the picture zooms in all the way through the flashback
+    if (sh.in === 'memory' && sh.memZoom) { const L = sh.inLen ?? 0.8, k = 1 - Math.min(1, Math.max(0, (t - sh.start + L / 2) / L)); z *= 1 - 0.38 * k * k; }
     cam.handheld = sh.handheld; cam.sway = sh.sway;
     if (sh.rollTo) cam.roll = (cam.roll || 0) + sh.rollTo * PI / 180 * u; // slow roll of the image over the shot (degrees by its end)
     if (sh.intro) { // "intro": { back, up, dur }: the camera starts further back (and up) and settles into place, elastic out
@@ -1659,12 +1662,14 @@ function draw3d(t) {
       HEMI.intensity = L.ambient; HEMI.diffuse = Color3.FromHexString(L.ambientSky); HEMI.groundColor = Color3.FromHexString(L.ambientGround);
       SUN.direction = new Vector3(...L.keyDir).normalize(); SUN.intensity = L.key; SUN.diffuse = Color3.FromHexString(L.keyColor); SUN.specular = SUN.diffuse.scale(0.6);
       FILL_BASE = { i: L.fill, c: Color3.FromHexString(L.fillColor) }; FILL.intensity = L.fill; FILL.diffuse = FILL_BASE.c.clone();
-      RIM.direction = new Vector3(...L.rimDir).normalize(); RIM.intensity = L.rim; SUN.getShadowGenerator().darkness = L.shadowDarkness;
-      if (PIPE) PIPE.imageProcessing.exposure = L.exposure;
+      RIM.direction = new Vector3(...L.rimDir).normalize(); RIM.intensity = L.rim; RIM.diffuse = Color3.FromHexString(L.rimColor); SUN.getShadowGenerator().darkness = L.shadowDarkness;
+      if (PIPE) { const q = PIPE.imageProcessing; q.exposure = L.exposure; q.contrast = L.contrast; if (L.vignette) q.vignetteWeight = L.vignette; }
+      if (scene.fogMode) { scene.fogStart = L.fog[0]; scene.fogEnd = L.fog[1]; if (L.fogColor) scene.fogColor = Color3.FromHexString(L.fogColor); }
     }
   }
-  for (const l of LKEYS) { let i = 0; while (i + 1 < l.keys.length && l.keys[i + 1].t <= t) i++; const a = l.keys[i], b = l.keys[i + 1]; l.pl.position.set(...a.pos); l.pl.diffuse = Color3.FromHexString(a.color); l.pl.specular = l.pl.diffuse.scale(0.5); l.pl.range = a.range;
-    l.pl.intensity = b && !b.cut ? lerp(a.intensity, b.intensity, Math.min(1, Math.max(0, (t - a.t) / Math.max(1e-6, b.t - a.t)))) : a.intensity; }
+  const lt = FORCE_SHOT === null ? t : Math.min((SHOTS[FORCE_SHOT + 1]?.start ?? 1e9) - 1e-3, Math.max(SHOTS[FORCE_SHOT].start, t));
+  for (const l of LKEYS) { let i = 0; while (i + 1 < l.keys.length && l.keys[i + 1].t <= lt) i++; const a = l.keys[i], b = l.keys[i + 1]; l.pl.position.set(...a.pos); l.pl.diffuse = Color3.FromHexString(a.color); l.pl.specular = l.pl.diffuse.scale(0.5); l.pl.range = a.range;
+    l.pl.intensity = b && !b.cut ? lerp(a.intensity, b.intensity, Math.min(1, Math.max(0, (lt - a.t) / Math.max(1e-6, b.t - a.t)))) : a.intensity; }
   spaceBg(t);
   if (SUN) SUN.position = new Vector3(...cam.target).subtract(SUN.direction.scale(80));
   if (FILL && S_.cameraFill !== false) { // fill from the camera: faces toward the lens never sit in deep shadow; stronger and warmer when the shot looks into the sun
@@ -1823,8 +1828,8 @@ function drawDissolve(t) {
   const i = SHOTS.findIndex((s, k) => k > 0 && s.in === 'memory' && Math.abs(t - s.start) < (s.inLen ?? 0.8) / 2); if (i < 0) return false;
   const s = SHOTS[i], L = s.inLen ?? 0.8, u = (t - (s.start - L / 2)) / L, a = quadIO(u), bump = Math.sin(PI * u);
   const A = layer('disA'), g = A.getContext('2d');
-  FORCE_SHOT = i - 1; draw3d(t); g.clearRect(0, 0, W, H); g.drawImage(glCanvas, 0, 0, W, H); if (SHOTS[i - 1].memory) memoryLook(g, t, SHOTS[i - 1].memory, 1);
-  FORCE_SHOT = i; draw3d(t); const Bc = layer('disB'), h = Bc.getContext('2d'); h.clearRect(0, 0, W, H); h.drawImage(glCanvas, 0, 0, W, H); if (s.memory) memoryLook(h, t, s.memory, 1);
+  FORCE_SHOT = i - 1; draw3d(t); g.clearRect(0, 0, W, H); g.drawImage(glCanvas, 0, 0, W, H); drawGlares(g, Math.min(t, s.start - 1e-3)); if (SHOTS[i - 1].memory) memoryLook(g, t, SHOTS[i - 1].memory, 1);
+  FORCE_SHOT = i; draw3d(t); const Bc = layer('disB'), h = Bc.getContext('2d'); h.clearRect(0, 0, W, H); h.drawImage(glCanvas, 0, 0, W, H); drawGlares(h, Math.max(t, s.start)); if (s.memory) memoryLook(h, t, s.memory, 1);
   FORCE_SHOT = null;
   h.globalAlpha = 1 - a; h.drawImage(A, 0, 0); h.globalAlpha = 1;
   const amp = (s.ripple ?? 26) * bump, st = 4;                        // ripple: rows slide sideways on a travelling wave
@@ -1855,7 +1860,18 @@ function drawGlares(g, t) {
     const c = Color3.FromHexString(e.color || '#FFF6E0'), f = (a) => `rgba(${[c.r, c.g, c.b].map(v => Math.round(v * 255)).join(',')},${a})`; g.save(); g.globalCompositeOperation = 'screen';
     if (k.haze > 0) { g.fillStyle = f(k.haze); g.fillRect(0, 0, W, H); }
     if (k.a > 0) { const q = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, k.r); for (const [o, m] of [[0, 1], [0.25, 0.72], [0.5, 0.34], [0.75, 0.1], [1, 0]]) q.addColorStop(o, f(k.a * m)); g.fillStyle = q; g.fillRect(0, 0, W, H); }
+    if (k.a > 0 && e.rays) { // "rays": n soft shafts that turn slowly round the light; "rayA" their strength, "rayR" their length (px)
+      const R = e.rayR ?? 1500, q = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, R); q.addColorStop(0, f(0)); q.addColorStop(0.12, f(k.a * (e.rayA ?? 0.22))); q.addColorStop(1, f(0)); g.fillStyle = q; g.filter = 'blur(14px)'; g.beginPath();
+      for (let i = 0; i < e.rays; i++) { const an = 2 * PI * (i + 0.7 * rand(i + 5)) / e.rays + 0.05 * S(t * 0.35 + i * 2.1), wd = 0.025 + 0.07 * rand(i + 40), L = R * (0.55 + 0.45 * rand(i + 60)); g.moveTo(s.x, s.y); g.lineTo(s.x + L * Math.cos(an - wd), s.y + L * S(an - wd)); g.lineTo(s.x + L * Math.cos(an + wd), s.y + L * S(an + wd)); g.closePath(); }
+      g.fill(); g.filter = 'none'; }
     g.restore();
+  }
+  for (const e of S_.beams || []) { // "beams": [{ quad: [4 points: 2 at the window, 2 where it lands], color, a, start, end, blur }]: a shaft of light in the room's haze, fading along its way
+    if (t < e.start || t >= e.end) continue;
+    const P = e.quad.map(p => Vector3.Project(new Vector3(...p), B.Matrix.Identity(), scene.getTransformMatrix(), camera.viewport.toGlobal(W, H))); if (P.some(p => p.z < 0 || p.z > 1)) continue;
+    const c = Color3.FromHexString(e.color || '#FFE2B0'), al = (e.a ?? 0.2) * (0.92 + 0.08 * S(t * 0.9 + P[0].x)), f = (a) => `rgba(${[c.r, c.g, c.b].map(v => Math.round(v * 255)).join(',')},${a})`;
+    const q = g.createLinearGradient((P[0].x + P[1].x) / 2, (P[0].y + P[1].y) / 2, (P[2].x + P[3].x) / 2, (P[2].y + P[3].y) / 2); q.addColorStop(0, f(al)); q.addColorStop(0.55, f(al * 0.55)); q.addColorStop(1, f(0));
+    g.save(); g.globalCompositeOperation = 'screen'; g.filter = `blur(${e.blur ?? 16}px)`; g.fillStyle = q; g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); g.fill(); g.restore();
   }
 }
 function drawEmotes(g, t) {
@@ -1898,10 +1914,10 @@ export function renderAt(t) {
   }
   if (SHOTS) { // white flash transition
     let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++;
-    const sh = SHOTS[i], nx = SHOTS[i + 1], [a, b] = TRANS_LEN.white; let wh = 0;
+    const sh = SHOTS[i], nx = SHOTS[i + 1], [a0, b0] = TRANS_LEN.white, a = nx?.whiteLen?.[0] ?? a0, b = sh.whiteLen?.[1] ?? b0; let wh = 0;   // "whiteLen": [s before the cut, s after] on the incoming shot
     if (nx?.in === 'white' && nx.start - t < a) wh = smooth(1 - (nx.start - t) / a);
     if (sh.in === 'white' && t - sh.start < b) wh = Math.max(wh, 1 - smooth((t - sh.start) / b));
-    if (wh > 0) { out2d.fillStyle = `rgba(250,250,250,${wh * 0.95})`; out2d.fillRect(0, 0, W, H); }
+    if (wh > 0) { out2d.fillStyle = `rgba(255,253,248,${wh * (nx?.whiteLen || sh.whiteLen ? 1 : 0.95)})`; out2d.fillRect(0, 0, W, H); }
   }
   if (curShot(t)?.memory) memoryLook(out2d, t, curShot(t).memory, 1);
   floatMath(out2d, t);

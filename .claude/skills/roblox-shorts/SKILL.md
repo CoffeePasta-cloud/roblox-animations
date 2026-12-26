@@ -374,15 +374,20 @@ Everything below was tuned with the user shot by shot; start every new hand-stag
 - **Entrance walk**: have the character already walking when the shot starts (`step` to a place further back at a negative time, then `linear`), one steady speed of ~2.5-3 studs/s, then a 0.15-0.3 s `out` move for the stop.
 - **Several people in one narrow frame**: put the lead on one side and stack the others on the other side at growing distance, each nearer to the centre, camera at head height, so every face shows.
 
-## Adventure kit (from `shorts/dad-school/build_script.py`, a 29 s silent-story short with hard cuts)
+## Adventure kit (from `shorts/dad-school/build_script.py`, a 32 s silent-story short with hard cuts)
 
-- **Sets**: `sets/school_trip.py` (`climb`, `path_view`, `river`, `sky`, `school_gate`) and `sets/family_house.py` (`mirror_room`, `front_hall`, in the living room's design). Same `(props, A)` form; each prop gets a `show` window so only the current set is drawn. Models: `tools/make_adventure_props.py` (low-poly, vertex-coloured `assets/props/adv_*.glb`: trees, rocks, peaks, clouds, raft, oar, fin, glider, school...).
+- **Sets**: `sets/school_trip.py` (`climb`, `summit`, `river`, `sky`, `school_gate`) and `sets/family_house.py` (`mirror_room`, `front_hall`, in the living room's design). Same `(props, A)` form; each prop gets a `show` window so only the current set is drawn. Models: `tools/make_adventure_props.py` (low-poly, vertex-coloured `assets/props/adv_*.glb`: trees, rocks, peaks, clouds, raft, oar, fin, glider, school...).
 - **Many camera moves in one shot**: shot `"camKeys": [{ t, pos, target, fov, ease }]` (ignores the focus character's movement; handheld stays on top).
 - **Mirror**: a box prop with `"mirror": true` really reflects on its +z face. Stand the character off to the side, so the body doesn't hide the reflection.
 - **Light over time**: `lights[].keys` (`intensity` glides; `pos`, `color`, `range` step; `"cut": true` for no glide). `"glares": [{ at, color, keys: [{ t, a, r, haze }] }]` = blinding light through a door.
 - **Moving scenery**: prop `"drift": { v, wrap: [x0, x1], bob, sway }`; water `"flow"` / `"chop"`. Emote icon `"drop"` = a sweat drop.
 - **Hard cuts**: a `keys` action must start ~0.01 s before the cut (its `fade`), or the first frame shows the default pose.
-- **Sound without files**: `shorts/dad-school/sound.py` synthesises ambience, steps, water, wind, breath and wordless voices. bigsoundbank.com and opengameart.org forbid automated downloads (robots.txt).
+- **User's taste (this short's revision)**: no sound effects, no particles (sweat drops, spray, dust), everyone moves right to left in every scene, extras spaced apart, each with their own rhythm and arms, all looking at the lead, and well away from him; warm low sun.
+- **Flashback with zoom**: `"in": "memory"` + `"memZoom": 1.6` zooms through the dissolve. Both sets must be shown (and both casts posed) for `inLen / 2` past the cut. **White fade**: `"in": "white", "whiteLen": [0.55, 1.0]`.
+- **Not in step**: character `"gait": { off, arm, wide, twist, bob, sway, lean }` (`off` = phase in rad); `look()`, `ARMS` and `stroll()` in the build script turn heads toward a moving point and give each walker an arm pose.
+- **Cinematic light**: `SUN` in `sets/school_trip.py` (low warm key from the side, cool sky ambient, warm rim), per-shot `light` also takes `contrast`, `vignette`, `fog`, `fogColor`, `rimColor`; `glares` take `"rays"`, `"rayA"`, `"rayR"` (sun shafts; `sky_at()` puts the sun at a place in the picture); script `"beams"` = light through a window.
+- **Leaning on a wall, out of breath**: `wall()` in the build script (one hand on the wall, the other dangling, head down); `pant()` = hands on the knees.
+- bigsoundbank.com and opengameart.org forbid automated downloads (robots.txt).
 - **Dad without his beard**: `python3 tools/beard_faces.py --young ...` writes `assets/faces/young_*.png`.
 
 ## Files

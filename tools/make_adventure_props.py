@@ -264,6 +264,16 @@ def meadow():
     col = mix(GRASS2, GRASS3, sstep(-0.7, 0.7, fbm(X / 6, Z / 6, 8))); col = np.where((d < 2.7)[..., None], mix(PATH, PATH2, sstep(-.5, .5, fbm(X / 2, Z / 2, 4))), col); m = Mesh(7); m.field(x, z, y, col, 0.035); return m
 
 
+def summit():
+    """A mountain top at the middle (flat, y 12, radius 3.4), its rock falling to a low plain (y 0) with a path along x at z -20 and hills far behind."""
+    x, z = np.linspace(-80, 80, 170), np.linspace(-110, 34, 154); X, Z = np.meshgrid(x, z); r = np.hypot(X * 0.94, Z) * (1 + 0.20 * fbm(X / 7, Z / 7, 31)); d = np.abs(Z + 20)
+    k = 1 - sstep(4.0, 11.5, r); crag = sstep(3.6, 6.0, r) * (1 - sstep(11, 15, r)); g = (0.5 * fbm(X / 9, Z / 9, 2) + 0.35) * sstep(3.0, 7, d) + 20 * sstep(-58, -110, Z) * (0.8 + 0.5 * fbm(X / 26, Z / 26, 6))
+    y = np.where(r < 4.0, 12.0, 12.0 * k ** 0.85 + (1 - k) * g + crag * (1.7 * fbm(X / 3.1, Z / 3.1, 37) + 0.8 * np.abs(fbm(X / 1.5, Z / 1.5, 41))))
+    col = mix(GRASS2, GRASS3, sstep(-0.7, 0.7, fbm(X / 6, Z / 6, 8))); col = np.where((d < 2.7)[..., None], mix(PATH, PATH2, sstep(-.5, .5, fbm(X / 2, Z / 2, 4))), col)
+    rk = mix("#7E7873", "#B0A698", sstep(-0.7, 0.7, fbm(X / 3, Z / 3, 23))); rk = np.where((r < 4.6)[..., None], mix("#A89F92", "#C6BCAC", sstep(-.6, .6, fbm(X / 1.6, Z / 1.6, 44))), rk); col = np.where((r < 11.8)[..., None], rk, col)
+    m = Mesh(9); m.field(x, z, y, col, 0.05); return m
+
+
 def riverbank():
     """A channel along x (|z| < 11, bottom y -3), banks at y 1.0, a flat path along x at z -17 on the far bank, hills behind."""
     x = np.linspace(-90, 90, 120); z = np.concatenate([np.linspace(-90, -26, 34), np.linspace(-25, 25, 50), np.linspace(27, 60, 12)]); X, Z = np.meshgrid(x, z); e = np.abs(Z + 0.9 * noise(X / 7, 0 * X, 3) * (np.abs(Z + 17) > 3))
@@ -380,7 +390,7 @@ def straw_hat():
 
 
 ALL = {**{f"pine{k}": (lambda k=k: pine(k + 1)) for k in range(2)}, **{f"tree{k}": (lambda k=k: tree(k + 1)) for k in range(2)}, "bush": bush, "flowers": flowers, "tuft": tuft, "reeds": reeds, **{f"rock{k}": (lambda k=k: rock(k)) for k in range(3)}, "slab": slab,
-       **{f"cloud{k}": (lambda k=k: cloud(k)) for k in range(3)}, "gull": gull, **{f"peak{k}": (lambda k=k: peak(k)) for k in range(2)}, "valley": valley, "cliff": cliff, "meadow": meadow, "riverbank": riverbank, "raft": raft, "oar": oar, "fin": fin, "glider": glider, "bicycle": bicycle, "school": school}
+       **{f"cloud{k}": (lambda k=k: cloud(k)) for k in range(3)}, "gull": gull, **{f"peak{k}": (lambda k=k: peak(k)) for k in range(2)}, "valley": valley, "cliff": cliff, "meadow": meadow, "summit": summit, "riverbank": riverbank, "raft": raft, "oar": oar, "fin": fin, "glider": glider, "bicycle": bicycle, "school": school}
 if __name__ == "__main__":
     want = sys.argv[1:]
     for k, f in ALL.items():

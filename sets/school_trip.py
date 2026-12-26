@@ -1,7 +1,7 @@
 """The way to school, the hard way: outdoor sets made with the models of tools/make_adventure_props.py.
 
-climb(ox)  a rock wall high above a valley, climbed along x = ox (surface z = -0.10 y)      path_view(ox)  a rocky ledge at the front, an easy path with a fence behind it (z -16, y 0)
-river(ox)  a wide river along x (water top y 0, flows toward -x), path on the far bank (z -17, y 1.0)      sky(ox)  the valley far below, clouds round y 0
+climb(ox)  a rock wall high above a valley, climbed along x = ox (surface z = -0.10 y)      summit(ox)  a mountain top (y 12) with the easy path far below behind it (z -20, y 0)
+river(ox)  a wide river along x (water top y 0, flows toward +x), path on the far bank (z -17, y 1.0)      sky(ox)  the valley far below, clouds round y 0
 school_gate(ox)  the gate seen from the street: sidewalk z -3.4..2.4 (y 0.3), gate line z -5, school behind
 Each returns (props, A); A["light"] goes on the first shot there."""
 import math
@@ -9,7 +9,7 @@ import random
 
 PI = math.pi
 M = lambda n: f"/assets/props/adv_{n}.glb"
-SUN = {"key": 1.35, "keyColor": "#FFE9C4", "ambient": 0.74, "ambientSky": "#EAF3FF", "ambientGround": "#A9B08A", "fill": 0.28, "fillColor": "#FFF1E0", "rim": 0.45, "exposure": 1.0, "shadowDarkness": 0.3}
+SUN = {"key": 2.7, "keyColor": "#FFB27C", "ambient": 0.36, "ambientSky": "#AEBEF2", "ambientGround": "#C09468", "fill": 0.42, "fillColor": "#FFE2C4", "rim": 1.15, "rimColor": "#FFDDA6", "exposure": 1.0, "contrast": 1.28, "shadowDarkness": 0.24, "vignette": 2.0, "fog": [70, 420], "fogColor": "#FFDDB4"}   # golden hour: a low warm sun behind the scene, cool sky light, bright edges
 
 
 def _kit(ox, seed):
@@ -47,9 +47,9 @@ def _fence(P, x0, x1, z, y, step=3.0, color="#F4EBD8"):
 def climb(ox=0.0):
     out, R, P, G = _kit(ox, 5)
     G("cliff", [0, 0, 0], 1, 0.0)
-    G("valley", [-60, -82, 70], 1, 0.6, emissive=0.15, noShadow=True)
-    _far(G, R, [(-175, -84, 28, 100), (-230, -84, 62, 128), (-165, -86, 96, 88), (-250, -84, 0, 120), (-140, -86, 150, 84), (-235, -84, 125, 122)])
-    _clouds(G, R, 6, ((-95, -45), (-26, -10), (6, 70)), (2.6, 4.6)); _clouds(G, R, 5, ((-190, -130), (34, 66), (0, 110)), (5, 9))
+    G("valley", [60, -82, 70], 1, -0.6, emissive=0.15, noShadow=True)
+    _far(G, R, [(175, -84, 28, 100), (230, -84, 62, 128), (165, -86, 96, 88), (250, -84, 0, 120), (140, -86, 150, 84), (235, -84, 125, 122)])
+    _clouds(G, R, 6, ((45, 95), (-26, -10), (6, 70)), (2.6, 4.6)); _clouds(G, R, 5, ((130, 190), (34, 66), (0, 110)), (5, 9))
     for x, y, d, s in ((-3.6, -1.6, 0.7, 0.55), (-4.6, 5.0, 0.9, 0.7), (4.2, 1.0, 1.0, 0.6), (-3.2, 8.4, 0.6, 0.45), (3.4, -5.2, 0.6, 0.6)):
         G(f"rock{R.randrange(2)}", [x, y, -0.1 * y + d], s)
     for x, y, d in ((-3.3, 2.6, 0.9), (-5.4, 0.2, 1.4), (3.6, 4.2, 0.9), (-4.2, 7.0, 1.2), (3.1, -1.6, 0.8)):
@@ -57,41 +57,39 @@ def climb(ox=0.0):
     for y in range(-6, 12):                                          # little holds up the way he goes
         for s in (-1, 1):
             yy = y + (0.5 if s > 0 else 0); P([0.75, 0.3, 0.5], [s * 0.95 + 0.12 * math.sin(yy * 5), yy, -0.1 * yy + 0.24], ["#B5AB9D", "#9D948A"][y % 2], rotZ=0.2 * math.sin(yy * 3), rotY=0.2 * math.cos(yy * 7), noContact=True)
-    for i, (x, y, z) in enumerate(((-24, 5, 14), (-30, 7.5, 18), (-19, 9, 22))):
-        G("gull", [x, y, z], 0.9, 1.2, rotZ=0.2 * (i - 1))
-    return out, {"light": {**SUN, "keyDir": [0.45, -0.75, -0.65], "rimDir": [0.8, -0.3, 0.1]}, "surf": lambda y: -0.10 * y}
+    for i, (x, y, z) in enumerate(((24, 5, 14), (30, 7.5, 18), (19, 9, 22))):
+        G("gull", [x, y, z], 0.9, -1.2, rotZ=0.2 * (i - 1))
+    return out, {"light": {**SUN, "keyDir": [-0.80, -0.50, -0.42], "rimDir": [-1.0, -0.35, -0.1]}, "surf": lambda y: -0.10 * y}
 
 
-def path_view(ox=0.0):
+def summit(ox=0.0):
+    """A mountain top (y 12, flat within 3.4 of the middle), and far below it the easy path everyone else takes (along x, z -20, y 0)."""
     out, R, P, G = _kit(ox, 8)
-    G("meadow", [0, 0, 0], 1, 0.0); G("slab", [0, 0.6, -0.6], 1, 0.0)                    # his ledge: top at y 0.6
-    _fence(P, -60, 60, -19.6, 0.05)
-    for x in (-24, -6, 13, 30):                                      # lamp posts along the path
-        P([0.3, 7.2, 0.3], [x, 3.6, -20.6], "#3E4A52"); P([0.9, 0.9, 0.9], [x, 7.5, -20.6], "#FFF6DA", shape="sphere"); P([0.8, 0.3, 0.8], [x, 0.2, -20.6], "#3E4A52", shape="cylinder")
-    P([3.6, 0.24, 1.2], [-8.6, 1.5, -21.4], "#A8754A"); P([3.6, 0.9, 0.18], [-8.6, 2.5, -22.0], "#A8754A"); P([0.24, 1.6, 1.0], [-10.1, 0.8, -21.4], "#4A4A4E"); P([0.24, 1.6, 1.0], [-7.1, 0.8, -21.4], "#4A4A4E")
-    P([0.35, 4.6, 0.35], [6.6, 2.3, -21.0], "#7A5638"); P([3.4, 0.9, 0.2], [6.9, 4.0, -20.75], "#E9D3A6", rotZ=0.04); P([3.0, 0.9, 0.2], [6.3, 2.9, -20.75], "#E9D3A6", rotZ=-0.05)
-    for i in range(30):
-        x, z = -58 + 4.1 * i + R.uniform(-1, 1), R.uniform(-46, -25); G(R.choice(["tree0", "tree1", "pine0", "pine1"]), [x, -0.4 + max(0, -z - 34) * 0.16, z], R.uniform(0.8, 1.15), noShadow=z < -34)
-    for i in range(16):
-        G("bush", [R.uniform(-36, 36), 0.2, R.uniform(-27, -22.8)], R.uniform(0.8, 1.3))
-    for i in range(16):
-        x = R.uniform(-15, 15); G("flowers", [x, 0.05, R.uniform(-11.4, -7.5)], R.uniform(0.8, 1.2)); G("tuft", [x + 1.6, 0, R.uniform(-11.8, -7.0)], R.uniform(0.9, 1.4))
-    for x, y, z, s, k in ((-5.8, -0.6, 1.2, 1.15, 1), (5.4, -0.9, -2.6, 1.0, 0), (-7.4, -1.0, -5.2, 1.0, 2), (8.0, -1.4, 1.0, 1.2, 1)):
+    G("summit", [0, 0, 0], 1, 0.0)
+    _fence(P, -60, 60, -23.6, 0.05); _fence(P, -60, 60, -16.4, 0.05)
+    for x in (-26, -9, 8, 25):                                       # lamp posts, a bench, a sign along the path
+        P([0.3, 7.2, 0.3], [x, 3.6, -24.6], "#3E4A52"); P([0.9, 0.9, 0.9], [x, 7.5, -24.6], "#FFF6DA", shape="sphere"); P([0.8, 0.3, 0.8], [x, 0.2, -24.6], "#3E4A52", shape="cylinder")
+    P([3.6, 0.24, 1.2], [-3.6, 1.5, -25.4], "#A8754A"); P([3.6, 0.9, 0.18], [-3.6, 2.5, -26.0], "#A8754A"); P([0.24, 1.6, 1.0], [-5.1, 0.8, -25.4], "#4A4A4E"); P([0.24, 1.6, 1.0], [-2.1, 0.8, -25.4], "#4A4A4E")
+    P([0.35, 4.6, 0.35], [13.6, 2.3, -25.0], "#7A5638"); P([3.4, 0.9, 0.2], [13.9, 4.0, -24.75], "#E9D3A6", rotZ=0.04); P([3.0, 0.9, 0.2], [13.3, 2.9, -24.75], "#E9D3A6", rotZ=-0.05)
+    for i in range(46):
+        x, z = -62 + 2.75 * i + R.uniform(-1, 1), R.uniform(-76, -31); G(R.choice(["tree0", "tree1", "pine0", "pine1", "tree0"]), [x, -0.3 + max(0, -z - 58) * 0.3, z], R.uniform(0.7, 1.1))
+    for i in range(34):
+        G("bush", [R.uniform(-40, 40), 0.2, R.uniform(-30, -26.5)], R.uniform(0.7, 1.2))
+    for i in range(26):
+        x = R.uniform(-30, 30); G("flowers", [x, 0.05, R.uniform(-15.4, -13.5)], R.uniform(0.9, 1.4)); G("flowers", [R.uniform(-30, 30), 0.2, R.uniform(-32, -26)], R.uniform(0.9, 1.4)); G("tuft", [x + 1.6, 0, R.uniform(-15.6, -13.0)], R.uniform(1.0, 1.5))
+    for x, y, z, s, k in ((-4.6, 10.8, -1.6, 0.75, 1), (4.4, 10.6, -1.0, 0.7, 0), (-3.6, 11.0, 3.2, 0.5, 2), (5.0, 10.6, 2.4, 0.6, 1)):
         G(f"rock{k}", [x, y, z], s)
-    for x, z in ((-3.0, -2.3), (2.9, -1.9), (-2.4, 1.6)):
-        G("tuft", [x, 0.55, z], 0.8)
-    _far(G, R, [(-60, -6, -170, 95), (10, -8, -205, 125), (75, -6, -175, 90), (125, -8, -190, 105), (-120, -8, -185, 110)])
-    _clouds(G, R, 8, ((-90, 90), (52, 88), (-190, -120)), (5, 9))
-    return out, {"light": {**SUN, "keyDir": [-0.55, -0.85, -0.45], "rimDir": [0.4, -0.4, 1.0]}, "top": 0.6}
+    for x, z in ((-3.1, -1.5), (2.9, -1.9), (-2.6, 2.2), (3.2, 1.4)):
+        G("tuft", [x, 11.95, z], 0.8)
+    P([0.16, 4.4, 0.16], [3.5, 14.0, -1.6], "#7A5638"); P([1.9, 1.15, 0.06], [4.5, 15.5, -1.6], "#E2584A", rotY=0.25, noContact=True)       # a little flag on the top
+    _far(G, R, [(-60, -6, -210, 95), (10, -8, -235, 125), (75, -6, -215, 90)])
+    return out, {"light": {**SUN, "keyDir": [-0.80, -0.46, 0.22], "rimDir": [-0.5, -0.5, 0.8], "fog": [30, 200]}, "top": 12.0}
 
 
-def river(ox=0.0, flow=-6.0):
+def river(ox=0.0, flow=6.0):
     out, R, P, G = _kit(ox, 9)
     G("riverbank", [0, 0, 0], 1, 0.0)
     P([176, 2.4, 27], [0, -1.22, 0], "#2E8FC4", water=True, flow=flow, chop=1.9, alpha=0.93)
-    for i in range(70):                                              # foam and leaves racing down the river
-        z = R.uniform(-9.6, 9.6); w = R.uniform(0.8, 3.0); leaf = i % 9 == 0
-        P([0.5, 0.06, 0.3] if leaf else [w, 0.09, R.uniform(0.10, 0.24)], [R.uniform(-60, 60), 0.10, z], "#D98B3A" if leaf else "#F2FBFF", shape="sphere", noShadow=True, noContact=True, drift={"v": round(flow * R.uniform(0.95, 1.25), 2), "wrap": [ox - 60, ox + 60], "bob": 0.05, "sway": 0.2})
     _fence(P, -72, 72, -14.2, 1.0)
     for i in range(34):
         x, z = -70 + 4.2 * i + R.uniform(-1, 1), R.uniform(-42, -24.5); G(R.choice(["tree0", "tree1", "pine0", "pine1", "tree0"]), [x, 0.8 + max(0, -z - 34) * 0.2, z], R.uniform(0.85, 1.2), noShadow=z < -34)
@@ -103,7 +101,7 @@ def river(ox=0.0, flow=-6.0):
         P([0.3, 7.2, 0.3], [x, 4.6, -21.8], "#3E4A52"); P([0.9, 0.9, 0.9], [x, 8.5, -21.8], "#FFF6DA", shape="sphere")
     _far(G, R, [(-150, -6, -140, 110), (-95, -8, -185, 130), (-20, -6, -200, 105), (50, -8, -190, 125), (-200, -8, -80, 120)])
     _clouds(G, R, 9, ((-170, 60), (50, 90), (-190, -110)), (5, 9))
-    return out, {"light": {**SUN, "keyDir": [-0.45, -0.80, -0.55], "rimDir": [0.5, -0.4, 0.8]}}
+    return out, {"light": {**SUN, "keyDir": [-0.80, -0.46, 0.20], "rimDir": [-0.5, -0.4, 0.8]}}
 
 
 def sky(ox=0.0, y0=-88.0):
@@ -113,7 +111,7 @@ def sky(ox=0.0, y0=-88.0):
     for x, y, z, s in ((-15, -7, 6, 1.5), (13, -10, 22, 1.7), (-24, 5, 34, 2.6), (24, 7, 44, 3.0), (-11, -16, 40, 2.0), (17, 2, -12, 1.8), (-22, 3, -22, 2.4), (9, -13, -26, 2.2), (-34, 12, -48, 3.6), (30, 14, -56, 4.0), (-6, -20, -60, 3.0)):
         G(f"cloud{R.randrange(3)}", [x, y, z], s, R.uniform(-.4, .4), emissive=0.55, noShadow=True)
     _clouds(G, R, 12, ((-130, 130), (10, 46), (-170, -70)), (5, 9)); _clouds(G, R, 7, ((-120, 120), (10, 40), (90, 180)), (5, 9))
-    return out, {"light": {**SUN, "keyDir": [-0.35, -0.80, -0.75], "rimDir": [0.3, -0.3, 1.0], "ambient": 0.80}}
+    return out, {"light": {**SUN, "keyDir": [0.75, -0.45, 0.10], "rimDir": [0.5, -0.4, 0.8], "fog": [120, 520]}}
 
 
 def school_gate(ox=0.0):
@@ -140,6 +138,7 @@ def school_gate(ox=0.0):
                     G("flowers", [x + s * (2.7 + 2.1 * k), 0.85, Z + 1.2], 0.9, noShadow=True)
         for i in range(13):
             G("bush", [s * (8.5 + 3.1 * i), 1.8, Z - 2.4], 1.45)
+        P([1.3, 4.7, 2.7], [s * 6.0, 2.2, -2.95], BR); P([1.62, 0.36, 2.74], [s * 6.0, 4.7, -2.94], CAP); P([1.5, 0.95, 2.85], [s * 6.0, 0.30, -2.95], BR2)       # wing wall, out to z -1.6: somewhere to lean on
         # iron gate, swung open inward
         gx = s * 5.0; a = s * 1.2
         for k in range(8):
@@ -149,7 +148,8 @@ def school_gate(ox=0.0):
             P([4.5, 0.24, 0.2], [gx - s * 2.25 * math.cos(a * s), y, Z - 2.25 * math.sin(a * s)], "#2F3A40", rotY=a)
         for i, (x, z) in enumerate(((13, -13), (23, -16), (33, -13), (44, -17), (17, -27), (30, -29))):
             G(f"tree{i % 2}", [s * x, 0, z], R.uniform(1.05, 1.3))
-        P([0.34, 9.4, 0.34], [s * 21.0, 4.8, 2.1], "#3E4A52"); P([0.24, 0.24, 1.9], [s * 21.0, 9.3, 1.3], "#3E4A52"); P([0.7, 0.35, 1.2], [s * 21.0, 9.2, 0.5], "#FFF6DA"); P([0.8, 0.8, 0.8], [s * 21.0, 0.6, 2.1], "#3E4A52", shape="cylinder")
+        lx = 21.0 if s < 0 else 24.6
+        P([0.34, 9.4, 0.34], [s * lx, 4.8, 2.1], "#3E4A52"); P([0.24, 0.24, 1.9], [s * lx, 9.3, 1.3], "#3E4A52"); P([0.7, 0.35, 1.2], [s * lx, 9.2, 0.5], "#FFF6DA"); P([0.8, 0.8, 0.8], [s * lx, 0.6, 2.1], "#3E4A52", shape="cylinder")
     # the arch with the name
     P([13.9, 2.4, 0.7], [0, 10.4, Z], "#2F5D7C"); P([14.5, 0.36, 1.0], [0, 11.75, Z], CAP); P([14.3, 0.3, 0.9], [0, 9.1, Z], CAP); P([12.6, 0.1, 1.9], [0, 10.42, Z + 0.33], "#2F5D7C", image="/shorts/dad-school/sign.png", rotX=PI / 2, noShadow=True)
     G("school", [0, 0, -44], 1, 0.0)
@@ -169,4 +169,4 @@ def school_gate(ox=0.0):
     P([0.8, 1.6, 0.8], [-9.6, 1.1, 1.6], "#E0A52F", shape="cylinder"); P([0.7, 0.6, 0.7], [-9.6, 1.95, 1.6], "#E0A52F", shape="sphere"); P([1.3, 0.36, 0.36], [-9.6, 1.35, 1.6], "#C98F22")
     _far(G, R, [(-150, -8, -185, 105), (-80, -8, -210, 120), (90, -8, -205, 110), (155, -8, -180, 120)])
     _clouds(G, R, 9, ((-110, 110), (44, 84), (-190, -110)), (5, 9))
-    return out, {"light": {**SUN, "keyDir": [-0.50, -0.85, -0.60], "rimDir": [0.4, -0.4, 1.0]}, "walk_y": 0.3}
+    return out, {"light": {**SUN, "keyDir": [-0.75, -0.50, 0.10], "rimDir": [-0.6, -0.4, 0.8], "fog": [90, 460]}, "walk_y": 0.3}
