@@ -19,8 +19,16 @@ const fps = script.fps || 30;
 const seconds = Math.min(Number(opt('--seconds') || timeline.duration), timeline.duration);
 const stills = opt('--still')?.split(',').map(Number);
 if (args.includes('--draft')) script.draft = true; // no SSAO/MSAA: ~3x faster previews
+if (script.cullWindows) { // "cullWindows": true: props and characters whose "show" window lies outside the part being rendered are not even loaded (many sets, one per shot)
+  const r = stills ? [Math.min(...stills), Math.max(...stills)] : [Number(opt('--from') || 0) / fps, opt('--to') ? Number(opt('--to')) / fps : seconds];
+  const near = (w) => !w || typeof w[0] !== 'number' || (stills ? stills.some(t => t >= w[0] && t < w[1]) : w[1] > r[0] - 0.1 && w[0] < r[1] + 0.1);
+  if (!args.some(a => ['--contacts', '--check', '--check-view'].includes(a))) {
+    script.props = script.props.filter(p => near(p.show)); script.characters = Object.fromEntries(Object.entries(script.characters).filter(([, c]) => near(c.show)));
+    for (const k of ['actions', 'moves']) script[k] = script[k].filter(a => script.characters[a.char]);
+  }
+}
 
-const MIME = { '.js': 'text/javascript', '.html': 'text/html', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.png': 'image/png', '.json': 'application/json' };
+const MIME = { '.js': 'text/javascript', '.html': 'text/html', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json' };
 const server = http.createServer((req, res) => {
   const p = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
   if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end(); }

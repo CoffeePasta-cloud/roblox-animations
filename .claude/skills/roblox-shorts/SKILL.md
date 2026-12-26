@@ -374,6 +374,22 @@ Everything below was tuned with the user shot by shot; start every new hand-stag
 - **Entrance walk**: have the character already walking when the shot starts (`step` to a place further back at a negative time, then `linear`), one steady speed of ~2.5-3 studs/s, then a 0.15-0.3 s `out` move for the stop.
 - **Several people in one narrow frame**: put the lead on one side and stack the others on the other side at growing distance, each nearer to the centre, camera at head height, so every face shows.
 
+## Head-locked camera kit (from `shorts/daily-life/build_script.py`, a 14.7 s music montage)
+
+- **Camera bolted to a head**: shot `"headLock": {"char", "pos": [0, 1, 5.2], "look": [0, .12, 0], "fov": 80}` (in the head's own frame, times the character's scale): the head keeps its place, size and angle in the picture and the world swings round it. Use the same numbers in every shot and hard cuts (`"in": "cut"`, `"handheld": 0`). Lean and head pitch move the camera a lot (0.35 rad drops it 1.8 studs): keep them under ~0.1 at a desk, or it looks under the table. Lying on the side turns the world 90 degrees.
+- **Acting in Python**: `tools/actor.py` (`Actor(id, t0, dur, pose(u), pos(u), scale)`): poses are functions of time, exported per frame as `keys` actions and moves; `arm_to("r", [x, y, z])` aims a fist at a point in the torso's frame, `held()` bakes a prop into the hand. Food on a fork: two models (`fork`, `fork_clean`) with `show` windows, switched at the mouth.
+- **Blanket**: `tools/cloth.py` `simulate(boxes, dur, ...)` -> a prop `{"cloth": {"nx", "nz", "t0", "fps", "v"}, "color"}`; cached in `build/`.
+- **Many sets in one short**: `"show": [t0, t1]` on props and characters, and `"cullWindows": true` in the script: a render only loads the sets its frames show. Each shot has its own copy of the lead.
+- **Picture over the picture**: `"overlays": [{"start", "end", "image", "alpha", "y": [from, to], "mode": "screen", "clear": [x, y, rx, ry, k]}]` (`clear` keeps the face free; the user did not want code text over the coding shot).
+- **Crisp faces in dim rooms**: `lightingOverrides.glowChars: false`.
+- **Sets and props**: `sets/daily.py` (`bathroom()`, `street("day" | "sunset")`, `gym()`, `school()`, `leaf_flight()`; `Set.model()` places a GLB, `Set.pic()` hangs a framed picture; `dress(props, rules)` gives the boxes of an older set textures by name or colour, see `bedroom_rules`, `dining_rules`, `class_rules`). Both street shots share one season.
+- **Sculpted props** (`assets/props/daily/`, about 80 GLBs, vertex-painted): `tools/sculpt.py` (signed-distance shapes, smooth unions, noise, baked shade, marching cubes; needs `scikit-image`), used by `tools/make_daily_food.py`, `make_daily_things.py`, `make_daily_street.py` (name one or more props to rebuild only those). Look at each new prop from six sides before it goes in a set. `tools/make_daily_props.py pictures | skies` draws posters, sky domes, the plaid. The user likes `paper_ball.glb`: leave it.
+- **Textured boxes**: `"texture": "<name>"` (from `assets/textures/`, made by `tools/make_textures.py`: wood, floorboards, tile, subway, brick, plaster, wallpaper, carpet, paving, shingle, panel, acoustic, ...), tinted by `"color"`, `"tile"` = studs a repeat, `"grain": true` runs it along the longer side, `"gloss"`, `"bump"`. On a cloth prop `"texture"` is a URL and `"tile"` is [u, v] repeats.
+- **Model props**: `"lit": 0..1` shows that much of the model's own colour in shade (leaves against the sky; `glow` would bleach vertex colours). The same model used often shares its meshes.
+- **Pulling a blanket up**: a sheet simulated forwards never lands where you want it. Simulate the reverse (from the sleeping pose, a fist dragging the hem off, `grip=` in `simulate`) and play the frames backwards; it then ends exactly on the first frame of the waking shot, so the video loops.
+- **Eating**: the food stops in front of the open mouth (`meh_open`), goes in on the beat, the mouth shuts and a clean fork comes out. With the scarf on, `faceY` .13 keeps the mouth in view.
+- **Typing**: solve each arm so the fist's lowest corner meets the key top, one hand after the other on half beats, and light the keys it hits.
+
 ## Files
 
 - `src/engine.js`: Babylon scene, rig split, rounded parts, face, animations, camera, captions. `renderAt(t)` is deterministic.

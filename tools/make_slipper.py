@@ -332,13 +332,22 @@ def write_glb(path, parts):
         a["POSITION"] = len(accs); accs.append({"bufferView": view(P.tobytes(), 34962), "componentType": 5126, "count": len(P), "type": "VEC3",
                                                  "min": P.min(0).tolist(), "max": P.max(0).tolist()})
         a["NORMAL"] = len(accs); accs.append({"bufferView": view(N.tobytes(), 34962), "componentType": 5126, "count": len(N), "type": "VEC3"})
-        a["TEXCOORD_0"] = len(accs); accs.append({"bufferView": view(UV.tobytes(), 34962), "componentType": 5126, "count": len(UV), "type": "VEC2"})
+        if png is not None:
+            a["TEXCOORD_0"] = len(accs); accs.append({"bufferView": view(UV.tobytes(), 34962), "componentType": 5126, "count": len(UV), "type": "VEC2"})
+        look = getattr(part, "look", None)                              # tools/sculpt.py: colours painted per vertex, {gloss, metal, alpha}
+        if look is not None:
+            c = np.round(np.clip(np.asarray(part.C, np.float32), 0, 1) * 255).astype(np.uint8); c = np.concatenate([c, np.full((len(c), 1), 255, np.uint8)], 1)
+            a["COLOR_0"] = len(accs); accs.append({"bufferView": view(c.tobytes(), 34962), "componentType": 5121, "normalized": True, "count": len(c), "type": "VEC4"})
         ii = len(accs); accs.append({"bufferView": view(I.tobytes(), 34963), "componentType": 5125, "count": len(I), "type": "SCALAR"})
-        imgs.append({"bufferView": view(png), "mimeType": "image/png"}); texs.append({"source": len(imgs) - 1})
-        mats.append({"pbrMetallicRoughness": {"baseColorTexture": {"index": len(texs) - 1}, "metallicFactor": 0, "roughnessFactor": 0.9}})
+        pbr = {"metallicFactor": 0, "roughnessFactor": 0.9}
+        if png is None:
+            pbr["baseColorFactor"] = [1, 1, 1, 1]
+        else:
+            imgs.append({"bufferView": view(png), "mimeType": "image/png"}); texs.append({"source": len(imgs) - 1}); pbr["baseColorTexture"] = {"index": len(texs) - 1}
+        mats.append({"pbrMetallicRoughness": pbr, **({"extras": {"paint": True, **look}} if look is not None else {})})
         prims.append({"attributes": a, "indices": ii, "material": len(mats) - 1})
     js = {"asset": {"version": "2.0", "generator": "make_slipper.py"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0}],
-          "meshes": [{"primitives": prims}], "materials": mats, "textures": texs, "images": imgs, "accessors": accs, "bufferViews": views,
+          "meshes": [{"primitives": prims}], "materials": mats, **({"textures": texs, "images": imgs} if imgs else {}), "accessors": accs, "bufferViews": views,
           "buffers": [{"byteLength": len(bin_)}]}
     jb = json.dumps(js, separators=(",", ":")).encode()
     jb += b" " * (-len(jb) % 4)
