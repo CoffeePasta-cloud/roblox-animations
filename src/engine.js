@@ -241,7 +241,7 @@ const FEMALE_OUTFITS = new Set(['femaleStudent', 'teacher', 'mom']);
 // Clothing: atlases baked from Roblox character OBJ exports by tools/clothing-bake.py (864x720, a 144 px row per part,
 // a 144 px slot per face with an 8 px edge-repeat gutter, 64 px per stud; transparent where the OBJ texture was skin, so the character keeps its own skin colours).
 // Per character: "outfit": "maleStudent" | "femaleStudent" | "teacher" | "mom" | "/path/atlas.png".
-export const OUTFITS = { maleStudent: '/assets/clothing/male_student.png', femaleStudent: '/assets/clothing/f_student.png', teacher: '/assets/clothing/teacher.png', mom: '/assets/clothing/mom.png', dad: '/assets/clothing/dad.png' };
+export const OUTFITS = { maleStudent: '/assets/clothing/male_student.png', maleStudentDusty: '/assets/clothing/male_student_dusty.png', femaleStudent: '/assets/clothing/f_student.png', teacher: '/assets/clothing/teacher.png', mom: '/assets/clothing/mom.png', dad: '/assets/clothing/dad.png' };
 const OUTFIT_IMG = {}, OUTFIT_ROW = { torso: 0, larm: 1, rarm: 2, lleg: 3, rleg: 4 };
 // the main character wears the male student uniform unless its "outfit" says otherwise (false = none)
 function outfitOf(id, cfg) { const main = S_.mainCharacter ?? Object.keys(S_.characters || {})[0]; return cfg.outfit !== undefined ? cfg.outfit : id === main ? 'maleStudent' : null; }
@@ -1402,7 +1402,7 @@ function armDragAt(id, t) {
 function charState(id, t) {
   const c = chars[id], cfg = c.cfg;
   const { x, y, z, yaw } = charPos(id, t);
-  const slow = cfg.gait?.slow || 1, p = ANIMS.idle(t * slow);   // gait "slow": 0.21 = this one lives in slow motion (full strides although the feet creep, slow breathing)
+  const slow = t < (cfg.gait?.slowUntil ?? 1e9) ? cfg.gait?.slow || 1 : 1, p = ANIMS.idle(t * slow);   // gait "slow": 0.21 (until "slowUntil") = this one lives in slow motion (full strides although the feet creep, slow breathing)
   { // walk cycle whenever the character moves (no "walk" action needed), stride matched to speed; blends in and out
     const { v, ph } = gait(id, t), hasLeg = ACTIONS.some(a => a.char === id && (a.anim === 'walk' || a.anim === 'run' || a.anim === 'sit' || a.anim === 'sitLook' || a.anim === 'sitWave' || a.anim === 'lieBack' || a.anim === 'lie' || a.anim === 'swim') && t >= a.start && t < a.end);
     if (v / slow > 0.3 && !hasLeg && cfg.autoWalk !== false) {
@@ -1653,7 +1653,7 @@ function blurAt(t) {
   return null;
 }
 let LAST_CAM = null;
-// "puffs": [{ t, life, pos, vel, r: [from, to] (studs), a, color, rot }]: soft clouds of dust or smoke in the scene (hidden by what stands in front); each slows down, swells and thins out
+// "puffs": [{ t, life, pos, vel, r: [from, to] (studs), a, color, rot }]: soft clouds of dust or smoke in the scene (hidden by what stands in front); each bursts out, then hangs there, slowly swelling a little and fading to nothing; "s": its speed of time (0.21 in slow motion)
 let PUFFS = null;
 function drawPuffs(t) {
   if (!S_.puffs?.length) return;
@@ -1667,8 +1667,8 @@ function drawPuffs(t) {
   }
   for (const { p, m } of PUFFS) {
     const u = t - p.t, on = u >= 0 && u < p.life; m.setEnabled(on); if (!on) continue;
-    const k = 1.7, s = (1 - Math.exp(-k * u)) / k, f = u / p.life, R = lerp(p.r[0], p.r[1], 1 - (1 - f) ** 2.4); m.position.set(p.pos[0] + p.vel[0] * s, p.pos[1] + p.vel[1] * s, p.pos[2] + p.vel[2] * s); m.scaling.setAll(R); m.rotation.z = (p.rot || 0) * (1 + 0.25 * f);
-    m.visibility = (p.a ?? 0.8) * Math.min(1, u / 0.12) * (1 - f) ** 1.3;
+    const q = p.s ?? 1, k = 1.7, s = (1 - Math.exp(-k * u * q)) / k, f = u / p.life, R = lerp(p.r[0], p.r[1], 0.6 * (1 - Math.exp(-5 * u * q)) + 0.4 * f); m.position.set(p.pos[0] + p.vel[0] * s, p.pos[1] + p.vel[1] * s, p.pos[2] + p.vel[2] * s); m.scaling.setAll(R); m.rotation.z = (p.rot || 0) * (1 + 0.25 * f);
+    m.visibility = (p.a ?? 0.8) * Math.min(1, u * q / 0.10) * (1 - f * f * (3 - 2 * f));
   }
 }
 function draw3d(t) {
