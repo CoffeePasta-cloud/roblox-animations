@@ -156,7 +156,7 @@ face("young", "young_happy", T_MIR + 1.95, T_DOOR)
 
 # ---------- the hall: up to the door, a push, out into the light
 HX = OX["hall"]; V = 3.0; T0 = T_DOOR + 1.12; ZD = -10.9
-step("young", T_DOOR - 0.4, [HX + 0.1, 0.12, ZD + V * (T0 - T_DOOR + 0.4)], PI); move("young", T0 - 0.15, [HX + 0.1, 0.12, ZD + V * 0.15], PI); move("young", T0 + 0.05, [HX + 0.1, 0.12, ZD], PI, "out")
+step("young", T_DOOR - E, [HX + 0.1, 0.12, ZD + V * (T0 - T_DOOR + E)], PI); move("young", T0 - 0.15, [HX + 0.1, 0.12, ZD + V * 0.15], PI); move("young", T0 + 0.05, [HX + 0.1, 0.12, ZD], PI, "out")
 move("young", T_OPEN + 0.85, [HX + 0.1, 0.12, ZD], PI); move("young", T_CLIMB - E - 0.01, [HX + 0.1, 0.12, ZD - 2.7 * (T_CLIMB - T_OPEN - 0.85)], PI, "in")
 act("young", T0 - 0.05, T_OPEN + 1.25, [{"t": 0}, {"t": 0.30, "rArmP": 1.42, "rArmR": 0.05, "lean": 0.03, "ease": "quad"}, {"t": T_OPEN - T0 + 0.1, "rArmP": 1.45, "rArmR": 0.05}, {"t": T_OPEN - T0 + 0.6, "rArmP": 1.62, "rArmR": 0.30, "lean": 0.12},
     {"t": T_OPEN - T0 + 0.95, "rArmP": 1.0, "rArmR": 0.2, "lean": 0.02}, {"t": T_OPEN - T0 + 1.3}], fade=0.2, only=["rArmP", "rArmR", "lean", "headPitch"])
