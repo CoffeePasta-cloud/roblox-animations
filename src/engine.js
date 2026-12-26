@@ -47,12 +47,43 @@ async function loadAccessory(url) {
         img = URL.createObjectURL(new Blob([new Uint8Array(bin, bv.byteOffset || 0, bv.byteLength)], { type: im.mimeType }));
       }
       prims.push({ P, N, UV: pr.attributes.TEXCOORD_0 !== undefined ? Float32Array.from(acc(pr.attributes.TEXCOORD_0)) : null,
-        I: pr.indices !== undefined ? Uint32Array.from(acc(pr.indices)) : null, img, color: pbr.baseColorFactor, blend: mat.alphaMode === 'BLEND', doubleSided: !!mat.doubleSided });
+        I: pr.indices !== undefined ? Uint32Array.from(acc(pr.indices)) : null, img, color: pbr.baseColorFactor, blend: mat.alphaMode === 'BLEND', doubleSided: !!mat.doubleSided,
+        C: pr.attributes.COLOR_0 !== undefined && mat.extras?.paint ? Float32Array.from(acc(pr.attributes.COLOR_0), v => v / 255) : null, look: mat.extras || {} });   // painted per vertex (tools/sculpt.py), look: { gloss, metal, alpha }
     }
   }
   const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
   for (const p of prims) for (let i = 0; i < p.P.length; i++) { mn[i % 3] = Math.min(mn[i % 3], p.P[i]); mx[i % 3] = Math.max(mx[i % 3], p.P[i]); }
   return (ACC_CACHE[url] = { prims, min: mn, max: mx });
+}
+// "look" of a sculpted part: gloss 0..1 (a tight highlight), metal 0..1 (reflects a small painted studio: chrome, steel), alpha (glass)
+const STUDIO = {};
+function studioMap(scene, level) {
+  if (STUDIO[level]) return STUDIO[level];
+  const n = 256, t = new B.DynamicTexture('studio', n, scene, true), c = t.getContext(), g = c.createLinearGradient(0, 0, 0, n);
+  for (const [a, k] of [[0, '#FFFFFF'], [0.22, '#D7DEE8'], [0.44, '#8B95A3'], [0.5, '#30343B'], [0.62, '#565C66'], [1, '#B9B2A8']]) g.addColorStop(a, k);
+  c.fillStyle = g; c.fillRect(0, 0, n, n); c.fillStyle = '#FFFFFF'; c.fillRect(n * 0.16, n * 0.08, n * 0.12, n * 0.3); c.fillRect(n * 0.62, n * 0.12, n * 0.2, n * 0.16);
+  t.update(false); t.coordinatesMode = B.Texture.SPHERICAL_MODE; t.level = level; return (STUDIO[level] = t);
+}
+function modelLook(mt, l, scene) {
+  if (!l) return;
+  if (l.gloss) { const g = l.gloss; mt.specularColor = new Color3(g * 0.8, g * 0.8, g * 0.78); mt.specularPower = 20 + 160 * g; }
+  if (l.metal) { mt.reflectionTexture = studioMap(scene, l.metal); }
+  if (l.two) mt.backFaceCulling = false;                                     // leaves, cards
+  if (l.glow) { mt.emissiveColor = Color3.FromHexString(l.glow); mt.disableLighting = true; }
+  if (l.alpha !== undefined) { mt.alpha = l.alpha; mt.specularColor = new Color3(0.9, 0.9, 0.9); mt.specularPower = 90; }
+}
+// "texture" on a box or wedge: a tiling picture measured in studs ("tile": studs per repeat), the grain along each face's longer side with "grain": true
+function studUV(m, tile, grain, off, noFlip) {
+  const P = m.getVerticesData('position'), N = m.getVerticesData('normal'), uv = [], b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+  for (let i = 0; i < P.length; i++) { b[i % 3] = Math.min(b[i % 3], P[i]); b[3 + i % 3] = Math.max(b[3 + i % 3], P[i]); }
+  const d = [b[3] - b[0], b[4] - b[1], b[5] - b[2]];
+  for (let i = 0; i < P.length; i += 3) {
+    const n = [N[i], N[i + 1], N[i + 2]].map(Math.abs), x = P[i] + off[0], y = P[i + 1] + off[1], z = P[i + 2] + off[2];
+    let a = n[0] > Math.max(n[1], n[2]) ? [z, y, d[2], d[1]] : n[1] >= n[2] * 0.4 ? [x, -z / Math.max(n[1], 0.2), d[0], d[2]] : [x, y, d[0], d[1]];
+    if (grain && a[3] > a[2]) a = [a[1], a[0]];
+    uv.push(a[0] / tile[0], a[1] / tile[1]);
+  }
+  m.setVerticesData('uv', uv);
 }
 // Built-in accessories. joint: root (torso) / neck (head) / lsh / rsh / lhip / rhip. Positions are in character studs.
 // fit: centre x/z on the joint, put the model's top at "top" (y) and offset by "offset".
@@ -384,13 +415,14 @@ class Character {
         const m = new B.Mesh(id + 'acc' + ai + (k ? '.' + k : ''), scene), vd = new B.VertexData();
         vd.positions = P; if (Nn) vd.normals = Nn; if (pr.UV) vd.uvs = pr.UV; vd.indices = pr.I || [...Array(P.length / 3).keys()];
         if (!Nn) { const nn = []; B.VertexData.ComputeNormals(P, vd.indices, nn); vd.normals = nn; }
-        vd.applyToMesh(m, !!a.wind);
+        if (pr.C) vd.colors = pr.C; vd.applyToMesh(m, !!a.wind); if (pr.C) m.hasVertexAlpha = false;
         if (a.wind) (this.windy ??= []).push({ m, P0: Float32Array.from(P), ...a.wind });
         const mt = new B.StandardMaterial(id + 'accMat' + k, scene);
         if (pr.img || a.texture) { const tx = new B.Texture(a.texture || pr.img, scene, false, a.flipV ?? false); tx.hasAlpha = !!a.alpha; mt.diffuseTexture = tx; mt.useAlphaFromDiffuseTexture = !!a.alpha; } // opaque unless the accessory sets alpha: true
         else if (pr.color) mt.diffuseColor = new Color3(...pr.color.slice(0, 3));
         if (a.color) mt.diffuseColor = Color3.FromHexString(a.color);
         mt.specularColor = new Color3(0.08, 0.08, 0.08); mt.backFaceCulling = !pr.doubleSided; // OBJ accessories are rewound outward by tools/obj-to-glb.py, so culling hides only inner faces
+        modelLook(mt, pr.look, scene);
         m.material = mt; m.parent = this.j[a.joint || 'root']; m.receiveShadows = true; m.metadata = { faceWear: !!a.faceWear, show: a.show ? a.show.map(parseT) : null }; shadow.addShadowCaster(m);
       });
     }
@@ -1077,7 +1109,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   // props: box (default), wedge (Roblox WedgePart: tall at the back -z, slope down to the front +z), cylinder or sphere; optional id, show [t0, t1], keys [{t, pos, rotY, ease}],
   // fall {t, spin}, glow colour, alpha (glass), noShadow
   PROPS = [];
-  const matCache = {};
+  const matCache = {}, modelCache = {};
   for (const [i, p0] of (script.props || []).entries()) {
     const p = { ...p0, size: p0.size || [1, 1, 1] };
     // anti z-fighting: every box grows by a tiny, different amount, so faces two props share are never exactly coplanar
@@ -1088,17 +1120,21 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     if (p.model) { // "model": GLB url (built like an accessory), origin and axes as in the file, times "scale"
       const A = await loadAccessory(p.model), sc = p.scale ?? 1;
       m = new B.TransformNode('prop' + i, scene);
-      A.prims.forEach((pr, k) => {
+      const twin = [p.model, sc, !!p.glow, p.lit, p.specular].join('|');              // the same thing again (trees, leaves): share its meshes and materials
+      if (modelCache[twin]) {
+        for (const src of modelCache[twin]) { const mm = src.clone(src.name + '#' + i, m, true); mm.parent = m; mm.material = src.material; if (p.lit) GLOW?.addExcludedMesh(mm); mm.receiveShadows = true; if (!p.noShadow) shadow.addShadowCaster(mm); }
+      } else A.prims.forEach((pr, k) => {
         const mm = new B.Mesh('prop' + i + '.' + k, scene), vd = new B.VertexData(), P = pr.P.map(v => v * sc);
         vd.positions = P; vd.indices = pr.I || [...Array(P.length / 3).keys()]; if (pr.UV) vd.uvs = pr.UV;
         if (pr.N) vd.normals = pr.N; else { const nn = []; B.VertexData.ComputeNormals(P, vd.indices, nn); vd.normals = nn; }
-        vd.applyToMesh(mm);
+        if (pr.C) vd.colors = pr.C; vd.applyToMesh(mm); if (pr.C) mm.hasVertexAlpha = false;
         const mt = new B.StandardMaterial('propModel' + i + '.' + k, scene);
         if (pr.img) { mt.diffuseTexture = new B.Texture(pr.img, scene, false, false); mt.diffuseTexture.anisotropicFilteringLevel = 8; }
         else if (pr.color) mt.diffuseColor = new Color3(...pr.color.slice(0, 3));
         if (p.glow) { mt.emissiveTexture = mt.diffuseTexture; mt.emissiveColor = pr.img ? Color3.Black() : mt.diffuseColor.clone(); mt.disableLighting = true; }   // "glow": true on a model: it shines in its own colours (tree lights, a star)
-        const sp = p.specular ?? 0.06; mt.specularColor = new Color3(sp, sp, sp); mt.specularPower = 24; mt.backFaceCulling = !pr.doubleSided;
-        mm.material = mt; mm.parent = m; mm.receiveShadows = true; if (!p.noShadow) shadow.addShadowCaster(mm);
+        const sp = p.specular ?? 0.06; mt.specularColor = new Color3(sp, sp, sp); mt.specularPower = 24; mt.backFaceCulling = !pr.doubleSided; modelLook(mt, pr.look, scene);
+        if (p.lit) { mt.emissiveColor = new Color3(p.lit, p.lit, p.lit); GLOW?.addExcludedMesh(mm); }   // "lit": 0..1 on a model: that much of its own colour shows even in shadow (leaves against the sky)
+        mm.material = mt; mm.parent = m; mm.receiveShadows = true; if (!p.noShadow) shadow.addShadowCaster(mm); (modelCache[twin] ??= []).push(mm);
       });
     } else if (p.decal) { // "decal": RGBA texture url on a plane of size [w, h] facing +z (turn it with rotY); "normal": optional normal map
       m = B.MeshBuilder.CreatePlane('prop' + i, { width: p.size[0], height: p.size[1], sideOrientation: B.Mesh.FRONTSIDE }, scene);
@@ -1119,7 +1155,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       : sh === 'wedge' ? wedgeMesh('prop' + i, gs, scene)
       : B.MeshBuilder.CreateBox('prop' + i, { width: gs[0], height: gs[1], depth: gs[2], ...(p.image ? { faceUV: [0, 1, 2, 3, 4, 5].map(k => k === 4 ? new B.Vector4(0, 0, 1, 1) : new B.Vector4(0.002, 0.002, 0.004, 0.004)) } : {}) }, scene);
     // "image": a PNG drawn on the box's top face (+y): paper, book pages, screens; the other faces take its corner pixel
-    const mk = [p.color, p.glow, p.alpha, p.flat, p.image].join('|');
+    const mk = [p.color, p.glow, p.alpha, p.flat, p.image, p.texture, p.bump, p.gloss].join('|');
     let pm = matCache[mk];
     if (!pm) {
       pm = matCache[mk] = new B.StandardMaterial('propMat' + i, scene); pm.diffuseColor = Color3.FromHexString(p.color || '#A3A2A5');
@@ -1128,7 +1164,14 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       if (p.flat) { pm.emissiveColor = Color3.FromHexString(p.color || '#A3A2A5'); pm.disableLighting = true; pm.diffuseColor = Color3.Black(); } // evenly lit, no bloom (ceilings)
       if (p.alpha !== undefined) { pm.alpha = p.alpha; pm.specularColor = new Color3(0.9, 0.9, 0.9); pm.specularPower = 64; }
       if (p.image) { const tx = new B.Texture(p.image, scene, false, false); tx.anisotropicFilteringLevel = 8; pm.diffuseTexture = tx; pm.diffuseColor = Color3.White(); pm.specularColor = new Color3(0.04, 0.04, 0.04); }
+      if (p.texture) { // "/assets/textures/<name>.png" (and <name>_n.png, its relief, unless "bump": 0), tinted by "color"
+        const url = p.texture.includes('/') ? p.texture : `/assets/textures/${p.texture}.png`, tx = new B.Texture(url, scene, false, true); tx.anisotropicFilteringLevel = 8;
+        if (p.flat) { pm.emissiveTexture = tx; pm.emissiveColor = Color3.Black(); pm.diffuseColor = Color3.Black(); } else pm.diffuseTexture = tx;
+        if (p.bump !== 0 && !p.flat) { pm.bumpTexture = new B.Texture(url.replace('.png', '_n.png'), scene, false, true); pm.bumpTexture.level = p.bump ?? 1; pm.bumpTexture.anisotropicFilteringLevel = 8; }
+      }
+      if (p.gloss) { pm.specularColor = new Color3(p.gloss, p.gloss, p.gloss); pm.specularPower = 20 + 120 * p.gloss; }
     }
+    if (p.texture) { const tl = p.tile ?? 4; studUV(m, Array.isArray(tl) ? tl : [tl, tl], p.grain, p.grain ? [i * 1.37 % 7, i * 2.11 % 7, i * 0.83 % 7] : p.tileOff || p.pos.map(v => v % 320)); }
     m.material = pm; m.receiveShadows = !p.glow && !p.flat; if (p.flat && GLOW) GLOW.addExcludedMesh(m);
     if (!p.glow && !p.noShadow && p.alpha === undefined) shadow.addShadowCaster(m);
     if (p.rotZ) m.rotation.z = p.rotZ; if (p.rotX) m.rotation.x = p.rotX;
@@ -1483,7 +1526,7 @@ function buildCloth(p, i, shadow) {
   for (let a = 0; a < nx; a++) for (let b = 0; b < nz; b++) { uv.push(a / (nx - 1), b / (nz - 1)); if (a && b) { const k = a * nz + b; I.push(k, k - 1, k - nz, k - 1, k - nz - 1, k - nz); } }
   vd.positions = Float32Array.from(v[0]); vd.indices = I; vd.uvs = uv; const N = []; B.VertexData.ComputeNormals(vd.positions, I, N); vd.normals = N; vd.applyToMesh(m, true);
   const mt = new B.StandardMaterial('cloth' + i, scene); mt.diffuseColor = Color3.FromHexString(p.color || '#4F74B8'); mt.specularColor = Color3.Black();
-  if (p.texture) { mt.diffuseTexture = new B.Texture(p.texture, scene, false, false); mt.diffuseColor = Color3.White(); }
+  if (p.texture) { mt.diffuseTexture = new B.Texture(p.texture, scene, false, false); mt.diffuseTexture.anisotropicFilteringLevel = 8; [mt.diffuseTexture.uScale, mt.diffuseTexture.vScale] = p.tile || [1, 1]; mt.diffuseColor = Color3.White(); }
   mt.backFaceCulling = false; mt.twoSidedLighting = true; m.material = mt; m.receiveShadows = true; m.alwaysSelectAsActiveMesh = true; shadow.addShadowCaster(m); return m;
 }
 function placeCloth(p, t) {
