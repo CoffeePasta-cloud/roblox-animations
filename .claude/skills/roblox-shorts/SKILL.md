@@ -374,6 +374,17 @@ Everything below was tuned with the user shot by shot; start every new hand-stag
 - **Entrance walk**: have the character already walking when the shot starts (`step` to a place further back at a negative time, then `linear`), one steady speed of ~2.5-3 studs/s, then a 0.15-0.3 s `out` move for the stop.
 - **Several people in one narrow frame**: put the lead on one side and stack the others on the other side at growing distance, each nearer to the centre, camera at head height, so every face shows.
 
+## Adventure kit (from `shorts/dad-school/build_script.py`, a 29 s silent-story short with hard cuts)
+
+- **Sets**: `sets/school_trip.py` (`climb`, `path_view`, `river`, `sky`, `school_gate`) and `sets/family_house.py` (`mirror_room`, `front_hall`, in the living room's design). Same `(props, A)` form; each prop gets a `show` window so only the current set is drawn. Models: `tools/make_adventure_props.py` (low-poly, vertex-coloured `assets/props/adv_*.glb`: trees, rocks, peaks, clouds, raft, oar, fin, glider, school...).
+- **Many camera moves in one shot**: shot `"camKeys": [{ t, pos, target, fov, ease }]` (ignores the focus character's movement; handheld stays on top).
+- **Mirror**: a box prop with `"mirror": true` really reflects on its +z face. Stand the character off to the side, so the body doesn't hide the reflection.
+- **Light over time**: `lights[].keys` (`intensity` glides; `pos`, `color`, `range` step; `"cut": true` for no glide). `"glares": [{ at, color, keys: [{ t, a, r, haze }] }]` = blinding light through a door.
+- **Moving scenery**: prop `"drift": { v, wrap: [x0, x1], bob, sway }`; water `"flow"` / `"chop"`. Emote icon `"drop"` = a sweat drop.
+- **Hard cuts**: a `keys` action must start ~0.01 s before the cut (its `fade`), or the first frame shows the default pose.
+- **Sound without files**: `shorts/dad-school/sound.py` synthesises ambience, steps, water, wind, breath and wordless voices. bigsoundbank.com and opengameart.org forbid automated downloads (robots.txt).
+- **Dad without his beard**: `python3 tools/beard_faces.py --young ...` writes `assets/faces/young_*.png`.
+
 ## Files
 
 - `src/engine.js`: Babylon scene, rig split, rounded parts, face, animations, camera, captions. `renderAt(t)` is deterministic.

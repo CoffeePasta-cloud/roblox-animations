@@ -28,6 +28,7 @@ async function glbChunks(url) {
 
 // Accessory (hat, scarf, ...) from a textured GLB: every mesh primitive, baked with its node transform.
 const ACC_CACHE = {};
+const rgba = (c) => { const o = new Float32Array(c.length / 3 * 4); for (let i = 0, k = 0; i < c.length; i += 3, k += 4) { o[k] = c[i]; o[k + 1] = c[i + 1]; o[k + 2] = c[i + 2]; o[k + 3] = 1; } return o; };   // COLOR_0 (RGB floats, tools/make_adventure_props.py) -> Babylon's RGBA
 async function loadAccessory(url) {
   if (ACC_CACHE[url]) return ACC_CACHE[url];
   const { json, bin, acc } = await glbChunks(url), prims = [];
@@ -46,7 +47,7 @@ async function loadAccessory(url) {
         const im = json.images[json.textures[pbr.baseColorTexture.index].source], bv = json.bufferViews[im.bufferView];
         img = URL.createObjectURL(new Blob([new Uint8Array(bin, bv.byteOffset || 0, bv.byteLength)], { type: im.mimeType }));
       }
-      prims.push({ P, N, UV: pr.attributes.TEXCOORD_0 !== undefined ? Float32Array.from(acc(pr.attributes.TEXCOORD_0)) : null,
+      prims.push({ P, N, UV: pr.attributes.TEXCOORD_0 !== undefined ? Float32Array.from(acc(pr.attributes.TEXCOORD_0)) : null, C: pr.attributes.COLOR_0 !== undefined ? rgba(acc(pr.attributes.COLOR_0)) : null,
         I: pr.indices !== undefined ? Uint32Array.from(acc(pr.indices)) : null, img, color: pbr.baseColorFactor, blend: mat.alphaMode === 'BLEND', doubleSided: !!mat.doubleSided });
     }
   }
@@ -382,7 +383,7 @@ class Character {
         let Nn = pr.N; if (Nn && sq) { Nn = new Float32Array(pr.N); for (let i = 0; i < Nn.length; i += 3) { const v = rotV([pr.N[i], pr.N[i + 1], pr.N[i + 2]], sq); Nn[i] = v.x; Nn[i + 1] = v.y; Nn[i + 2] = v.z; } }
         else if (Nn && (ry || a.mirrorX)) { Nn = new Float32Array(pr.N); for (let i = 0; i < Nn.length; i += 3) { const x = pr.N[i] * (a.mirrorX ? -1 : 1), z = pr.N[i + 2]; Nn[i] = cs * x + sn * z; Nn[i + 2] = -sn * x + cs * z; } }
         const m = new B.Mesh(id + 'acc' + ai + (k ? '.' + k : ''), scene), vd = new B.VertexData();
-        vd.positions = P; if (Nn) vd.normals = Nn; if (pr.UV) vd.uvs = pr.UV; vd.indices = pr.I || [...Array(P.length / 3).keys()];
+        vd.positions = P; if (Nn) vd.normals = Nn; if (pr.UV) vd.uvs = pr.UV; if (pr.C) vd.colors = pr.C; vd.indices = pr.I || [...Array(P.length / 3).keys()];
         if (!Nn) { const nn = []; B.VertexData.ComputeNormals(P, vd.indices, nn); vd.normals = nn; }
         vd.applyToMesh(m, !!a.wind);
         if (a.wind) (this.windy ??= []).push({ m, P0: Float32Array.from(P), ...a.wind });
@@ -967,6 +968,7 @@ export const LIGHTING = {
 
 // ---------- Scene ----------
 let BLUR_CANVAS = null;
+let LKEYS = [];   // lights with "keys": [{ t, intensity, pos, color, range }]: the intensity runs from key to key, the rest switches at each key (one light can serve several sets)
 let HEMI, RIM, LBASE, LCUR = null, SUN, GLOW = null, PROPS = [], MOTES = [], SHOTS, PIPE, engine, scene, camera, glCanvas, out2d, outCanvas, chars = {}, S_, TL;
 
 function studTexture(hex) {
@@ -1036,7 +1038,9 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   const mkPoint = (pos, l, i) => {
     const pl = new B.PointLight('practical' + i, new Vector3(...pos), scene);
     pl.diffuse = Color3.FromHexString(l.color); pl.specular = pl.diffuse.scale(0.5); pl.intensity = l.intensity; pl.range = l.range || 12;
+    if (l.keys) LKEYS.push({ pl, keys: l.keys.map(k => ({ pos: l.pos, color: l.color, range: l.range || 12, ...k, t: parseT(k.t) })) });
   };
+  LKEYS = [];
   (L.practical || []).forEach((l, i) => mkPoint(l.offset.map((v, k) => v + (c0[k] || 0)), l, i));
   (script.lights || []).forEach((l, i) => mkPoint(l.pos, l, 'x' + i));
   GLOW = null; if (L.glow) { const gl = GLOW = new B.GlowLayer('glow', scene, { mainTextureSamples: 2 }); gl.intensity = L.glow; gl.addExcludedMesh(sky); }
@@ -1072,12 +1076,14 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       m = new B.TransformNode('prop' + i, scene);
       A.prims.forEach((pr, k) => {
         const mm = new B.Mesh('prop' + i + '.' + k, scene), vd = new B.VertexData(), P = pr.P.map(v => v * sc);
-        vd.positions = P; vd.indices = pr.I || [...Array(P.length / 3).keys()]; if (pr.UV) vd.uvs = pr.UV;
+        vd.positions = P; vd.indices = pr.I || [...Array(P.length / 3).keys()]; if (pr.UV) vd.uvs = pr.UV; if (pr.C) vd.colors = pr.C;
         if (pr.N) vd.normals = pr.N; else { const nn = []; B.VertexData.ComputeNormals(P, vd.indices, nn); vd.normals = nn; }
         vd.applyToMesh(mm);
         const mt = new B.StandardMaterial('propModel' + i + '.' + k, scene);
         if (pr.img) { mt.diffuseTexture = new B.Texture(pr.img, scene, false, false); mt.diffuseTexture.anisotropicFilteringLevel = 8; }
         else if (pr.color) mt.diffuseColor = new Color3(...pr.color.slice(0, 3));
+        if (p.color) mt.diffuseColor = Color3.FromHexString(p.color);   // tint
+        if (p.emissive) { mt.emissiveColor = mt.diffuseColor.scale(p.emissive); mt.diffuseColor = mt.diffuseColor.scale(1 - 0.6 * p.emissive); }   // "emissive": 0..1 of its own light (clouds, far hills), vertex colours kept
         if (p.glow) { mt.emissiveTexture = mt.diffuseTexture; mt.emissiveColor = pr.img ? Color3.Black() : mt.diffuseColor.clone(); mt.disableLighting = true; }   // "glow": true on a model: it shines in its own colours (tree lights, a star)
         const sp = p.specular ?? 0.06; mt.specularColor = new Color3(sp, sp, sp); mt.specularPower = 24; mt.backFaceCulling = !pr.doubleSided;
         mm.material = mt; mm.parent = m; mm.receiveShadows = true; if (!p.noShadow) shadow.addShadowCaster(mm);
@@ -1170,6 +1176,12 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   for (const [id, cfg] of Object.entries(script.characters || {})) if (outfitOf(id, cfg)) { const u = OUTFITS[outfitOf(id, cfg)] || outfitOf(id, cfg); try { await loadOutfit(u); } catch (e) { console.error('outfit ' + u + ': ' + e.message); } }
   for (const [id, cfg] of Object.entries(script.characters || {})) chars[id] = new Character(id, cfg, scene, faceTex, shadow);
   RIPPLE_INIT();
+  for (const p of PROPS.filter(q => q.mirror)) { // "mirror": true on a box: its +z side (turn it with rotY) really reflects the room
+    const g = B.MeshBuilder.CreatePlane('mirrorFace', { width: p.size[0], height: p.size[1], sideOrientation: B.Mesh.DOUBLESIDE }, scene), mt = new B.StandardMaterial('mirrorMat', scene), a = p.rotY || 0, n = new Vector3(S(a), 0, Math.cos(a)), c = new Vector3(...p.pos).add(n.scale(p.size[2] / 2 + 0.02));
+    g.position.copyFrom(c); g.rotation.y = a; const tx = new B.MirrorTexture('mirrorTex', { width: 1080, height: 1920 }, scene, true, B.Constants.TEXTURETYPE_HALF_FLOAT); tx.samples = script.draft ? 1 : 4;
+    tx.mirrorPlane = B.Plane.FromPositionAndNormal(c, n.scale(-1)); tx.renderList = scene.meshes.filter(m => m !== g && m !== p.m && !m.name.startsWith('ripple')); tx.level = p.reflect ?? 0.95;
+    mt.reflectionTexture = tx; mt.disableLighting = true; mt.diffuseColor = Color3.Black(); mt.specularColor = Color3.Black(); g.material = mt; g.isPickable = false; p.mirrorFace = g;
+  }
 
   camera = new B.FreeCamera('cam', new Vector3(0, 4.5, 9), scene);
   camera.minZ = 0.3; camera.maxZ = 1000; // near plane 0.3 keeps depth precise enough for the anti z-fighting offsets camera.fovMode = B.Camera.FOVMODE_VERTICAL_FIXED;
@@ -1225,6 +1237,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
 function propState(p, t) {
   let pos = p.pos, rotY = p.rotY || 0, rx = 0, rz = 0;
   if (p.keys) { const s = samplePath(p.keys, t, ['pos', 'rotY', 'rotX', 'rotZ']); pos = s.pos; rotY = s.rotY; if (p.rotKeys) { rx = s.rotX - (p.rotX || 0); rz = s.rotZ - (p.rotZ || 0); } }
+  if (p.drift) { const d = p.drift, L = d.wrap[1] - d.wrap[0], x = pos[0] + d.v * t - d.wrap[0]; pos = [d.wrap[0] + x - Math.floor(x / L) * L, pos[1] + (d.bob || 0) * S(t * 3.1 + pos[2] * 2 + pos[0]), pos[2] + (d.sway || 0) * S(t * 0.9 + pos[0])]; }   // "drift": { v (studs/s along x), wrap: [x0, x1], bob, sway }: carried along by a river or the wind, coming round again
   if (p.fall && t > p.fall.t) {
     const d = t - p.fall.t, g = p.fall.g ?? 30, sp = p.fall.spin ?? 1.5;
     pos = [pos[0] + (p.fall.dx || 0) * d, pos[1] - 0.5 * g * d * d, pos[2] + (p.fall.dz || 0) * d]; rx = sp * d; rz = sp * 0.6 * d;
@@ -1420,10 +1433,10 @@ let ACTIONS = [], FILL = null, FILL_BASE = null, WATERS = [], RIPPLE_INIT = () =
 const FACES = {};
 
 function animateWater(w, t) {
-  const { g, P0, cols, base, light } = w, P = new Float32Array(P0.length), ox = w.p.pos[0], oz = w.p.pos[2];
+  const fl = (w.p.flow || 0) * t, ch = w.p.chop || 1, { g, P0, cols, base, light } = w, P = new Float32Array(P0.length), ox = w.p.pos[0], oz = w.p.pos[2];
   for (let i = 0, c = 0; i < P0.length; i += 3, c += 4) {
-    const x = P0[i] + ox, z = P0[i + 2] + oz;
-    const h = 0.07 * S(x * 0.55 + t * 1.6) + 0.05 * S(z * 0.7 - t * 1.25 + x * 0.2) + 0.025 * S((x + z) * 1.7 + t * 2.6);
+    const x = P0[i] + ox - fl, z = P0[i + 2] + oz;   // "flow": studs/s along x, "chop": wave height
+    const h = ch * (0.07 * S(x * 0.55 + t * 1.6) + 0.05 * S(z * 0.7 - t * 1.25 + x * 0.2) + 0.025 * S((x + z) * 1.7 + t * 2.6));
     P[i] = P0[i]; P[i + 1] = h; P[i + 2] = P0[i + 2];
     const u = Math.min(1, Math.max(0, (h + 0.08) / 0.2)), col = Color3.Lerp(base, light, u * u * 0.8);
     cols[c] = col.r; cols[c + 1] = col.g; cols[c + 2] = col.b; cols[c + 3] = 1;
@@ -1446,14 +1459,14 @@ function poseAt(t) {
   for (const id in chars) for (const m of chars[id].root.getChildMeshes(false)) { const sw = m.metadata?.show; if (sw) m.setEnabled(t >= sw[0] && t < sw[1]); } // accessories with "show": [t0, t1]
   for (const p of PROPS) {
     const vis = !p.show || (t >= p.show[0] && t < p.show[1]);
-    p.m.setEnabled(vis);
+    p.m.setEnabled(vis); if (p.mirrorFace) p.mirrorFace.setEnabled(vis);
     if (vis && p.carry) { placeCarried(p, t); continue; }
     if (vis && p.throw) { placeThrown(p, t); continue; }
     if (vis && p.bake) { placeBaked(p, t); continue; }
-    if (vis && (p.keys || p.fall)) { const q = propState(p, t); p.m.position.set(...q.pos); p.m.rotation.set(q.rx + (p.rotX || 0), q.rotY, q.rz + (p.rotZ || 0)); }
+    if (vis && (p.keys || p.fall || p.drift)) { const q = propState(p, t); p.m.position.set(...q.pos); p.m.rotation.set(q.rx + (p.rotX || 0), q.rotY, q.rz + (p.rotZ || 0)); }
     else if (vis && !p._placed && !p.child) { p.m.position.set(...p.pos); p.m.rotation.y = p.rotY || 0; p._placed = true; }
   }
-  for (const w of WATERS) animateWater(w, t);
+  for (const w of WATERS) if (w.p.m.isEnabled()) { w.g.setEnabled(true); animateWater(w, t); } else { w.g.setEnabled(false); for (const r of w.rings) r.m.setEnabled(false); }
   for (const o of MOTES) o.m.position.set(o.x + 0.4 * S(t * 0.5 + o.ph), o.y + 0.3 * S(t * 0.7 + o.ph * 2) + 0.15 * t, o.z + 0.4 * S(t * 0.4 + o.ph * 3));
   let cam;
   if (SHOTS) {
@@ -1463,6 +1476,7 @@ function poseAt(t) {
     let w = sh.moveEase === 'linear' && !sh.moveT ? u : S_?.ease === 'quad' ? blend(u) : backIO(u);
     if (sh.moveT) { const [m0, m1] = sh.moveT.map(parseT); w = (EASE[sh.moveEase] || blend)(Math.min(1, Math.max(0, (t - m0) / Math.max(0.01, m1 - m0)))); } // the move happens only in moveT, with its own ease
     cam = { pos: sh.from.pos.map((v, k) => lerp(v, sh.to.pos[k], w)), target: sh.from.target.map((v, k) => lerp(v, sh.to.target[k], w)), fov: lerp(sh.from.fov, sh.to.fov ?? sh.from.fov, w), roll: sh.from.roll, shake: sh.shake };
+    if (sh.camKeys) { sh._ck ??= sh.camKeys.map(k => ({ ...k, t: parseT(k.t) })); Object.assign(cam, (({ pos, target, fov }) => ({ pos, target, fov: fov ?? cam.fov }))(samplePath(sh._ck, t, ['pos', 'target', 'fov'], quadIO))); }   // "camKeys": [{ t, pos, target, fov, ease }]: several camera moves inside one shot
     // image zoom (as a narrower lens): crash moves, and zoom / white transitions on both sides of a cut
     let z = 1; const nx = SHOTS[i + 1], left = end - t, dt = t - sh.start;
     if (sh.crash && left < 0.35) z *= 1 + sh.crash * Math.pow(1 - left / 0.35, 2);
@@ -1503,7 +1517,7 @@ function poseAt(t) {
     if (sh.in === 'whip' && dt < (sh.whipLen ?? TRANS_LEN.whip[1])) { const L = sh.whipLen ?? TRANS_LEN.whip[1], u = 0.5 + dt / (2 * L); wa = whipAt(sh, u) - (sh.whipAngle ?? 1.0) / 2; wdir = sh.whipDir; wv = wspeed(sh, u, L); }
     if (wdir) cam.whip = { a: wa, dir: wdir, v: wv, side: sh.in === 'whip' && dt < (sh.whipLen ?? TRANS_LEN.whip[1]) ? 'in' : 'out' };
     if (z !== 1) cam.fov = 2 * Math.atan(Math.tan(cam.fov * PI / 360) / z) * 180 / PI;
-    if (sh.track && !sh.pos) { // keep a moving focus character in frame
+    if (sh.track && !sh.pos && !sh.camKeys) { // keep a moving focus character in frame
       const now = charPos(sh.track, t), d = [now.x - sh.base.x, now.y - sh.base.y, now.z - sh.base.z];
       cam.pos = cam.pos.map((v, k) => v + d[k]); cam.target = cam.target.map((v, k) => v + d[k]);
     }
@@ -1645,10 +1659,12 @@ function draw3d(t) {
       HEMI.intensity = L.ambient; HEMI.diffuse = Color3.FromHexString(L.ambientSky); HEMI.groundColor = Color3.FromHexString(L.ambientGround);
       SUN.direction = new Vector3(...L.keyDir).normalize(); SUN.intensity = L.key; SUN.diffuse = Color3.FromHexString(L.keyColor); SUN.specular = SUN.diffuse.scale(0.6);
       FILL_BASE = { i: L.fill, c: Color3.FromHexString(L.fillColor) }; FILL.intensity = L.fill; FILL.diffuse = FILL_BASE.c.clone();
-      RIM.direction = new Vector3(...L.rimDir).normalize(); RIM.intensity = L.rim;
+      RIM.direction = new Vector3(...L.rimDir).normalize(); RIM.intensity = L.rim; SUN.getShadowGenerator().darkness = L.shadowDarkness;
       if (PIPE) PIPE.imageProcessing.exposure = L.exposure;
     }
   }
+  for (const l of LKEYS) { let i = 0; while (i + 1 < l.keys.length && l.keys[i + 1].t <= t) i++; const a = l.keys[i], b = l.keys[i + 1]; l.pl.position.set(...a.pos); l.pl.diffuse = Color3.FromHexString(a.color); l.pl.specular = l.pl.diffuse.scale(0.5); l.pl.range = a.range;
+    l.pl.intensity = b && !b.cut ? lerp(a.intensity, b.intensity, Math.min(1, Math.max(0, (t - a.t) / Math.max(1e-6, b.t - a.t)))) : a.intensity; }
   spaceBg(t);
   if (SUN) SUN.position = new Vector3(...cam.target).subtract(SUN.direction.scale(80));
   if (FILL && S_.cameraFill !== false) { // fill from the camera: faces toward the lens never sit in deep shadow; stronger and warmer when the shot looks into the sun
@@ -1831,6 +1847,17 @@ function memoryLook(g, t, o, k) {
   g.restore();
 }
 // "emotes": [{ char, text ("?", "!") or icon: "heart", start, end, at: [dx, dy, dz] (studs from the head centre), size (px), color, spread }]: a mark that pops up by a head and follows it
+// "glares": [{ at: [x, y, z], color, keys: [{ t, a, r, haze }] }]: light so bright it blinds the lens: a soft glow round a point (a 0..1, radius r in px) and a veil over the whole frame (haze 0..1)
+function drawGlares(g, t) {
+  for (const e of S_.glares || []) {
+    if (t < parseT(e.keys[0].t) || t >= parseT(e.keys.at(-1).t)) continue;
+    e._k ??= e.keys.map(k => ({ haze: 0, ...k, t: parseT(k.t) })); const k = samplePath(e._k, t, ['a', 'r', 'haze'], quadIO), s = Vector3.Project(new Vector3(...e.at), B.Matrix.Identity(), scene.getTransformMatrix(), camera.viewport.toGlobal(W, H)); if (s.z < 0 || s.z > 1) continue;
+    const c = Color3.FromHexString(e.color || '#FFF6E0'), f = (a) => `rgba(${[c.r, c.g, c.b].map(v => Math.round(v * 255)).join(',')},${a})`; g.save(); g.globalCompositeOperation = 'screen';
+    if (k.haze > 0) { g.fillStyle = f(k.haze); g.fillRect(0, 0, W, H); }
+    if (k.a > 0) { const q = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, k.r); for (const [o, m] of [[0, 1], [0.25, 0.72], [0.5, 0.34], [0.75, 0.1], [1, 0]]) q.addColorStop(o, f(k.a * m)); g.fillStyle = q; g.fillRect(0, 0, W, H); }
+    g.restore();
+  }
+}
 function drawEmotes(g, t) {
   for (const [i, e] of (S_.emotes || []).entries()) {
     const a = parseT(e.start), b = parseT(e.end); if (t < a || t >= b || !chars[e.char]) continue;
@@ -1841,6 +1868,8 @@ function drawEmotes(g, t) {
     g.save(); g.translate(s.x, s.y); g.rotate((e.rot ?? 0.14) + 0.10 * Math.sin(t * 5 + i)); g.scale(k, k); g.lineJoin = 'round'; g.shadowColor = 'rgba(0,0,0,0.35)'; g.shadowBlur = 14; g.shadowOffsetY = 5;
     if (e.icon === 'heart') { const h = R / 32; g.beginPath(); for (let j = 0; j <= 60; j++) { const q = j / 60 * 2 * PI; g.lineTo(16 * Math.sin(q) ** 3 * h, -(13 * Math.cos(q) - 5 * Math.cos(2 * q) - 2 * Math.cos(3 * q) - Math.cos(4 * q)) * h); } g.closePath();
       g.fillStyle = e.color || '#F2386A'; g.strokeStyle = '#FFFFFF'; g.lineWidth = R * 0.09; g.stroke(); g.shadowColor = 'transparent'; g.fill(); }
+    else if (e.icon === 'drop') { const h = R / 2; g.rotate(-(e.rot ?? 0.14) - 0.10 * Math.sin(t * 5 + i) + (e.rot ?? 0)); g.beginPath(); g.moveTo(0, -h * 1.25); g.bezierCurveTo(h * 0.35, -h * 0.5, h * 0.72, -h * 0.1, h * 0.72, h * 0.3); g.arc(0, h * 0.3, h * 0.72, 0, PI); g.bezierCurveTo(-h * 0.72, -h * 0.1, -h * 0.35, -h * 0.5, 0, -h * 1.25); g.closePath();   // a drop of sweat
+      g.fillStyle = e.color || '#7CC8F2'; g.strokeStyle = '#FFFFFF'; g.lineWidth = R * 0.07; g.fill(); g.shadowColor = 'transparent'; g.stroke(); g.fillStyle = 'rgba(255,255,255,0.75)'; g.beginPath(); g.ellipse(-h * 0.26, h * 0.32, h * 0.13, h * 0.26, 0.3, 0, 2 * PI); g.fill(); }
     else { g.font = `900 ${R}px Montserrat`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeStyle = '#1B1B20'; g.lineWidth = R * 0.16; g.strokeText(e.text, 0, 0); g.shadowColor = 'transparent'; g.fillStyle = e.color || '#FFFFFF'; g.fillText(e.text, 0, 0); }
     g.restore();
   }
@@ -1876,6 +1905,7 @@ export function renderAt(t) {
   }
   if (curShot(t)?.memory) memoryLook(out2d, t, curShot(t).memory, 1);
   floatMath(out2d, t);
+  drawGlares(out2d, t);
   drawEmotes(out2d, t);
   drawSkitText(out2d, t);
   const aw = activeWord(TL.lines, t);
