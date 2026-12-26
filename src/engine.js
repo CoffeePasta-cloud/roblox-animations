@@ -47,7 +47,7 @@ async function loadAccessory(url) {
         const im = json.images[json.textures[pbr.baseColorTexture.index].source], bv = json.bufferViews[im.bufferView];
         img = URL.createObjectURL(new Blob([new Uint8Array(bin, bv.byteOffset || 0, bv.byteLength)], { type: im.mimeType }));
       }
-      prims.push({ P, N, UV: pr.attributes.TEXCOORD_0 !== undefined ? Float32Array.from(acc(pr.attributes.TEXCOORD_0)) : null, C: pr.attributes.COLOR_0 !== undefined ? rgba(acc(pr.attributes.COLOR_0)) : null,
+      prims.push({ P, N, UV: pr.attributes.TEXCOORD_0 !== undefined ? Float32Array.from(acc(pr.attributes.TEXCOORD_0)) : null, C: pr.attributes.COLOR_0 === undefined ? null : json.accessors[pr.attributes.COLOR_0].type === 'VEC4' ? Float32Array.from(acc(pr.attributes.COLOR_0), v => v / (json.accessors[pr.attributes.COLOR_0].componentType === 5121 ? 255 : 1)) : rgba(acc(pr.attributes.COLOR_0)),   // (RGBA bytes: sculpted things such as props/daily)
         I: pr.indices !== undefined ? Uint32Array.from(acc(pr.indices)) : null, img, color: pbr.baseColorFactor, blend: mat.alphaMode === 'BLEND', doubleSided: !!mat.doubleSided });
     }
   }
@@ -1138,7 +1138,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     const P0 = Float32Array.from(g.getVerticesData(B.VertexBuffer.PositionKind)), cols = new Float32Array(P0.length / 3 * 4);
     WATERS.push({ p, g, P0, cols, top, base, light: Color3.Lerp(base, Color3.White(), 0.55), rings: [] });
   }
-  RIPPLE_INIT = () => { for (const w of WATERS) {
+  RIPPLE_INIT = () => { for (const w of WATERS) { if (w.p.rings === false) continue;   // water "rings": false = no ripple rings round what floats in it
     const srcs = [...Object.keys(chars).map(id => ({ char: id })), ...PROPS.filter(q => q.wake).map(q => ({ prop: q }))];
     const rm = new B.StandardMaterial('ringMat', scene); rm.emissiveColor = new Color3(0.95, 0.98, 1); rm.disableLighting = true; rm.alpha = 0.6;
     for (const src of srcs) for (let k = 0; k < 3; k++) {
@@ -1851,6 +1851,25 @@ function memoryLook(g, t, o, k) {
     const al = 0.30 * k * (0.5 + 0.5 * Math.sin(t * (1 + rand(i + 33)) + i)); g.fillStyle = `rgba(255,248,226,${al})`; g.beginPath(); g.arc(x * W, y * H, R, 0, 2 * PI); g.fill(); }
   g.restore();
 }
+// how much of a far light is not hidden by things nearer than 105 studs (0..1), so that a flare flickers as something passes in front of it
+function sunSeen(at) {
+  const o = camera.globalPosition, d = new Vector3(...at).subtract(o).normalize(), r = Vector3.Cross(d, new Vector3(0, 1, 0)).normalize(), u = Vector3.Cross(r, d); let n = 0;
+  const T = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]];
+  for (const [a, b] of T) { const q = d.add(r.scale(a * 0.022)).add(u.scale(b * 0.022)).normalize(), hit = scene.pickWithRay(new B.Ray(o, q, 105), m => m.isEnabled() && m.isVisible && !/sky|ground|space/i.test(m.name), true); if (!hit?.hit) n++; }
+  return n / T.length;
+}
+// glare "flare": <strength 0..1>: a lens flare: a white-hot disc, a wide thin streak, a faint rainbow ring, and ghosts strung on the line through the middle of the picture
+function lensFlare(g, s, F) {
+  const off = Math.max(0, -s.x, s.x - W, -s.y, s.y - H); F *= Math.max(0, 1 - off / 260); if (F <= 0.01) return;
+  const dx = W / 2 - s.x, dy = H / 2 - s.y, disc = (x, y, R, st) => { const q = g.createRadialGradient(x, y, 0, x, y, R); for (const [o, c] of st) q.addColorStop(o, c); g.fillStyle = q; g.beginPath(); g.arc(x, y, R, 0, 2 * PI); g.fill(); };
+  disc(s.x, s.y, 210, [[0, `rgba(255,255,250,${F})`], [0.22, `rgba(255,250,230,${0.95 * F})`], [0.36, `rgba(255,226,160,${0.45 * F})`], [1, 'rgba(255,200,120,0)']]);
+  g.save(); g.translate(s.x, s.y); g.scale(1, 0.012); disc(0, 0, W * 0.95, [[0, `rgba(255,240,210,${0.9 * F})`], [0.4, `rgba(255,205,140,${0.35 * F})`], [1, 'rgba(255,190,120,0)']]); g.restore();
+  disc(s.x, s.y, 430, [[0, 'rgba(0,0,0,0)'], [0.86, 'rgba(0,0,0,0)'], [0.90, `rgba(255,120,70,${0.10 * F})`], [0.93, `rgba(255,225,120,${0.12 * F})`], [0.96, `rgba(120,220,160,${0.10 * F})`], [0.985, `rgba(110,150,255,${0.08 * F})`], [1, 'rgba(0,0,0,0)']]);
+  for (const [k, R, c, a, hex] of [[0.42, 34, '255,190,110', 0.30], [0.64, 78, '255,150,80', 0.16, 1], [0.86, 22, '255,240,200', 0.34], [1.22, 58, '120,220,190', 0.15, 1], [1.46, 120, '255,170,90', 0.13, 1], [1.62, 30, '150,190,255', 0.26], [1.95, 190, '255,140,90', 0.10, 1], [2.12, 64, '130,170,255', 0.14, 1]]) {
+    const x = s.x + dx * k, y = s.y + dy * k; if (!hex) { disc(x, y, R, [[0, `rgba(${c},${a * F})`], [0.6, `rgba(${c},${0.6 * a * F})`], [1, `rgba(${c},0)`]]); continue; }
+    const q = g.createRadialGradient(x, y, 0, x, y, R); q.addColorStop(0, `rgba(${c},${0.45 * a * F})`); q.addColorStop(0.8, `rgba(${c},${0.8 * a * F})`); q.addColorStop(1, `rgba(${c},${a * F})`); g.fillStyle = q; g.filter = 'blur(3px)'; g.beginPath(); for (let i = 0; i < 6; i++) g.lineTo(x + R * Math.cos(i * PI / 3 + 0.3), y + R * S(i * PI / 3 + 0.3)); g.closePath(); g.fill(); g.filter = 'none';
+  }
+}
 // "emotes": [{ char, text ("?", "!") or icon: "heart", start, end, at: [dx, dy, dz] (studs from the head centre), size (px), color, spread }]: a mark that pops up by a head and follows it
 // "glares": [{ at: [x, y, z], color, keys: [{ t, a, r, haze }] }]: light so bright it blinds the lens: a soft glow round a point (a 0..1, radius r in px) and a veil over the whole frame (haze 0..1)
 function drawGlares(g, t) {
@@ -1864,6 +1883,7 @@ function drawGlares(g, t) {
       const R = e.rayR ?? 1500, q = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, R); q.addColorStop(0, f(0)); q.addColorStop(0.12, f(k.a * (e.rayA ?? 0.22))); q.addColorStop(1, f(0)); g.fillStyle = q; g.filter = 'blur(14px)'; g.beginPath();
       for (let i = 0; i < e.rays; i++) { const an = 2 * PI * (i + 0.7 * rand(i + 5)) / e.rays + 0.05 * S(t * 0.35 + i * 2.1), wd = 0.025 + 0.07 * rand(i + 40), L = R * (0.55 + 0.45 * rand(i + 60)); g.moveTo(s.x, s.y); g.lineTo(s.x + L * Math.cos(an - wd), s.y + L * S(an - wd)); g.lineTo(s.x + L * Math.cos(an + wd), s.y + L * S(an + wd)); g.closePath(); }
       g.fill(); g.filter = 'none'; }
+    if (k.a > 0 && e.flare) lensFlare(g, s, e.flare * sunSeen(e.at));
     g.restore();
   }
   for (const e of S_.beams || []) { // "beams": [{ quad: [4 points: 2 at the window, 2 where it lands], color, a, start, end, blur }]: a shaft of light in the room's haze, fading along its way

@@ -1,6 +1,6 @@
 """The way to school, the hard way: outdoor sets made with the models of tools/make_adventure_props.py.
 
-climb(ox)  a rock wall high above a valley, climbed along x = ox (surface z = -0.10 y)      summit(ox)  a mountain top (y 12) with the easy path far below behind it (z -20, y 0)
+climb(ox)  a rock wall high above a valley, climbed along x = ox (surface z = -0.10 y)      trail(ox)  a stony mountain trail down toward -x (y = 0.20 x)      summit(ox)  a mountain top (y 12) with the easy path far below behind it (z -20, y 0)
 river(ox)  a wide river along x (water top y 0, flows toward +x), path on the far bank (z -17, y 1.0)      sky(ox)  the valley far below, clouds round y 0
 school_gate(ox)  the gate seen from the street: sidewalk z -3.4..2.4 (y 0.3), gate line z -5, school behind
 Each returns (props, A); A["light"] goes on the first shot there."""
@@ -86,10 +86,27 @@ def summit(ox=0.0):
     return out, {"light": {**SUN, "keyDir": [-0.80, -0.46, 0.22], "rimDir": [-0.5, -0.5, 0.8], "fog": [30, 200]}, "top": 12.0}
 
 
+def trail(ox=0.0):
+    """A trail down a mountain side (toward -x, y = 0.20 x), open sky and far peaks behind it: somewhere to be chased by a boulder."""
+    out, R, P, G = _kit(ox, 14); g = lambda x: 0.20 * x
+    G("trail", [0, 0, 0], 1, 0.0)
+    for i in range(30):
+        x, s = R.uniform(-45, 60), R.choice((-1, 1)); z = s * R.uniform(5.6, 8.6); G(R.choice(("tuft", "tuft", "flowers")), [x, g(x) + 0.45, z], R.uniform(0.9, 1.5))
+    for i in range(18):
+        x = -40 + 5.6 * i + R.uniform(-1.5, 1.5); G(f"rock{i % 3}", [x, g(x) + 0.1, -7.6 + R.uniform(-1.2, .6)], R.uniform(0.6, 1.25))
+    for x, z, s in ((-24, 7.5, 0.8), (22, 8.2, 1.1), (34, 7.6, 0.9)):
+        G("rock1", [x, g(x) + 0.2, z], s)
+    for i in range(15):
+        x = -50 + 8.0 * i + R.uniform(-2, 2); z = R.uniform(-17, -11); G(f"pine{i % 2}", [x, g(x) - 0.6 - max(0, -z - 11) * 0.35, z], R.uniform(0.7, 1.15))
+    _far(G, R, [(-60, -45, -190, 105), (20, -40, -230, 130), (95, -35, -200, 115), (165, -30, -170, 125), (-130, -45, -150, 100)])
+    _clouds(G, R, 9, ((-120, 160), (28, 70), (-190, -120)), (5, 9))
+    return out, {"light": {**SUN, "keyDir": [-0.70, -0.44, 0.45], "rimDir": [-0.5, -0.4, 0.8], "fog": [60, 330]}, "ground": g}
+
+
 def river(ox=0.0, flow=6.0):
     out, R, P, G = _kit(ox, 9)
     G("riverbank", [0, 0, 0], 1, 0.0)
-    P([176, 2.4, 27], [0, -1.22, 0], "#2E8FC4", water=True, flow=flow, chop=1.9, alpha=0.93)
+    P([176, 2.4, 27], [0, -1.22, 0], "#2E8FC4", water=True, rings=False, flow=flow, chop=1.5, alpha=0.93)
     _fence(P, -72, 72, -14.2, 1.0)
     for i in range(34):
         x, z = -70 + 4.2 * i + R.uniform(-1, 1), R.uniform(-42, -24.5); G(R.choice(["tree0", "tree1", "pine0", "pine1", "tree0"]), [x, 0.8 + max(0, -z - 34) * 0.2, z], R.uniform(0.85, 1.2), noShadow=z < -34)

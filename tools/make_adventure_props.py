@@ -2,9 +2,10 @@
 Writes assets/props/adv_*.glb (1 unit = 1 stud, y up, origin on the ground unless noted):
   pine0-1, tree0-1, bush, rock0-2, slab (flat top at y 0), flowers, tuft, reeds, cloud0-2, gull, peak0-1 (1 stud tall: use "scale")
   valley (400 x 400, river, fields, snowy rim), cliff (a wall facing +z, climbed along x 0), meadow (path along x at z -16), riverbank (channel |z| < 11, water top at y 0, path at z -17)
-  raft (logs along x, deck top at y 0.36), oar (origin at the grip, blade down -y), fin (shark's dorsal fin + tail tip, origin on the water line, swims toward +x)
+  raft (logs along x, deck top at y 0.36), oar (origin at the grip, blade down -y), fin (a shark's dorsal fin alone, origin on the water line, swims toward +x)
+  trail (stony slope along x, y = 0.20 x), boulder (radius 1, origin in the middle)
   glider (origin at the control bar's middle, nose +z), school (front facing +z), bicycle, bell
-and assets/accessories/adv_backpack.glb (grey: tint it with "color"; joint root, "at": [0, 0, 0]), adv_straw_hat.glb (joint neck, "at": [0, 1.0, 0])."""
+and assets/accessories/adv_backpack.glb (grey: tint it with "color"; joint root, "at": [0, 0, 0]), adv_straw_hat.glb (joint neck, "at": [0, 1.0, 0]), adv_hair_leaf.glb (leaf and twig in dad's hair; joint neck, "at": [0, 0, 0])."""
 import json
 import math
 import os
@@ -274,6 +275,26 @@ def summit():
     m = Mesh(9); m.field(x, z, y, col, 0.05); return m
 
 
+TRAIL_Y = lambda x: 0.20 * x
+
+
+def trail():
+    """A stony mountain trail along x, 9 wide at z 0, going down toward -x (y = 0.20 x); rough grass beside it, the ground falling away behind (z < -9) into the haze."""
+    x, z = np.linspace(-90, 90, 160), np.concatenate([np.linspace(-90, -20, 30), np.linspace(-19, 24, 64), np.linspace(26, 60, 14)]); X, Z = np.meshgrid(x, z); d = np.abs(Z + 0.5 * noise(X / 6, 0 * X, 3)); w = sstep(4.4, 7.0, d)
+    y = TRAIL_Y(X) + w * (0.55 + 0.9 * np.abs(fbm(X / 6, Z / 6, 12))) + 0.05 * noise(X / 0.8, Z / 0.8, 5) * (d > 2.2) - 34 * sstep(-10, -60, Z) * (0.8 + 0.4 * fbm(X / 22, Z / 22, 6)) + 0.9 * sstep(9, 20, Z)
+    col = mix("#8FA653", "#B7B765", sstep(-0.7, 0.7, fbm(X / 6, Z / 6, 8))); col = np.where((d < 4.7)[..., None], mix("#C49A6A", "#D9B483", sstep(-.5, .5, fbm(X / 2.2, Z / 2.2, 4))), col); col = np.where(((w > 0.3) & (fbm(X / 4, Z / 4, 19) > 0.35))[..., None], mix("#8E857B", "#ABA192", sstep(-.5, .5, fbm(X / 2, Z / 2, 7))), col)
+    m = Mesh(19); m.field(x, z, y, col, 0.05); return m
+
+
+def boulder():
+    """A big round rock, radius 1, its middle at the origin (turn it as it rolls)."""
+    V, F = ico(4); n = 0.045 * fbm(V[:, 0] * 2.2 + 3, V[:, 1] * 2.2 + V[:, 2] * 1.7, 5) + 0.035 * fbm(V[:, 2] * 4.1, V[:, 0] * 3.7 + V[:, 1] * 4.4, 9); flat = np.zeros(len(V)); R = np.random.default_rng(6)
+    for _ in range(26):                                           # knocked-off faces
+        a = R.normal(size=3); a /= np.linalg.norm(a); flat = np.minimum(flat, np.minimum(0, R.uniform(0.86, 0.95) - V @ a))
+    W = V * (1 + n + flat)[:, None]; c = W[F].mean(1); C = mix("#857A70", "#B0A292", sstep(-0.6, 0.6, fbm(c[:, 0] * 2.4 + c[:, 2], c[:, 1] * 2.4, 21))); crack = np.abs(fbm(c[:, 0] * 1.9 + 4, c[:, 1] * 1.9 - c[:, 2] * 1.6, 33)) < 0.035; C[crack] = C[crack] * 0.84
+    m = Mesh(20); return m.add(W, F, list(C), 0.05)
+
+
 def riverbank():
     """A channel along x (|z| < 11, bottom y -3), banks at y 1.0, a flat path along x at z -17 on the far bank, hills behind."""
     x = np.linspace(-90, 90, 120); z = np.concatenate([np.linspace(-90, -26, 34), np.linspace(-25, 25, 50), np.linspace(27, 60, 12)]); X, Z = np.meshgrid(x, z); e = np.abs(Z + 0.9 * noise(X / 7, 0 * X, 3) * (np.abs(Z + 17) > 3))
@@ -290,14 +311,7 @@ def raft():
         m.box((0.42, 0.16, 5.7), (x, 0.40, 0), "#85593A")
         for i in range(7):
             m.box((0.60, 0.10, 0.20), (x, 0.47, -2.4 + 0.8 * i), "#E6D3A2", (0, 0.5 if i % 2 else -0.5, 0))
-    m.box((1.3, 1.2, 1.3), (-1.6, 1.02, 1.85), "#B98A55", (0, 0.2, 0))                      # crate, rope coil, a flag on a pole
-    for dy in (-0.42, 0.42):
-        m.box((1.42, 0.2, 1.42), (-1.6, 1.02 + dy, 1.85), "#8A6039", (0, 0.2, 0))
-    for k in range(3):
-        for a in range(10):
-            b0, b1 = a * PI / 5, (a + 1) * PI / 5; m.rod((1.7 + 0.55 * math.cos(b0), 0.55 + 0.16 * k, -1.9 + 0.55 * math.sin(b0)), (1.7 + 0.55 * math.cos(b1), 0.55 + 0.16 * k, -1.9 + 0.55 * math.sin(b1)), 0.09, "#E6D3A2", 5)
-    m.rod((-4.1, 0.3, -2.0), (-4.2, 6.4, -2.0), 0.10, "#85593A"); V = [(-4.2, 6.2, -2.0), (-4.2, 4.7, -2.0), (-5.2, 6.0, -1.8), (-5.2, 4.6, -1.8), (-6.3, 6.1, -2.1), (-6.0, 5.4, -2.1), (-6.4, 4.8, -2.1)]
-    F = [(0, 1, 2), (1, 3, 2), (2, 3, 5), (2, 5, 4), (3, 6, 5)]; m.add(V, F + [f[::-1] for f in F], "#E2584A"); return m
+    return m
 
 
 def oar():
@@ -314,9 +328,7 @@ def extrude(m, pts, w, col, top=None):
 
 
 def fin():
-    m = Mesh(13); extrude(m, [(1.5, -0.6), (1.2, 0.1), (0.75, 1.0), (0.1, 1.9), (-0.65, 2.55), (-0.95, 2.5), (-0.8, 1.7), (-0.95, 0.8), (-1.35, 0.1), (-1.4, -0.6)], 0.5, "#5F6E7E")
-    extrude(m, [(-4.2, -0.6), (-4.6, 0.3), (-5.35, 1.15), (-5.7, 1.2), (-5.45, 0.4), (-5.4, -0.6)], 0.26, "#5F6E7E")
-    m.blob((3.0, 0.42, 0.85), (-0.3, -0.22, 0), "#54616F", 2, 0.05, 1); return m
+    m = Mesh(13); return extrude(m, [(1.75, -1.6), (1.5, -0.6), (1.2, 0.1), (0.75, 1.0), (0.1, 1.9), (-0.65, 2.55), (-0.95, 2.5), (-0.8, 1.7), (-0.95, 0.8), (-1.35, 0.1), (-1.4, -0.6), (-1.5, -1.6)], 0.5, "#5F6E7E")
 
 
 def glider():
@@ -377,6 +389,31 @@ def backpack():
     m.box((0.5, 0.10, 0.12), (0, 1.12, -0.80), d, jit=0); return m
 
 
+def hair_leaf():
+    """A dry leaf and a small twig caught in dad's hair (joint neck, "at": [0, 0, 0]): each is put on the surface of dad_hair.glb (preset dadHair), on his left."""
+    raw = open(os.path.join(ACC, "dad_hair.glb"), "rb").read(); n = struct.unpack("<I", raw[12:16])[0]; J = json.loads(raw[20:20 + n]); B = raw[28 + n:]; T = []
+    def get(i):
+        a = J["accessors"][i]; v = J["bufferViews"][a["bufferView"]]; k = {"SCALAR": 1, "VEC3": 3}[a["type"]]; return np.frombuffer(B, {5126: "<f4", 5125: "<u4", 5123: "<u2"}[a["componentType"]], a["count"] * k, v.get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(-1, k)
+    for me in J["meshes"]:
+        for p in me["primitives"]:
+            P = get(p["attributes"]["POSITION"]).astype(float); T.append(P[get(p["indices"]).ravel()].reshape(-1, 3, 3) if "indices" in p else P.reshape(-1, 3, 3))
+    T = np.concatenate(T); lo, hi = T.reshape(-1, 3).min(0), T.reshape(-1, 3).max(0); T = (T - [(lo[0] + hi[0]) / 2, hi[1], (lo[2] + hi[2]) / 2]) * [-1, 1, -1] + [0, 1.54, 0.03]
+    def top(x, z):                                                # the hair's height over (x, z)
+        a, b, c = T[:, 0], T[:, 1], T[:, 2]; D = (b[:, 2] - c[:, 2]) * (a[:, 0] - c[:, 0]) + (c[:, 0] - b[:, 0]) * (a[:, 2] - c[:, 2]); D = np.where(np.abs(D) < 1e-9, 1e-9, D)
+        u = ((b[:, 2] - c[:, 2]) * (x - c[:, 0]) + (c[:, 0] - b[:, 0]) * (z - c[:, 2])) / D; v = ((c[:, 2] - a[:, 2]) * (x - c[:, 0]) + (a[:, 0] - c[:, 0]) * (z - c[:, 2])) / D; ok = (u >= 0) & (v >= 0) & (u + v <= 1); return float((u * a[:, 1] + v * b[:, 1] + (1 - u - v) * c[:, 1])[ok].max())
+    m = Mesh(22); x, z = 0.34, 0.22; o = np.array([x, top(x, z) - 0.03, z]); L, N = 0.95, 9; ax, up = np.array([0.30, 0.62, -0.55]), np.array([0.75, 0.45, 0.35]); ax /= np.linalg.norm(ax); sd = np.cross(up, ax); sd /= np.linalg.norm(sd); nr = np.cross(ax, sd); V, F, C = [], [], []
+    for i in range(N + 1):                                        # the leaf: a folded, curled blade with a toothed edge
+        u = i / N; w = 0.30 * math.sin(PI * u ** 0.75) ** 0.8 * (1 + 0.16 * (-1) ** i) if 0 < i < N else 0.0; mid = o + ax * (0.12 + L * u) + nr * (0.16 * math.sin(PI * u)); V += [mid + sd * w + nr * 0.35 * w, mid, mid - sd * w + nr * 0.35 * w]
+    for i in range(N):
+        for q in (0, 1):
+            a, b, c, d = 3 * i + q, 3 * i + q + 1, 3 * i + q + 4, 3 * i + q + 3; F += [(a, b, c), (a, c, d)]; C += [["#7FA83C", "#93B94A"][q]] * 2
+    m.add(V, F + [f[::-1] for f in F], C + C, 0.06); m.rod(o - ax * 0.05, o + ax * 0.16, 0.025, "#7A6A35", 5)
+    for i in range(N - 1):
+        m.rod(V[3 * i + 1] + nr * 0.012, V[3 * i + 4] + nr * 0.012, 0.014, "#C9D68A", 4)
+    x, z = 0.20, -0.28; o = np.array([x, top(x, z) - 0.08, z]); a, b, c = o, o + [0.22, 0.42, -0.10], o + [0.30, 0.86, -0.34]; br = "#6B4527"
+    m.rod(a, b, 0.055, br, 6); m.rod(b, c, 0.042, br, 6); m.rod(b, b + np.array([0.26, 0.24, 0.16]), 0.032, br, 5); m.rod((b + c) / 2, (b + c) / 2 + np.array([-0.10, 0.28, 0.06]), 0.026, br, 5); m.blob((0.05, 0.05, 0.05), b, "#5A3A20", 1, 0); return m
+
+
 def straw_hat():
     m = Mesh(18); n = 22; prof = [(1.62, -0.20), (1.15, 0.02), (0.74, 0.10), (0.66, 0.62), (0.40, 0.80), (0.0, 0.83)]; cs = ["#E4C27A", "#EACB88", "#C5473B", "#E9CA85", "#EFD496"]
     for (r0, y0), (r1, y1), c in zip(prof, prof[1:], cs):
@@ -390,12 +427,12 @@ def straw_hat():
 
 
 ALL = {**{f"pine{k}": (lambda k=k: pine(k + 1)) for k in range(2)}, **{f"tree{k}": (lambda k=k: tree(k + 1)) for k in range(2)}, "bush": bush, "flowers": flowers, "tuft": tuft, "reeds": reeds, **{f"rock{k}": (lambda k=k: rock(k)) for k in range(3)}, "slab": slab,
-       **{f"cloud{k}": (lambda k=k: cloud(k)) for k in range(3)}, "gull": gull, **{f"peak{k}": (lambda k=k: peak(k)) for k in range(2)}, "valley": valley, "cliff": cliff, "meadow": meadow, "summit": summit, "riverbank": riverbank, "raft": raft, "oar": oar, "fin": fin, "glider": glider, "bicycle": bicycle, "school": school}
+       **{f"cloud{k}": (lambda k=k: cloud(k)) for k in range(3)}, "gull": gull, **{f"peak{k}": (lambda k=k: peak(k)) for k in range(2)}, "valley": valley, "cliff": cliff, "meadow": meadow, "summit": summit, "trail": trail, "boulder": boulder, "riverbank": riverbank, "raft": raft, "oar": oar, "fin": fin, "glider": glider, "bicycle": bicycle, "school": school}
 if __name__ == "__main__":
     want = sys.argv[1:]
     for k, f in ALL.items():
         if not want or k in want:
             f().save(k)
-    for k, f in {"backpack": backpack, "straw_hat": straw_hat}.items():
+    for k, f in {"backpack": backpack, "straw_hat": straw_hat, "hair_leaf": hair_leaf}.items():
         if not want or k in want:
             f().save(k, acc=True)
