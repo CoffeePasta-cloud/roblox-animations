@@ -221,7 +221,7 @@ lamp(1, [0, 7.6, -1.6], "#B4FFB0", .75, 15); lamp(1, [0, 4.6, 4.4], "#A6F0AE", .
 
 # ================================================================== 2 and 8: the table
 NX, NZ, SEAT, FX, FZ = -1.0, -2.2, 1.77, 2.08, 1.8
-MOUTH = (0, 4.40 + UP, .60)
+MOUTH = (-.10, 4.20 + UP, .60)
 
 
 def table(k, food, night):
@@ -270,7 +270,7 @@ def table(k, food, night):
 def eat_pose(u, side="r", up=(B1, B3), plate=(-.34, 3.56, 1.36), hold=(-.74, 4.02 + .8 * UP, 1.17)):
     """Food to the mouth on beats 1 and 3, down to the plate on beat 2; he chews in between."""
     w = path(u, [(-.20, 0.0), (up[0] - .17, 1.0), (up[0] + .14, 1.0), (B2, 0.0), (up[1] - .17, 1.0), (up[1] + .2, 1.0)]); near = sum(path(u, [(b - .15, 0.0), (b, 1.0), (b + .07, 1.0), (b + .20, 0.0)]) for b in up)   # stops before the open mouth, then in
-    hold = np.array(MOUTH) + (np.array(hold) - MOUTH) * (1.36 - .66 * near)
+    hold = np.array(MOUTH) + (np.array(hold) - MOUTH) * (1.36 - .74 * near)
     tgt = np.array(plate) + (np.array(hold) - plate) * w + [0, .22 * S(PI * w), 0]
     chew = seg(u, up[0] + .05, up[0] + .15) * S(TAU * (u - up[0]) / .2438)
     return w, {**SIT, **arm_to(side, tgt), "lean": .03 + .07 * (1 - w), "headPitch": .10 * (1 - w) + .022 * chew, "headRoll": .02 * S(u * 5), "twist": .05 * (1 - w), "rootY": -1 + .018 * chew, "lArmP": 1.40 + .02 * chew, "lArmR": -.26}
