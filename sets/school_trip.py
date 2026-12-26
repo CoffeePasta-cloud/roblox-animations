@@ -103,7 +103,7 @@ def trail(ox=0.0):
     return out, {"light": {**SUN, "keyDir": [-0.70, -0.44, 0.45], "rimDir": [-0.5, -0.4, 0.8], "fog": [60, 330]}, "ground": g}
 
 
-def river(ox=0.0, flow=6.0):
+def river(ox=0.0, flow=1.5):
     out, R, P, G = _kit(ox, 9)
     G("riverbank", [0, 0, 0], 1, 0.0)
     P([176, 2.4, 27], [0, -1.22, 0], "#2E8FC4", water=True, rings=False, flow=flow, chop=1.5, alpha=0.93)

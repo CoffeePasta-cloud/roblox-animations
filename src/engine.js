@@ -1402,11 +1402,11 @@ function armDragAt(id, t) {
 function charState(id, t) {
   const c = chars[id], cfg = c.cfg;
   const { x, y, z, yaw } = charPos(id, t);
-  const p = ANIMS.idle(t);
+  const slow = cfg.gait?.slow || 1, p = ANIMS.idle(t * slow);   // gait "slow": 0.21 = this one lives in slow motion (full strides although the feet creep, slow breathing)
   { // walk cycle whenever the character moves (no "walk" action needed), stride matched to speed; blends in and out
     const { v, ph } = gait(id, t), hasLeg = ACTIONS.some(a => a.char === id && (a.anim === 'walk' || a.anim === 'run' || a.anim === 'sit' || a.anim === 'sitLook' || a.anim === 'sitWave' || a.anim === 'lieBack' || a.anim === 'lie' || a.anim === 'swim') && t >= a.start && t < a.end);
-    if (v > 0.3 && !hasLeg && cfg.autoWalk !== false) {
-      const w = Math.min(1, (v - 0.3) / 1.2);
+    if (v / slow > 0.3 && !hasLeg && cfg.autoWalk !== false) {
+      const w = Math.min(1, (v / slow - 0.3) / 1.2);
       const q = strideWalk(ph, v), gv = cfg.gait;
       if (gv) { q.lArmP *= gv.arm ?? 1; q.rArmP *= gv.arm ?? 1; q.lArmR += gv.wide ?? 0; q.rArmR += gv.wide ?? 0; q.twist *= gv.twist ?? 1; q.rootY += (gv.bob ?? 0) * Math.abs(Math.cos(ph)); q.tilt += (gv.sway ?? 0) * S(ph); q.lean += gv.lean ?? 0; }   // "gait": { off (phase, rad), arm, wide, twist, bob, sway, lean }: everyone walks their own way
       for (const k of KEYS) p[k] = lerp(p[k], q[k], w);
@@ -1653,8 +1653,26 @@ function blurAt(t) {
   return null;
 }
 let LAST_CAM = null;
+// "puffs": [{ t, life, pos, vel, r: [from, to] (studs), a, color, rot }]: soft clouds of dust or smoke in the scene (hidden by what stands in front); each slows down, swells and thins out
+let PUFFS = null;
+function drawPuffs(t) {
+  if (!S_.puffs?.length) return;
+  if (!PUFFS) {
+    const tex = [0, 1, 2, 3].map(k => { const x = new B.DynamicTexture('puffTex' + k, 256, scene, true), g = x.getContext(); g.clearRect(0, 0, 256, 256);
+      for (let i = 0; i < 26; i++) { const an = 2 * PI * rand(k * 40 + i), d = 62 * Math.sqrt(rand(k * 40 + i + 300)), R = 26 + 34 * rand(k * 40 + i + 600), px = 128 + d * Math.cos(an), py = 128 + d * S(an), q = g.createRadialGradient(px, py, 0, px, py, R), w = Math.round(255 - 120 * Math.max(0, Math.min(1, (py - 50) / 150)) - 30 * rand(k * 40 + i + 900));
+        q.addColorStop(0, `rgba(${w},${w},${w},0.30)`); q.addColorStop(0.5, `rgba(${w},${w},${w},0.16)`); q.addColorStop(1, `rgba(${w},${w},${w},0)`); g.fillStyle = q; g.fillRect(0, 0, 256, 256); }
+      x.hasAlpha = true; x.update(); return x; });
+    PUFFS = S_.puffs.map((p, i) => { const m = B.MeshBuilder.CreatePlane('ground_puff' + i, { size: 2 }, scene), mt = new B.StandardMaterial('puffMat' + i, scene); mt.diffuseTexture = tex[i % 4]; mt.useAlphaFromDiffuseTexture = true; mt.disableLighting = true; mt.emissiveColor = Color3.FromHexString(p.color || '#E6D2B2'); mt.backFaceCulling = false; mt.disableDepthWrite = true;
+      m.material = mt; m.billboardMode = B.Mesh.BILLBOARDMODE_ALL; m.isPickable = false; m.applyFog = false; return { p, m }; });
+  }
+  for (const { p, m } of PUFFS) {
+    const u = t - p.t, on = u >= 0 && u < p.life; m.setEnabled(on); if (!on) continue;
+    const k = 1.7, s = (1 - Math.exp(-k * u)) / k, f = u / p.life, R = lerp(p.r[0], p.r[1], 1 - (1 - f) ** 2.4); m.position.set(p.pos[0] + p.vel[0] * s, p.pos[1] + p.vel[1] * s, p.pos[2] + p.vel[2] * s); m.scaling.setAll(R); m.rotation.z = (p.rot || 0) * (1 + 0.25 * f);
+    m.visibility = (p.a ?? 0.8) * Math.min(1, u / 0.12) * (1 - f) ** 1.3;
+  }
+}
 function draw3d(t) {
-  const cam = poseAt(t); LAST_CAM = cam;
+  const cam = poseAt(t); LAST_CAM = cam; drawPuffs(t);
   if (SHOTS && SHOTS.some(s => s.light)) { // per-shot "light": overrides that hold from that shot on (sun, ambient, exposure) - a different room after a cut
     let lo = null; for (const s of SHOTS.slice(0, shotIndex(t) + 1)) if (s.light) lo = s.light;
     if (lo !== LCUR) {

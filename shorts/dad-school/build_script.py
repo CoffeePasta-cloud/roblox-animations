@@ -5,7 +5,7 @@
    7.3  the dark hall: he opens the front door, blinding light, the picture goes white
 Outside, every shot is ~2.9 s of very slow motion, the camera slowly circling dad, the sun flaring in the lens:
   11.1  (out of the white) climbing, seen from his left      14.0  running from a big boulder      16.8  racing upstream on a raft, a shark's fin beside him      19.7  gliding
-  22.6  the school: he runs up and slides to a stop, side-on; the others walk in      25.4  out of breath, one hand on the wall, a leaf and a twig in his hair
+  22.6  the school: he runs up and slides to a stop on his right leg, front to the camera, dust flying; the others walk in      25.4  out of breath, one hand on the wall, a leaf and a twig in his hair
 
 Run (from the repo root):
   .venv/bin/python shorts/dad-school/build_script.py && scripts/render-parallel.sh shorts/dad-school
@@ -103,6 +103,9 @@ chars = {
     "s4": {**student(["longHair"], "_yellow", "happy", "#EAB892", girl=True), "position": OFF(5), "gait": {"off": 5.0, "arm": 1.0, "wide": 0.05, "bob": 0.06, "sway": 0.02}},
 }
 STUD = ["s1", "s2", "s3", "s4"]
+SLOW = 0.21                                                      # outside everything, the people in the background too, moves this many times real speed
+for c in STUD:
+    chars[c]["gait"]["slow"] = SLOW
 moves, A = [], []
 step = lambda c, t, pos, yaw: moves.append({"char": c, "t": round(t, 3), "pos": [round(v, 3) for v in pos], "yaw": yaw, "ease": "step", "faceDir": False})
 move = lambda c, t, pos, yaw, ease="linear", **kw: moves.append({"char": c, "t": round(t, 3), "pos": [round(v, 3) for v in pos], "yaw": yaw, "ease": ease, "faceDir": False, **kw})
@@ -164,7 +167,6 @@ def climb_pose(t):
     o.update({f"{b}LegP": 0.42 + 0.42 * up * (1 - pull), f"{b}LegY": 0.10 + 0.52 * up * (1 - pull), f"{a}LegP": 0.42, f"{a}LegY": 0.10 * (1 - pull)})
     s = 1 if a == "l" else -1; o.update({"tilt": -0.07 * s * math.sin(PI * u), "twist": 0.10 * s * math.sin(PI * u), "lean": 0.10, "headPitch": -0.30 + 0.05 * S(t * 5), "headYaw": 0.34}); return o
 CZ_ = lambda y: -0.10 * (y + 5.2) + 1.25
-SLOW = 0.21                                                      # outside everything moves this many times real speed
 ct = lambda t: 0.30 + SLOW * t                                    # one slow reach
 step("young", T_CLIMB - E, [CX, climb_y(ct(0)), CZ_(climb_y(ct(0)))], PI)
 for i in range(1, int((T_RUN - T_CLIMB) / 0.04)):
@@ -180,8 +182,8 @@ def look(c, t0, t1, pos, yaw, target, seed, delay=0.0, limit=1.12, end=None):
         p, q, w = pos(t), target(t), yaw(t); a = (math.atan2(q[0] - p[0], q[2] - p[2]) - w + PI) % (2 * PI) - PI
         if abs(a) > 2.4:
             a = 2.4                                                  # (behind them: over the left shoulder, the camera's side)
-        k = min(1, max(0, (t - delay) / 0.45)); k = k * k * (3 - 2 * k); h = math.hypot(q[0] - p[0], q[2] - p[2]); tw = max(-0.28, min(0.28, 0.30 * a)); y = max(-limit, min(limit, a - tw))
-        return {"headYaw": k * y + 0.05 * S(t * 1.9 + seed), "twist": k * tw + 0.04 * S(t * 3.1 + 2 * seed), "headPitch": max(-0.62, min(0.4, -k * math.atan2(q[1] - p[1], h))) + 0.03 * S(t * 2.7 + 3 * seed), "headRoll": 0.05 * S(t * 1.3 + 1.7 * seed)}
+        k = min(1, max(0, (t - delay) / 1.4)); k = k * k * (3 - 2 * k); h = math.hypot(q[0] - p[0], q[2] - p[2]); tw = max(-0.28, min(0.28, 0.30 * a)); y = max(-limit, min(limit, a - tw))
+        return {"headYaw": k * y + 0.05 * S(t * 0.4 + seed), "twist": k * tw + 0.04 * S(t * 0.65 + 2 * seed), "headPitch": max(-0.62, min(0.4, -k * math.atan2(q[1] - p[1], h))) + 0.03 * S(t * 0.57 + 3 * seed), "headRoll": 0.05 * S(t * 0.3 + 1.7 * seed)}
     act(c, t0 - E, t1, dense(0, t1 - t0, f, 0.08), only=["headYaw", "headPitch", "headRoll", "twist"], breathe=0)
 
 
@@ -193,7 +195,7 @@ ARMS = {"back": lambda t, s: {"lArmP": -0.55 + 0.03 * S(t * 3 + s), "rArmP": -0.
         "shade": lambda t, s: {"lArmP": 2.35 + 0.03 * S(t * 2 + s), "lArmR": -0.42, "lArmX": -0.15, "lArmZ": 0.25},
         "mouth": lambda t, s: {"rArmP": 2.30 + 0.04 * S(t * 15), "rArmR": -0.55, "rArmX": 0.20, "rArmZ": 0.2}}
 def arms(c, t0, t1, how, seed=0.0, fade=0.25):
-    k = [dict(zip(("t", "ease"), (round(0.06 * i, 3), "linear")), **{a: round(b, 4) for a, b in ARMS[how](0.06 * i, seed).items()}) for i in range(int((t1 - t0) / 0.06) + 2)]
+    k = [dict(zip(("t", "ease"), (round(0.06 * i, 3), "linear")), **{a: round(b, 4) for a, b in ARMS[how](SLOW * 0.06 * i, seed).items()}) for i in range(int((t1 - t0) / 0.06) + 2)]
     act(c, t0 - E, t1, k, fade=fade, only=[a for a in k[0] if a not in ("t", "ease")], breathe=0)
 
 
@@ -204,7 +206,7 @@ def stroll(t0, t1, x0, y, who, target):
         step(c, t0 - E, [x0 + dx, y, z], -PI / 2); move(c, t1 - 2 * E, [x0 + dx - v * (t1 - t0), y, z], -PI / 2)
         look(c, t0, t1, p, lambda t: -PI / 2, target, 1.7 * n, dl)
         if how:
-            arms(c, t0 + (0 if how in ("back", "head") else 0.5), t1, how, n, 0.01 if how in ("back", "head") else 0.25)
+            arms(c, t0 + (0 if how in ("back", "head", "shade", "point") else 0.5), t1, how, n, 0.01 if how in ("back", "head", "shade", "point") else 0.25)
 
 
 # ---------- running down the trail from a boulder: long strides in the air, looking back at it
@@ -250,7 +252,7 @@ def row(t):                                                      # one long hard
     return {**ROW, "lArmP": ROW["lArmP"] + 0.42 * s, "rArmP": ROW["rArmP"] + 0.38 * s, "lArmR": ROW["lArmR"] - 0.10 * max(0, c), "lean": ln, "rootY": math.cos(ln) - 1, "twist": -0.14 * s, "headPitch": -0.20 - 0.14 * s, "headYaw": 0.34 + 0.10 * S(t), "lLegP": ln + 0.30, "rLegP": ln - 0.28, "lLegR": 0.06, "rLegR": 0.06, "lArmY": 0.22 * max(0, c)}
 act("young", T_RIVER - E, T_GLIDE, dense(0, T_GLIDE - T_RIVER, row), breathe=0)
 face("young", "young_scared", T_RIVER - E, T_GLIDE)
-stroll(T_RIVER, T_GLIDE, RX, 1.02, [("s2", 3.5, -16.7, 0.9, None, 0.0), ("s4", -5.0, -18.1, 1.1, "point", 0.2), ("s1", -13.0, -16.6, 0.9, "shade", 0.3), ("s3", -21.0, -18.0, 1.0, None, 0.5)], lambda t: (rx(t) + DX, 4.8, 0.35))
+stroll(T_RIVER, T_GLIDE, RX, 1.02, [("s2", 3.5, -16.7, 0.46, None, -1.4), ("s4", -5.0, -18.1, 0.52, "point", -0.6), ("s1", -13.0, -16.6, 0.44, "shade", 0.0), ("s3", -21.0, -18.0, 0.48, None, 0.5)], lambda t: (rx(t) + DX, 4.8, 0.35))
 
 # ---------- gliding
 GX, GV, GYAW = OX["sky"] + 9, 4.2, -PI / 2 + 0.16
@@ -262,15 +264,15 @@ act("young", T_GLIDE - E, T_GATE, dense(0, T_GATE - T_GLIDE, lambda t: {"lean": 
     "lLegP": -0.22 + 0.18 * S(t * 1.9), "rLegP": -0.22 - 0.18 * S(t * 1.9), "lLegR": 0.08, "rLegR": 0.08}), breathe=0)
 face("young", "young_laugh", T_GLIDE - E, T_GATE)
 
-# ---------- the school: he runs up, digs his heels in and slides to a stop, side-on, one hand on the wall; the others just walk in
+# ---------- the school: he runs up, turns his front to the camera, slides to a stop on his right leg, one hand on the wall; the others just walk in
 QX = OX["gate"]; tg = lambda t: round(T_GATE + t, 3)
-XS, ZS = QX + 8.56, -0.75                                         # dad ends up at the right wing wall
+XS, ZS, ZRUN = QX + 9.84, -2.0, -0.7                              # dad ends up beside the right wing wall, facing the street
 RVEL, ts, te = 5.2, T_SLIDE - T_GATE, T_STOP - T_GATE; SLD = RVEL * (te - ts) / 2.2
 def dadx(t):                                                      # (since T_GATE) a steady run, then a slide that dies away
     if t < ts:
         return XS + SLD + RVEL * (ts - t)
     u = min(1, (t - ts) / (te - ts)); return XS + SLD * (1 - u) ** 2.2
-KIDS = [("s1", -1.6, -13.5, 1.45, "head"), ("s2", 0.8, -8.6, 1.35, None), ("s3", -0.9, -3.4, 1.5, "back"), ("s4", 3.6, 1.1, 1.4, None)]
+KIDS = [("s1", -1.6, -13.5, 0.48, "head"), ("s2", 0.8, -8.6, 0.44, None), ("s3", -0.9, -3.4, 0.50, "back"), ("s4", 3.0, 0.9, 0.52, None)]
 for n_, (c, x0, z0, v, how) in enumerate(KIDS):                   # one after the other through the gate and up to the school, no stopping, no looking back
     P_ = [(x0, z0), (x0, z0 - 40)] if z0 < 0 else [(x0 + 0.0, z0), (1.6, z0), (0.6, z0 - 1.0), (0.6, z0 - 40)]; L_ = [math.dist(a, b) for a, b in zip(P_, P_[1:])]; T1 = DUR + 0.3 - T_GATE
     def at(d):
@@ -282,23 +284,34 @@ for n_, (c, x0, z0, v, how) in enumerate(KIDS):                   # one after th
         a, b = at(max(0, d - 0.5)), at(d + 0.5); return math.atan2(b[0] - a[0], b[1] - a[1])
     for i in range(int(T1 / 0.1) + 1):
         d = v * 0.1 * i; x, z = at(d); w = head(d); w = w - 2 * PI if w > 0.01 else w; (step if i == 0 else move)(c, T_GATE + 0.1 * i - (E if i == 0 else 0), [QX + x, 0.335, z], round(w, 4))
-    act(c, T_GATE - E, DUR + 0.5, dense(0, T1, lambda t, n=n_: {"headYaw": 0.10 * S(t * 0.9 + 2 * n), "headPitch": 0.02 + 0.04 * S(t * 1.3 + n), "headRoll": 0.05 * S(t * 0.8 + 3 * n)}, 0.1), only=["headYaw", "headPitch", "headRoll"], breathe=0)
+    act(c, T_GATE - E, DUR + 0.5, dense(0, T1, lambda t, n=n_: {"headYaw": 0.10 * S(t * 0.4 + 2 * n), "headPitch": 0.02 + 0.04 * S(t * 0.5 + n), "headRoll": 0.05 * S(t * 0.35 + 3 * n)}, 0.1), only=["headYaw", "headPitch", "headRoll"], breathe=0)
     if how:
         arms(c, T_GATE, DUR + 0.5, how, n_, 0.01)
+def turned(t):                                                    # 0 running, 1 his front to the camera: he swings round as the heels go down
+    u = min(1, max(0, (t - ts + 0.18) / 0.55)); return u * u * (3 - 2 * u)
+def dadz(t):
+    u = min(1, max(0, (t - ts) / (te - ts))); return ZRUN + (ZS - ZRUN) * (1 - (1 - u) ** 2.2)
 for i in range(int((T_STOP - T_GATE) / 0.04) + 1):
-    (step if i == 0 else move)("young", T_GATE + 0.04 * i - (E if i == 0 else 0), [dadx(0.04 * i), 0.335, ZS], -PI / 2)
-move("young", T_STOP + 0.02, [XS, 0.335, ZS], -PI / 2)
+    t = 0.04 * i; (step if i == 0 else move)("young", T_GATE + t - (E if i == 0 else 0), [dadx(t), 0.335, dadz(t)], round(-PI / 2 * (1 - turned(t)), 4))
+move("young", T_STOP + 0.02, [XS, 0.335, ZS], 0)
 BRE = 0.62                                                       # breaths a second: heavy, in slow motion
-def wall(t):                                                      # right hand on the wall, the left one dangling, head hanging, heaving
-    q = min(1, max(0, (t + 0.05) / 0.75)); q = q * q * (3 - 2 * q); br = S(t * 2 * PI * BRE); ln = 0.36 * q + 0.075 * br * q; sw = 0.13 * S(t * 1.5)
-    return {"lean": ln, "rootY": math.cos(ln) - 1 + 0.03 * q + 0.02 * br * q, "lLegP": ln - 0.16 * q, "rLegP": ln + 0.18 * q, "lLegR": 0.06, "rLegR": 0.05, "lLegY": 0, "rLegY": 0, "rArmP": 1.50 + 0.02 * br + ln, "rArmR": -0.05 * q, "lArmP": ln + 0.06 + sw * q, "lArmR": 0.06 + 0.03 * S(t * 1.2), "headPitch": 0.56 * q + 0.12 * br * q, "headRoll": 0.05 * S(t * 0.9) * q, "headYaw": 0.10 * q, "twist": 0}
-def brake(t):                                                     # heels in: he leans back over his stiff legs, one ahead of the other, arms thrown out
-    j = S(t * 23) * math.exp(-1.5 * t); ln = -0.36 + 0.02 * j; return {"lean": ln, "rootY": math.cos(ln) - 1 + 0.02, "lLegP": ln + 0.74, "rLegP": ln + 0.40, "lLegR": 0.08, "rLegR": 0.08, "lLegY": 0, "rLegY": 0, "lArmP": 0.95, "rArmP": 1.35, "lArmR": 0.75 + 0.03 * j, "rArmR": 0.30, "twist": 0.08, "headPitch": 0.22, "headRoll": 0.02 * j, "headYaw": 0.12}
+def wall(t):                                                      # front to the camera: right hand out on the wall beside him, the left one dangling, head hanging, heaving
+    q = min(1, max(0, (t + 0.05) / 0.75)); q = q * q * (3 - 2 * q); br = S(t * 2 * PI * BRE); ln = 0.34 * q + 0.075 * br * q; sw = 0.13 * S(t * 1.5)
+    return {"lean": ln, "tilt": 0, "rootY": math.cos(ln) - 1 + 0.02 * br * q, "lLegP": ln - 0.05, "rLegP": ln + 0.05, "lLegR": 0.10, "rLegR": 0.14, "lLegY": 0, "rLegY": 0, "rArmP": 0.10, "rArmR": 1.50 + 0.02 * br, "lArmP": ln + 0.10 + sw * q, "lArmR": 0.08 + 0.03 * S(t * 1.2), "headPitch": 0.52 * q + 0.12 * br * q, "headRoll": 0.05 * S(t * 0.9) * q, "headYaw": 0, "twist": 0}
+def brake(t):                                                     # his right leg shot out along the slide, heel dug in, the body thrown back over the left one, arms out
+    j = S(t * 7) * math.exp(-1.5 * t); return {"lean": 0.12, "tilt": TILT + 0.02 * j, "rootY": -0.42, "rLegR": 0.46, "lLegR": 0.10, "rLegP": 0.10, "lLegP": 0.05, "rLegY": 0, "lLegY": 0.53, "rArmP": 0.35, "rArmR": 1.15 + 0.03 * j, "lArmP": 0.20, "lArmR": 1.25, "twist": 0, "headPitch": 0.12, "headRoll": 0.02 * j, "headYaw": -0.35}
+TILT = -0.20
 def arrive(t):
     a, b = sprint(t, 0.42, 0.10), brake(t - ts); u = min(1, max(0, (t - ts + 0.16) / 0.34)); u = u * u * (3 - 2 * u); o_ = {k: a.get(k, 0) + (b.get(k, 0) - a.get(k, 0)) * u for k in {*a, *b}}
     c = wall(t - te - 0.05); w = min(1, max(0, (t - te + 0.32) / 0.55)); w = w * w * (3 - 2 * w); return {k: o_.get(k, 0) + (c.get(k, 0) - o_.get(k, 0)) * w for k in {*o_, *c}}
 act("young", T_GATE - E, DUR + 0.5, dense(0, DUR + 0.5 - T_GATE, arrive, 0.04), breathe=0)
 face("young", "young_scared", T_GATE - E, T_STOP - 0.1); puff(T_STOP - 0.1, DUR + 0.3)
+
+# dust kicked up by his right heel along the whole slide, hanging in the air afterwards
+PUFFS, _q = [], random.Random(8)
+for i in range(44):
+    u = (i / 43) ** 1.25; t = ts - 0.04 + (te - ts + 0.05) * u; pw = 1 - 0.65 * u; foot = 0.4 + 1.9 * turned(t); r1 = _q.uniform(0.75, 1.45) * (0.6 + 0.4 * pw)
+    PUFFS.append({"t": tg(t), "life": round(_q.uniform(1.3, 2.3), 2), "pos": [round(dadx(t) - foot + _q.uniform(-.3, .3), 3), round(0.55 + _q.uniform(0, .2), 3), round(dadz(t) + _q.uniform(-.9, .35), 3)], "vel": [round(_q.uniform(-0.9, 1.5) * pw, 3), round(_q.uniform(0.5, 1.9) * pw, 3), round(_q.uniform(-.8, .5), 3)], "r": [round(_q.uniform(.22, .4), 3), round(r1, 3)], "a": round(_q.uniform(.38, .70), 2), "rot": round(_q.uniform(0, 6.28), 2), "color": _q.choice(["#C9AC82", "#BFA077", "#D3BA94"])})
 
 # ============================================================ shots: hard cuts, handheld
 HM, HO = OX["mirror"], OX["hall"]
@@ -326,8 +339,8 @@ shots = [
     {"start": T_RUN, "focus": "young", "camKeys": orbit(T_RUN, T_RIVER, lambda t: (bx(t), gy(bx(t)), 1.2), (10.6, 9.8), (1.9, 2.5), (-0.98, -0.70), (2.3, 4.3, -0.6), (60, 58)), "light": {**A_["trail"]["light"], **CINE}, **SLO},
     {"start": T_RIVER, "focus": "young", "require": STUD, "camKeys": orbit(T_RIVER, T_GLIDE, lambda t: (rx(t), 0, 0), (15.0, 14.0), (3.9, 4.5), (-0.40, -0.14), (0.6, 3.6, 0), (54, 52)), "light": {**A_["river"]["light"], **CINE}, **SLO},
     {"start": T_GLIDE, "focus": "young", "camKeys": orbit(T_GLIDE, T_GATE, lambda t: (gp(t)[0], 0.5 * gp(t)[1], 0), (16.0, 14.6), (0.6, 1.6), (-0.50, -0.22), (-0.6, 4.7, 0.2), (56, 54)), "light": {**A_["sky"]["light"], **CINE}, **SLO},
-    {"start": T_GATE, "focus": "young", "require": STUD, "camKeys": orbit(T_GATE, T_PANT, lambda t: (XS + 0.78 * (dadx(t) - XS), 0.335, ZS), (15.0, 13.8), (2.5, 2.9), (0.20, 0.0), (-1.9, 4.1, 0), (56, 54)), "light": {**GATE, **CINE, "fill": 0.6}, **SLO},
-    {"start": T_PANT, "focus": "young", "require": STUD, "camKeys": orbit(T_PANT, DUR, lambda t: (XS, 0.335, ZS), (8.8, 8.0), (2.1, 2.4), (-0.06, -0.32), (-0.5, 4.0, 0), (54, 52)), "light": {**GATE, **CINE, "fill": 0.6}, **SLO},
+    {"start": T_GATE, "focus": "young", "require": STUD, "camKeys": orbit(T_GATE, T_PANT, lambda t: (XS + 0.78 * (dadx(t) - XS), 0.335, ZS), (15.6, 14.0), (2.5, 2.9), (0.20, 0.02), (-2.0, 4.1, 0), (56, 54)), "light": {**GATE, **CINE, "fill": 0.6}, **SLO},
+    {"start": T_PANT, "focus": "young", "require": STUD, "camKeys": orbit(T_PANT, DUR, lambda t: (XS, 0.335, ZS), (9.4, 8.6), (2.1, 2.4), (0.14, -0.12), (-0.9, 3.9, 0), (54, 52)), "light": {**GATE, **CINE, "fill": 0.6}, **SLO},
 ]
 shots = [{"type": "medium", "move": "static", "handheld": 0.62, "follow": False, **s, "start": round(s["start"], 3)} for s in shots]
 def sky_at(k, sx, sy):
@@ -350,7 +363,7 @@ lights = [{**HA["lights"][0], "keys": [{"t": -1, "intensity": 1.5}, {"t": T_MIR,
 
 script = {
     "fps": 60, "duration": DUR, "captions": False, "transitions": False, "autoFrame": False, "ease": "quad", "sway": 0.05, "propSpecular": 0.03,
-    "title": "how dad went to school\nback then:", "lighting": "skit", "mainCharacter": "noob", "characters": chars, "moves": moves, "actions": A, "shots": shots, "glares": glares, "beams": beams,
+    "title": "how dad went to school\nback then:", "lighting": "skit", "mainCharacter": "noob", "characters": chars, "moves": moves, "actions": A, "shots": shots, "glares": glares, "puffs": PUFFS, "beams": beams,
     "environment": {"sky": ["#4C86D2", "#FFDDB4"], "ground": "#8FBF66", "groundY": -0.9},
     "lightingOverrides": {**HOME, "fog": [120, 560], "shadowDarkness": 0.24, "bloom": {"threshold": 0.86, "weight": 0.28, "kernel": 64}, "glow": 0.55, "grain": 0, "dof": {"fStop": 5.6, "focalLength": 50},
                           "grade": {"globalSaturation": 14, "shadowsHue": 235, "shadowsDensity": 14, "shadowsSaturation": 4, "highlightsHue": 26, "highlightsDensity": 22}},
