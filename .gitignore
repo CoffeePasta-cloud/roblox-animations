@@ -1,4 +1,6 @@
 node_modules/
 .venv/
 shorts/*/build/
+shorts/*/*/build/
 __pycache__/
+shorts/**/*.part*.mp4
