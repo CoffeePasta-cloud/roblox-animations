@@ -300,19 +300,27 @@ def dadz(t):
     u = min(1, max(0, (t - ts) / (te - ts))); return ZRUN + (ZS - ZRUN) * (1 - (1 - u) ** 2.2)
 for i in range(int((T_STOP - T_GATE) / 0.04) + 1):
     t = 0.04 * i; (step if i == 0 else move)("late", T_GATE + t - (E if i == 0 else 0), [dadx(t), 0.335, dadz(t)], round(-PI / 2 * (1 - turned(t)), 4))
-move("late", T_STOP + 0.02, [XS, 0.335, ZS], 0)
-BRE = 1.55                                                       # breaths a second: heavy
-def wall(t):                                                      # front to the camera: right hand out on the wall beside him, the left one dangling, head hanging, heaving
-    q = min(1, max(0, (t + 0.05) / 0.55)); q = q * q * (3 - 2 * q); br = S(t * 2 * PI * BRE); ln = 0.34 * q + 0.075 * br * q; sw = 0.13 * S(t * 2.6)
-    return {"lean": ln, "tilt": 0, "rootY": math.cos(ln) - 1 + 0.02 * br * q, "lLegP": ln - 0.05, "rLegP": ln + 0.05, "lLegR": 0.10, "rLegR": 0.14, "lLegY": 0, "rLegY": 0, "rArmP": 0.10, "rArmR": 1.50 + 0.02 * br, "rArmX": 0.42, "lArmP": ln + 0.10 + sw * q, "lArmR": 0.08 + 0.03 * S(t * 1.2), "headPitch": 0.52 * q + 0.12 * br * q, "headRoll": 0.05 * S(t * 0.9) * q, "headYaw": 0, "twist": 0}
+move("late", T_STOP, [XS, 0.335, ZS], 0)
+BRE = 0.75                                                       # breaths a second: slow and heavy
+def wall(t):                                                      # front to the camera: right hand out on the wall beside him, the left one dangling, head hanging; the chest, head and arms heave, the legs stand still (d: the breath's lean, taken out of the hips again)
+    q = min(1, max(0, (t + 0.05) / 0.55)); q = q * q * (3 - 2 * q); br = S(t * 2 * PI * BRE); d = 0.085 * br * q; l0 = 0.34 * q; ln = l0 + d; sw = 0.10 * S(t * 1.3)
+    return {"lean": ln, "tilt": 0, "rootY": math.cos(l0) - 1, "lLegP": ln - 0.05, "rLegP": ln + 0.05, "lLegR": 0.10, "rLegR": 0.14, "lLegY": 1 - math.cos(d), "rLegY": 1 - math.cos(d), "lLegZ": S(d), "rLegZ": S(d), "rArmP": 0.10, "rArmR": 1.50 + 0.02 * br, "rArmX": 0.42, "lArmP": ln + 0.10 + sw * q, "lArmR": 0.08 + 0.03 * S(t * 1.2), "headPitch": 0.52 * q + 0.12 * br * q, "headRoll": 0.05 * S(t * 0.9) * q, "headYaw": 0, "twist": 0}
 def brake(t):                                                     # his right leg shot out along the slide, heel dug in, the body thrown back over the left one, arms out
     j = S(t * 24) * math.exp(-4 * t); return {"lean": 0.12, "tilt": TILT + 0.02 * j, "rootY": -0.42, "rLegR": 0.46, "lLegR": 0.10, "rLegP": 0.10, "lLegP": 0.05, "rLegY": 0, "lLegY": 0.53, "rArmP": 0.35, "rArmR": 1.15 + 0.03 * j, "rArmX": 0.30, "lArmP": 0.20, "lArmR": 1.25, "twist": 0, "headPitch": 0.12, "headRoll": 0.02 * j, "headYaw": -0.35}
 TILT = -0.20
 def arrive(t):
     a, b = sprint(t, 1.75, 0.10), brake(t - ts); u = min(1, max(0, (t - ts + 0.10) / 0.22)); u = u * u * (3 - 2 * u); o_ = {k: a.get(k, 0) + (b.get(k, 0) - a.get(k, 0)) * u for k in {*a, *b}}
-    c = wall(t - te - 0.05); w = min(1, max(0, (t - te + 0.12) / 0.42)); w = w * w * (3 - 2 * w); return {k: o_.get(k, 0) + (c.get(k, 0) - o_.get(k, 0)) * w for k in {*o_, *c}}
-act("late", T_GATE - E, DUR + 0.5, dense(0, DUR + 0.5 - T_GATE, arrive, 0.04), breathe=0)
-face("late", "young_scared", T_GATE - E, T_STOP - 0.1); puff(T_STOP - 0.1, DUR + 0.3, 0.29, "late")
+    c = wall(t - te - 0.05); w = min(1, max(0, (t - te + 0.12) / 0.42)); w = w * w * (3 - 2 * w); r = {k: o_.get(k, 0) + (c.get(k, 0) - o_.get(k, 0)) * w for k in {*o_, *c}}
+    v = min(1, max(0, (t - te + 0.38) / 0.38)); v = v * v * (3 - 2 * v)                       # the legs are in their last place when the slide ends and never move again
+    if v > 0:
+        d = c["lLegZ"] * w; lb = r["lean"] - d; to = {"tilt": 0, "rootY": math.cos(lb) - 1, "lLegP": r["lean"] - 0.07, "rLegP": r["lean"] - 0.02, "lLegR": 0.10, "rLegR": 0.14, "lLegY": 1 - math.cos(d), "rLegY": 1 - math.cos(d), "lLegZ": S(d), "rLegZ": S(d)}
+        r.update({k: o_.get(k, 0) + (x - o_.get(k, 0)) * v for k, x in to.items()}); r["_lb"] = lb
+    return r
+def pose_(t): r = arrive(t); r.pop("_lb", None); return r
+for i in range(1, 26):                                            # as he bends down his hips stay over his feet: the whole of him comes forward by what the lean takes back
+    t = te + 0.04 * i; move("late", T_GATE + t, [XS, 0.335, round(ZS + S(arrive(t)["_lb"]) - S(0.12), 4)], 0)
+act("late", T_GATE - E, DUR + 0.5, dense(0, DUR + 0.5 - T_GATE, pose_, 0.04), breathe=0)
+face("late", "young_scared", T_GATE - E, T_STOP - 0.1); puff(T_STOP - 0.1, DUR + 0.3, 0.5 / BRE, "late")
 
 # dust kicked up by his right heel along the whole slide, hanging in the air afterwards
 for i in range(44):
