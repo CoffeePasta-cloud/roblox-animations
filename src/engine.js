@@ -430,7 +430,8 @@ class Character {
         const m = new B.Mesh(id + 'acc' + ai + (k ? '.' + k : ''), scene), vd = new B.VertexData();
         vd.positions = P; if (Nn) vd.normals = Nn; if (pr.UV) vd.uvs = pr.UV; vd.indices = pr.I || [...Array(P.length / 3).keys()];
         if (!Nn) { const nn = []; B.VertexData.ComputeNormals(P, vd.indices, nn); vd.normals = nn; }
-        vd.applyToMesh(m, !!a.wind);
+        vd.applyToMesh(m, !!a.wind || !!a.cloth);
+        if (a.cloth) (this.cloths ??= []).push({ m, P0: Float32Array.from(P), ...a.cloth });
         if (a.wind) (this.windy ??= []).push({ m, P0: Float32Array.from(P), ...a.wind });
         const mt = new B.StandardMaterial(id + 'accMat' + k, scene);
         if (pr.img || a.texture) { const tx = new B.Texture(a.texture || pr.img, scene, false, a.flipV ?? false); tx.hasAlpha = !!a.alpha; mt.diffuseTexture = tx; mt.useAlphaFromDiffuseTexture = !!a.alpha && a.alpha !== 'test'; } // opaque unless the accessory sets alpha: true (blended) or 'test' (cut out: hair strands)
@@ -457,6 +458,19 @@ class Character {
       for (let i = 0; i < P0.length; i += 3) {
         const x = P0[i], y = P0[i + 1], z = P0[i + 2], d = Math.min(1.3, Math.max(0, (y0 - y) / L)), k = d * d * (3 - 1.2 * d) / 1.8, ph = f * t - y * -1.5 + x * 0.9;
         P[i] = x + k * (px + A * (S(ph) + 0.35 * S(2.1 * ph + z * 2))); P[i + 1] = y + k * A * 0.25 * S(ph + 1); P[i + 2] = z + k * (pz + A * 0.6 * S(ph * 0.8 + 2 + x));
+      }
+      w.m.updateVerticesData(B.VertexBuffer.PositionKind, P);
+    }
+  }
+  // accessory "cloth": { t0, fps, top, len, v: [turn, flare, x, z, ...] } : a skirt baked per frame (tools/animator.py skirt()): the hem lags behind a turn, opens out and swings
+  setCloth(t) {
+    for (const w of this.cloths || []) {
+      const n = w.v.length / 4, f = Math.min(n - 1, Math.max(0, (t - w.t0) * w.fps)), i = Math.min(n - 2, Math.floor(f)), u = f - i, g = (k) => w.v[i * 4 + k] + (w.v[i * 4 + 4 + k] - w.v[i * 4 + k]) * u;
+      const P0 = w.P0, P = w.buf ??= new Float32Array(P0.length), tw = g(0), fl = g(1), sx = g(2), sz = g(3);
+      for (let k = 0; k < P0.length; k += 3) {
+        const x = P0[k], y = P0[k + 1], z = P0[k + 2], d = Math.min(1.2, Math.max(0, (w.top - y) / w.len)), q = d * d * (1.6 - 0.6 * d), an = tw * d, c = Math.cos(an), s = Math.sin(an), th = Math.atan2(x, z);
+        const rr = 1 + fl * q + 0.035 * q * S(5 * th + t * 4.2) * (1 + 2 * Math.abs(fl)), xx = x * rr, zz = z * rr;
+        P[k] = c * xx + s * zz + sx * q; P[k + 1] = y + fl * q * 0.9 + 0.03 * q * S(3 * th + t * 5); P[k + 2] = -s * xx + c * zz + sz * q;
       }
       w.m.updateVerticesData(B.VertexBuffer.PositionKind, P);
     }
@@ -1048,7 +1062,7 @@ export const LIGHTING = {
 
 // ---------- Scene ----------
 let BLUR_CANVAS = null;
-let HEMI, RIM, LBASE, LCUR = null, SUN, GLOW = null, PROPS = [], MOTES = [], SHOTS, PIPE, engine, scene, camera, glCanvas, out2d, outCanvas, chars = {}, S_, TL;
+let SPOT_SHADOWS = [], MIRRORS = [], HEMI, RIM, LBASE, LCUR = null, SUN, GLOW = null, PROPS = [], MOTES = [], SHOTS, PIPE, engine, scene, camera, glCanvas, out2d, outCanvas, chars = {}, S_, TL;
 
 function studTexture(hex) {
   const t = new B.DynamicTexture('studs', { width: 128, height: 128 }, scene, true);
@@ -1115,11 +1129,12 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   // practical lights: preset ones sit relative to the first character; script "lights" are absolute
   const c0 = Object.values(script.characters || {})[0]?.position || [0, 0, 0];
   const mkPoint = (pos, l, i) => {
-    const pl = new B.PointLight('practical' + i, new Vector3(...pos), scene);
+    const pl = l.spot ? new B.SpotLight('practical' + i, new Vector3(...pos), new Vector3(...l.spot.to.map((v, k) => v - pos[k])).normalize(), l.spot.angle ?? 0.7, l.spot.exponent ?? 4, scene) : new B.PointLight('practical' + i, new Vector3(...pos), scene);   // "spot": { to, angle, exponent }: a spotlight; "shadow": true: the characters throw shadows in it
+    if (l.shadow) { const sg = new B.ShadowGenerator(1024, pl); sg.usePercentageCloserFiltering = true; sg.bias = 0.0005; sg.normalBias = 0.02; sg.darkness = l.shadowDarkness ?? 0.15; pl.shadowMinZ = 4; pl.shadowMaxZ = l.range || 40; SPOT_SHADOWS.push(sg); }
     if (l.keys) LIGHT_KEYS.push({ pl, keys: l.keys.map(k => ({ t: k.t, i: k.intensity ?? l.intensity, c: Color3.FromHexString(k.color || l.color) })) });   // "keys": [{ t, intensity, color }]: a light that changes (a TV, a lamp switched on)
     pl.diffuse = Color3.FromHexString(l.color); pl.specular = pl.diffuse.scale(0.5); pl.intensity = l.intensity; pl.range = l.range || 12;
   };
-  LIGHT_KEYS = [];
+  LIGHT_KEYS = []; SPOT_SHADOWS = [];
   (L.practical || []).forEach((l, i) => mkPoint(l.offset.map((v, k) => v + (c0[k] || 0)), l, i));
   (script.lights || []).forEach((l, i) => mkPoint(l.pos, l, 'x' + i));
   GLOW = null; if (L.glow) { const gl = GLOW = new B.GlowLayer('glow', scene, { mainTextureSamples: 2 }); gl.intensity = L.glow; gl.addExcludedMesh(sky); }
@@ -1142,7 +1157,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
 
   // props: box (default), wedge (Roblox WedgePart: tall at the back -z, slope down to the front +z), cylinder or sphere; optional id, show [t0, t1], keys [{t, pos, rotY, ease}],
   // fall {t, spin}, glow colour, alpha (glass), noShadow
-  PROPS = [];
+  PROPS = []; MIRRORS = [];
   const matCache = {};
   for (const [i, p0] of (script.props || []).entries()) {
     const p = { ...p0, size: p0.size || [1, 1, 1] };
@@ -1172,6 +1187,10 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       if (p.unlit && !p.billboard) tx.uScale = -1;   // pictures and letters that don't turn to the camera came out mirrored
       if (p.normal) { mt.bumpTexture = new B.Texture(p.normal, scene, false, true); mt.bumpTexture.level = p.bump ?? 1; }
       mt.specularColor = new Color3(0.03, 0.03, 0.03); mt.zOffset = p.zOffset ?? -2; m.material = mt; m.receiveShadows = true;
+      if (p.specular) { mt.specularColor = new Color3(p.specular, p.specular, p.specular); mt.specularPower = 48; }
+      if (p.mirror) { // "mirror": 0.3 on a floor decal at height pos[1]: polished, the characters show in it
+        const mr = new B.MirrorTexture('mirror' + i, S_.draft ? 512 : 1024, scene, true); mr.mirrorPlane = new B.Plane(0, -1, 0, p.pos[1]); mr.level = p.mirror; mr.adaptiveBlurKernel = 12; mt.reflectionTexture = mr; MIRRORS.push(mr);
+      }
       if (p.unlit) { mt.emissiveTexture = tx; mt.disableLighting = true; mt.diffuseColor = Color3.Black(); m.receiveShadows = false; if (GLOW) GLOW.addExcludedMesh(m); }   // "unlit": true: drawn at its own colours (hearts, sparkles, a TV picture)
       if (p.billboard) m.billboardMode = B.Mesh.BILLBOARDMODE_ALL;   // "billboard": true: always faces the camera
     }
@@ -1186,7 +1205,16 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       const c = curtainMesh('prop' + i, p, scene); c.m.setEnabled(false); if (GLOW) GLOW.addExcludedMesh(c.m);
       PROPS.push({ ...p, m: c.m, cloth: c, noCollide: true, show: p.show ? p.show.map(parseT) : null, keys: null, fall: null }); continue;
     }
-    m = sh === 'cylinder' ? B.MeshBuilder.CreateCylinder('prop' + i, { diameter: p.size[0], height: p.size[1], tessellation: 28 }, scene)
+    if (sh === 'beam') { // the visible shaft of a spotlight: size [bottom diameter, height, top diameter]; fades to the floor and to its edges
+      m = B.MeshBuilder.CreateCylinder('mote-beam' + i, { diameterBottom: p.size[0], height: p.size[1], diameterTop: p.size[2] ?? 1, tessellation: 64, subdivisions: 12, cap: B.Mesh.NO_CAP }, scene);
+      const q = m.getVerticesData('position'), cl = []; for (let k = 0; k < q.length; k += 3) { const u = q[k + 1] / p.size[1] + 0.5; cl.push(1, 1, 1, 0.25 + 0.75 * u * u); }
+      m.setVerticesData('color', cl); m.hasVertexAlpha = true;
+      const bm = new B.StandardMaterial('beam' + i, scene); bm.disableLighting = true; bm.emissiveColor = Color3.FromHexString(p.color || '#FFFFFF'); bm.diffuseColor = Color3.Black(); bm.specularColor = Color3.Black(); bm.alpha = p.alpha ?? 0.15; bm.alphaMode = B.Engine.ALPHA_ADD; bm.disableDepthWrite = true; bm.backFaceCulling = true; m.alphaIndex = 100000;
+      bm.emissiveFresnelParameters = new B.FresnelParameters({ leftColor: Color3.Black(), rightColor: Color3.White(), power: 1.6, bias: 0 });
+      m.material = bm; m.isPickable = false; if (GLOW) GLOW.addExcludedMesh(m);
+      PROPS.push({ ...p, m, keys: null, show: p.show ? p.show.map(parseT) : null, fall: null }); continue;
+    }
+    m = sh === 'cylinder' ? B.MeshBuilder.CreateCylinder('prop' + i, { diameter: p.size[0], height: p.size[1], tessellation: p.tess ?? 28 }, scene)
       : sh === 'sphere' ? B.MeshBuilder.CreateSphere('prop' + i, { diameterX: p.size[0], diameterY: p.size[1], diameterZ: p.size[2], segments: p.image ? 32 : 16 }, scene)
       : sh === 'paper' ? paperMesh('prop' + i, p.size, p.curl || [0.1, 0.05, 0.1], scene)
       : sh === 'wedge' ? wedgeMesh('prop' + i, gs, scene)
@@ -1263,6 +1291,8 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   for (const [id, cfg] of Object.entries(script.characters || {})) if (outfitOf(id, cfg)) { const u = OUTFITS[outfitOf(id, cfg)] || outfitOf(id, cfg); try { await loadOutfit(u); } catch (e) { console.error('outfit ' + u + ': ' + e.message); } }
   for (const [id, cfg] of Object.entries(script.characters || {})) chars[id] = new Character(id, cfg, scene, faceTex, shadow);
   RIPPLE_INIT();
+  { const own = scene.meshes.filter(m => ownerOf(m)); for (const sg of SPOT_SHADOWS) own.forEach(m => sg.addShadowCaster(m, false));
+    for (const m of MIRRORS) m.renderList = own; }   // a polished floor mirrors only the characters
 
   camera = new B.FreeCamera('cam', new Vector3(0, 4.5, 9), scene);
   camera.minZ = 0.3; camera.maxZ = 1000; // near plane 0.3 keeps depth precise enough for the anti z-fighting offsets camera.fovMode = B.Camera.FOVMODE_VERTICAL_FIXED;
@@ -1519,7 +1549,7 @@ function charState(id, t) {
   if (cfg.armDrag) { const dx = armDragAt(id, t); p.lArmR += dx; p.rArmR += dx; }
   c.apply(p, x, y, z, yaw);
   if (cfg.rig) applyRig(c, cfg.rig, t);
-  c.setButton(t); c.setFace(t); c.setPencil(t);
+  c.setButton(t); c.setFace(t); c.setPencil(t); c.setCloth(t);
 }
 let ACTIONS = [], FILL = null, FILL_BASE = null, WATERS = [], RIPPLE_INIT = () => {};
 const FACES = {};

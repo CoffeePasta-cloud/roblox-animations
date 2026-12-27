@@ -223,7 +223,7 @@ class Actor:
     def base(self, t):
         """The character's origin as the engine wants it: the torso bends at the waist, so its middle moves; "mj": the whole stiff body leaning over its toes."""
         o, q = self.root(t); m = self.c["mj"].at(t); w = self.turn(t).apply([0, 1.0, 0])
-        return o + q.apply([w[0], 0, w[2]] if m == 0 else [0, 0, 3 * math.sin(m) + TOE * (1 - math.cos(m))]), q
+        return o + q.apply([w[0], 0, w[2]] if m == 0 else [0, 0, 3 * math.sin(m) + math.copysign(TOE, m) * (1 - math.cos(m))]), q
 
     def turn(self, t):
         return R.from_euler("x", self.val("lean", t) + self.c["mj"].at(t)) * R.from_euler("y", self.val("twist", t)) * R.from_euler("z", self.val("tilt", t))
@@ -363,3 +363,24 @@ class Prop:
                 q = -q
             last = q; v += [round(float(c), 4) for c in (*p, *q)]
         return {"t0": t0, "fps": fps, "v": v}
+
+
+class Fn:
+    """A channel worked out by a function of time instead of keys: actor.c["px"] = Fn(lambda t: ...)."""
+
+    def __init__(self, f):
+        self.at = f
+
+
+def skirt(actor, dur, fps=60, t0=0.0, top=-0.45, length=2.5):
+    """Bake for an accessory's "cloth": the hem hangs on a spring behind the turns, opens when it spins and swings with the steps."""
+    dt = 1 / (4 * fps); hem = actor.c["yaw"].at(t0); w = 0.0; o, q = actor.base(t0); p = np.array([o[0], o[2]]); pv = np.zeros(2); fl = 0.0; v = []
+    n = int(round((dur - t0) * fps)) + 2
+    for i in range(n):
+        for k in range(4):
+            t = t0 + i / fps + k * dt; yaw = actor.c["yaw"].at(t) + actor.c["twist"].at(t); w += (38 * (yaw - hem) - 5.5 * w) * dt; hem += w * dt
+            o = actor.base(t)[0]; b = np.array([o[0], o[2]]); pv += (60 * (b - p) - 7 * pv) * dt; p = p + pv * dt; fl += (min(0.55, 0.055 * abs(w)) - fl) * 7 * dt
+        q, dy = actor.torso(t); h = q.inv().apply([0, -length, 0]) - np.array([0, -length, 0])                    # it hangs down whatever the body does
+        d = p - b; c, s = math.cos(yaw), math.sin(yaw); lx, lz = c * d[0] - s * d[1], s * d[0] + c * d[1]
+        v += [round(float(max(-1.1, min(1.1, hem - yaw))), 4), round(float(fl), 4), round(float(max(-0.9, min(0.9, 0.8 * lx)) + 0.8 * h[0]), 4), round(float(max(-0.9, min(0.9, 0.8 * lz)) + 0.8 * h[2]), 4)]
+    return {"t0": t0, "fps": fps, "top": top, "len": length, "v": v}
