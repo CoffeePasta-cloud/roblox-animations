@@ -8,7 +8,8 @@ import math
 PI = math.pi
 
 
-def living_room(ox=0.0):
+def living_room(ox=0.0, sofa=True, table=True):
+    # sofa / table False: leave them out (a short that brings its own, or needs the floor in front of the sofa)
     out = []
 
     def L(size, pos, color=None, **kw):
@@ -79,18 +80,20 @@ def living_room(ox=0.0):
             L([1.1, h, w], [X1 - 1.0, y + 0.1 + h / 2, z + w / 2], cols[(k * 2 + s * 3) % 7]); z += w + 0.04; k += 1
     # sofa (faces -z): seat top y 2.0
     SZ = 6.0
-    L([9.0, 1.4, 3.2], [0, 0.7, SZ], "#7C5B52", noCollide=True)
-    for sx in (-1, 1):
-        L([4.05, 0.6, 3.0], [sx * 2.06, 1.7, SZ - 0.05], "#9A7468", noCollide=True); L([3.96, 2.3, 0.7], [sx * 2.06, 3.1, SZ + 1.3], "#93705F", rotX=-0.12, noCollide=True)
-        L([0.9, 2.7, 3.7], [sx * 4.95, 1.35, SZ + 0.25], "#6E5048", noCollide=True)
-        L([1.6, 1.5, 0.5], [sx * 3.2, 2.85, SZ + 0.6], "#E3B04B" if sx < 0 else "#C55A4A", rotX=-0.25, noCollide=True)
-    L([9.0, 4.0, 0.9], [0, 2.0, SZ + 2.15], "#7C5B52", noCollide=True)
+    if sofa:
+        L([9.0, 1.4, 3.2], [0, 0.7, SZ], "#7C5B52", noCollide=True)
+        for sx in (-1, 1):
+            L([4.05, 0.6, 3.0], [sx * 2.06, 1.7, SZ - 0.05], "#9A7468", noCollide=True); L([3.96, 2.3, 0.7], [sx * 2.06, 3.1, SZ + 1.3], "#93705F", rotX=-0.12, noCollide=True)
+            L([0.9, 2.7, 3.7], [sx * 4.95, 1.35, SZ + 0.25], "#6E5048", noCollide=True)
+            L([1.6, 1.5, 0.5], [sx * 3.2, 2.85, SZ + 0.6], "#E3B04B" if sx < 0 else "#C55A4A", rotX=-0.25, noCollide=True)
+        L([9.0, 4.0, 0.9], [0, 2.0, SZ + 2.15], "#7C5B52", noCollide=True)
     # coffee table, rug
-    L([4.6, 0.3, 2.4], [-1.6, 1.55, 1.2], "#7A5636")
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            L([0.3, 1.4, 0.3], [-1.6 + sx * 2.0, 0.76, 1.2 + sz * 0.9], "#5E412A")
-    L([0.7, 0.6, 0.7], [-2.6, 2.0, 1.3], "#F1F1EC", shape="cylinder"); L([1.6, 0.12, 1.1], [-0.9, 1.76, 1.0], "#3B7DD8", rotY=0.25)
+    if table:
+        L([4.6, 0.3, 2.4], [-1.6, 1.55, 1.2], "#7A5636")
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                L([0.3, 1.4, 0.3], [-1.6 + sx * 2.0, 0.76, 1.2 + sz * 0.9], "#5E412A")
+        L([0.7, 0.6, 0.7], [-2.6, 2.0, 1.3], "#F1F1EC", shape="cylinder"); L([1.6, 0.12, 1.1], [-0.9, 1.76, 1.0], "#3B7DD8", rotY=0.25)
     L([15, 0.06, 10], [0, 0.03, 0.4], "#9E3F38", floor=True, noShadow=True); L([13.6, 0.06, 8.6], [0, 0.09, 0.4], "#DDBB90", floor=True, noShadow=True)
     # granny's armchair (faces +x), a knitted throw on its back; seat top y 2.1
     AX, AZ = -8.6, 2.6

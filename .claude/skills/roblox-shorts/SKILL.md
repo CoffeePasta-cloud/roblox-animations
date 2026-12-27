@@ -374,6 +374,18 @@ Everything below was tuned with the user shot by shot; start every new hand-stag
 - **Entrance walk**: have the character already walking when the shot starts (`step` to a place further back at a negative time, then `linear`), one steady speed of ~2.5-3 studs/s, then a 0.15-0.3 s `out` move for the stop.
 - **Several people in one narrow frame**: put the lead on one side and stack the others on the other side at growing distance, each nearer to the centre, camera at head height, so every face shows.
 
+## Hand-keyed acting with props (from `shorts/mom-dad-backstory/build_script.py`, a 15 s music skit)
+
+- **`tools/animator.py`** (use it whenever hands must meet a thing): each character is an `Actor` with channels (`px py pz yaw`, `sit`, `rooty lean twist tilt`, head `hy hp hr`) keyed on the beat, and `hand("l" | "r", t, target, ease)` where the target is `world(x, y, z)`, `body(...)` (character frame), `ang(P, R)` (the usual arm angles) or any function of time. The rigid R6 arm is solved to reach it. `look_at(t, place)` turns the head. The result is baked to every frame (`"rig"` on the character) and replaces its actions; face-only actions still work.
+- **`Prop`** is a thing passed around: `rest` → `held(t, actor, side)` → `fly(t, h, axis, turns)` → `held(...)`, or `custom(t, fn)` (two hands on it). A throw always lands exactly in the next hand. Add a `spin` for a twirl in the fingers.
+- The build script prints how far each hand misses at the steals (over ~0.4 = reaching too far: scoot, twist or lean the body) and any joint that jumps in one frame. Keep both clean, plus `--contacts` at 0.
+- **The stiff lean** (Smooth Criminal): channel `mj` tips the whole body over its toes (0.78 rad). Shoot it from the side and a bit in front, so both bodies read.
+- **Timing**: a grab needs ~0.25 s after a whip cut or the blur hides it. A deadpan beat (dad presses a button that isn't there) needs ~0.7 s.
+- **Two on a sofa in a portrait frame**: seats ±2.45 studs, camera ~13-15 studs away, fov 60-64; the 3/4 angle from one side gives bigger faces. Keep a character's head within ~0.35 rad of the lens in its own close-up.
+- **Foreground wipe**: last shot with `camKeys` (`[{t, pos, target, fov, ease}]`, a camera path of several legs): ease `in` sideways behind a tall thing standing ~2 studs from the lens, that covers the whole frame on the cut beat; the next scene starts behind a similar thing with the camera still moving the same way. Hide the thing with `show` until just before it comes in. Here: a clock with its hands running backwards, then the dark side of a bookcase.
+- **Engine**: `"blurs": [{start, end, samples, shutter}]` (true motion blur over a time range; ~24 samples for a fast wipe), light `"keys": [{t, intensity, color}]` (a flickering TV that changes colour on every click), `living_room(sofa=False, table=False)`.
+- **Dad never changes his face** (`dad`), that is the joke; all reactions are mom's (cartoon faces, `ooh_pink` / `happy_pink` / `shy` when she blushes). `assets/props/remote.glb` from `tools/make_remote.py`.
+
 ## Files
 
 - `src/engine.js`: Babylon scene, rig split, rounded parts, face, animations, camera, captions. `renderAt(t)` is deterministic.

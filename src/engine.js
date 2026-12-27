@@ -1113,8 +1113,10 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   const c0 = Object.values(script.characters || {})[0]?.position || [0, 0, 0];
   const mkPoint = (pos, l, i) => {
     const pl = new B.PointLight('practical' + i, new Vector3(...pos), scene);
+    if (l.keys) LIGHT_KEYS.push({ pl, keys: l.keys.map(k => ({ t: k.t, i: k.intensity ?? l.intensity, c: Color3.FromHexString(k.color || l.color) })) });   // "keys": [{ t, intensity, color }]: a light that changes (a TV, a lamp switched on)
     pl.diffuse = Color3.FromHexString(l.color); pl.specular = pl.diffuse.scale(0.5); pl.intensity = l.intensity; pl.range = l.range || 12;
   };
+  LIGHT_KEYS = [];
   (L.practical || []).forEach((l, i) => mkPoint(l.offset.map((v, k) => v + (c0[k] || 0)), l, i));
   (script.lights || []).forEach((l, i) => mkPoint(l.pos, l, 'x' + i));
   GLOW = null; if (L.glow) { const gl = GLOW = new B.GlowLayer('glow', scene, { mainTextureSamples: 2 }); gl.intensity = L.glow; gl.addExcludedMesh(sky); }
@@ -1474,6 +1476,17 @@ function armDragAt(id, t) {
   for (let u = t - 1.2; u < t; u += h) { const a = (y(u + h) - 2 * y(u) + y(u - h)) / (h * h); const acc = -om * om * x - 2 * ze * om * v - 2.0 * g * Math.max(-80, Math.min(80, a)); v += acc * h; x += v * h; }
   return Math.max(-0.9, Math.min(1.3, x));
 }
+// "rig" on a character: { t0, fps, v: [41 numbers per frame] }: the whole performance baked by tools/animator.py. Per frame: root x, y, z, yaw;
+// body quaternion, body lift; neck quaternion; then for lsh, rsh, lhip, rhip a joint shift (x, y, z) and a quaternion. Replaces every pose while it runs.
+const RIG_N = 41;
+function applyRig(c, R, t) {
+  const f = (t - R.t0) * R.fps, n = R.v.length / RIG_N; if (f < 0 || f > n - 1 + 1e-3) return;
+  const i = Math.min(n - 1, Math.floor(f + 1e-4)), k = Math.min(n - 1, i + 1), u = Math.max(0, f - i), v = R.v, a = i * RIG_N, b = k * RIG_N;
+  const g = (o) => v[a + o] + (v[b + o] - v[a + o]) * u, q = (o) => Quaternion.Slerp(new Quaternion(v[a + o], v[a + o + 1], v[a + o + 2], v[a + o + 3]), new Quaternion(v[b + o], v[b + o + 1], v[b + o + 2], v[b + o + 3]), u);
+  const J = c.j; c.root.position.set(g(0), g(1), g(2)); c.root.rotation.y = g(3);
+  J.root.rotationQuaternion = q(4); J.neck.rotationQuaternion = q(9); J.root.position.y = PIVOT.root[1] + g(8);
+  ['lsh', 'rsh', 'lhip', 'rhip'].forEach((j, m) => { const o = 13 + m * 7; J[j].position.set(...[0, 1, 2].map(k => PIVOT[j][k] - PIVOT.root[k] + g(o + k))); J[j].rotationQuaternion = q(o + 3); });
+}
 function charState(id, t) {
   const c = chars[id], cfg = c.cfg;
   const { x, y, z, yaw } = charPos(id, t);
@@ -1502,6 +1515,7 @@ function charState(id, t) {
   }
   if (cfg.armDrag) { const dx = armDragAt(id, t); p.lArmR += dx; p.rArmR += dx; }
   c.apply(p, x, y, z, yaw);
+  if (cfg.rig) applyRig(c, cfg.rig, t);
   c.setButton(t); c.setFace(t); c.setPencil(t);
 }
 let ACTIONS = [], FILL = null, FILL_BASE = null, WATERS = [], RIPPLE_INIT = () => {};
@@ -1572,6 +1586,7 @@ function poseAt(tv) {
     let w = sh.moveEase === 'linear' && !sh.moveT ? u : S_?.ease === 'quad' ? blend(u) : backIO(u);
     if (sh.moveT) { const [m0, m1] = sh.moveT.map(parseT); w = (EASE[sh.moveEase] || blend)(Math.min(1, Math.max(0, (t - m0) / Math.max(0.01, m1 - m0)))); } // the move happens only in moveT, with its own ease
     cam = { pos: sh.from.pos.map((v, k) => lerp(v, sh.to.pos[k], w)), target: sh.from.target.map((v, k) => lerp(v, sh.to.target[k], w)), fov: lerp(sh.from.fov, sh.to.fov ?? sh.from.fov, w), roll: sh.from.roll, shake: sh.shake };
+    if (sh.camKeys) cam = { ...cam, ...samplePath(sh.camKeys, t, ['pos', 'target', 'fov'], quadIO) };   // "camKeys": [{ t, pos, target, fov, ease }]: a camera path of several legs inside one shot
     // image zoom (as a narrower lens): crash moves, and zoom / white transitions on both sides of a cut
     let z = 1; const nx = SHOTS[i + 1], left = end - t, dt = t - sh.start;
     if (sh.crash && left < 0.35) z *= 1 + sh.crash * Math.pow(1 - left / 0.35, 2);
@@ -1740,13 +1755,21 @@ let FORCE_SHOT = null;   // set while a dissolve draws the other side of its cut
 const shotIndex = (t) => { if (FORCE_SHOT !== null) return FORCE_SHOT; let i = 0; while (SHOTS && i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++; return i; };
 // motion blur across motion transitions: S_.transitionBlur = { win (s each side of the cut), samples, shutter (s) }
 function blurAt(t) {
+  for (const b of S_.blurs || []) if (t >= b.start && t < b.end) return b;   // "blurs": [{ start, end, samples, shutter }]: true motion blur (averaged sub-frames) over a time range
   const tb = S_.transitionBlur; if (!tb || !SHOTS) return null;
   for (const s of SHOTS) if (s.start > 0 && MOVE_TRANS[TRANS_ALIAS[s.in] || s.in] && Math.abs(t - s.start) <= (tb.win ?? 0.15)) return tb;
   return null;
 }
-let LAST_CAM = null;
+let LAST_CAM = null, LIGHT_KEYS = [];
+function animateLights(t) {
+  for (const { pl, keys } of LIGHT_KEYS) {
+    let i = 0; while (i + 1 < keys.length && keys[i + 1].t <= t) i++;
+    const a = keys[i], b = keys[i + 1] || a, u = b === a || t <= a.t ? 0 : (t - a.t) / Math.max(1e-6, b.t - a.t);
+    pl.intensity = lerp(a.i, b.i, u); pl.diffuse = Color3.Lerp(a.c, b.c, u); pl.specular = pl.diffuse.scale(0.5);
+  }
+}
 function draw3d(t) {
-  const cam = poseAt(t); LAST_CAM = cam;
+  const cam = poseAt(t); LAST_CAM = cam; animateLights(t);
   if (SHOTS && SHOTS.some(s => s.light)) { // per-shot "light": overrides that hold from that shot on (sun, ambient, exposure) - a different room after a cut
     let lo = null; for (const s of SHOTS.slice(0, shotIndex(t) + 1)) if (s.light) lo = s.light;
     if (lo !== LCUR) {
