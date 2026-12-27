@@ -99,7 +99,7 @@ dad.reach("l", B(56.3), B(57.1), J(-1)); mom.reach("r", B(56.3), B(57.1), J(1));
 # the dip: his right arm under her back, her right hand in his left, her left arm falls back
 back = lambda actor, t, side: mom.torso_point(np.array([0.7, 2.6, -0.62]), t)
 dad.reach("r", B(56.9), B(57.5), back); DJ = lambda s: (lambda actor, t, side: (mom.torso_point(np.array([-2.2, 4.4, 1.2]), t) + dad.torso_point(np.array([2.0, 3.2, 1.3]), t)) / 2 + s * 0.2 * fwd(t))
-dad.reach("l", B(57.1), B(57.8), DJ(-1)); mom.reach("r", B(57.1), B(57.8), DJ(1)); mom.reach("l", B(57.0), B(57.6), ang(0.5, 1.2)); mom.reach("l", B(57.6), B(59.2), lambda actor, t, side: mom.torso_point(np.array([1.6, 4.0, 0.0]), t) + 1.1 * fwd(t) + np.array([0, -1.6 + 0.08 * math.sin(3 * t), 0]))
+dad.reach("l", B(57.1), B(57.8), DJ(-1)); mom.reach("r", B(57.1), B(57.8), DJ(1)); mom.reach("l", B(57.0), B(57.6), ang(0.5, 1.2)); mom.reach("l", B(57.6), B(59.2), lambda actor, t, side: mom.torso_point(np.array([1.6, 3.8, 0.0]), t) + 0.25 * fwd(t) + np.array([0, -1.85 + 0.08 * math.sin(3 * t), 0]))
 dad.reach("l", B(60.6), B(61.6), J(-1)); mom.reach("r", B(60.6), B(61.6), J(1)); dad.reach("r", B(60.7), B(61.6), WAIST); mom.reach("l", B(59.8), B(60.9), ang(0.5, 1.2)); mom.reach("l", B(60.9), B(61.6), SHOULD)
 
 # ============================================================ bodies and heads
@@ -124,7 +124,7 @@ mom.go(B(41.6), B(42.2), hp=-0.10, hr=0.0); gaze(mom, dad, 44.0, 44.8, 1.0, roll
 dad.go(B(47.5), B(48.3), hr=0.06)
 for a in (dad, mom):
     a.go(B(53.0), B(53.4), hy=0.0, hp=0.0, hr=0.0); a.go(B(54.6), B(55.0), lean=-0.18, hp=0.08); a.go(B(55.1), B(55.5), lean=0.0, hp=0.0)
-gaze(mom, dad, 56.3, 56.9, 1.0); gaze(dad, mom, 57.0, 58.0, 0.9); mom.go(B(57.2), B(58.2), hy=0.0, hp=0.22, hr=0.0); mom.go(B(58.8), B(59.8), hp=0.34, hr=0.05); gaze(dad, mom, 60.6, 61.8, 1.0); gaze(mom, dad, 60.6, 61.8, 1.0)
+gaze(mom, dad, 56.3, 56.9, 1.0); gaze(dad, mom, 57.0, 58.0, 0.9); DY = mom.look(B(58.2), [-0.6, 4.6, -10.0])[0]; mom.go(B(57.2), B(58.2), hy=0.62 * DY, hp=0.02, hr=0.0); mom.go(B(58.8), B(59.8), hy=0.80 * DY, hp=0.10, hr=0.06); gaze(dad, mom, 60.6, 61.8, 1.0); gaze(mom, dad, 60.6, 61.8, 1.0)
 # (keys of a channel go in in order of time: a new one cuts off what comes after it)
 mom.go(B(57.0), B(58.0), "quad", lean=-0.95, rooty=-0.30); mom.go(B(60.4), B(61.6), lean=0.0, rooty=0.0); dad.go(B(57.0), B(58.0), lean=0.46, twist=-0.20); dad.go(B(60.4), B(61.6), lean=0.0, twist=0.0)
 mom.go(B(62.0), B(63.5), hr=0.14, lean=0.10); dad.go(B(62.0), B(63.5), lean=0.10, hr=-0.05)
@@ -169,7 +169,7 @@ shots = [
     S(47, *ride(47, 49, -1, (3.6, 3.3, 5.4), (3.2, 3.0, 5.3), 40)),
     S(49, (49, [0.0, 19.4, -2.6], [0.1, 0.0, 0.0], 50), (53, [0.0, 16.5, -1.6], [0.1, 0.0, 0.0], 50, "sine")),
     S(53, (53, [0.0, 1.6, -11.6], [0.0, 3.3, 0.0], 54), (57, [0.2, 1.8, -10.4], [0.0, 3.4, 0.0], 53, "sine")),
-    S(57, (57, [0.6, 3.4, -11.4], [-0.5, 2.9, 0.0], 47), (61, [-0.9, 2.8, -9.4], [-0.9, 2.7, 0.0], 45, "sine")),
+    S(57, (57, [0.2, 5.8, -11.2], [-0.6, 3.1, 0.0], 47), (61, [-1.6, 6.6, -8.6], [-1.0, 3.1, 0.0], 45, "sine")),
     S(61, *orbit(61, 63, PI + 0.25, PI, 7.6, 8.4, 6.5, 6.2, 4.0, 46, 3), (65, [0.0, 5.4, 16.5], [0.0, 3.8, 0.0], 46, "sine")),
 ]
 shots = [{"type": "medium", "move": "static", "handheld": 0.55, "sway": 0.06, "follow": False, "focus": "mom", "require": ["dad", "mom"], "in": "cut", **s, "start": round(s["start"], 4)} for s in shots]
