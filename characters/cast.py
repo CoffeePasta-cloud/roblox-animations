@@ -33,6 +33,17 @@ def mom(extra=()):
             "colors": skin()}
 
 
+def young_dad(extra=()):
+    """Dad in his youth: the same hair, brows and sunglasses, no beard, the user's black tuxedo."""
+    return {"outfit": "youngDad", "face": "dad_young", "accessories": ["dadHair", "dadGlasses", *extra], "colors": skin()}
+
+
+def young_mom(extra=(), wind=None):
+    """Mom in her youth: long wavy hair in her bun's colour, black corset, gloves and tulle skirt (the user's model). wind: the hair's sway."""
+    return {"outfit": "youngMom", "body": "female", "face": "neutral", "colors": skin(),
+            "accessories": [{"preset": "youngMomHair", "color": "#7A4E2D", **({"wind": wind} if wind else {})}, "youngMomSkirt", *extra]}
+
+
 def grandpa(extra=()):
     """Grandpa today: the user's grandpa model (plaid shirt, dark trousers, white hair round a bald head). Loves pulling weird faces."""
     return {"outfit": "grandpa", "face": "grandpa_sleep", "accessories": ["grandpaHair", *extra], "colors": skin()}

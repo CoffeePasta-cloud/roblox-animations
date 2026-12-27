@@ -76,6 +76,8 @@ const ACCESSORIES = {
   thumbsUpHand: { file: '/assets/accessories/thumbs_up_hand.glb', joint: 'rsh', top: 2.6, offset: [-1.5, 0, 0.53] }, // user's thumbs-up fist over the end of the right arm (thumb forward at rest, up when the arm points ahead); give it "show": [t0, t1] and "color"
   grandpaHair: { file: '/assets/accessories/grandpa_hair.glb', joint: 'neck', top: 5.109, offset: [0.003, 0, -0.187], rotY: Math.PI }, // the user's grandpa: white hair round the back and sides (assets/clothing/src/grandpa.obj, group handle)
   youngHair: { file: '/assets/accessories/young_hair.glb', normal: '/assets/accessories/young_hair_n.png', joint: 'neck', top: 5.765, offset: [0.0438, 0, -0.0365], rotY: Math.PI / 2 }, // young grandpa: the user's black hair (src/young_hair.obj, tinted with its Kd), placed as in the export
+  youngMomHair: { file: '/assets/accessories/young_mom_hair.glb', joint: 'neck', top: 5.632, offset: [0, 0, -0.034], alpha: 'test' }, // mom in her youth (tools/make_young_mom.py): grey texture, give it "color"
+  youngMomSkirt: { file: '/assets/accessories/young_mom_skirt.glb', joint: 'root', top: 2.642, offset: [-0.025, 0, 0.015] }, // her black tulle skirt, three see-through layers
   scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI + 51 * Math.PI / 180 , faceWear: true },   // R faces forward, turned 51° so the long end sits on the noob's left
 };
 
@@ -280,11 +282,11 @@ function femaleTorso(c, h) {
   return { positions: pos, normals: N, indices: [...Array(pos.length / 3).keys()], F };
 }
 // outfits that are a woman's clothes give the character the female torso unless "body" says otherwise
-const FEMALE_OUTFITS = new Set(['femaleStudent', 'teacher', 'mom']);
+const FEMALE_OUTFITS = new Set(['femaleStudent', 'teacher', 'mom', 'youngMom']);
 // Clothing: atlases baked from Roblox character OBJ exports by tools/clothing-bake.py (864x720, a 144 px row per part,
 // a 144 px slot per face with an 8 px edge-repeat gutter, 64 px per stud; transparent where the OBJ texture was skin, so the character keeps its own skin colours).
 // Per character: "outfit": "maleStudent" | "femaleStudent" | "teacher" | "mom" | "/path/atlas.png".
-export const OUTFITS = { maleStudent: '/assets/clothing/male_student.png', femaleStudent: '/assets/clothing/f_student.png', teacher: '/assets/clothing/teacher.png', mom: '/assets/clothing/mom.png', dad: '/assets/clothing/dad.png', grandpa: '/assets/clothing/grandpa.png' };
+export const OUTFITS = { maleStudent: '/assets/clothing/male_student.png', femaleStudent: '/assets/clothing/f_student.png', teacher: '/assets/clothing/teacher.png', mom: '/assets/clothing/mom.png', dad: '/assets/clothing/dad.png', grandpa: '/assets/clothing/grandpa.png', youngDad: '/assets/clothing/young_dad.png', youngMom: '/assets/clothing/young_mom.png' };
 const OUTFIT_IMG = {}, OUTFIT_ROW = { torso: 0, larm: 1, rarm: 2, lleg: 3, rleg: 4 };
 // the main character wears the male student uniform unless its "outfit" says otherwise (false = none)
 function outfitOf(id, cfg) { const main = S_.mainCharacter ?? Object.keys(S_.characters || {})[0]; return cfg.outfit !== undefined ? cfg.outfit : id === main ? 'maleStudent' : null; }
@@ -431,8 +433,9 @@ class Character {
         vd.applyToMesh(m, !!a.wind);
         if (a.wind) (this.windy ??= []).push({ m, P0: Float32Array.from(P), ...a.wind });
         const mt = new B.StandardMaterial(id + 'accMat' + k, scene);
-        if (pr.img || a.texture) { const tx = new B.Texture(a.texture || pr.img, scene, false, a.flipV ?? false); tx.hasAlpha = !!a.alpha; mt.diffuseTexture = tx; mt.useAlphaFromDiffuseTexture = !!a.alpha; } // opaque unless the accessory sets alpha: true
+        if (pr.img || a.texture) { const tx = new B.Texture(a.texture || pr.img, scene, false, a.flipV ?? false); tx.hasAlpha = !!a.alpha; mt.diffuseTexture = tx; mt.useAlphaFromDiffuseTexture = !!a.alpha && a.alpha !== 'test'; } // opaque unless the accessory sets alpha: true (blended) or 'test' (cut out: hair strands)
         else if (pr.color) mt.diffuseColor = new Color3(...pr.color.slice(0, 3));
+        if (pr.blend && pr.color) { mt.alpha = pr.color[3]; mt.separateCullingPass = true; }
         if (a.color) mt.diffuseColor = Color3.FromHexString(a.color);
         if (a.normal) mt.bumpTexture = new B.Texture(a.normal, scene, false, false);
         mt.specularColor = new Color3(0.08, 0.08, 0.08); mt.backFaceCulling = !pr.doubleSided; // OBJ accessories are rewound outward by tools/obj-to-glb.py, so culling hides only inner faces

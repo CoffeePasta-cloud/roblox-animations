@@ -1,0 +1,30 @@
+newmtl right_legMtl
+Ka 0.0169881 0.215764 0.0600316
+Kd 0.0169881 0.215764 0.0600316
+Ks 0.00106592 0.0135382 0.00376669
+Ns 0
+d 1
+map_Ka right_leg_diff.png
+map_Kd right_leg_diff.png
+map_d right_leg_diff.png
+
+newmtl right_armMtl
+Ka 0.827726 0.487765 0.293216
+Kd 0.827726 0.487765 0.293216
+Ks 0.0519357 0.0306049 0.0183979
+Ns 0
+d 1
+map_Ka right_leg_diff.png
+map_Kd right_leg_diff.png
+map_d right_leg_diff.png
+
+newmtl torsoMtl
+Ka 0.00143313 0.14198 0.420508
+Kd 0.00143313 0.14198 0.420508
+Ks 8.99222e-05 0.00890857 0.0263848
+Ns 0
+d 1
+map_Ka right_leg_diff.png
+map_Kd right_leg_diff.png
+map_d right_leg_diff.png
+

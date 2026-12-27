@@ -54,6 +54,7 @@ def main():
     ap.add_argument("--skin-exact", default="", help='comma-separated flat skin fills ("#EAB892,#FFCC99"): only pixels within '
                     '--exact-tol (RGB distance) of one of them become transparent (for textures whose cloth shares the skin hue)')
     ap.add_argument("--exact-tol", type=float, default=12)
+    ap.add_argument("--gamma", type=float, default=1.0, help="lift dark cloth (black suits): 1.7 keeps the folds of near-black fabric visible in the engine, which reads the atlas darker than it is")
     a = ap.parse_args()
 
     V, VT, G = load_obj(a.obj)
@@ -66,7 +67,7 @@ def main():
         vi = sorted({i for t in tris for i, _ in t})
         P = V[vi]
         size = P.max(0) - P.min(0)
-        if abs(size[1] - 2) > 0.1:
+        if abs(size[1] - 2) > 0.1 or max(size[0], size[2]) > 2.2:       # not a head, hair or skirt
             continue
         parts[g] = (tris, P.min(0), P.max(0))
     torso = max(parts, key=lambda g: sorted(parts[g][2] - parts[g][1])[1])   # the one 2 studs wide
@@ -168,6 +169,8 @@ def main():
                 rgba[~good, 3] = 0
                 tile = np.pad(rgba.astype(np.uint8), ((GUT, GUT), (GUT, GUT), (0, 0)), mode="edge")
                 atlas[row * SLOT: row * SLOT + hv + 2 * GUT, col * SLOT: col * SLOT + wu + 2 * GUT] = tile
+    if a.gamma != 1:
+        atlas[..., :3] = np.round(255 * (atlas[..., :3] / 255.0) ** (1 / a.gamma)).astype(np.uint8)
     Image.fromarray(atlas).save(a.out)
     print(f"[clothing] {a.out}: parts {names}, front {f.tolist()}")
 
