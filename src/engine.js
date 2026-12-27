@@ -1189,7 +1189,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       mt.specularColor = new Color3(0.03, 0.03, 0.03); mt.zOffset = p.zOffset ?? -2; m.material = mt; m.receiveShadows = true;
       if (p.specular) { mt.specularColor = new Color3(p.specular, p.specular, p.specular); mt.specularPower = 48; }
       if (p.mirror) { // "mirror": 0.3 on a floor decal at height pos[1]: polished, the characters show in it
-        const mr = new B.MirrorTexture('mirror' + i, S_.draft ? 512 : 1024, scene, true); mr.mirrorPlane = new B.Plane(0, -1, 0, p.pos[1]); mr.level = p.mirror; mr.adaptiveBlurKernel = 12; mt.reflectionTexture = mr; MIRRORS.push(mr);
+        const mr = new B.MirrorTexture('mirror' + i, S_.draft ? 512 : 1024, scene, true); mr.mirrorPlane = new B.Plane(0, -1, 0, p.pos[1]); mr.level = p.mirror; mr.adaptiveBlurKernel = 12; mt.reflectionTexture = mr; m.alphaIndex = 0; MIRRORS.push(mr);
       }
       if (p.unlit) { mt.emissiveTexture = tx; mt.disableLighting = true; mt.diffuseColor = Color3.Black(); m.receiveShadows = false; if (GLOW) GLOW.addExcludedMesh(m); }   // "unlit": true: drawn at its own colours (hearts, sparkles, a TV picture)
       if (p.billboard) m.billboardMode = B.Mesh.BILLBOARDMODE_ALL;   // "billboard": true: always faces the camera

@@ -82,7 +82,7 @@ def ballroom():
     L([52, 0.4, 52], [0, 21.2, 0], "#141A30", shape="cylinder", tess=64, noShadow=True)
     for r, y in ((30, 20.8), (18, 20.6)):
         L([r, 0.3, r], [0, y, 0], "#1B2340" if r == 30 else "#111730", shape="cylinder", tess=64, noShadow=True)
-    A = {"light": {"keyDir": [0.3, -0.75, 0.55], "key": 0.42, "keyColor": "#7FA2FF", "ambient": 0.55, "ambientSky": "#5F7FD6", "ambientGround": "#2A3566", "fill": 0.30, "fillColor": "#7C98F0", "rimDir": [-0.35, -0.35, -0.85], "rim": 0.9, "rimColor": "#86A8FF", "exposure": 1.0},
+    A = {"light": {"keyDir": [0.3, -0.75, 0.55], "key": 0.42, "keyColor": "#7FA2FF", "ambient": 0.55, "ambientSky": "#5F7FD6", "ambientGround": "#2A3566", "fill": 0.30, "fillColor": "#7C98F0", "rimDir": [-0.35, -0.35, -0.85], "rim": 0.9, "rimColor": "#86A8FF", "exposure": 1.15},
          "lights": [{"pos": [1.5, 19.5, -5.5], "color": "#DCE6FF", "intensity": 3.2, "range": 60, "spot": {"to": [0, 0, 0], "angle": 0.62, "exponent": 6}, "shadow": True},
                     {"pos": [-13, 7, -12], "color": "#3F63D8", "intensity": 0.55, "range": 34}, {"pos": [13, 7, 12], "color": "#3F63D8", "intensity": 0.55, "range": 34}],
          "beam": {"shape": "beam", "size": [12.4, 20.5, 1.2], "pos": [0, 10.25, 0], "color": "#A9C2FF", "alpha": 0.10, "noCollide": True, "noContact": True, "noShadow": True},

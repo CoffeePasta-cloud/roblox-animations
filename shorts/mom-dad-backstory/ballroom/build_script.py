@@ -51,7 +51,7 @@ go("x", 49.0, 51.0, 0.5, "sine"); go("z", 49.0, 50.0, 0.9, "sine"); go("z", 50.0
 go("d", 53.0, 54.4, 4.3); go("turn", 53.05, 54.5, K["turn"].at(B(53)) + 2 * PI + PI / 2 - 0.25); go("dturn", 53.05, 54.5, -2 * PI - PI / 2 + 0.25)                                       # both spin away and open to the front
 go("d", 55.4, 56.6, 2.3); go("turn", 55.3, 56.6, K["turn"].at(B(55)) + 2 * PI - PI / 2 + 0.25); go("dturn", 55.4, 56.5, -2 * PI)
 go("th", 56.2, 57.4, -PI / 2 + 4.0 * PI + 0.25); go("d", 56.6, 57.6, 1.55); go("lat", 56.8, 57.6, -0.7); go("d", 60.6, 61.8, 2.3); go("lat", 60.8, 61.8, 0.0)
-go("th", 61.0, 65.0, -PI / 2 + 4.30 * PI, "sine")
+go("th", 61.0, 65.0, -PI / 2 + 4.16 * PI, "sine")
 
 # ============================================================ feet: a step a beat, each foot goes where the body will be
 def walk(a, n0, n1, first, out=0.10, lift=0.10, every=1.0):
@@ -135,9 +135,9 @@ face("neutral", 31, 33.1); face("ooh_pink", 33.1, 35.2); face("happy_pink", 35.2
 
 # ============================================================ light: off, on at the drop, out at the end
 spot, cold1, cold2 = H["lights"]
-spot = {**spot, "keys": [{"t": -1, "intensity": 0.0}, {"t": round(B(33) - 0.02, 3), "intensity": 0.0}, {"t": round(B(33), 3), "intensity": 1.5 * spot["intensity"]}, {"t": round(B(33.6), 3), "intensity": spot["intensity"]}, {"t": round(B(64.4), 3), "intensity": spot["intensity"]}, {"t": round(B(64.55), 3), "intensity": 0.0}]}
-cold = [{**c, "keys": [{"t": -1, "intensity": c["intensity"]}, {"t": round(B(64.4), 3), "intensity": c["intensity"]}, {"t": round(B(64.9), 3), "intensity": 0.0}]} for c in (cold1, cold2)]
-PROPS.append({**H["beam"], "show": [round(B(33), 3), round(B(64.5), 3)]})
+spot = {**spot, "keys": [{"t": -1, "intensity": 0.0}, {"t": round(B(33) - 0.02, 3), "intensity": 0.0}, {"t": round(B(33), 3), "intensity": 1.5 * spot["intensity"]}, {"t": round(B(33.6), 3), "intensity": spot["intensity"]}, {"t": round(B(64.0), 3), "intensity": spot["intensity"]}, {"t": round(B(64.12), 3), "intensity": 0.0}]}
+cold = [{**c, "keys": [{"t": -1, "intensity": c["intensity"]}, {"t": round(B(64.0), 3), "intensity": c["intensity"]}, {"t": round(B(64.9), 3), "intensity": 0.0}]} for c in (cold1, cold2)]
+PROPS.append({**H["beam"], "show": [round(B(33), 3), round(B(64.05), 3)]})
 # what the camera comes out from behind: a column right by the lens
 PROPS.append({"size": [2.6, 16, 2.6], "pos": [4.3, 7.0, -13.2], "color": "#0A0E1C", "shape": "cylinder", "tess": 48, "show": [-1, round(B(33.4), 3)], "noShadow": True, "noCollide": True, "noContact": True})
 
@@ -174,7 +174,7 @@ shots = [
     S(57, (57, [0.6, 3.4, -11.4], [-0.5, 2.9, 0.0], 47), (61, [-0.9, 2.8, -9.4], [-0.9, 2.7, 0.0], 45, "sine")),
     S(61, *orbit(61, 63, PI + 0.25, PI, 7.4, 8.2, 4.9, 4.7, 4.2, 44, 3), (65, [0.0, 5.4, 16.5], [0.0, 3.8, 0.0], 46, "sine")),
 ]
-shots = [{"type": "medium", "move": "static", "handheld": 0.55, "sway": 0.06, "follow": False, "focus": "mom", "in": "cut", **s, "start": round(s["start"], 4)} for s in shots]
+shots = [{"type": "medium", "move": "static", "handheld": 0.55, "sway": 0.06, "follow": False, "focus": "mom", "require": ["dad", "mom"], "in": "cut", **s, "start": round(s["start"], 4)} for s in shots]
 
 RIG = {"dad": dad.bake(END + 0.1, FPS), "mom": mom.bake(END + 0.1, FPS)}
 ym = cast.young_mom(wind={"amp": 0.05, "rate": 0.5, "from": 0.9, "len": 1.4}); ym["accessories"] = [{"preset": "youngMomSkirt", "cloth": skirt(mom, END + 0.1, FPS)} if a == "youngMomSkirt" else a for a in ym["accessories"]]
