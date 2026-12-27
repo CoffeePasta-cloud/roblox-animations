@@ -1,9 +1,9 @@
 """Mom and dad backstory, part 2: their youth. A dark round ballroom, one dim spotlight, the two of them dancing.
 
 Picks up where part 1 ends (b31, the frame black behind the bookcase, the camera still sliding the same way: out from behind a column). Times are beats of the song, as in part 1.
-  b31  two shadows in the dark, he holds out his hand      b45  her face / b47 his                        b57  the dip, held
-  b33  bass drop: the spotlight; they waltz                 b49  from above: the star and the skirt         b61  up again, close; b64.5 the light goes out
-  b41  he turns her under his arm, the skirt opens          b53  apart: both spin, both kick (as they will one day), back into his arms
+  b31  the pose of the tug of war, hand in hand             b45  her face / b47 his                        b57  the dip, held
+  b33  bass drop: the spotlight; he pulls her in, waltz     b49  from above: the star and the skirt         b61  up again, close; b64.5 the light goes out
+  b41  he lets go, she turns, gives him her hand again      b53  apart: both spin, both kick (as they will one day), back into his arms
 
 Run: .venv/bin/python shorts/mom-dad-backstory/ballroom/build_script.py && scripts/render-parallel.sh shorts/mom-dad-backstory/ballroom; then ../join.sh"""
 import json
@@ -17,7 +17,7 @@ from scipy.spatial.transform import Rotation as R
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path[:0] = [ROOT, os.path.join(ROOT, "tools")]
-from animator import Actor, Fn, Track, ang, planted, skirt, under  # noqa: E402
+from animator import Actor, Fn, Track, ang, hang, planted, skirt, under  # noqa: E402
 from characters import cast  # noqa: E402
 from sets.ballroom import ballroom  # noqa: E402
 
@@ -28,7 +28,7 @@ END = round((B(65)) * 60) / 60
 PROPS, H = ballroom()
 
 # ============================================================ the pair: a middle that travels, a direction (dad -> mom), a distance; each with a turn of their own
-K = {k: Track(v) for k, v in dict(x=0.0, z=0.0, th=-PI / 2, d=4.6, turn=0.0, dturn=0.0, lat=0.0).items()}
+K = {k: Track(v) for k, v in dict(x=0.0, z=0.0, th=-PI / 2, d=3.5, turn=0.5, dturn=-0.5, lat=0.0).items()}
 
 
 def go(ch, n0, n1, v, ease="quad"):
@@ -43,9 +43,10 @@ dad = Actor(0, 0, 0, 0, sit=False, breathe=0.4, phase=0.7); mom = Actor(0, 0, 0,
 dad.c["px"] = Fn(lambda t: P(t, -K["d"].at(t) / 2, K["lat"].at(t))[0]); dad.c["pz"] = Fn(lambda t: P(t, -K["d"].at(t) / 2, K["lat"].at(t))[2]); dad.c["yaw"] = Fn(lambda t: K["th"].at(t) + K["dturn"].at(t))
 mom.c["px"] = Fn(lambda t: P(t, K["d"].at(t) / 2)[0]); mom.c["pz"] = Fn(lambda t: P(t, K["d"].at(t) / 2)[2]); mom.c["yaw"] = Fn(lambda t: K["th"].at(t) + PI + K["turn"].at(t))
 
-go("d", 32.0, 33.0, 3.5); go("d", 33.6, 35.0, 2.45)
+# b31: as they stood at the end of part 1 (see TUG there), leaning back, hand in hand; a last little pull each way, then on the drop he draws her in
+go("x", 31.2, 31.9, 0.14); go("x", 31.9, 32.8, 0.0); go("d", 33.0, 34.4, 2.45); go("turn", 33.0, 34.4, 0.0); go("dturn", 33.0, 34.4, 0.0)
 go("th", 33.6, 37.0, -PI / 2 + 1.0 * PI, "sine"); go("th", 37.0, 41.0, -PI / 2 + 2.08 * PI, "sine")                       # the waltz: half a turn a bar
-go("d", 41.0, 42.0, 2.95); go("turn", 41.8, 44.2, -4 * PI, "sine"); go("th", 41.0, 44.5, -PI / 2 + 2.0 * PI); go("d", 44.2, 45.0, 2.45)
+go("d", 41.0, 42.0, 2.95); go("turn", 41.8, 44.2, -2 * PI, "sine"); go("th", 41.0, 44.5, -PI / 2 + 2.0 * PI); go("d", 44.2, 45.0, 2.45)
 go("th", 45.0, 49.0, -PI / 2 + 2.35 * PI, "sine"); go("th", 49.0, 53.0, -PI / 2 + 4.0 * PI, "sine")
 go("x", 49.0, 51.0, 0.5, "sine"); go("z", 49.0, 50.0, 0.9, "sine"); go("z", 50.0, 52.0, -0.9, "sine"); go("x", 51.0, 53.0, 0.0, "sine"); go("z", 52.0, 53.0, 0.0, "sine")
 go("d", 53.0, 54.4, 4.3); go("turn", 53.05, 54.5, K["turn"].at(B(53)) + 2 * PI + PI / 2 - 0.25); go("dturn", 53.05, 54.5, -2 * PI - PI / 2 + 0.25)                                       # both spin away and open to the front
@@ -63,8 +64,8 @@ def walk(a, n0, n1, first, out=0.10, lift=0.10, every=1.0):
 
 for a, f in ((dad, "l"), (mom, "r")):
     for s in "lr":
-        a.f[s].k = [(-1e9, under(0.10), "step")]
-    walk(a, 32.0, 41.5, f)
+        a.f[s].k = [(-1e9, under(0.15, 0.75) if s == f else under(0.12, 0.10), "step")]                 # braced: the far foot in front
+    walk(a, 33.0, 41.5, f)
 walk(dad, 41.5, 53.0, "l"); walk(mom, 44.5, 53.0, "r")
 for n in (41.8, 43.0):                                          # turning on her toes
     mom.step("l", B(n), B(n + 0.4), under(-0.24, 0.10), 0.06); mom.step("r", B(n + 0.1), B(n + 0.5), under(-0.20, -0.10), 0.06)
@@ -82,14 +83,12 @@ half = lambda s: K["d"].at(s) / 2
 J = lambda s: (lambda actor, t, side: P(t, s * 0.27, 2.75 + 0.06 * math.sin(t * 2.6), 3.85 + 0.10 * math.sin(t * 6.44)))                    # the joined hands, out to the side
 WAIST = lambda actor, t, side: P(t, half(t) - 0.42, -1.30, 2.95)
 SHOULD = lambda actor, t, side: P(t, -half(t) + 0.42, -1.12, 4.42)
-UP = lambda s: (lambda actor, t, side: P(t, half(t) - 1.15 + 0.20 * s, 0.30, 5.55 + 0.06 * s))
 for a, l, r_ in ((dad, ang(0.05, 0.10), ang(0.05, 0.10)), (mom, ang(0.15, 0.22), ang(0.15, 0.22))):
     a.h["l"].k = [(-1e9, l, "step")]; a.h["r"].k = [(-1e9, r_, "step")]
-MEET = lambda s: (lambda actor, t, side: P(t, 0.20 + s * 0.25, 1.05, 3.55))
-dad.reach("l", B(31.4), B(32.3), ang(1.25, -0.05)); mom.reach("r", B(32.2), B(33.0), MEET(1)); dad.reach("l", B(32.4), B(33.0), MEET(-1))
+MEET = lambda s: (lambda actor, t, side: P(t, s * 0.03, 0.60, 3.32))
+dad.h["l"].k = [(-1e9, MEET(-1), "step")]; mom.h["r"].k = [(-1e9, MEET(1), "step")]; dad.h["r"].k = [(-1e9, ang(-0.35, 0.45), "step")]; mom.h["l"].k = [(-1e9, ang(-0.35, 0.45), "step")]
 dad.reach("l", B(33.8), B(35.0), J(-1)); mom.reach("r", B(33.8), B(35.0), J(1)); dad.reach("r", B(33.9), B(35.0), WAIST); mom.reach("l", B(34.0), B(35.1), SHOULD)
-dad.reach("l", B(41.0), B(41.8), UP(-1)); mom.reach("r", B(41.0), B(41.8), UP(1)); dad.reach("r", B(41.0), B(41.7), ang(0.10, 0.25)); mom.reach("l", B(41.1), B(41.8), ang(0.55, -0.35))
-mom.reach("l", B(42.4), B(43.2), ang(0.35, 1.15)); mom.reach("l", B(43.8), B(44.3), ang(0.8, 0.2))
+dad.reach("l", B(41.1), B(41.8), ang(0.75, 0.45)); mom.reach("r", B(41.1), B(41.7), ang(0.10, 0.62)); dad.reach("r", B(41.0), B(41.7), ang(0.10, 0.25)); mom.reach("l", B(41.1), B(41.7), ang(0.10, 0.62))      # she turns with her hands on her skirt, not on his hand
 dad.reach("l", B(44.2), B(45.0), J(-1)); mom.reach("r", B(44.2), B(45.0), J(1)); dad.reach("r", B(44.1), B(45.0), WAIST); mom.reach("l", B(44.3), B(45.1), SHOULD)
 for a in (dad, mom):
     for s in "lr":
@@ -110,7 +109,9 @@ for n in np.arange(35, 53, 1.0):                                # the sway: up o
     k = 1 if int(n) % 2 else -1
     for a, g in ((dad, 0.035), (mom, 0.05)):
         a.go(B(n - 0.45), B(n), tilt=g * k * (1 if a is dad else -1), rooty=0.0); a.go(B(n), B(n + 0.45), rooty=-0.05)
-dad.go(B(31.4), B(32.4), lean=0.10); dad.go(B(33.6), B(34.6), lean=0.0); dad.go(B(41.0), B(41.7), twist=-0.30, lean=0.08); dad.go(B(44.2), B(45.0), twist=0.0, lean=0.0)
+for a in (dad, mom):
+    a.keys(-1, "step", lean=-0.30); a.go(B(33.0), B(34.3), lean=0.0)
+dad.go(B(41.0), B(41.7), twist=-0.30, lean=0.08); dad.go(B(44.2), B(45.0), twist=0.0, lean=0.0)
 mom.go(B(41.6), B(42.4), lean=-0.08); mom.go(B(44.0), B(44.6), lean=0.0)
 
 
@@ -118,7 +119,7 @@ def gaze(a, b, n0, n1, amt=0.8, ease="quad", up=0.0, roll=None):
     y, x = a.look(B(n1), b.head(B(n1))); a.go(B(n0), B(n1), ease, hy=y * amt, hp=x * amt - up, **({} if roll is None else {"hr": roll}))
 
 
-gaze(mom, dad, 31.2, 32.0, 0.9, up=-0.18); gaze(mom, dad, 33.0, 34.0, 1.0, roll=0.08); gaze(dad, mom, 33.0, 34.2, 1.0); gaze(mom, dad, 38.0, 39.0, 1.0, roll=-0.10)
+gaze(mom, dad, 30.85, 30.9, 0.4); gaze(dad, mom, 30.85, 30.9, 0.4); gaze(mom, dad, 33.0, 34.0, 1.0, roll=0.08); gaze(dad, mom, 33.0, 34.2, 1.0); gaze(mom, dad, 38.0, 39.0, 1.0, roll=-0.10)
 mom.go(B(41.6), B(42.2), hp=-0.10, hr=0.0); gaze(mom, dad, 44.0, 44.8, 1.0, roll=0.10); mom.go(B(45.8), B(46.6), hy=-0.22, hp=0.14, hr=0.10); gaze(mom, dad, 47.6, 48.6, 1.0, roll=0.0)       # she looks down and away, and back
 dad.go(B(47.5), B(48.3), hr=0.06)
 for a in (dad, mom):
@@ -128,18 +129,15 @@ gaze(mom, dad, 56.3, 56.9, 1.0); gaze(dad, mom, 57.0, 58.0, 0.9); mom.go(B(57.2)
 mom.go(B(57.0), B(58.0), "quad", lean=-0.95, rooty=-0.30); mom.go(B(60.4), B(61.6), lean=0.0, rooty=0.0); dad.go(B(57.0), B(58.0), lean=0.46, twist=-0.20); dad.go(B(60.4), B(61.6), lean=0.0, twist=0.0)
 mom.go(B(62.0), B(63.5), hr=0.14, lean=0.10); dad.go(B(62.0), B(63.5), lean=0.10, hr=-0.05)
 
-# ---------- faces: his is the same as ever
-faces = []
-face = lambda f, s, e: faces.append({"char": "mom", "face": f, "start": round(B(s) if s > 31 else -1, 3), "end": round(B(e) if e < 90 else 99, 3)})
-face("neutral", 31, 33.1); face("ooh_pink", 33.1, 35.2); face("happy_pink", 35.2, 41.6); face("joy", 41.6, 44.6); face("ooh_pink", 44.6, 45.7); face("shy", 45.7, 47.0); face("happy_pink", 47.0, 53.4); face("smug", 53.4, 56.5); face("ooh_pink", 56.5, 59.0); face("happy_pink", 59.0, 99)
+faces = []                                                      # each has one face from start to end
 
 # ============================================================ light: off, on at the drop, out at the end
 spot, cold1, cold2 = H["lights"]
-spot = {**spot, "keys": [{"t": -1, "intensity": 0.0}, {"t": round(B(33) - 0.02, 3), "intensity": 0.0}, {"t": round(B(33), 3), "intensity": 1.5 * spot["intensity"]}, {"t": round(B(33.6), 3), "intensity": spot["intensity"]}, {"t": round(B(64.0), 3), "intensity": spot["intensity"]}, {"t": round(B(64.12), 3), "intensity": 0.0}]}
+spot = {**spot, "keys": [{"t": -1, "intensity": 0.0}, {"t": round(B(33) - 0.02, 3), "intensity": 0.0}, {"t": round(B(33), 3), "intensity": 1.15 * spot["intensity"]}, {"t": round(B(33.6), 3), "intensity": spot["intensity"]}, {"t": round(B(64.0), 3), "intensity": spot["intensity"]}, {"t": round(B(64.12), 3), "intensity": 0.0}]}
 cold = [{**c, "keys": [{"t": -1, "intensity": c["intensity"]}, {"t": round(B(64.0), 3), "intensity": c["intensity"]}, {"t": round(B(64.9), 3), "intensity": 0.0}]} for c in (cold1, cold2)]
 PROPS.append({**H["beam"], "show": [round(B(33), 3), round(B(64.05), 3)]})
 # what the camera comes out from behind: a column right by the lens
-PROPS.append({"size": [2.6, 16, 2.6], "pos": [4.3, 7.0, -13.2], "color": "#0A0E1C", "shape": "cylinder", "tess": 48, "show": [-1, round(B(33.4), 3)], "noShadow": True, "noCollide": True, "noContact": True})
+PROPS.append({"size": [2.6, 16, 2.6], "pos": [4.3, 7.0, -9.1], "color": "#0A0E1C", "shape": "cylinder", "tess": 48, "show": [-1, round(B(33.4), 3)], "noShadow": True, "noCollide": True, "noContact": True})
 
 # ============================================================ camera
 cam = lambda n, pos, target, fov, ease="quad": {"t": round(B(n), 3), "pos": pos, "target": target, "fov": fov, "ease": ease}
@@ -164,7 +162,7 @@ def ride(n0, n1, who, a, b, fov, y=4.75, m=6):
 
 
 shots = [
-    S(31, (30.9, [4.6, 3.6, -16.0], [4.0, 3.9, 0.0], 45), (31.3, [3.6, 3.6, -16.0], [2.6, 3.9, 0.0], 45, "linear"), (33, [0.3, 3.4, -15.2], [0.0, 4.3, 0.0], 45, "out"), (37, [-0.8, 3.0, -12.6], [0.0, 3.8, 0.0], 45, "sine")),
+    S(31, (30.9, [4.6, 4.0, -11.9], [4.0, 4.0, 0.0], 55), (31.3, [3.6, 4.0, -11.9], [2.6, 4.0, 0.0], 55, "linear"), (32.4, [0.25, 4.0, -11.6], [-0.15, 4.0, 0.0], 55, "out"), (33.2, [0.2, 3.9, -11.6], [-0.15, 4.0, 0.0], 55, "sine"), (37, [-0.8, 3.0, -12.2], [0.0, 3.8, 0.0], 46, "sine")),
     S(37, *orbit(37, 41, 0.35, -0.55, 9.2, 8.2, 6.6, 6.2, 3.7, 46)),
     S(41, (41, [0.4, 1.3, -11.0], [0.0, 3.4, 0.0], 48), (45, [-0.6, 1.5, -9.6], [0.0, 3.6, 0.0], 48, "sine")),
     S(45, *ride(45, 47, 1, (-3.7, 2.1, 5.3), (-3.3, 1.9, 5.2), 40), require=["mom"]),           # his head would fill the frame: he is left out of this one
@@ -177,7 +175,7 @@ shots = [
 shots = [{"type": "medium", "move": "static", "handheld": 0.55, "sway": 0.06, "follow": False, "focus": "mom", "require": ["dad", "mom"], "in": "cut", **s, "start": round(s["start"], 4)} for s in shots]
 
 RIG = {"dad": dad.bake(END + 0.1, FPS), "mom": mom.bake(END + 0.1, FPS)}
-ym = cast.young_mom(wind={"amp": 0.05, "rate": 0.5, "from": 0.9, "len": 1.4}); ym["accessories"] = [{"preset": "youngMomSkirt", "cloth": skirt(mom, END + 0.1, FPS)} if a == "youngMomSkirt" else a for a in ym["accessories"]]
+ym = cast.young_mom(hang=hang(mom, END + 0.1, FPS)); ym["accessories"] = [{"preset": "youngMomSkirt", "cloth": skirt(mom, END + 0.1, FPS)} if a == "youngMomSkirt" else a for a in ym["accessories"]]
 chars = {"dad": {**cast.young_dad(), "position": [2, 0, 0], "rotationY": 0, "bob": False, "autoWalk": False, "rig": RIG["dad"]}, "mom": {**ym, "position": [-2, 0, 0], "rotationY": 0, "bob": False, "autoWalk": False, "rig": RIG["mom"]}}
 L = H["light"]
 script = {
@@ -193,7 +191,7 @@ json.dump({"duration": END, "lines": []}, open(os.path.join(HERE, "build", "time
 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(T0), "-i", os.path.join(HERE, "..", "song.mp3"), "-vn", "-t", str(END), "-af", f"afade=t=out:st={END - 0.35}:d=0.35", "-ar", "48000", os.path.join(HERE, "build", "voice.wav")], check=True)
 
 bt = lambda i: round((i / FPS + T0 - 0.0425) / 0.4875, 2)
-for n, a, s, m in (("dad waist", dad, "r", 38), ("mom shoulder", mom, "l", 38), ("dad joined", dad, "l", 38), ("mom joined", mom, "r", 38), ("dad up", dad, "l", 43), ("mom up", mom, "r", 43), ("dad under her back", dad, "r", 59), ("dad dip hand", dad, "l", 59), ("mom dip hand", mom, "r", 59), ("meet dad", dad, "l", 33.2), ("meet mom", mom, "r", 33.2)):
+for n, a, s, m in (("dad waist", dad, "r", 38), ("mom shoulder", mom, "l", 38), ("dad joined", dad, "l", 38), ("mom joined", mom, "r", 38), ("dad under her back", dad, "r", 59), ("dad dip hand", dad, "l", 59), ("mom dip hand", mom, "r", 59), ("meet dad", dad, "l", 32), ("meet mom", mom, "r", 32)):
     t = B(m); print(f"  b{m} {n:18s} misses by {np.linalg.norm(a.hand_frame(s, t)[0] - a.hand_target(s, t)):.2f}")
 for n in ("dad", "mom"):
     v = np.array(RIG[n]["v"]).reshape(-1, 41)
@@ -205,4 +203,7 @@ for n in ("dad", "mom"):
         g = np.linalg.norm(v[:, o:o + 3], axis=1); hit = np.nonzero(g > 0.45)[0]
         if len(hit):
             print("  hip gap:", n, nm, "max", round(float(g.max()), 2), sorted({round(bt(i), 1) for i in hit})[:20])
+hold = [(34.9, 41), (45.2, 53), (58.0, 60.2), (61.8, 65)]          # her hand in his must not turn round: how far it rolls against the two of them while he holds it
+for a_, b_ in hold:
+    q = [R.from_euler("y", -K["th"].at(t)) * mom.hand_frame("r", t)[1] for t in np.arange(B(a_), B(b_), 1 / 30)]; print(f"  b{a_}-{b_}: her held hand turns at most {np.degrees(max((q[0].inv() * k).magnitude() for k in q)):.0f} deg")
 print("cuts:", [round(s["start"], 2) for s in shots], "ends", END)

@@ -430,7 +430,8 @@ class Character {
         const m = new B.Mesh(id + 'acc' + ai + (k ? '.' + k : ''), scene), vd = new B.VertexData();
         vd.positions = P; if (Nn) vd.normals = Nn; if (pr.UV) vd.uvs = pr.UV; vd.indices = pr.I || [...Array(P.length / 3).keys()];
         if (!Nn) { const nn = []; B.VertexData.ComputeNormals(P, vd.indices, nn); vd.normals = nn; }
-        vd.applyToMesh(m, !!a.wind || !!a.cloth);
+        vd.applyToMesh(m, !!a.wind || !!a.cloth || !!a.hang);
+        if (a.hang) (this.hangs ??= []).push(hangSetup(m, P, vd.indices, a.hang, pv));
         if (a.cloth) (this.cloths ??= []).push({ m, P0: Float32Array.from(P), ...a.cloth });
         if (a.wind) (this.windy ??= []).push({ m, P0: Float32Array.from(P), ...a.wind });
         const mt = new B.StandardMaterial(id + 'accMat' + k, scene);
@@ -440,7 +441,7 @@ class Character {
         if (a.color) mt.diffuseColor = Color3.FromHexString(a.color);
         if (a.normal) mt.bumpTexture = new B.Texture(a.normal, scene, false, false);
         mt.specularColor = new Color3(0.08, 0.08, 0.08); mt.backFaceCulling = !pr.doubleSided; // OBJ accessories are rewound outward by tools/obj-to-glb.py, so culling hides only inner faces
-        m.material = mt; m.parent = this.j[a.joint || 'root']; m.receiveShadows = true; m.metadata = { faceWear: !!a.faceWear, show: a.show ? a.show.map(parseT) : null }; shadow.addShadowCaster(m);
+        m.material = mt; m.parent = this.j[a.joint || 'root']; m.receiveShadows = a.alpha !== 'test'; m.metadata = { faceWear: !!a.faceWear, show: a.show ? a.show.map(parseT) : null }; shadow.addShadowCaster(m);
       });
     }
     if (cfg.scale) this.root.scaling.setAll(cfg.scale);
@@ -458,6 +459,25 @@ class Character {
       for (let i = 0; i < P0.length; i += 3) {
         const x = P0[i], y = P0[i + 1], z = P0[i + 2], d = Math.min(1.3, Math.max(0, (y0 - y) / L)), k = d * d * (3 - 1.2 * d) / 1.8, ph = f * t - y * -1.5 + x * 0.9;
         P[i] = x + k * (px + A * (S(ph) + 0.35 * S(2.1 * ph + z * 2))); P[i + 1] = y + k * A * 0.25 * S(ph + 1); P[i + 2] = z + k * (pz + A * 0.6 * S(ph * 0.8 + 2 + x));
+      }
+      w.m.updateVerticesData(B.VertexBuffer.PositionKind, P);
+    }
+  }
+  // accessory "hang": hang(actor, dur, fps) (tools/animator.py): every loose strand is a pendulum on its root: it hangs straight down however the head is held, lags behind turns and swings out after them
+  setHang(t) {
+    for (const w of this.hangs || []) {
+      const n = w.v.length / 6, f = Math.min(n - 1, Math.max(0, (t - w.t0) * w.fps)), i = Math.min(n - 2, Math.floor(f)), u = f - i, g = [0, 1, 2, 3, 4, 5].map(k => w.v[i * 6 + k] + (w.v[i * 6 + 6 + k] - w.v[i * 6 + k]) * u), P = w.buf;
+      for (const s of w.strands) {
+        let dx = g[0] + (g[3] - g[0]) * s.mix, dy = g[1] + (g[4] - g[1]) * s.mix, dz = g[2] + (g[5] - g[2]) * s.mix; const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L;
+        let ax = -dz, az = dx; const sn = Math.hypot(ax, az), full = Math.atan2(sn, -dy); if (sn > 1e-5) { ax /= sn; az /= sn; }   // the turn from "down on the head" to "down in the world": axis (0,-1,0) x d
+        for (let k = 0; k < s.ids.length; k++) {
+          const o = s.ids[k] * 3, x = w.P0[o] - s.root[0], y = w.P0[o + 1] - s.root[1], z = w.P0[o + 2] - s.root[2], q = Math.min(1, s.q[k]), an = full * q * q * (3 - 2 * q) * 0.92, c = Math.cos(an), sa = Math.sin(an), dot = (ax * x + az * z) * (1 - c);
+          let X = x * c - az * y * sa + ax * dot + s.root[0], Y = y * c + (az * x - ax * z) * sa + s.root[1], Z = z * c + ax * y * sa + az * dot + s.root[2];
+          const yy = Y + w.pv[1];   // model height: not into the head (round, 4 to 5.2) nor the chest (below 4)
+          const r0 = Math.hypot(w.P0[o], w.P0[o + 2]), rr = Math.hypot(X, Z), lim = Math.min(r0, 0.66); if (yy > 3.95 && yy < 5.25 && rr < lim) { X *= lim / (rr || 1); Z *= lim / (rr || 1); }
+          if (yy <= 3.95 && Math.abs(X) < 1 && Z > -0.1 && Z < 0.54) Z = 0.54;
+          P[o] = X; P[o + 1] = Y; P[o + 2] = Z;
+        }
       }
       w.m.updateVerticesData(B.VertexBuffer.PositionKind, P);
     }
@@ -1064,6 +1084,21 @@ export const LIGHTING = {
 let BLUR_CANVAS = null;
 let SPOT_SHADOWS = [], MIRRORS = [], HEMI, RIM, LBASE, LCUR = null, SUN, GLOW = null, PROPS = [], MOTES = [], SHOTS, PIPE, engine, scene, camera, glCanvas, out2d, outCanvas, chars = {}, S_, TL;
 
+function hangSetup(m, P, I, hang, pv) {   // the loose strands of a hair: its separate pieces that come down lower than hang.below (model height)
+  const key = new Map(), id = [], par = []; for (let i = 0; i < P.length; i += 3) { const k = P[i].toFixed(4) + ',' + P[i + 1].toFixed(4) + ',' + P[i + 2].toFixed(4); if (!key.has(k)) { key.set(k, par.length); par.push(par.length); } id.push(key.get(k)); }
+  const f = (x) => { while (par[x] !== x) x = par[x] = par[par[x]]; return x; };
+  for (let i = 0; i < I.length; i += 3) { par[f(id[I[i + 1]])] = f(id[I[i]]); par[f(id[I[i + 2]])] = f(id[I[i]]); }
+  const by = new Map(); id.forEach((k, i) => { const r = f(k); if (!by.has(r)) by.set(r, []); by.get(r).push(i); });
+  const strands = []; let n = 0;
+  for (const ids of by.values()) {
+    let top = ids[0], low = ids[0]; for (const i of ids) { if (P[i * 3 + 1] > P[top * 3 + 1]) top = i; if (P[i * 3 + 1] < P[low * 3 + 1]) low = i; }
+    if (P[low * 3 + 1] + pv[1] > (hang.below ?? 4.45)) continue;
+    const near = ids.filter(i => P[i * 3 + 1] > P[top * 3 + 1] - 0.12), root = [0, 1, 2].map(c => near.reduce((s, i) => s + P[i * 3 + c], 0) / near.length), len = root[1] - P[low * 3 + 1];
+    strands.push({ ids, root, q: ids.map(i => Math.max(0, (root[1] - P[i * 3 + 1]) / len) * 1.15), mix: (n++ * 0.618) % 1 });
+  }
+  return { m, P0: Float32Array.from(P), buf: Float32Array.from(P), strands, pv, ...hang };
+}
+
 function studTexture(hex) {
   const t = new B.DynamicTexture('studs', { width: 128, height: 128 }, scene, true);
   const g = t.getContext();
@@ -1549,7 +1584,7 @@ function charState(id, t) {
   if (cfg.armDrag) { const dx = armDragAt(id, t); p.lArmR += dx; p.rArmR += dx; }
   c.apply(p, x, y, z, yaw);
   if (cfg.rig) applyRig(c, cfg.rig, t);
-  c.setButton(t); c.setFace(t); c.setPencil(t); c.setCloth(t);
+  c.setButton(t); c.setFace(t); c.setPencil(t); c.setCloth(t); c.setHang(t);
 }
 let ACTIONS = [], FILL = null, FILL_BASE = null, WATERS = [], RIPPLE_INIT = () => {};
 const FACES = {};

@@ -78,14 +78,15 @@ def bun_grey():
 def main():
     G = groups(SRC); t = (G["torso"][0].min(0) + G["torso"][0].max(0)) / 2; org = np.array([t[0], G["torso"][0].min(0)[1] - 2.0, t[2]], np.float32)      # the rig: feet at y 0, +z front
     im = np.asarray(Image.open(os.path.join(ROOT, "assets/accessories/src/young_mom_hair_diff.png")).convert("RGBA")).astype(np.float64)
-    L = im[..., :3] @ [0.299, 0.587, 0.114]; op = im[..., 3] > 128; want = 1.22 * bun_grey(); L = np.clip(L * want / L[op].mean(), 0, 255); print("hair brightness", round(float(want)))
+    L = im[..., :3] @ [0.299, 0.587, 0.114]; op = im[..., 3] > 128; want = 0.62 * bun_grey(); L = np.clip(L * want / L[op].mean(), 0, 255); print("hair brightness", round(float(want)))
     for _ in range(24):                                           # colour under the see-through texels: the nearest strand's, so the edges do not turn pale
         m = op.copy(); acc = np.zeros_like(L); cnt = np.zeros_like(L)
         for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
             q = np.roll(m, (dy, dx), (0, 1)); acc += np.where(q, np.roll(L, (dy, dx), (0, 1)), 0); cnt += q
         new = ~m & (cnt > 0); L[new] = acc[new] / cnt[new]; op = op | new
     g = np.dstack([L, L, L, im[..., 3]]).astype(np.uint8); buf = io.BytesIO(); Image.fromarray(g).save(buf, "PNG")
-    P, N, UV, I = G["handle"]; P = P - org; glb(os.path.join(ROOT, "assets/accessories/young_mom_hair.glb"), [(P, N, UV, I, buf.getvalue(), (1, 1, 1, 1))])
+    P, N, UV, I = G["handle"]; P = P - org; c = np.array([(P[:, 0].min() + P[:, 0].max()) / 2, 4.5, 0.0]); N = P - c; N[:, 1] = np.maximum(N[:, 1], -0.1) + 0.7; N = (N / np.linalg.norm(N, axis=1, keepdims=True)).astype(np.float32)    # lit like one round head of hair: the strands are flat cards seen from both sides, their backs came out black
+    glb(os.path.join(ROOT, "assets/accessories/young_mom_hair.glb"), [(P, N, UV, I, buf.getvalue(), (1, 1, 1, 1))])
     mn, mx = P.min(0), P.max(0); print("  hair: top", round(float(mx[1]), 3), "offset", np.round([(mn[0] + mx[0]) / 2, 0, (mn[2] + mx[2]) / 2], 3))
     sk = [(G[k][0] - org, *G[k][1:3], G[k][3], None, (0.035, 0.035, 0.042, 0.5)) for k in ("skirt2", "skirt2_3", "skirt2_2")]; glb(os.path.join(ROOT, "assets/accessories/young_mom_skirt.glb"), sk)
     A = np.concatenate([s[0] for s in sk]); mn, mx = A.min(0), A.max(0); print("  skirt: top", round(float(mx[1]), 3), "offset", np.round([(mn[0] + mx[0]) / 2, 0, (mn[2] + mx[2]) / 2], 3))

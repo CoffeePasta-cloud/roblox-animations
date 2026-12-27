@@ -166,8 +166,8 @@ class Actor:
         """Stand on it until t0, put it down at t1; `lift` is how high it comes off the floor (0 = it slides)."""
         f = self.f[side]; a, b, u = f.seg(t0); f.cut(t0); f.add(t0, a if u == 0 else (lambda actor, t, s, a=a, b=b, u=u: a(actor, t, s) + (b(actor, t, s) - a(actor, t, s)) * u), "step" if u == 0 else "quad"); f.add(t1, target, ease); self.up[side].append((t0, t1, lift)); return self
 
-    def scoot(self, t0, t1, x, steps=2, out=0.24, lift=0.20):
-        """Slide along the seat to world x, the legs shuffling along: the leading leg opens and comes down, the other one follows."""
+    def scoot(self, t0, t1, x, steps=2, out=0.34, lift=0.0):
+        """Slide along the seat to world x, the legs shuffling along, down on the seat all the time (the user's wish; lift > 0 raises them): the leading leg opens, the other one follows."""
         x0 = self.c["px"].at(t0); s = 1 if (x - x0) * math.cos(self.c["yaw"].at(t0)) > 0 else -1; a, b = ("l", "r") if s > 0 else ("r", "l")
         self.key("px", t0, x0); la, lb = self.c[a + "o"].at(t0), self.c[b + "o"].at(t0); T = (t1 - t0) / steps
         for n in range(steps):
@@ -384,3 +384,18 @@ def skirt(actor, dur, fps=60, t0=0.0, top=-0.45, length=2.5):
         d = p - b; c, s = math.cos(yaw), math.sin(yaw); lx, lz = c * d[0] - s * d[1], s * d[0] + c * d[1]
         v += [round(float(max(-1.1, min(1.1, hem - yaw))), 4), round(float(fl), 4), round(float(max(-0.9, min(0.9, 0.8 * lx)) + 0.8 * h[0]), 4), round(float(max(-0.9, min(0.9, 0.8 * lz)) + 0.8 * h[2]), 4)]
     return {"t0": t0, "fps": fps, "top": top, "len": length, "v": v}
+
+
+def hang(actor, dur, fps=60, t0=0.0, length=0.95):
+    """Bake for a hair accessory's "hang": which way is down for a loose strand, in the head's own frame: a pendulum on the head, a quick and a slow one (each strand takes a mix)."""
+    dt = 1 / (4 * fps); v = []; G = np.array([0, -length, 0.0]); st = [[actor.head(t0) + G, np.zeros(3), k, c] for k, c in ((85, 6.5), (42, 4.0))]
+    for i in range(int(round((dur - t0) * fps)) + 2):
+        for k in range(4):
+            t = t0 + i / fps + k * dt; h = actor.head(t)
+            for s in st:
+                s[1] = s[1] + (s[2] * (h + G - s[0]) - s[3] * s[1]) * dt; s[0] = s[0] + s[1] * dt
+                d = s[0] - h; n = np.linalg.norm(d); s[0] = h + d * (min(1.25, max(0.8, n / length)) * length / n)
+        hq = R.from_euler("y", actor.val("yaw", t) + actor.val("hy", t)) * R.from_euler("x", actor.val("hp", t)) * R.from_euler("z", actor.val("hr", t))
+        for s in st:
+            d = hq.inv().apply(s[0] - h); v += [round(float(c), 4) for c in d / np.linalg.norm(d)]
+    return {"t0": t0, "fps": fps, "v": v}
