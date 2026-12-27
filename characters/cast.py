@@ -40,7 +40,7 @@ def young_dad(extra=()):
 
 def young_mom(extra=(), hang=None):
     """Mom in her youth: long wavy hair in her bun's colour, black corset, gloves and tulle skirt (the user's model), and the one face the user gave her. hang: hang(actor, dur) of tools/animator.py: her loose strands fall and swing."""
-    return {"outfit": "youngMom", "body": "female", "face": "young_mom", "colors": skin(),
+    return {"outfit": "youngMom", "body": "female", "face": "young_mom_pink", "colors": skin(),
             "accessories": [{"preset": "youngMomHair", "color": "#7A4E2D", **({"hang": hang} if hang else {})}, "youngMomSkirt", *extra]}
 
 

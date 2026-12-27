@@ -99,4 +99,5 @@ for s in (-1, 1):
 for k in (0, 1):
     stroke(d, bez((0.40 + 0.02 * k, 0.215 + 0.04 * k), (0.5, 0.200 + 0.04 * k), (0.60 - 0.02 * k, 0.215 + 0.04 * k)), 0.003, 0.003, (150, 100, 76, 190))   # forehead
 save(blush(g, y=0.585, dx=0.255, a=95), "granny")
+save(blush(user("young_mom"), **PINK), "young_mom_pink")          # young mom: the user's face, blushing
 save(blush(user("happy"), y=0.585, dx=0.255), "happy_pink"); save(blush(user("ooh"), y=0.575, dx=0.255), "ooh_pink")

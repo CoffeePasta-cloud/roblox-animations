@@ -21,7 +21,7 @@ from scipy.spatial.transform import Rotation as R
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path[:0] = [ROOT, os.path.join(ROOT, "tools")]
-from animator import Actor, Prop, Track, ang, planted, under, world  # noqa: E402
+from animator import Actor, Prop, Track, ang, body, free, planted, under, world  # noqa: E402
 from characters import cast  # noqa: E402
 from sets.living_room import living_room  # noqa: E402
 from zfight import zfight_check  # noqa: E402
@@ -74,13 +74,13 @@ clicks, shakes = [], []
 
 def tap(a, side, n, P, Rr, d=0.17):
     """A press of the button on beat n: the whole arm jabs at the TV and springs back."""
-    t = B(n); a.reach(side, t - 0.20, t - 0.09, ang(P + 0.07, Rr)); a.reach(side, t - 0.09, t, ang(P - d, Rr), "in"); a.reach(side, t, t + 0.20, ang(P, Rr)); clicks.append(t)
+    t = B(n); clicks.append(t); t -= 0.045; a.reach(side, t - 0.20, t - 0.09, ang(P + 0.10, Rr)); a.reach(side, t - 0.09, t, ang(P - 1.6 * d, Rr), "in"); a.reach(side, t, t + 0.20, ang(P, Rr))      # keyed early and big: the arm is on a spring
 
 
 def aim(x, y, z):
     """An arm stretched out in a world direction."""
     d = np.array([x, y, z], float); d /= np.linalg.norm(d)
-    return lambda actor, t, side: actor.torso_point(np.array([1.5 if side == "l" else -1.5, 3.65, 0.0]), t) + 1.92 * d
+    return free(lambda actor, t, side: actor.torso_point(np.array([1.5 if side == "l" else -1.5, 3.65, 0.0]), t) + 1.92 * d)
 
 
 # ---------- b0: watching TV. Nobody moves; b3: both eyes drop to the remote
@@ -112,7 +112,7 @@ y, x = mom.look(G1, REST); mom.go(B(8.8), B(9.2), tilt=-0.03, lean=-0.06, hr=0.0
 rem.held(G1, mom, "r", local=(0, -0.2, 0.05), blend=0.14, spin=lambda t: 2 * PI * float(np.interp(t, [G1 + 0.22, B(10.65)], [0, 1])) if t < B(13) else 0.0)
 mom.reach("r", G1, G1 + 0.20, ang(1.9, 0.55)); mom.reach("r", G1 + 0.20, B(10.3), ang(2.05, 0.15)); mom.reach("r", B(10.3), B(10.6), ang(1.42, -0.02))
 mom.go(G1 + 0.03, B(10.2), tilt=-0.07, lean=-0.10, twist=0.0, hy=0.05, hp=-0.10, hr=-0.10); mom.go(B(10.4), B(10.95), tilt=0.0, lean=-0.04, hy=0.05, hp=0.02, hr=0.08)
-mom.reach("l", B(9.6), B(10.1), ang(1.2, 0.9)); mom.reach("l", B(10.3), B(10.8), ang(0.78, -0.10))
+mom.reach("l", B(9.45), B(9.8), ang(1.70, 0.30)); mom.reach("l", B(9.8), B(10.2), ang(1.70, 0.65)); mom.reach("l", B(10.3), B(10.8), ang(0.78, -0.10))
 tap(mom, "r", 11, 1.40, -0.02)
 dad.go(B(9.5), B(9.9), hy=0.72, hp=0.12); dad.go(B(10.0), B(10.4), hp=-0.02); dad.reach("l", B(9.8), B(10.3), ang(0.75, -0.02)); dad.go(B(10.4), B(10.9), hy=0.0, hp=0.0, tilt=0.0, twist=0.0)
 
@@ -175,7 +175,7 @@ def rise(a, t0, t1, x, z, yaw=None):
 G4 = B(19.25)
 mom.go(B(16.5), B(17.2), hr=0.0, hy=0.0, hp=0.03); g4 = rem.at(G4)[0] + np.array([0.05, 0.05, -0.42])
 DX4, DZ4 = g4[0] + 1.62, g4[2] - 1.50
-rise(dad, B(17.4), B(18.15), 3.95, DZ4, PI / 2); dad.go(B(17.3), B(17.7), hy=0.0, hp=0.0); dad.reach("l", B(17.4), B(18.1), ang(-0.25, 0.10)); dad.reach("r", B(17.4), B(18.05), ang(0.25, 0.10))
+rise(dad, B(17.4), B(18.15), 3.95, DZ4, PI / 2); dad.go(B(17.3), B(17.7), hy=0.0, hp=0.0); dad.reach("l", B(17.4), B(18.1), ang(-0.25, 0.10)); dad.reach("r", B(17.3), B(17.55), ang(1.15, -0.25)); dad.reach("r", B(17.75), B(18.2), ang(0.25, 0.10))
 dad.moonwalk(B(18.15), G4 - 0.02, DX4, n=4); dad.go(B(18.0), B(18.4), lean=0.13, hp=0.10); dad.go(B(18.6), B(19.2), lean=0.04, hp=0.16)
 dad.reach("l", B(18.1), B(18.5), ang(2.3, -0.42)); dad.reach("l", B(19.0), B(19.4), ang(0.2, 0.15))                                       # fingers to the brim of a hat he does not have
 dad.reach("r", B(18.7), G4, world(*g4)); rem.held(G4, dad, "r", local=(0, -0.2, 0.05), blend=0.18)
@@ -185,7 +185,7 @@ y, x = mom.look(B(19.8), mom.hand_frame("r", B(19.0))[0]); mom.go(B(19.35), B(19
 # ---------- b19.5: he spins to the front, the remote goes from hand to hand, up on his toes: click (b20.5)
 DX, DZ = 1.45, 1.75
 dad.go(B(19.5), B(20.3), px=DX, pz=DZ, lean=0.0, hp=0.0); dad.spin(B(19.5), B(20.3), yaw=PI + 2 * PI, cross="r")
-dad.reach("r", B(19.42), B(19.72), ang(1.0, -0.62)); dad.reach("l", B(19.5), B(19.80), ang(1.0, -0.62)); rem.held(B(19.86), dad, "l", local=(0, -0.2, 0.05), blend=0.10)
+dad.reach("r", B(19.42), B(19.72), body(-0.5, 3.1, 1.75)); dad.reach("l", B(19.5), B(19.80), body(0.45, 3.0, 1.75)); rem.held(B(19.86), dad, "l", local=(0, -0.2, 0.05), blend=0.10)
 for s in "lr":
     dad.step(s, B(20.12), B(20.38), under(-0.12, -0.78), 0.0)                                                                              # toe stand
 dad.go(B(20.1), B(20.4), lean=-0.16, hp=0.10); dad.reach("l", B(20.02), B(20.32), ang(1.45, 0.0)); dad.reach("r", B(20.0), B(20.42), ang(-0.30, 0.95)); tap(dad, "l", 20.5, 1.46, 0.0)
@@ -220,7 +220,7 @@ def shared(t0, t1):
     def f(t):
         a, b = dad.hand_frame("l", t)[0], mom.hand_frame("r", t)[0]; u = 1.0 if t >= t1 else (t - t0) / (t1 - t0)
         if u >= 1:
-            x = (a - b) / np.linalg.norm(a - b); y = np.array([0, 1.0, -0.45]); y -= x * (x @ y); y /= np.linalg.norm(y); return (a + b) / 2 + 0.06 * y, R.from_matrix(np.column_stack([np.cross(y, x), y, x]))
+            x = a - b + np.array([1.5, 0, 0]); x /= np.linalg.norm(x); y = np.array([0, 1.0, -0.45]); y -= x * (x @ y); y /= np.linalg.norm(y); return (a + b) / 2 + 0.06 * y, R.from_matrix(np.column_stack([np.cross(y, x), y, x]))
         u = u * u * (3 - 2 * u); h, q = dad.hand_frame("l", t); r0 = q * R.from_euler("x", PI / 2); p0 = h + q.apply([0, -0.2, 0.05]); y = np.array([0, 0.912, -0.41]); x = np.array([1.0, 0, 0])
         p1, r1 = a - E * x + 0.06 * y, R.from_matrix(np.column_stack([np.cross(y, x), y, x])); return p0 + (p1 - p0) * u, r0 * R.from_rotvec((r0.inv() * r1).as_rotvec() * u)
     return f
@@ -233,9 +233,9 @@ pull(B(21.8), B(22.1), x=0.42); strain(21.8, 22.1, -0.40, -0.02); mom.go(B(21.82
 pull(B(22.35), B(22.65), x=-0.36); strain(22.35, 22.65, -0.02, -0.40); mom.go(B(22.35), B(22.65), px=-1.90); dad.go(B(22.37), B(22.67), px=1.38)                                  # her
 # b23: one arm, no effort. She flies towards him, two steps to keep up, the remote slips out of her hand and goes up in the air
 OFF = B(23.55)
-pull(Y5 - 0.02, OFF, "in", x=0.95, y=4.35); dad.go(Y5 - 0.02, OFF, lean=-0.34, px=2.30); mom.go(Y5, B(23.35), lean=0.30)
+pull(Y5 - 0.02, OFF, "in", x=1.30, y=4.05); dad.go(Y5 - 0.02, OFF, lean=-0.34, px=2.70); mom.go(Y5, B(23.35), lean=0.14)
 CZM = 0.95; HX = -0.55                                          # where she falls
-mom.go(Y5, OFF, "in", px=HX - 0.15); mom.go(Y5, OFF, pz=CZM + 0.2); mom.go(OFF, B(24.0), "out", px=HX + 0.10, pz=CZM)
+mom.go(Y5, OFF, "in", px=HX - 0.55); mom.go(Y5, OFF, pz=CZM + 0.2); mom.go(OFF, B(24.0), "out", px=HX + 0.10, pz=CZM)
 mom.step("l", Y5, B(23.32), under(0.10, 0.55), 0.18); mom.step("r", B(23.25), B(23.6), under(0.10, 0.60), 0.18)
 S0, C6 = B(23.65), B(25)                                         # her feet shoot out from under her; he has her
 mom.step("l", S0, B(24.45), under(0.05, 1.50), 0.45, "out"); mom.step("r", S0 + 0.06, B(24.55), under(0.16, 1.42), 0.28, "out"); mom.go(B(24.0), C6, px=HX)
@@ -260,6 +260,7 @@ y, x = dad.look(B(27), mom.head(B(27))); dad.go(B(26.4), B(26.8), hy=y * 0.75, h
 
 # ---------- TUG 2 (b27.2, a hard cut): on their feet, both ends taken, a tug of war; the last pull holds: this is the pose part 2 starts in
 T2 = B(27.2); J2 = T2 - 0.002; ZF = 3.0
+dad.hard_cut(T2); mom.hard_cut(T2)
 for ch, v in (("x", 0.0), ("y", 3.42), ("z", ZF + FARL)):
     pull(J2, T2, "step", **{ch: v})
 for a, s, far, yw in ((dad, 1, "l", YD), (mom, -1, "r", YM)):

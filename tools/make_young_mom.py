@@ -2,7 +2,7 @@
 
 python3 tools/make_young_mom.py  ->  assets/accessories/young_mom_hair.glb (texture turned grey, as bright as the bun's, so the same "color" gives the same hair)
                                      assets/accessories/young_mom_skirt.glb (three see-through layers)
-Her clothes: tools/clothing-bake.py assets/clothing/src/young_mom.obj assets/clothing/src/young_mom_diff.png assets/clothing/young_mom.png --front=+z --skin-exact "#EAB892" --exact-tol 14 --gamma 1.7
+                                     assets/clothing/young_mom.png (baked by tools/clothing-bake.py, then a black fade down the legs from the hips: her skin does not shine through the skirt)
 Dad's tuxedo: the same with young_dad, --front=+x --skin-exact "#EAB892,#0D69AC,#1067AB" --exact-tol 24 --gamma 1.7 (the blue is the bare body under the collar)"""
 import io
 import json
@@ -93,3 +93,15 @@ def main():
 
 
 main()
+
+# her clothes: the bake, then the black fade (user's wish): black at the hips and thighs, gone at the shin
+import subprocess
+out = os.path.join(ROOT, "assets/clothing/young_mom.png")
+subprocess.run([sys.executable, os.path.join(ROOT, "tools/clothing-bake.py"), SRC, os.path.join(ROOT, "assets/clothing/src/young_mom_diff.png"), out, "--front=+z", "--skin-exact", "#EAB892", "--exact-tol", "14", "--gamma", "1.7"], check=True)
+im = np.asarray(Image.open(out).convert("RGBA")).astype(np.float64) / 255; S = 144
+u = 1 - np.clip((np.arange(S) - 8) / 128, 0, 1); a = 0.97 * (1 - np.clip((u - 0.45) / 0.42, 0, 1)); a = a * a * (3 - 2 * a)          # down the leg: 0 = hip, 1 = sole (the atlas has the hip at the bottom / right)
+for row in (3, 4):
+    for slot, f in ((0, a[None, :]), (1, a[None, :]), (3, np.full((1, 1), 1.0)), (4, a[:, None]), (5, a[:, None])):                # sides (lying), top, front and back
+        t = im[row * S:(row + 1) * S, slot * S:(slot + 1) * S]; f = np.broadcast_to(f, (S, S)); oa = f + t[..., 3] * (1 - f)
+        rgb = (np.array([0.035, 0.035, 0.042]) * f[..., None] + t[..., :3] * (t[..., 3] * (1 - f))[..., None]) / np.maximum(oa, 1e-6)[..., None]; t[..., :3] = rgb; t[..., 3] = oa
+Image.fromarray((im * 255).round().astype(np.uint8)).save(out)
