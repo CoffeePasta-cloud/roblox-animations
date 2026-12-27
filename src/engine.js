@@ -2136,7 +2136,7 @@ const pickable = (m) => m.isEnabled() && m.isVisible && m.isPickable && m.name !
 // pose the scene at t and list what is wrong with the view: subject out of frame, blocked, face turned away, camera inside a prop
 // all meshes of a prop group (a prop and the props parented to it) and their world bounding box
 function propGroup(pr) {
-  const ms = [pr.m, ...pr.m.getChildMeshes(false)];
+  const ms = [pr.m, ...pr.m.getChildMeshes(false)].filter(m => m.getBoundingInfo);   // a model prop hangs on a bare node
   let mn = new Vector3(1e9, 1e9, 1e9), mx = new Vector3(-1e9, -1e9, -1e9);
   for (const m of ms) { const bb = m.getBoundingInfo().boundingBox; mn = Vector3.Minimize(mn, bb.minimumWorld); mx = Vector3.Maximize(mx, bb.maximumWorld); }
   return { ms, mn, mx };

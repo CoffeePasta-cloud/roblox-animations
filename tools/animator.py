@@ -3,7 +3,8 @@ held, thrown and caught.
 
     from animator import Actor, Prop, bake
     dad = Actor(x=2.4, y=1.5, z=6.1, yaw=PI, sit=True)
-    dad.key("lean", 0, 0.0); dad.key("lean", 1.2, 0.2, "outBack")          # channels: px py pz yaw rooty lean twist tilt | hy hp hr (head) | lt rt (wrist roll)
+    dad.key("lean", 0, 0.0); dad.key("lean", 1.2, 0.2, "outBack")          # channels: px py pz yaw rooty lean twist tilt | hy hp hr (head) | lt rt (wrist roll) | lo ro ll rl (seated legs)
+    dad.step("l", 2.0, 2.3, planted(1.2, 3.0)); dad.foot("r", 2.5, under(0.1, 1.6, 1.4))   # standing feet: planted in the world or moving with the body; scoot() slides along a seat
     dad.hand("l", 1.0, ang(0.8, -0.2)); dad.hand("l", 1.3, world(0, 2.3, 5.2), "in")
     chars["dad"]["rig"] = dad.bake(dur, fps)                               # the engine plays it back (applyRig)
 
@@ -11,7 +12,7 @@ Character frame: feet y 0, faces +z, its left is +x. Hand targets are the middle
 ang(P, R): the arm pitched / rolled as in the engine's lArmP / lArmR, moving with the torso; body(x, y, z): a place in the character's frame;
 world(x, y, z): a place in the world; or any function of (actor, t) that returns a world point. The arm is rigid (R6), so a target that is
 nearer or further than REACH slides the shoulder a little (SLIDE at most). Head angles are kept against the character, not the torso, so the
-face stays steady while the body moves."""
+face stays steady while the body moves. Standing legs are solved the same way, from the hips to the feet: the hips drop when the feet are apart."""
 import bisect
 import math
 
@@ -43,12 +44,13 @@ EASE = {
 
 class Track:
     """Keys (t, value, ease into that key); holds its ends."""
+    edits = 0
 
     def __init__(self, v0=0.0):
         self.k = [(-1e9, v0, "step")]
 
     def add(self, t, v, ease="quad"):
-        self.k.append((t, v, ease)); self.k.sort(key=lambda q: q[0])
+        Track.edits += 1; self.k.append((t, v, ease)); self.k.sort(key=lambda q: q[0])
 
     def seg(self, t):
         i = bisect.bisect_right(self.k, t, key=lambda q: q[0]) - 1; a = self.k[max(i, 0)]
@@ -61,6 +63,10 @@ class Track:
 
     def at(self, t):
         a, b, u = self.seg(t); return a + (b - a) * u
+
+    def cut(self, t):
+        """Forget what was keyed after t."""
+        Track.edits += 1; self.k = [q for q in self.k if q[0] <= t]
 
 
 def ang(P, Rr, reach=REACH):
@@ -78,6 +84,26 @@ def world(x, y, z):
     return lambda actor, t, side: np.array([x, y, z], float)
 
 
+def arc(c, a, b, u):
+    """From a to b on an arc round c."""
+    da, db = a - c, b - c; la, lb = np.linalg.norm(da), np.linalg.norm(db); w = math.acos(max(-1.0, min(1.0, float(da @ db) / (la * lb))))
+    if w < 1e-3 or w > 3.1:
+        return a + (b - a) * u
+    return c + (da / la * math.sin((1 - u) * w) + db / lb * math.sin(u * w)) / math.sin(w) * (la + (lb - la) * u)
+
+
+def planted(x, z, y=None):
+    """A place on the floor for a foot (y None: the floor the character stands on)."""
+    return lambda actor, t, side: np.array([x, actor.c["py"].at(t) if y is None else y, z], float)
+
+
+def under(out=0.0, fwd=0.0, up=0.0):
+    """A foot that moves with the body: `out` studs outward of the hip, `fwd` ahead of it, `up` off the floor."""
+    def f(actor, t, side):
+        o, q = actor.root(t); return o + q.apply([(0.5 + out) * (1 if side == "l" else -1), up, fwd])
+    return f
+
+
 def swing(a, b):
     """The shortest turn that takes direction a to direction b."""
     a, b = a / np.linalg.norm(a), b / np.linalg.norm(b); c = np.cross(a, b); w = 1 + float(a @ b)
@@ -90,13 +116,13 @@ FWD = R.from_euler("x", -PI / 2)
 
 
 class Actor:
-    CH = ("px", "py", "pz", "yaw", "rooty", "lean", "twist", "tilt", "hy", "hp", "hr", "lt", "rt", "sit", "ll", "rl", "mj")
+    CH = ("px", "py", "pz", "yaw", "rooty", "lean", "twist", "tilt", "hy", "hp", "hr", "lt", "rt", "sit", "ll", "rl", "lo", "ro", "mj")
 
     def __init__(self, x, y, z, yaw, sit=True, breathe=0.6, phase=0.0):
         self.c = {k: Track() for k in self.CH}; self.breathe, self.phase = breathe, phase
         for k, v in (("px", x), ("py", y), ("pz", z), ("yaw", yaw), ("sit", 1.0 if sit else 0.0)):
             self.c[k] = Track(v)
-        self.h = {"l": Track(ang(0.75, -0.1)), "r": Track(ang(0.75, -0.1))}; self.noise = []
+        self.h = {"l": Track(ang(0.75, -0.1)), "r": Track(ang(0.75, -0.1))}; self.f = {"l": Track(under()), "r": Track(under())}; self.up = {"l": [], "r": []}; self._n, self._s = 0, {}
 
     def key(self, ch, t, v, ease="quad"):
         self.c[ch].add(t, v, ease); return self
@@ -108,6 +134,75 @@ class Actor:
 
     def hand(self, side, t, target, ease="quad"):
         self.h[side].add(t, target, ease); return self
+
+    # ---- the easy way to key, in order of time: hold what it is until t0, then move, and be there at t1 (quad in and out)
+    def go(self, t0, t1, ease="quad", **kw):
+        for ch, v in kw.items():
+            c = self.c[ch]; v0 = c.at(t0); c.cut(t0); c.add(t0, v0); c.add(t1, v, ease)
+        return self
+
+    def reach(self, side, t0, t1, target, ease="quad"):
+        h = self.h[side]; a, b, u = h.seg(t0); h.cut(t0)
+        h.add(t0, a if u == 0 else (lambda actor, t, s, a=a, b=b, u=u: a(actor, t, s) + (b(actor, t, s) - a(actor, t, s)) * u)); h.add(t1, target, ease); return self
+
+    def spin(self, t0, t1, turns=1.0, yaw=None, cross="l"):
+        """Turn on the spot, feet together, the head staying behind and then whipping round. yaw: where it faces in the end (default: `turns` more turns)."""
+        y0 = self.c["yaw"].at(t0); y1 = y0 + 2 * PI * turns if yaw is None else yaw; d = 1 if y1 > y0 else -1; T = t1 - t0; o = "r" if cross == "l" else "l"
+        self.go(t0, t1, yaw=y1); h0 = self.c["hy"].at(t0); self.go(t0, t0 + 0.32 * T, hy=-0.95 * d); self.go(t0 + 0.40 * T, t0 + 0.62 * T, hy=0.85 * d); self.go(t0 + 0.72 * T, t1, hy=h0)
+        self.step(cross, t0 - 0.02, t0 + 0.30 * T, under(-0.28, 0.16), 0.12); self.step(o, t0, t0 + 0.30 * T, under(-0.20, -0.14), 0.05); return self
+
+    def moonwalk(self, t0, t1, x, n=4, stride=0.42):
+        """Glide backwards along x: one foot slides back flat while the other stays put, in turns."""
+        x0 = self.c["px"].at(t0); d = 1 if x > x0 else -1; y = self.c["yaw"].at(t0); T = (t1 - t0) / n; self.go(t0, t1, "sine", px=x); z = self.c["pz"].at(t1)
+        for i in range(n):
+            s = "lr"[i % 2]; t = t0 + i * T; self.step(s, t, t + T, planted(self.c["px"].at(t + T) + d * stride * (1 if i < n - 1 else 0.3), z - 0.5 * (1 if s == "l" else -1) * math.sin(y)), 0.0)
+        return self
+
+    # ---- feet (standing). A foot target is the middle of the sole: planted(x, z) in the world, or under(out, fwd, up), which moves with the body.
+    def foot(self, side, t, target, ease="quad"):
+        self.f[side].add(t, target, ease); return self
+
+    def step(self, side, t0, t1, target, lift=0.25, ease="quad"):
+        """Stand on it until t0, put it down at t1; `lift` is how high it comes off the floor (0 = it slides)."""
+        f = self.f[side]; a, b, u = f.seg(t0); f.cut(t0); f.add(t0, a if u == 0 else (lambda actor, t, s, a=a, b=b, u=u: a(actor, t, s) + (b(actor, t, s) - a(actor, t, s)) * u), "step" if u == 0 else "quad"); f.add(t1, target, ease); self.up[side].append((t0, t1, lift)); return self
+
+    def scoot(self, t0, t1, x, steps=2, out=0.24, lift=0.20):
+        """Slide along the seat to world x, the legs shuffling along: the leading leg opens and comes down, the other one follows."""
+        x0 = self.c["px"].at(t0); s = 1 if (x - x0) * math.cos(self.c["yaw"].at(t0)) > 0 else -1; a, b = ("l", "r") if s > 0 else ("r", "l")
+        self.key("px", t0, x0); la, lb = self.c[a + "o"].at(t0), self.c[b + "o"].at(t0); T = (t1 - t0) / steps
+        for n in range(steps):
+            u = t0 + n * T
+            self.key("px", u + T, x0 + (x - x0) * (n + 1) / steps)
+            for q, leg, v, o in ((0.0, a, la, out), (0.42, b, lb, -out * 0.6)):
+                self.key(leg + "o", u + q * T, v); self.key(leg + "o", u + (q + 0.30) * T, v + o); self.key(leg + "o", u + min(1.0, q + 0.62) * T, v)
+                self.key(leg + "l", u + q * T, 0.0); self.key(leg + "l", u + (q + 0.26) * T, -lift); self.key(leg + "l", u + min(1.0, q + 0.56) * T, 0.0)
+        return self
+
+    def foot_at(self, side, t):
+        """The sole's middle in the character's frame."""
+        o, q = self.root(t); a, b, u = self.f[side].seg(t); p = q.inv().apply(a(self, t, side) - o)
+        if u:
+            pb = q.inv().apply(b(self, t, side) - o)
+            p = arc(HIP[side], p, pb, u) if max(p[1], pb[1]) > 0.5 else p + (pb - p) * u                  # a kick swings round the hip, a step goes along the floor
+        for t0, t1, h in self.up[side]:
+            if t0 < t < t1:
+                p = p + [0, h * math.sin(PI * EASE["quad"]((t - t0) / (t1 - t0))), 0]
+        return p
+
+    def stand(self, t):
+        """(hip height, {side: (hip place, leg rotation)}) in the character's frame: rigid legs from the hips to the feet, the corner of a tilted sole on the floor."""
+        if self._n != Track.edits:                                      # solved once per moment, again after any new key
+            self._n, self._s = Track.edits, {}
+        if t in self._s:
+            return self._s[t]
+        F = {}; hy = []
+        for s in "lr":
+            f = self.foot_at(s, t); d = f - HIP[s]; h = min(1.7, math.hypot(d[0], d[2])); lo = math.sqrt(4 - h * h)
+            c = 0.5 * (abs(d[0]) + abs(d[2])) / 2 * max(0.0, 1 - f[1] / 0.4); F[s] = f + [0, c, 0]; hy.append(F[s][1] + lo)
+        y = min(hy); out = {}
+        for s in "lr":
+            d = F[s] - (HIP[s] * [1, 0, 1] + [0, y, 0]); L = np.linalg.norm(d); u = d / L; out[s] = (F[s] - 2 * u, swing(np.array([0, -1.0, 0]), u))
+        self._s[t] = (y, out); return y, out
 
     def val(self, ch, t):
         v = self.c[ch].at(t); b, p = self.breathe, self.phase
@@ -122,13 +217,23 @@ class Actor:
         return v
 
     # ---- frames
+    def root(self, t):
+        return np.array([self.val("px", t), self.val("py", t), self.val("pz", t)]), R.from_euler("y", self.val("yaw", t))
+
     def base(self, t):
-        q = R.from_euler("y", self.val("yaw", t)); m = self.c["mj"].at(t)                                  # "mj": the whole stiff body leaning over its toes
-        return np.array([self.val("px", t), self.val("py", t), self.val("pz", t)]) + q.apply([0, 0, 3 * math.sin(m) + TOE * (1 - math.cos(m))]), q
+        """The character's origin as the engine wants it: the torso bends at the waist, so its middle moves; "mj": the whole stiff body leaning over its toes."""
+        o, q = self.root(t); m = self.c["mj"].at(t); w = self.turn(t).apply([0, 1.0, 0])
+        return o + q.apply([w[0], 0, w[2]] if m == 0 else [0, 0, 3 * math.sin(m) + TOE * (1 - math.cos(m))]), q
+
+    def turn(self, t):
+        return R.from_euler("x", self.val("lean", t) + self.c["mj"].at(t)) * R.from_euler("y", self.val("twist", t)) * R.from_euler("z", self.val("tilt", t))
 
     def torso(self, t):
-        m = self.c["mj"].at(t)
-        return R.from_euler("x", self.val("lean", t) + m) * R.from_euler("y", self.val("twist", t)) * R.from_euler("z", self.val("tilt", t)), self.val("sit", t) * -1.0 + self.val("rooty", t) + 3 * math.cos(m) - 3 + TOE * abs(math.sin(m))
+        m = self.c["mj"].at(t); k = self.val("sit", t); q = self.turn(t)
+        if m:
+            return q, k * -1.0 + self.val("rooty", t) + 3 * math.cos(m) - 3 + TOE * abs(math.sin(m))
+        hip = 1.0 * k + (self.stand(t)[0] * (1 - k) if k < 1 else 0.0)
+        return q, hip + q.apply([0, 1.0, 0])[1] - 3.0 + self.val("rooty", t)
 
     def to_world(self, p, t):
         o, q = self.base(t); return o + q.apply(p)
@@ -138,8 +243,11 @@ class Actor:
         q, dy = self.torso(t); return self.to_world(ROOT + [0, dy, 0] + q.apply(p - ROOT), t)
 
     def hand_target(self, side, t):
+        """Between two targets the hand swings round the shoulder (an arc, never through the body's middle)."""
         a, b, u = self.h[side].seg(t); pa = a(self, t, side)
-        return pa if u == 0 else pa + (b(self, t, side) - pa) * u
+        if u == 0:
+            return pa
+        return arc(self.torso_point(SH[side], t), pa, b(self, t, side), u)
 
     def arm(self, side, t):
         """(shoulder shift, arm rotation) in the torso frame."""
@@ -170,18 +278,20 @@ class Actor:
         return self
 
     def legs(self, t):
-        """Seated: the legs lie straight ahead whatever the torso does. Standing: they go with the body (rigid lean)."""
-        q, _ = self.torso(t); k = self.val("sit", t); out = []
+        """Seated: straight ahead, opened by "lo" / "ro", lifted by "ll" / "rl" (minus = up). Standing: from the hips to the feet, whatever the torso does."""
+        q, dy = self.torso(t); k = self.val("sit", t); m = self.c["mj"].at(t); out = []; st = self.stand(t)[1] if k < 1 and not m else None
+        o, qb = self.root(t); off = qb.inv().apply(self.base(t)[0] - o); C = ROOT + [0, dy, 0] + off                      # the torso's middle in the character's frame
         for s in "lr":
-            lift = self.val(s + "l", t); free = R.from_euler("x", lift)                                  # "ll" / "rl": the leg swung back (+) or up (-)
-            want = q.inv() * R.from_euler("x", -PI / 2) * free
-            loc = q.inv().apply(HIP[s] - ROOT + np.array([0, 0, 0])) - (HIP[s] - ROOT)                    # the hip stays on the seat
-            if k > 0.999:
-                out.append((loc, want))
-            elif k < 0.001:
-                out.append((np.zeros(3), free))
+            if m:
+                out.append((np.zeros(3), R.from_euler("x", self.val(s + "l", t)))); continue
+            g = 1 if s == "l" else -1; hs = HIP[s] * [1, 0, 1] + [0, 1.0, 0]; sit = R.from_euler("y", g * self.val(s + "o", t)) * R.from_euler("x", -PI / 2 + self.val(s + "l", t))
+            if st is None:
+                H, r = hs, sit
             else:
-                key = R.concatenate([free, want]); from_ = key[0]; rv = (from_.inv() * key[1]).as_rotvec(); out.append((loc * k, from_ * R.from_rotvec(rv * k)))
+                H, r = st[s]
+                if k > 0:
+                    H = H + (hs - H) * k; r = r * R.from_rotvec((r.inv() * sit).as_rotvec() * k)
+            out.append((q.inv().apply(H - C) - (HIP[s] - ROOT), q.inv() * r))
         return out
 
     def frame(self, t):
