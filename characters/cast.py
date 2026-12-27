@@ -45,6 +45,25 @@ def young_grandpa(outfit="maleStudent", extra=()):
     return {"outfit": outfit, "face": "cool", "faceY": 0.08, "accessories": ["youngHair", *extra], "colors": skin()}
 
 
+def bow_on(at, q, scale=0.72):
+    """The red ribbon tied on a female character's left temple, lying on her hair (granny wears the same one as when she was young).
+    at, q: the point of the hair it sits on and the hair's slope there, in neck-joint studs, so they belong to one hair model."""
+    return {"file": "/assets/accessories/bow.glb", "joint": "neck", "scale": scale, "at": at, "q": q}
+
+
+def granny(extra=()):
+    """Granny: grey bun, round glasses, her red bow, plum dress (female torso), warm wrinkly smile."""
+    return {"outfit": "/assets/clothing/granny.png", "body": "female", "face": "granny", "colors": skin(),
+            "accessories": ["bunHair", "roundGlasses", bow_on([0.52, 1.141, 0.339], [-0.3556, 0.4397, 0.0432, 0.8236]), *extra]}
+
+
+def young_granny(extra=(), hair="#826650"):
+    """Granny as a schoolgirl: long side-swept light-brown hair that moves in the wind, the red bow, sailor uniform (female torso)."""
+    return {"outfit": "femaleStudent", "body": "female", "face": "lashes_pink", "colors": skin(),
+            "accessories": [{"preset": "blondeHair2", "color": hair, "wind": {"amp": 0.10, "rate": 0.55, "push": [0.05, -0.04]}},
+                            bow_on([0.576, 1.194, 0.373], [-0.3565, 0.4138, 0.0319, 0.837]), *extra]}
+
+
 def dad_thumbs_up(show):
     """Dad's thumbs-up fist over his right hand (pair with the peekThumb / thumbsUp actions), visible for show=[t0, t1]."""
     return {"preset": "thumbsUpHand", "color": SKIN, "show": show}

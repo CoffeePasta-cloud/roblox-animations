@@ -22,7 +22,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, "..", "..")
 sys.path[:0] = [ROOT, os.path.join(ROOT, "tools")]
 from characters import cast  # noqa: E402
-from sets.living_room import living_room  # noqa: E402
+from sets.tv_room import tv_room  # noqa: E402
 from zfight import zfight_check  # noqa: E402
 
 PI, W3 = math.pi, "/shorts/handsome-grandpa/"
@@ -64,7 +64,7 @@ def add_set(props, windows):
 
 
 # ============================================================ living room (x 0)
-LR = living_room(lamp=(12.4, -9.3))
+LR = tv_room(lamp=(12.4, -9.3))
 for p in LR:
     if p.get("id") == "tv":                                      # a plain white screen
         del p["glow"]; p.update(color="#FFFFFF", flat=True)
