@@ -101,3 +101,19 @@ for k in (0, 1):
 save(blush(g, y=0.585, dx=0.255, a=95), "granny")
 save(blush(user("young_mom"), **PINK), "young_mom_pink")          # young mom: the user's face, blushing
 save(blush(user("happy"), y=0.585, dx=0.255), "happy_pink"); save(blush(user("ooh"), y=0.575, dx=0.255), "ooh_pink")
+
+# dad's smug mouth (user's wish): the mouth of the user's own "smug" face. In his youth it takes the place of the flat line; today it sits in the gap of the beard, the beard kept clear of it
+sm = part(user("smug"), 0.57, 0.76); sm = sm.crop(sm.getbbox())
+
+
+def smug(base, x, y, k, margin=0.0):
+    """The smug mouth, k times its size, its middle at x, y (fractions of the face); hair closer than margin is taken away."""
+    m = sm.resize((int(sm.width * k), int(sm.height * k)), Image.LANCZOS); o = Image.new("RGBA", base.size, (0, 0, 0, 0)); o.paste(m, (int(x * S - m.width / 2), int(y * S - m.height / 2)))
+    if margin:
+        near = ndimage.distance_transform_edt(np.asarray(o)[::4, ::4, 3] < 90) * 4 / S; b = np.asarray(base).copy(); keep = np.clip((near - margin) / 0.006, 0, 1); keep = np.asarray(Image.fromarray((keep * 255).astype(np.uint8)).resize(base.size, Image.BILINEAR)) / 255.0
+        low = np.arange(S)[:, None] > 0.50 * S; b[..., 3] = np.where(low, b[..., 3] * keep, b[..., 3]).astype(np.uint8); base = Image.fromarray(b)
+    return Image.alpha_composite(base, o)
+
+
+yd = user("dad_young"); a = np.asarray(yd).copy(); a[int(0.68 * S):int(0.80 * S), :, 3] = 0; save(smug(Image.fromarray(a), 0.465, 0.70, 1.0), "dad_young_smug")
+save(smug(user("dad"), 0.500, 0.668, 0.84, 0.024), "dad_smug")

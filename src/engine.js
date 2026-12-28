@@ -1094,6 +1094,7 @@ function hangSetup(m, P, I, hang, pv) {   // the loose strands of a hair: its se
     let top = ids[0], low = ids[0]; for (const i of ids) { if (P[i * 3 + 1] > P[top * 3 + 1]) top = i; if (P[i * 3 + 1] < P[low * 3 + 1]) low = i; }
     if (P[low * 3 + 1] + pv[1] > (hang.below ?? 4.45)) continue;
     const near = ids.filter(i => P[i * 3 + 1] > P[top * 3 + 1] - 0.12), root = [0, 1, 2].map(c => near.reduce((s, i) => s + P[i * 3 + c], 0) / near.length), len = root[1] - P[low * 3 + 1];
+    if (hang.front !== undefined && Math.max(...ids.map(i => P[i * 3 + 2])) < hang.front) continue;   // "front": z: only strands that come further forward than this (the bangs); the rest of the hair stays as it is
     strands.push({ ids, root, q: ids.map(i => Math.max(0, (root[1] - P[i * 3 + 1]) / len) * 1.15), mix: (n++ * 0.618) % 1 });
   }
   return { m, P0: Float32Array.from(P), buf: Float32Array.from(P), strands, pv, ...hang };
@@ -1137,7 +1138,8 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   const skyMat = new B.StandardMaterial('skyMat', scene);
   skyMat.disableLighting = true; skyMat.emissiveColor = Color3.White(); skyMat.fogEnabled = false; skyMat.backFaceCulling = false;
   sky.material = skyMat; sky.infiniteDistance = true;
-  if (env.fog) { scene.fogMode = B.Scene.FOGMODE_LINEAR; scene.fogStart = L.fog[0]; scene.fogEnd = L.fog[1]; scene.fogColor = skyBot; }
+  if (env.fog) { scene.fogMode = B.Scene.FOGMODE_LINEAR; scene.fogStart = L.fog[0]; scene.fogEnd = L.fog[1]; scene.fogColor = env.fogColor ? Color3.FromHexString(env.fogColor) : skyBot;
+    if (env.fogDensity) { scene.fogMode = B.Scene.FOGMODE_EXP2; scene.fogDensity = env.fogDensity; } }   // "environment": { fogColor, fogDensity }: hazy air (exponential, like three's FogExp2)
 
   // ambient: sky colour from above, warm bounce from below
   LBASE = L; LCUR = null;
@@ -1166,6 +1168,11 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   const mkPoint = (pos, l, i) => {
     const pl = l.spot ? new B.SpotLight('practical' + i, new Vector3(...pos), new Vector3(...l.spot.to.map((v, k) => v - pos[k])).normalize(), l.spot.angle ?? 0.7, l.spot.exponent ?? 4, scene) : new B.PointLight('practical' + i, new Vector3(...pos), scene);   // "spot": { to, angle, exponent }: a spotlight; "shadow": true: the characters throw shadows in it
     if (l.shadow) { const sg = new B.ShadowGenerator(1024, pl); sg.usePercentageCloserFiltering = true; sg.bias = 0.0005; sg.normalBias = 0.02; sg.darkness = l.shadowDarkness ?? 0.15; pl.shadowMinZ = 4; pl.shadowMaxZ = l.range || 40; SPOT_SHADOWS.push(sg); }
+    if (l.spot?.soft) { // "soft": 0.06: an even disc of light with a narrow soft rim (a theatre spot): bright inside, nothing outside
+      const n = 512, dt = new B.DynamicTexture('spotDisc' + i, n, scene, false), g = dt.getContext(), r = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2 * 0.98), e = l.spot.soft;
+      g.fillStyle = '#000'; g.fillRect(0, 0, n, n); r.addColorStop(0, '#fff'); r.addColorStop(1 - e * 2.5, '#f2f2f2'); r.addColorStop(1 - e, '#8a8a8a'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, n, n); dt.update();
+      dt.wrapU = dt.wrapV = B.Texture.CLAMP_ADDRESSMODE; pl.projectionTexture = dt; pl.projectionTextureLightNear = 1; pl.projectionTextureLightFar = l.range || 60;
+    }
     if (l.keys) LIGHT_KEYS.push({ pl, keys: l.keys.map(k => ({ t: k.t, i: k.intensity ?? l.intensity, c: Color3.FromHexString(k.color || l.color) })) });   // "keys": [{ t, intensity, color }]: a light that changes (a TV, a lamp switched on)
     pl.diffuse = Color3.FromHexString(l.color); pl.specular = pl.diffuse.scale(0.5); pl.intensity = l.intensity; pl.range = l.range || 12;
   };
@@ -1227,6 +1234,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
         const mr = new B.MirrorTexture('mirror' + i, S_.draft ? 512 : 1024, scene, true); mr.mirrorPlane = new B.Plane(0, -1, 0, p.pos[1]); mr.level = p.mirror; mr.adaptiveBlurKernel = 12; mt.reflectionTexture = mr; m.alphaIndex = 0; MIRRORS.push(mr);
       }
       if (p.unlit) { mt.emissiveTexture = tx; mt.disableLighting = true; mt.diffuseColor = Color3.Black(); m.receiveShadows = false; if (GLOW) GLOW.addExcludedMesh(m); }   // "unlit": true: drawn at its own colours (hearts, sparkles, a TV picture)
+      if (p.noFog) mt.fogEnabled = false;   // "noFog": true: far things that shine through the haze (a city behind the windows)
       if (p.billboard) m.billboardMode = B.Mesh.BILLBOARDMODE_ALL;   // "billboard": true: always faces the camera
     }
     if (p.model || p.decal) {
@@ -1244,8 +1252,11 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       m = B.MeshBuilder.CreateCylinder('mote-beam' + i, { diameterBottom: p.size[0], height: p.size[1], diameterTop: p.size[2] ?? 1, tessellation: 64, subdivisions: 12, cap: B.Mesh.NO_CAP }, scene);
       const q = m.getVerticesData('position'), cl = []; for (let k = 0; k < q.length; k += 3) { const u = q[k + 1] / p.size[1] + 0.5; cl.push(1, 1, 1, 0.25 + 0.75 * u * u); }
       m.setVerticesData('color', cl); m.hasVertexAlpha = true;
-      const bm = new B.StandardMaterial('beam' + i, scene); bm.disableLighting = true; bm.emissiveColor = Color3.FromHexString(p.color || '#FFFFFF'); bm.diffuseColor = Color3.Black(); bm.specularColor = Color3.Black(); bm.alpha = p.alpha ?? 0.15; bm.alphaMode = B.Engine.ALPHA_ADD; bm.disableDepthWrite = true; bm.backFaceCulling = true; m.alphaIndex = 100000;
-      bm.emissiveFresnelParameters = new B.FresnelParameters({ leftColor: Color3.Black(), rightColor: Color3.White(), power: 1.6, bias: 0 });
+      if (p.even) { for (let k = 3; k < cl.length; k += 4) cl[k] = 0.62 + 0.38 * (q[(k - 3) / 4 * 3 + 1] / p.size[1] + 0.5); m.setVerticesData('color', cl); }   // "even": true: the shaft stays bright down to the floor
+      const bm = new B.StandardMaterial('beam' + i, scene); if (p.noFog) bm.fogEnabled = false; bm.disableLighting = true; bm.emissiveColor = Color3.FromHexString(p.color || '#FFFFFF'); bm.diffuseColor = Color3.Black(); bm.specularColor = Color3.Black(); bm.alpha = p.alpha ?? 0.15; bm.alphaMode = B.Engine.ALPHA_ADD; bm.disableDepthWrite = true; bm.backFaceCulling = true; m.alphaIndex = 100000; if (p.far) { const ix = [...m.getIndices()]; for (let k = 0; k < ix.length; k += 3) [ix[k], ix[k + 1]] = [ix[k + 1], ix[k]]; m.setIndices(ix); }   // "far": true: only the far wall of the shaft is drawn: it glows behind who stands in it and doesn't wash them out
+      if (p.rotX) m.rotation.x = p.rotX; if (p.rotZ) m.rotation.z = p.rotZ; if (p.rotY) m.rotation.y = p.rotY;
+      bm.emissiveFresnelParameters = new B.FresnelParameters({ leftColor: Color3.Black(), rightColor: Color3.White(), power: p.edge ?? 1.6, bias: 0 });      // "edge": how soon the shaft fades towards its sides (1.6 soft, 0.5 a clear rim)
+      if (p.far) m.setVerticesData('normal', m.getVerticesData('normal').map(v => -v));
       m.material = bm; m.isPickable = false; if (GLOW) GLOW.addExcludedMesh(m);
       PROPS.push({ ...p, m, keys: null, show: p.show ? p.show.map(parseT) : null, fall: null }); continue;
     }
@@ -1327,7 +1338,15 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   for (const [id, cfg] of Object.entries(script.characters || {})) chars[id] = new Character(id, cfg, scene, faceTex, shadow);
   RIPPLE_INIT();
   { const own = scene.meshes.filter(m => ownerOf(m)); for (const sg of SPOT_SHADOWS) own.forEach(m => sg.addShadowCaster(m, false));
-    for (const m of MIRRORS) m.renderList = own; }   // a polished floor mirrors only the characters
+    const seen = PROPS.filter(p => p.reflect).flatMap(p => [p.m, ...p.m.getChildMeshes()].filter(m => m.getTotalVertices?.()));      // ... and the props marked "reflect": true (windows, a beam)
+    for (const m of MIRRORS) m.renderList = [...own, ...seen]; }   // a polished floor mirrors only the characters
+  if (script.envMap) { // "envMap": { pos, size, chars: { "<accessory or part of a mesh name>": level }, props: level }: an environment map: the set itself, taken once from pos as a cube, reflected (with a Fresnel edge) by whatever shines
+    const E = { pos: [0, 5, 0], size: 256, level: 0.3, ...script.envMap }, probe = new B.ReflectionProbe('envMap', E.size, scene, true, true);
+    probe.position.set(...E.pos); probe.renderList.push(...PROPS.filter(p => !p.noEnv).flatMap(p => [p.m, ...p.m.getChildMeshes()].filter(m => m.getTotalVertices?.()))); probe.refreshRate = B.RenderTargetTexture.REFRESHRATE_RENDER_ONCE; scene.environmentTexture = probe.cubeTexture;
+    const shine = (mt, lv) => { if (!mt || mt.reflectionTexture) return; const tx = probe.cubeTexture; mt.reflectionTexture = tx; mt.reflectionFresnelParameters = new B.FresnelParameters({ leftColor: Color3.White().scale(lv * 2.2), rightColor: Color3.White().scale(lv * 0.5), power: 1.8, bias: 0.05 }); };
+    for (const m of scene.meshes) { const o = ownerOf(m); if (o) { const k = Object.keys(E.chars || {}).find(k => (m.name + '|' + (m.material?.name || '')).toLowerCase().includes(k.toLowerCase())); const lv = k ? E.chars[k] : E.char; if (lv && !(m.material?.name || '').includes('face')) shine(m.material, lv); } }
+    for (const p of PROPS) if (p.shiny) { p.m.material = p.m.material.clone(p.m.material.name + 'S'); shine(p.m.material, p.shiny); }      // "shiny": level on a prop: gilt, marble, glass
+  }
 
   camera = new B.FreeCamera('cam', new Vector3(0, 4.5, 9), scene);
   camera.minZ = 0.3; camera.maxZ = 1000; // near plane 0.3 keeps depth precise enough for the anti z-fighting offsets camera.fovMode = B.Camera.FOVMODE_VERTICAL_FIXED;
@@ -1552,7 +1571,9 @@ function applyRig(c, R, t) {
   const i = Math.min(n - 1, Math.floor(f + 1e-4)), k = Math.min(n - 1, i + 1), u = Math.max(0, f - i), v = R.v, a = i * RIG_N, b = k * RIG_N;
   const g = (o) => v[a + o] + (v[b + o] - v[a + o]) * u, q = (o) => Quaternion.Slerp(new Quaternion(v[a + o], v[a + o + 1], v[a + o + 2], v[a + o + 3]), new Quaternion(v[b + o], v[b + o + 1], v[b + o + 2], v[b + o + 3]), u);
   const J = c.j; c.root.position.set(g(0), g(1), g(2)); c.root.rotation.y = g(3);
-  J.root.rotationQuaternion = q(4); J.neck.rotationQuaternion = q(9); J.root.position.y = PIVOT.root[1] + g(8);
+  J.root.rotationQuaternion = q(4); const nq = q(9); J.neck.rotationQuaternion = nq; const ny = 1 - 2 * (nq.x * nq.x + nq.z * nq.z);
+  J.neck.position.y = PIVOT.neck[1] - PIVOT.root[1] + 0.36 * Math.sqrt(Math.max(0, 1 - ny * ny));   // a head that tilts comes up a little, so its lower edge doesn't sink into the shoulders
+  J.root.position.y = PIVOT.root[1] + g(8);
   ['lsh', 'rsh', 'lhip', 'rhip'].forEach((j, m) => { const o = 13 + m * 7; J[j].position.set(...[0, 1, 2].map(k => PIVOT[j][k] - PIVOT.root[k] + g(o + k))); J[j].rotationQuaternion = q(o + 3); });
 }
 function charState(id, t) {

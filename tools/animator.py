@@ -149,7 +149,7 @@ class Actor:
     CH = ("px", "py", "pz", "yaw", "rooty", "lean", "twist", "tilt", "hy", "hp", "hr", "lt", "rt", "sit", "ll", "rl", "lo", "ro", "mj")
 
     def __init__(self, x, y, z, yaw, sit=True, breathe=0.6, phase=0.0, r6=1.0):
-        self.r6, self.cuts, self._m, self._mn = r6, [], {}, -1
+        self.r6, self.clock, self.cuts, self._m, self._mn = r6, 0.0, [], {}, -1        # clock: added to t for everything that never stops (breath, fidgets), so that it goes on from one part of a film to the next
         self.c = {k: Track() for k in self.CH}; self.breathe, self.phase = breathe, phase
         for k, v in (("px", x), ("py", y), ("pz", z), ("yaw", yaw), ("sit", 1.0 if sit else 0.0)):
             self.c[k] = Track(v)
@@ -197,7 +197,7 @@ class Actor:
         k = 1 - self.c["sit"].at(t)
         if not self.r6 or k <= 0 or self.c["mj"].at(t):
             return np.zeros(3)
-        return np.array([0.09 * self.weight(t)[0] + 0.035 * self.r6 * hum(t, self.phase + 0.4), 0, 0.028 * self.r6 * hum(t, self.phase + 2.2)]) * k
+        return np.array([0.09 * self.weight(t)[0] + 0.035 * self.r6 * hum(t + self.clock, self.phase + 0.4), 0, 0.028 * self.r6 * hum(t + self.clock, self.phase + 2.2)]) * k
 
     # ---- the easy way to key, in order of time: hold what it is until t0, then move, and be there at t1 (quad in and out)
     def go(self, t0, t1, ease="quad", **kw):
@@ -281,13 +281,13 @@ class Actor:
             u = t + self.LEAD[ch]; e = sum(w * c.at(self._in(u - d, t)) for d, w in self.K[ch]); v += (e - v) * self.r6
         b, p = self.r6 * (0.6 + 0.4 * self.breathe), self.phase
         if ch in self.HUM:
-            a, f = self.HUM[ch]; v += a * b * hum(t, p + f)
+            a, f = self.HUM[ch]; v += a * b * hum(t + self.clock, p + f)
         if ch == "rooty":
-            w = self.weight(t)[1]; v += 0.022 * b * math.sin(1.79 * t + p) + 0.010 * b * math.sin(2.61 * t + 2 * p) + 0.035 * w * (1 - self.c["sit"].at(t))
+            w = self.weight(t)[1]; v += 0.022 * b * math.sin(1.79 * (t + self.clock) + p) + 0.010 * b * math.sin(2.61 * (t + self.clock) + 2 * p) + 0.035 * w * (1 - self.c["sit"].at(t))
         elif ch == "tilt":
             v -= 0.045 * self.weight(t)[0] * (1 - self.c["sit"].at(t))
         elif ch in ("ll", "rl"):
-            v -= 0.012 * b * (1 + hum(t, p + (2.0 if ch == "ll" else 5.0)))                       # only up: the seat is under them
+            v -= 0.012 * b * (1 + hum(t + self.clock, p + (2.0 if ch == "ll" else 5.0)))                       # only up: the seat is under them
         elif ch == "hr":
             v += 0.30 * self.r6 * (self.c["tilt"].at(self._in(t - 0.05, t)))                       # the head goes along with a tilt, a moment later
         return v
@@ -337,7 +337,7 @@ class Actor:
         d = d / max(1e-6, np.linalg.norm(d)) * np.linalg.norm(d0)
         a, b = self._in(t - 0.10, t), self._in(t - 0.02, t); h = max(0.02, b - a); (o0, q0), (o1, q1) = self.root(a), self.root(b); v = q1.inv().apply(o1 - o0) / h; w = (q0.inv() * q1).as_rotvec()[1] / h
         p = self.phase + ph; lag = -0.42 * np.tanh(0.09 * v * [1, 0, 1] / 0.42)                    # the hand hangs behind the way the body goes
-        turn = R.from_euler("y", -0.40 * math.tanh(0.045 * w)) * R.from_rotvec([0.050 * hum(t, p), 0.030 * hum(t, p + 1.7), 0.035 * hum(t, p + 3.1) + g * (0.045 + 0.22 * math.tanh(0.05 * abs(w)))])
+        turn = R.from_euler("y", -0.40 * math.tanh(0.045 * w)) * R.from_rotvec([0.050 * hum(t + self.clock, p), 0.030 * hum(t + self.clock, p + 1.7), 0.035 * hum(t + self.clock, p + 3.1) + g * (0.045 + 0.22 * math.tanh(0.05 * abs(w)))])
         d = turn.apply(d) + lag; return d / max(1e-6, np.linalg.norm(d)) * np.linalg.norm(d0)
 
     def hand_target(self, side, t):

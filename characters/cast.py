@@ -35,7 +35,7 @@ def mom(extra=()):
 
 def young_dad(extra=()):
     """Dad in his youth: the same hair, brows and sunglasses, no beard, the user's black tuxedo."""
-    return {"outfit": "youngDad", "face": "dad_young", "accessories": ["dadHair", "dadGlasses", *extra], "colors": skin()}
+    return {"outfit": "youngDad", "face": "dad_young_smug", "accessories": ["dadHair", "dadGlasses", *extra], "colors": skin()}
 
 
 def young_mom(extra=(), hang=None):
