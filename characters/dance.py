@@ -1,6 +1,6 @@
 """Dances as keyframed acting ("anim": "keys"), timed to a beat.
 
-hop_dance(t0, beat, n) -> an action: the four-hop dance read frame by frame off the Randy clip (a 4-beat loop). Every beat he drops into a
+hop_dance(t0, beat, n) -> actions (body, limbs): the four-hop dance read frame by frame off the Randy clip (a 4-beat loop). Every beat he drops into a
 crouch, then pops into the next pose and hops forward in it:
   1 back to camera, leaning right, right arm up, left arm low, left knee up      2 head thrown right, both arms wide, right leg kicked out level
   3 head thrown left, elbows out, legs split under him in mid-air                4 left arm up, right arm out, right knee up
@@ -10,7 +10,7 @@ import math
 
 import numpy as np
 
-REST = dict(rootY=0, lean=0, twist=0, tilt=0, headPitch=0, headYaw=0, headRoll=0, lArmP=0, lArmR=0, rArmP=0, rArmR=0, lLegP=0, lLegR=0, rLegP=0, rLegR=0,
+REST = dict(headY=0, lArmY=0, rArmY=0, rootY=0, lean=0, twist=0, tilt=0, headPitch=0, headYaw=0, headRoll=0, lArmP=0, lArmR=0, rArmP=0, rArmR=0, lLegP=0, lLegR=0, rLegP=0, rLegR=0,
             lLegY=0, rLegY=0, lLegZ=0, rLegZ=0)
 # + yaw / twist = his left, + tilt = leans to his right, arm R: 0 hangs, 1.57 level, more = up
 HOPS = [
@@ -51,16 +51,44 @@ def planted(p, up=0.0):
     return {k: round(float(v), 4) for k, v in p.items()}
 
 
-def hop_dance(t0, beat, n, char="noob", lead=0.6):
-    keys = [{"t": 0, **planted({**FOLD, **CROUCH[0]})}]
+LIMBS = ["lArmP", "lArmR", "rArmP", "rArmR", "headPitch", "headYaw", "headRoll", "lArmY", "rArmY", "headY"]
+
+
+def _back(u):
+    return 1 + 2.70158 * (u - 1) ** 3 + 1.70158 * (u - 1) ** 2
+
+
+def hop_dance(t0, beat, n, char="noob", lead=0.6, drag=0.36, arm_lag=0.6, head_lag=0.3):
+    """-> two actions: the body (torso and legs pop up in ~0.15 s) and the limbs (arms and head), which are dragged: on every hop they are left
+    behind, up to arm_lag / head_lag studs below their sockets, and rise after the torso with a quad ease-out over `drag` s. drag=0: no drag."""
+    start = planted({**FOLD, **CROUCH[0]}); body, limbs = [{"t": 0, **start}], [{"t": 0, **{k: start.get(k, 0) for k in LIMBS}}]
     for i in range(n):
         b = lead + i * beat; h, c, c2 = HOPS[i % 4], {**FOLD, **CROUCH[i % 4]}, {**FOLD, **CROUCH[(i + 1) % 4]}
         soft = {k: v * 0.93 for k, v in h.items() if k != "up"}                      # the pose settles a little as he comes down
-        add = [(b - 0.035, "in", planted(c)), (b + 0.045, "linear", planted({**c, "lean": c["lean"] + 0.05})),
-               (b + 0.150, "outBack", planted(h, h["up"] * 0.86)), (b + 0.225, "out", planted({**h}, h["up"])),
-               (b + 0.400, "in", planted(soft, 0.0)), (b + beat - 0.095, "linear", planted(soft, 0.0))]
-        keys += [{"t": round(t, 4), "ease": e, **p} for t, e, p in add]
-    return {"char": char, "anim": "keys", "start": round(t0 - lead, 4), "end": round(t0 + n * beat, 4), "fade": 0.001, "breathe": 0, "keys": keys}
+        P0, P1, P2, P3 = planted({**c, "lean": c["lean"] + 0.05}), planted(h, h["up"] * 0.86), planted({**h}, h["up"]), planted(soft, 0.0)
+        body += [{"t": round(t, 4), "ease": e, **p} for t, e, p in [(b - 0.035, "in", planted(c)), (b + 0.045, "linear", P0), (b + 0.150, "outBack", P1), (b + 0.225, "out", P2),
+                                                                    (b + 0.400, "in", P3), (b + beat - 0.095, "linear", P3)]]
+        c0, s = planted(c), {**REST, **soft}
+        limbs.append({"t": round(b - 0.035, 4), "ease": "in", **{k: c0.get(k, 0) for k in LIMBS}})
+        if drag:
+            t1 = b + 0.045; r0, r1 = P0["rootY"], P2["rootY"]                          # the torso leaves the ground at t1
+            low = {**c0, "lArmR": c0["lArmR"] * 0.6, "rArmR": c0["rArmR"] * 0.6, "headPitch": c0["headPitch"] + 0.22}      # pulled down by their weight
+            limbs.append({"t": round(t1, 4), "ease": "linear", **{k: c0.get(k, 0) for k in LIMBS}})
+            m = max(2, round(drag * 60))
+            for q in range(1, m + 1):
+                dt = drag * q / m; e = 1 - (1 - q / m) ** 2                            # quad out
+                root = r0 + (P1["rootY"] - r0) * _back(dt / 0.105) if dt < 0.105 else P1["rootY"] + (r1 - P1["rootY"]) * (1 - (1 - min(1, (dt - 0.105) / 0.075)) ** 2)
+                if dt > 0.18:
+                    root = r1 + (P3["rootY"] - r1) * min(1, (dt - 0.18) / 0.175) ** 2
+                lag = min(0.0, r0 + (r1 - r0) * e - root); w = min(1.0, dt / 0.05)      # w: from the crouch into the dragged-down pose
+                k_ = {k: (c0.get(k, 0) * (1 - w) + low.get(k, 0) * w) * (1 - e) + {**REST, **h}.get(k, 0) * e for k in LIMBS}
+                k_.update(lArmY=-arm_lag * math.tanh(-lag / arm_lag), rArmY=-arm_lag * math.tanh(-lag / arm_lag), headY=-head_lag * math.tanh(-lag / head_lag * 0.6))
+                limbs.append({"t": round(t1 + dt, 4), "ease": "linear", **{k: round(v, 4) for k, v in k_.items()}})
+        else:
+            limbs.append({"t": round(b + 0.15, 4), "ease": "outBack", **{k: {**REST, **h}.get(k, 0) for k in LIMBS}})
+        limbs.append({"t": round(b + beat - 0.095, 4), "ease": "quad", **{k: round(s.get(k, 0), 4) for k in LIMBS}})
+    base = {"char": char, "anim": "keys", "start": round(t0 - lead, 4), "end": round(t0 + n * beat, 4), "fade": 0.001, "breathe": 0}
+    return [{**base, "keys": body}, {**base, "keys": limbs, "only": LIMBS}]
 
 
 def hop_moves(t0, beat, n, a, b, char="noob", yaw=0.0):

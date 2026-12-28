@@ -498,6 +498,7 @@ class Character {
     this.root.position.set(x, y, z); this.root.rotation.y = yaw;
     J.root.position.y = PIVOT.root[1] + p.rootY;
     J.root.rotationQuaternion = qx(p.lean).multiply(qy(p.twist)).multiply(qz(p.tilt));
+    J.neck.position.y = PIVOT.neck[1] - PIVOT.root[1] + (p.headY || 0);
     J.neck.rotationQuaternion = qy(p.headYaw).multiply(qx(p.headPitch)).multiply(qz(p.headRoll));
     // limbs: pitch (forward > 0) then roll outward (> 0)
     J.lsh.position.set(PIVOT.lsh[0] - PIVOT.root[0] + (p.lArmX || 0), PIVOT.lsh[1] - PIVOT.root[1] + (p.lArmY || 0), PIVOT.lsh[2] - PIVOT.root[2] + (p.lArmZ || 0));
@@ -514,7 +515,7 @@ class Character {
 }
 
 // ---------- Animation presets ----------
-const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRoll', 'lArmP', 'lArmR', 'rArmP', 'rArmR', 'lLegP', 'lLegR', 'rLegP', 'rLegR', 'lLegY', 'lLegZ', 'rLegY', 'rLegZ', 'lArmT', 'rArmT', 'rArmX', 'rArmY', 'rArmZ', 'lArmX', 'lArmY', 'lArmZ'];
+const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRoll', 'lArmP', 'lArmR', 'rArmP', 'rArmR', 'lLegP', 'lLegR', 'rLegP', 'rLegR', 'lLegY', 'lLegZ', 'rLegY', 'rLegZ', 'lArmT', 'rArmT', 'rArmX', 'rArmY', 'rArmZ', 'lArmX', 'lArmY', 'lArmZ', 'headY'];   // headY: head moved up / down on the neck (studs)
 const pose = (o = {}) => Object.fromEntries(KEYS.map(k => [k, o[k] || 0]));
 const S = Math.sin, PI = Math.PI;
 
@@ -832,6 +833,13 @@ function drawSkitText(g, t) {
     for (const w of words) { const n = cur ? cur + ' ' + w : w; if (g.measureText(n).width > 640 && cur) { rows.push(cur); cur = w; } else cur = n; }
     rows.push(cur); if (S_.title.includes('\n')) rows.splice(0, rows.length, ...S_.title.split('\n'));   // your own line breaks
     rows.forEach((r, k) => sh(() => g.fillText(r, W / 2, H * 0.085 + k * 56)));
+  }
+  // "titles": [{ start, end, text, y (0.2 = a fifth down), size, width }]: one caption per scene
+  for (const c of S_.titles || []) if (t >= c.start && t < c.end) {
+    const sz = c.size ?? 58; g.textAlign = 'center'; g.font = `800 ${sz}px Montserrat`;
+    const rows = []; let cur = '';
+    for (const part of c.text.split('\n')) { cur = ''; for (const w of part.split(' ')) { const n = cur ? cur + ' ' + w : w; if (g.measureText(n).width > (c.width ?? 760) && cur) { rows.push(cur); cur = w; } else cur = n; } rows.push(cur); }
+    rows.forEach((r, k) => sh(() => g.fillText(r, W / 2, H * (c.y ?? 0.2) + (k - (rows.length - 1) / 2) * sz * 1.2)));
   }
   for (const l of LABELS) if (t >= l.start && t < l.end) { g.textAlign = 'left'; g.font = '800 54px Montserrat'; sh(() => g.fillText(l.text, W * 0.075, H * 0.19)); }
   if (S_.watermark) { g.textAlign = 'right'; g.font = '800 26px Montserrat'; g.globalAlpha = 0.85; sh(() => g.fillText(S_.watermark, W * 0.95, H * 0.94)); }

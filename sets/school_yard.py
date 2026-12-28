@@ -1,6 +1,7 @@
 """The walk from the school doors to the school gate, at golden hour. `from sets.school_yard import school_yard`
 
-school_yard(gate=128, sun=...) -> (props, A): `gate` = how far the gate is from the doors (z; 19 = a small front yard), `sun` = the way the light travels. A paved avenue along z (x -9..9): the school front at z -6 (doors at x 0), cherry trees, lamps, benches and
+school_yard(gate=128, sun=...) -> (props, A): `gate` = how far the gate is from the doors (z; 19 = a small front yard), `sun` = the way the light travels, `sun_at` = where the sun
+itself hangs (else opposite the light), sign=False = no name board over the gate. A paved avenue along z (x -9..9): the school front at z -6 (doors at x 0), cherry trees, lamps, benches and
 hedges down both sides, the wall and the open gate at A["gate"] (z), a street and houses behind it. The sun hangs low beyond the gate.
 A["light"] = lightingOverrides, A["env"] = environment. Everyone going home walks along +z."""
 import math
@@ -10,7 +11,7 @@ PI = math.pi
 HW = 9.0                                   # half width of the avenue
 
 
-def school_yard(seed=5, gate=128.0, sun=(-0.50, -0.235, -0.86)):
+def school_yard(seed=5, gate=128.0, sun=(-0.50, -0.235, -0.86), sun_at=None, sign=True):
     GATE, SUN = gate, sun
     out, R = [], random.Random(seed)
 
@@ -111,9 +112,10 @@ def school_yard(seed=5, gate=128.0, sun=(-0.50, -0.235, -0.86)):
             P([0.34, 0.5, 0.34], [gx, 7.7, GATE - 1.9 - 0.85 * k], "#E9C46A", shape="sphere", **deco)
         for y in (0.7, 3.9, 7.1):
             P([0.10, 0.24, 7.2], [gx, y, GATE - 5.3], "#2E3A46")
-    P([21.4, 0.5, 0.5], [0, 12.2, GATE], "#2E3A46"); P([21.4, 0.5, 0.5], [0, 15.6, GATE], "#2E3A46")                           # arch with the name
-    P([16.6, 2.9, 0.5], [0, 13.9, GATE], "#23486E", id="gate_sign")
-    for s, r in ((-1, 0), (1, PI)):
+    if sign:
+        P([21.4, 0.5, 0.5], [0, 12.2, GATE], "#2E3A46"); P([21.4, 0.5, 0.5], [0, 15.6, GATE], "#2E3A46")                           # arch with the name
+        P([16.6, 2.9, 0.5], [0, 13.9, GATE], "#23486E", id="gate_sign")
+    for s, r in ((-1, 0), (1, PI)) if sign else ():
         P([16.4, 2.66, 0], [0, 13.9, GATE + s * 0.29], decal="/assets/props/gate_sign.png", flipU=True, rotY=r, noContact=True)
     for x, z, h, w, k in ((15.5, GATE + 21, 9.0, 13.0, 1), (-14.5, GATE + 24, 9.6, 14.0, 2), (29, GATE + 26, 9.4, 14.0, 0), (-29, GATE + 22, 9.0, 13.5, 1)):      # cherry trees along the street
         P([1.4, h, 1.4], [x, h / 2, z], BARK, shape="cylinder")
@@ -142,7 +144,7 @@ def school_yard(seed=5, gate=128.0, sun=(-0.50, -0.235, -0.86)):
 
     # the sun and a few long clouds round it
     L = math.sqrt(sum(v * v for v in SUN)); D = 330
-    P([34, 34, 34], [-SUN[k] / L * D + (100 if k == 2 else 0) for k in range(3)], glow="#FFF0B8", shape="sphere", noFog=True, id="sun", **deco)
+    P([34, 34, 34], list(sun_at) if sun_at else [-SUN[k] / L * D + (100 if k == 2 else 0) for k in range(3)], glow="#FFF0B8", shape="sphere", noFog=True, id="sun", **deco)
     for x, y, z, w, h, c in ((-70, 118, 372, 120, 7, "#FFD0A0"), (-20, 92, 380, 90, 5, "#FFDDAE"), (62, 150, 368, 130, 8, "#FBB9A0"), (120, 84, 370, 100, 6, "#FFD9A6"), (-140, 160, 350, 130, 9, "#F3A9A2"), (10, 190, 340, 150, 8, "#E9A3AE"),
                              (-90, 130, -300, 140, 10, "#F6B7A0"), (70, 165, -300, 160, 10, "#EBA9AE"), (20, 105, -310, 110, 6, "#FFCFA4")):
         P([w, h, 12], [x, y, z], c, shape="sphere", flat=True, noFog=True, **deco); P([w * 0.6, h * 0.9, 12], [x + w * 0.22, y + h * 0.55, z + 4], c, shape="sphere", flat=True, noFog=True, **deco)

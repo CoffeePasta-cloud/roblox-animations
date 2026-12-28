@@ -44,7 +44,8 @@ OAK = "#C9A26C"
 BRASS = "#B08A4E"
 
 
-def dining_room(ox=0.0, oz=0.0, idp="dr_"):
+def dining_room(ox=0.0, oz=0.0, idp="dr_", toys=True, front=True):
+    """toys=False: nothing on the table but the placemats. front=False: no front wall (z 13), so another room can open into it."""
     PROPS = []
 
     def P(size, pos, color=None, **kw):
@@ -84,12 +85,14 @@ def dining_room(ox=0.0, oz=0.0, idp="dr_"):
     P([DX1 - DX0, H - DTOP, T], [(DX0 + DX1) / 2, (H + DTOP) / 2, Z0 - T / 2], PLASTER)
     P([T, H, Z1 - Z0 + 2 * T], [X0 - T / 2, H / 2, 0], PLASTER_D)     # left
     P([T, H, Z1 - Z0 + 2 * T], [X1 + T / 2, H / 2, 0], PLASTER_D)     # right
-    P([X1 - X0, H, T], [0, H / 2, Z1 + T / 2], PLASTER)               # front (behind the usual camera)
+    if front:
+        P([X1 - X0, H, T], [0, H / 2, Z1 + T / 2], PLASTER)               # front (behind the usual camera)
     SK = "#CDBFAA"
     P([DX0 - X0 - 0.04, 0.5, 0.14], [(X0 + DX0) / 2, 0.35, Z0 + 0.07], SK)
     P([6.0 - DX1 - 0.04, 0.5, 0.14], [(DX1 + 6.0) / 2, 0.35, Z0 + 0.07], SK)
     P([0.14, 0.5, Z1 - Z0 - 0.3], [X0 + 0.07, 0.36, 0], SK)
-    P([X1 - X0 - 0.3, 0.5, 0.14], [0, 0.37, Z1 - 0.07], SK)
+    if front:
+        P([X1 - X0 - 0.3, 0.5, 0.14], [0, 0.37, Z1 - 0.07], SK)
 
     # ------------------------------------------------------------ patio door: dark frame, glass, sliding panel
     FW = 0.45
@@ -265,22 +268,23 @@ def dining_room(ox=0.0, oz=0.0, idp="dr_"):
             P([0.38, TH - 0.26, 0.38], [TX + sx * (TW / 2 - 0.55), (TH - 0.26) / 2, TZ + sz * (TD / 2 - 0.5)], WALNUT_D)
 
     # wooden toys on the table
-    toys = [([0.6, 0.35, 0.6], [-0.4, 0.18, 0.0], "#D9B98E", "box"), ([0.5, 0.5, 0.5], [0.4, 0.25, 0.3], "#E2C59C", "box"),
+    TOYS = [([0.6, 0.35, 0.6], [-0.4, 0.18, 0.0], "#D9B98E", "box"), ([0.5, 0.5, 0.5], [0.4, 0.25, 0.3], "#E2C59C", "box"),
             ([0.35, 0.8, 0.35], [-0.9, 0.4, -0.4], "#2A2A2C", "box"), ([0.45, 0.45, 0.45], [-0.9, 1.0, -0.4], "#2A2A2C", "sphere"),
             ([0.5, 0.6, 0.45], [0.0, 0.3, -0.6], "#F4F3EF", "sphere"), ([0.2, 0.55, 0.12], [-0.1, 0.85, -0.6], "#F4F3EF", "box"),
             ([0.2, 0.55, 0.12], [0.12, 0.85, -0.6], "#F4F3EF", "box"), ([0.45, 0.9, 0.45], [0.9, 0.45, -0.5], "#E5C93A", "cylinder"),
             ([0.7, 0.55, 0.7], [-1.6, 0.28, 0.1], "#7FA05A", "sphere"), ([0.9, 0.25, 0.4], [1.3, 0.13, 0.5], "#D6B48A", "box"),
             ([0.3, 0.3, 0.6], [1.9, 0.15, 0.1], "#C8A276", "cylinder"), ([0.55, 0.3, 0.55], [-0.6, 0.15, 0.8], "#CFAE84", "cylinder")]
-    for s, p, c, shp in toys:
+    for s, p, c, shp in TOYS if toys else ():
         P(s, [TX - 2.6 + p[0], TH + 0.06 + p[1], TZ - 0.1 + p[2]], c, shape=shp, noCollide=True,
           **({"rotX": PI / 2} if shp == "cylinder" and s[2] > s[0] else {}))
     # black cat ears
-    for sx in (-1, 1):
+    for sx in (-1, 1) if toys else ():
         P([0.12, 0.2, 0.1], [TX - 2.6 - 0.9 + sx * 0.13, TH + 0.06 + 1.3, TZ - 0.1 - 0.4], "#2A2A2C", noCollide=True)
     # placemats + a water jug
     for mx in (-3.3, 1.3):
         P([2.0, 0.04, 1.4], [TX + mx, TH + 0.08, TZ + 1.4], "#E9E0CF", noShadow=True)
-    P([0.8, 1.4, 0.8], [TX - 5.4, TH + 0.76, TZ - 0.9], "#EAF2F4", shape="cylinder", alpha=0.55)
+    if toys:
+        P([0.8, 1.4, 0.8], [TX - 5.4, TH + 0.76, TZ - 0.9], "#EAF2F4", shape="cylinder", alpha=0.55)
 
     # ------------------------------------------------------------ upholstered chairs (face +z at rotY 0, children of the seat)
     def chair(cid, x, z, rot, throw=False):
@@ -330,18 +334,19 @@ def dining_room(ox=0.0, oz=0.0, idp="dr_"):
     P([0.04, 1.4, 1.6], [X0 + 0.2, 7.6, -4.6], "#6C8E78")
 
     # ------------------------------------------------------------ front wall (z = Z1): doorway, clock, bench
-    P([4.6, 8.1, 0.5], [-7.0, 4.05, Z1 - 0.25], WHITE)                                        # door casing
-    P([4.0, 7.6, 0.56], [-7.0, 3.8, Z1 - 0.3], "#B98E5C")                                      # door
-    P([0.25, 0.25, 0.35], [-5.4, 3.7, Z1 - 0.62], BRASS, shape="sphere")
-    P([1.8, 0.2, 1.8], [3.0, 9.0, Z1 - 0.1], "#2C2C2C", shape="cylinder", rotX=PI / 2)        # wall clock
-    P([1.55, 0.1, 1.55], [3.0, 9.0, Z1 - 0.25], "#FAF8F2", shape="cylinder", rotX=PI / 2)
-    P([0.08, 0.6, 0.05], [3.0, 9.2, Z1 - 0.32], "#222222")
-    P([0.45, 0.06, 0.05], [3.15, 9.0, Z1 - 0.37], "#222222")
-    P([7.0, 0.4, 2.0], [9.5, 1.9, Z1 - 1.1], OAK)                                             # bench by the wall
-    for sx in (-1, 1):
-        P([0.35, 1.7, 1.7], [9.5 + sx * 3.1, 0.85, Z1 - 1.1], "#A88459")
-    for i, col in enumerate(("#E2C99A", "#9DB2B9")):
-        P([1.6, 1.4, 0.5], [8.3 + i * 2.2, 2.75, Z1 - 0.5], col, rotX=-0.15)                     # cushions
+    if front:
+        P([4.6, 8.1, 0.5], [-7.0, 4.05, Z1 - 0.25], WHITE)                                        # door casing
+        P([4.0, 7.6, 0.56], [-7.0, 3.8, Z1 - 0.3], "#B98E5C")                                      # door
+        P([0.25, 0.25, 0.35], [-5.4, 3.7, Z1 - 0.62], BRASS, shape="sphere")
+        P([1.8, 0.2, 1.8], [3.0, 9.0, Z1 - 0.1], "#2C2C2C", shape="cylinder", rotX=PI / 2)        # wall clock
+        P([1.55, 0.1, 1.55], [3.0, 9.0, Z1 - 0.25], "#FAF8F2", shape="cylinder", rotX=PI / 2)
+        P([0.08, 0.6, 0.05], [3.0, 9.2, Z1 - 0.32], "#222222")
+        P([0.45, 0.06, 0.05], [3.15, 9.0, Z1 - 0.37], "#222222")
+        P([7.0, 0.4, 2.0], [9.5, 1.9, Z1 - 1.1], OAK)                                             # bench by the wall
+        for sx in (-1, 1):
+            P([0.35, 1.7, 1.7], [9.5 + sx * 3.1, 0.85, Z1 - 1.1], "#A88459")
+        for i, col in enumerate(("#E2C99A", "#9DB2B9")):
+            P([1.6, 1.4, 0.5], [8.3 + i * 2.2, 2.75, Z1 - 0.5], col, rotX=-0.15)                     # cushions
 
     # ------------------------------------------------------------ dark slatted room divider (front right, toward the kitchen)
     for i in range(5):
