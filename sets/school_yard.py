@@ -8,7 +8,7 @@ import random
 
 PI = math.pi
 GATE, HW = 128.0, 9.0                      # gate line, half width of the avenue
-SUN = (-0.235, -0.285, -0.93)              # the way the light travels
+SUN = (-0.50, -0.235, -0.86)              # the way the light travels
 
 
 def school_yard(seed=5):
@@ -109,6 +109,11 @@ def school_yard(seed=5):
     P([16.6, 2.9, 0.5], [0, 13.9, GATE], "#23486E", id="gate_sign")
     for s, r in ((-1, 0), (1, PI)):
         P([16.4, 2.66, 0], [0, 13.9, GATE + s * 0.29], decal="/assets/props/gate_sign.png", flipU=True, rotY=r, noContact=True)
+    for x, z, h, w, k in ((15.5, GATE + 21, 9.0, 13.0, 1), (-14.5, GATE + 24, 9.6, 14.0, 2), (29, GATE + 26, 9.4, 14.0, 0), (-29, GATE + 22, 9.0, 13.5, 1)):      # cherry trees along the street
+        P([1.4, h, 1.4], [x, h / 2, z], BARK, shape="cylinder")
+        for a in (0.6, 2.7, 4.6):
+            P([0.6, 4.6, 0.6], [x + 1.4 * math.cos(a), h + 0.8, z + 1.4 * math.sin(a)], BARK, shape="cylinder", rotZ=-0.75 * math.cos(a), rotX=0.75 * math.sin(a), noCollide=True)
+        out.append({"size": [w * 0.7, w * 0.4, w * 0.7], "pos": [x, round(h + 3.8, 3), z], "model": f"/assets/props/sakura{k}.glb", "scale": w, "rotY": 1.3 * k, "noCollide": True, "noContact": True})
     # ---------------------------------------------------------------- outside: pavement, street, houses, hills
     P([150, 0.5, 32], [0, -0.25, GATE + 16.02], "#C2A08A", floor=True, noShadow=True); P([148, 0.3, 17], [0, -0.32, GATE + 40.4], "#6B6470", noShadow=True)
     for i in range(8):                                                                                                        # paving outside the gate
@@ -120,7 +125,7 @@ def school_yard(seed=5):
     for i in range(16):
         P([4.4, 0.05, 0.4], [-66 + i * 8.8, -0.14, GATE + 40.4], "#F3E2B8", **deco)
     P([150, 0.5, 40], [0, -0.25, GATE + 68.9], "#86B25A", noShadow=True)
-    for i, (x, c, r, w, h) in enumerate([(-62, "#F1D2A6", "#A7543F", 17, 11), (-41, "#E9B99A", "#6E5A78", 15, 14), (-21, "#F5E0B8", "#B8694C", 14, 10), (20, "#EFC79B", "#8A4B58", 15, 12), (41, "#F3DCC0", "#A7543F", 16, 10), (62, "#E5B79B", "#6E5A78", 16, 14)]):
+    for i, (x, c, r, w, h) in enumerate([(-62, "#C9A07C", "#A7543F", 17, 11), (-41, "#BF8F78", "#6E5A78", 15, 14), (-21, "#C7A182", "#B8694C", 14, 10), (28, "#BE9070", "#8A4B58", 15, 12), (47, "#C9A68A", "#A7543F", 16, 10), (67, "#BC8C76", "#6E5A78", 16, 14)]):
         z = GATE + 62 + 3 * (i % 2); P([w, h, 12], [x, h / 2, z], c, noShadow=True)
         for s, ry in ((-1, PI), (1, 0)):
             P([w + 1.6, 5, 6.8], [x, h + 2.5, z + s * 3.4], r, shape="wedge", rotY=ry, noShadow=True)
@@ -131,7 +136,7 @@ def school_yard(seed=5):
 
     # the sun and a few long clouds round it
     L = math.sqrt(sum(v * v for v in SUN)); D = 330
-    P([34, 34, 34], [-SUN[k] / L * D + (60 if k == 2 else 0) for k in range(3)], glow="#FFF0B8", shape="sphere", noFog=True, id="sun", **deco)
+    P([34, 34, 34], [-SUN[k] / L * D + (100 if k == 2 else 0) for k in range(3)], glow="#FFF0B8", shape="sphere", noFog=True, id="sun", **deco)
     for x, y, z, w, h, c in ((-70, 118, 372, 120, 7, "#FFD0A0"), (-20, 92, 380, 90, 5, "#FFDDAE"), (62, 150, 368, 130, 8, "#FBB9A0"), (120, 84, 370, 100, 6, "#FFD9A6"), (-140, 160, 350, 130, 9, "#F3A9A2"), (10, 190, 340, 150, 8, "#E9A3AE"),
                              (-90, 130, -300, 140, 10, "#F6B7A0"), (70, 165, -300, 160, 10, "#EBA9AE"), (20, 105, -310, 110, 6, "#FFCFA4")):
         P([w, h, 12], [x, y, z], c, shape="sphere", flat=True, noFog=True, **deco); P([w * 0.6, h * 0.9, 12], [x + w * 0.22, y + h * 0.55, z + 4], c, shape="sphere", flat=True, noFog=True, **deco)
