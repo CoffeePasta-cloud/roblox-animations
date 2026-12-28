@@ -203,6 +203,26 @@ function curtainMesh(name, p, scene) {
   const mt = new B.StandardMaterial(name + 'M', scene); mt.emissiveColor = Color3.White(); mt.diffuseColor = Color3.Black(); mt.specularColor = Color3.Black(); mt.disableLighting = true; mt.backFaceCulling = false; mt.alpha = p.alpha ?? 0.9;
   m.material = mt; m.hasVertexAlpha = false; m.useVertexColors = true; m.alwaysSelectAsActiveMesh = true; return { m, nx, ny, idx, pos, nor, col, base: Color3.FromHexString(p.color || '#FFFFFF'), shade: Color3.FromHexString(p.shade || '#B9AFA6') };
 }
+// "shape": "steam": flat 2D smoke standing in the 3D scene (hot food). size [width, height, 0], "pos" = the middle of its foot, upright, facing z ("rotY" turns it).
+// "wisps" (3) curling ribbons that rise, widen and thin out; "alpha", "rate" (rise per second), "curl" (studs). Works with "bake" (it goes with a carried plate).
+function steamMesh(name, p, scene) {
+  const n = p.wisps ?? 3, nx = 6, ny = 40, q = n * (nx + 1) * (ny + 1), idx = [], pos = new Float32Array(q * 3), col = new Float32Array(q * 4).fill(1), m = new B.Mesh(name, scene), vd = new B.VertexData();
+  for (let w = 0; w < n; w++) for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const a = w * (nx + 1) * (ny + 1) + i * (ny + 1) + j; idx.push(a, a + 1, a + ny + 1, a + 1, a + ny + 2, a + ny + 1); }
+  vd.positions = pos; vd.indices = idx; vd.normals = new Float32Array(q * 3).fill(0); vd.colors = col; vd.applyToMesh(m, true);
+  const mt = new B.StandardMaterial(name + 'M', scene); mt.emissiveColor = Color3.FromHexString(p.color || '#FFFFFF'); mt.diffuseColor = Color3.Black(); mt.specularColor = Color3.Black(); mt.disableLighting = true; mt.backFaceCulling = false; mt.disableDepthWrite = true;
+  m.material = mt; m.hasVertexAlpha = true; m.useVertexColors = true; m.alwaysSelectAsActiveMesh = true; return { m, n, nx, ny, pos, col };
+}
+function animateSteam(p, t) {
+  const c = p.steam, { n, nx, ny, pos, col } = c, [w, h] = p.size, R = p.rate ?? 0.55, cu = p.curl ?? 0.2, al = p.alpha ?? 0.7;
+  const ss = (x, a, b) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+  for (let k = 0, q = 0; k < n; k++) for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++, q++) {
+    const v = j / ny, e = 2 * i / nx - 1, ph = k * 2.1 + (p.phase ?? 0), hh = h * (k % 2 ? 0.8 : 1), wd = w * (0.07 + 0.13 * v) * (0.75 + 0.25 * S(9 * v - 6 * R * t + ph * 2));
+    const y = v * hh, dy = 0.001, X = (a) => w * 0.62 * (n > 1 ? k / (n - 1) - 0.5 : 0) * (1 - 0.25 * a) + cu * (0.25 + a) * S(6.5 * a - 2 * PI * R * t + ph) + 0.4 * cu * a * S(13 * a - 3 * PI * R * t + ph * 3), sl = (X(v + dy) - X(v)) / (dy * hh), L = Math.hypot(1, sl);
+    pos[3 * q] = X(v) + e * wd / L; pos[3 * q + 1] = y - e * wd * sl / L; pos[3 * q + 2] = 0.02 * k;
+    col[4 * q + 3] = al * ss(v, 0, 0.18) * (1 - ss(v, 0.5, 1)) * (0.72 + 0.28 * S(5 * v - 2 * PI * R * t + ph * 1.7)) * (1 - ss(Math.abs(e), 0.45, 1));
+  }
+  c.m.updateVerticesData('position', pos); c.m.updateVerticesData('color', col); c.m.refreshBoundingInfo();
+}
 function animateCurtain(p, t) {
   const c = p.cloth, { nx, ny, pos, nor, col } = c, [w, h] = p.size, A = p.along, O = p.out, F = p.folds ?? 7, fd = p.fold ?? 0.16, R = 2 * PI * (p.rate ?? 0.3), sway = p.sway ?? 0.9, wv = p.wave ?? 0.3, P = p.push;
   const ss = (x, [a, b]) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
@@ -364,7 +384,7 @@ class Character {
     const fm = new B.StandardMaterial(id + 'faceMat', scene);
     fm.diffuseTexture = faceTex; fm.useAlphaFromDiffuseTexture = true;
     fm.specularColor = new Color3(0.1, 0.1, 0.1); fm.zOffset = -2; fm.backFaceCulling = false;
-    face.material = fm; face.parent = this.j.neck; face.position = head.position.clone(); this.faceMesh = face;
+    face.material = fm; face.parent = this.j.neck; face.position = head.position.clone(); this.faceMesh = face; this.faceUV = fu; this.faceAt = cfg.faceY || 0;
     this.faceDefault = (cfg.face && FACES[cfg.face]) || faceTex; fm.diffuseTexture = this.faceDefault; this.faceMat = fm;   // cfg.face: this character's own default face (assets/faces/<name>.png)
     for (const k of ['lsh', 'rsh', 'lhip', 'rhip']) {
       this.j[k] = joint(k, this.j.root, PIVOT[k], PIVOT.root);
@@ -476,8 +496,9 @@ class Character {
     }
   }
   setFace(t) { // expression faces: actions with "face": "<name>" swap the face decal while active
-    let tex = this.faceDefault, set = false;
-    for (const a of ACTIONS) if (a.char === this.id && a.face && t >= a.start && t < a.end && FACES[a.face]) { tex = FACES[a.face]; set = true; }
+    let tex = this.faceDefault, set = false, y = this.cfg.faceY || 0;   // an action's own "faceY": this face sits higher or lower than the character's others
+    for (const a of ACTIONS) if (a.char === this.id && a.face && t >= a.start && t < a.end && FACES[a.face]) { tex = FACES[a.face]; set = true; y = a.faceY ?? this.cfg.faceY ?? 0; }
+    if (this.faceUV && y !== this.faceAt) { this.faceMesh.setVerticesData(B.VertexBuffer.UVKind, this.faceUV.map((v, i) => i % 2 ? v - (y - (this.cfg.faceY || 0)) / FACE_SCALE : v), true); this.faceAt = y; }
     // talking: the open-mouth face (script/character "talkFace", default assets/faces/talk.png) unless an action sets the face;
     // characters with their own default face ("face") only with their own "talkFace"
     const tf = this.cfg.talkFace ? FACES['__talk_' + this.id] : !this.cfg.face && FACES.__talk;
@@ -1194,6 +1215,10 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       const c = curtainMesh('prop' + i, p, scene); c.m.setEnabled(false); if (GLOW) GLOW.addExcludedMesh(c.m);
       PROPS.push({ ...p, m: c.m, cloth: c, noCollide: true, show: p.show ? p.show.map(parseT) : null, keys: null, fall: null }); continue;
     }
+    if (sh === 'steam') {
+      const c = steamMesh('prop' + i, p, scene); c.m.setEnabled(false); if (GLOW) GLOW.addExcludedMesh(c.m); c.m.position.set(...p.pos); c.m.rotation.y = p.rotY || 0;
+      PROPS.push({ ...p, m: c.m, steam: c, noCollide: true, noContact: true, show: p.show ? p.show.map(parseT) : null, keys: null, fall: null }); continue;
+    }
     m = sh === 'cylinder' ? B.MeshBuilder.CreateCylinder('prop' + i, { diameter: p.size[0], height: p.size[1], tessellation: 28 }, scene)
       : sh === 'sphere' ? B.MeshBuilder.CreateSphere('prop' + i, { diameterX: p.size[0], diameterY: p.size[1], diameterZ: p.size[2], segments: p.image ? 32 : 16 }, scene)
       : sh === 'paper' ? paperMesh('prop' + i, p.size, p.curl || [0.1, 0.05, 0.1], scene)
@@ -1568,6 +1593,7 @@ function poseAt(tv) {
     const vis = !p.show || (t >= p.show[0] && t < p.show[1]);
     p.m.setEnabled(vis);
     if (p.cloth) { if (vis) animateCurtain(p, t); continue; }
+    if (p.steam) { if (vis) { animateSteam(p, t); if (p.bake) placeBaked(p, t); } continue; }
     if (vis && p.carry) { placeCarried(p, t); continue; }
     if (vis && p.throw) { placeThrown(p, t); continue; }
     if (vis && p.pop && p.show) { const w = p.pop === true ? 0.18 : p.pop, k = Math.min(1, (t - p.show[0]) / w), q = Math.min(1, (p.show[1] - t) / w); p.m.scaling.setAll(Math.max(0.001, easeOutBack(Math.max(0, k)) * quadIO(Math.max(0, q)))); }   // "pop": grows in and shrinks out (s) over its "show" span

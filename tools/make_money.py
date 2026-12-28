@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from make_phone import flat  # noqa: E402
 from make_slipper import Part, write_glb  # noqa: E402
 
-W, L, N = 0.92, 1.95, 5
+W, L, N = 0.64, 1.40, 5
 
 
 def note():

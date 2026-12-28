@@ -85,12 +85,9 @@ def home_dining(ox=400.0):
         P([0.95, 0.45, 0.95], [x, T + 0.26, z], "#C4453A", shape="cylinder", noCollide=True); P([0.85, 0.6, 0.85], [x, T + 0.5, z], "#FFFDF6", shape="sphere", noCollide=True)
     for x, z in ((-4.3, 1.5), (0.4, -0.2)):
         P([0.4, 0.8, 0.4], [x, T + 0.42, z], "#F39A2B", shape="cylinder", noCollide=True)
-    # steam: soft wisps going up from the chicken and the pasta
-    for i in range(12):
-        bx, bz = ((fx, fz), (sx, sz))[i % 2]; x0, per, ph, v = bx + R.uniform(-.6, .6), 1.8, R.uniform(0, 1.8), []
-        for k in range(int(12 * 20)):
-            u = ((k / 20 + ph) % per) / per; v += [round(x0 + ox + 0.18 * math.sin(6 * u + ph * 3), 3), round(T + 1.2 + 2.6 * u, 3), round(bz + 0.12 * math.cos(5 * u), 3), 0, 0, 0, 1]
-        out.append({"size": [0.32, 0.75, 0.32], "pos": v[:3], "shape": "sphere", "color": "#FFFFFF", "alpha": 0.13, "noContact": True, **deco, "bake": {"t0": 0, "fps": 20, "v": v}})
+    # steam: flat 2D smoke standing over the chicken (it comes with the plate) and the pasta
+    for bx, bz, w, h, ph, kw in ((fx, fz, 2.3, 3.0, 0.0, {"plate": True}), (sx, sz, 1.9, 2.6, 1.3, {})):
+        out.append({"size": [w, h, 0.02], "pos": [round(bx + ox, 3), T + 0.95, bz + 0.3], "shape": "steam", "wisps": 3, "alpha": 0.7, "phase": ph, "noContact": True, **deco, **kw})
     A = {"seat": (ox - 8.28, 1.675, 0.5, PI / 2), "x": ox, "dad": (ox - 1.0, 1.675, -3.88, 0.0), "mom": (ox + PLATE[0], 0.19, -2.95, 0.0),
          "light": {"keyDir": [0.10, -1.0, -0.22], "key": 0.80, "keyColor": "#FFD2A0", "ambient": 0.62, "ambientSky": "#E6CDB2", "ambientGround": "#A07F62", "fill": 0.24, "fillColor": "#FFE3CB",
                    "rimDir": [0.2, -0.4, 0.9], "rim": 0.22, "exposure": 0.90, "shadowDarkness": 0.35},

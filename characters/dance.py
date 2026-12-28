@@ -58,13 +58,15 @@ def _back(u):
     return 1 + 2.70158 * (u - 1) ** 3 + 1.70158 * (u - 1) ** 2
 
 
-def hop_dance(t0, beat, n, char="noob", lead=0.6, drag=0.36, arm_lag=0.6, head_lag=0.3, leg_lag=0.4, look=None):
+def hop_dance(t0, beat, n, char="noob", lead=0.6, drag=0.36, arm_lag=0.6, head_lag=0.3, leg_lag=0.4, look=None, high=1.0):
     """-> two actions: the body (the torso pops up in ~0.15 s) and the limbs (arms, legs, head), which are dragged: on every hop they are left
     behind, up to arm_lag / leg_lag / head_lag studs below their sockets, and rise after the torso with a quad ease-out over `drag` s. drag=0: no drag.
-    look={hop: headYaw}: another head turn on those hops (2 = right round to his left, so a camera behind him sees the face)."""
+    look={hop: headYaw}: another head turn on those hops (2 = right round to his left, so a camera behind him sees the face).
+    high: how high he jumps (1 = as in the clip). lead: the action starts this long before the first beat; in a second scene keep it inside that scene,
+    or it takes over from the dance still running before the cut."""
     start = planted({**FOLD, **CROUCH[0]}); body, limbs = [{"t": 0, **start}], [{"t": 0, **{k: start.get(k, 0) for k in LIMBS}}]
     for i in range(n):
-        b = lead + i * beat; h, c, c2 = {**HOPS[i % 4], **({"headYaw": look[i]} if look and i in look else {})}, {**FOLD, **CROUCH[i % 4]}, {**FOLD, **CROUCH[(i + 1) % 4]}
+        b = lead + i * beat; h, c, c2 = {**HOPS[i % 4], "up": HOPS[i % 4]["up"] * high, **({"headYaw": look[i]} if look and i in look else {})}, {**FOLD, **CROUCH[i % 4]}, {**FOLD, **CROUCH[(i + 1) % 4]}
         soft = {k: v * 0.93 for k, v in h.items() if k != "up"}                      # the pose settles a little as he comes down
         P0, P1, P2, P3 = planted({**c, "lean": c["lean"] + 0.05}), planted(h, h["up"] * 0.86), planted({**h}, h["up"]), planted(soft, 0.0)
         body += [{"t": round(t, 4), "ease": e, **p} for t, e, p in [(b - 0.035, "in", planted(c)), (b + 0.045, "linear", P0), (b + 0.150, "outBack", P1), (b + 0.225, "out", P2),
@@ -106,6 +108,6 @@ def hop_moves(t0, beat, n, a, b, char="noob", yaw=0.0):
     at = lambda u: [round(a[k] + (b[k] - a[k]) * u, 4) for k in range(2)]
     for i in range(n):
         t = t0 + i * beat
-        for dt, u, e in ((0.05, 0.05, "linear"), (0.40, 0.90, "quad"), (beat, 1.0, "linear")):
+        for dt, u, e in ((0.05, 0.0, "linear"), (0.40, 1.0, "quad"), (beat, 1.0, "linear")):     # all of the way in the air: planted feet never slide
             out.append({"char": char, "t": round(t + dt, 4), "pos": at((i + u) / n), "yaw": yaw, "faceDir": False, "ease": e})
     return out
