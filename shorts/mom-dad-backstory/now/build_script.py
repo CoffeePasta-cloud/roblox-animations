@@ -91,7 +91,7 @@ CAM0 = dip.cam((0, 0, 0)); cam = lambda n, pos, target, fov, ease="quad": {"t": 
 shots = [
     {"start": 0.0, "keys": [cam(60, *CAM0), cam(66.9, *CAM0), cam(68.3, [-0.95, 3.9, -6.3], [-1.15, 3.85, 2.0], 45), cam(70, [-0.97, 3.92, -5.9], [-1.17, 3.88, 2.0], 45, "sine")], "handheld": 0, "sway": 0, "require": ["dad", "mom"]},
     {"start": BG(69), "keys": [cam(69, [0.6, 4.8, 4.7], [4.9, 4.1, -11.0], 68), cam(73.4, [1.2, 4.7, 3.6], [5.6, 4.0, -11.0], 67, "sine")], "focus": "noob", "require": ["noob", "bro"]},
-    {"start": BG(73), "keys": [cam(73, [5.6, 3.7, 1.6], [7.6, 3.55, -10.6], 62), cam(77.4, [6.4, 3.6, 0.7], [7.65, 3.4, -10.6], 61, "sine")], "focus": "noob", "require": ["noob", "bro"]},
+    {"start": BG(73), "keys": [cam(73, [5.4, 3.7, 1.8], [7.35, 3.55, -10.6], 62), cam(77.4, [6.0, 3.6, 1.0], [7.35, 3.4, -10.6], 61, "sine")], "focus": "noob", "require": ["noob", "bro"]},
 ]
 shots = [{"type": "medium", "move": "static", "handheld": 0.6, "sway": 0.08, "follow": False, "focus": "mom", "require": ["dad", "mom", "noob", "bro"], "in": "cut", **s, "start": round(s["start"], 4)} for s in shots]
 for s, k in zip(shots, damped([(s["start"], e["start"] if e else END, keyed(s.pop("keys")), s["start"] > 0) for s, e in zip(shots, [*shots[1:], None])], damping=0.08)):
@@ -100,7 +100,7 @@ for s, k in zip(shots, damped([(s["start"], e["start"] if e else END, keyed(s.po
 RIG = {n: a.bake(END + 0.1, FPS) for n, a in (("dad", dad), ("mom", mom), ("noob", nb), ("bro", br))}
 for n, k in WHO.items():
     RIG[n] = placed(RIG[n], k)
-PROPS.append(home_set.remote(rem.bake(END + 0.1, FPS)))
+PROPS.append({**home_set.remote(rem.bake(END + 0.1, FPS)), "show": [-1, round(BG(69), 3)]})      # from b69 on the camera stands where he does
 base = {"bob": False, "autoWalk": False}
 chars = {"dad": {**cast.dad(), "position": [-0.35, dip.FY, 2.9], "rotationY": PI, **base, "rig": RIG["dad"]}, "mom": {**cast.mom(), "face": "happy_pink", "position": [-0.55, dip.FY, 0.95], "rotationY": PI, **base, "rig": RIG["mom"]},
          "noob": {**cast.noob(), "face": "cat", "position": WHO["noob"]["at"], "rotationY": WHO["noob"]["yaw"], "scale": 1.0, "faceY": 0.12, **base, "rig": RIG["noob"]},

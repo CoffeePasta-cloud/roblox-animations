@@ -266,6 +266,7 @@ Run `node scripts/render.mjs shorts/<name> --check`. It samples the whole timeli
 - Mark walkable surfaces (roads, sidewalks, porches, room floors) with `"floor": true`. Characters on them are lifted onto the top.
 - Mark seats with `"noCollide": true`.
 - **Body parts in props**: `node scripts/render.mjs shorts/<name> --contacts` tests every body part (and accessory) of every character against every prop as oriented boxes, 15 times a second (`--rate N`), and lists each overlap deeper than 0.05 studs with its time range, max and last depth. It must report 0. `--parts t1,t2` prints each body part's world box and its down direction at those times, for tuning a pose against the set.
+- Body against body (arms through arms, a face in a chest): `.venv/bin/python tools/touch.py shorts/<name> --min 0.12 [--self]` reads the baked rigs and prints when, where and how deep; `--contacts` only knows props.
 - Z-fighting is handled in the engine: every box/wedge prop grows by a tiny unique amount (2–10 thousandths of a stud), and the camera near plane is 0.3. Still never make a see-through prop (water, glass) whose face sits flush with the ground or another face.
 - A lying-down pose (`swim`, head lifted so the face looks forward) sits below the default shot heights. Lower the line's shots with `"shotOpts": {"tweak": {"ty": 1.4, "h": 2.4}}`.
 
