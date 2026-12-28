@@ -101,14 +101,14 @@ for n, k in WHO.items():
     RIG[n] = placed(RIG[n], k)
 PROPS.append({**home_set.remote(rem.bake(END + 0.1, FPS)), "show": [-1, round(BG(69), 3)]})      # from b69 on the camera stands where he does
 base = {"bob": False, "autoWalk": False}
-chars = {"dad": {**cast.dad(), "position": [-0.35, dip.FY, 2.9], "rotationY": PI, **base, "rig": RIG["dad"]}, "mom": {**cast.mom(), "face": "happy_pink", "position": [-0.55, dip.FY, 0.95], "rotationY": PI, **base, "rig": RIG["mom"]},
+chars = {"dad": {**cast.dad(), "position": [-0.35, dip.FY, 2.9], "rotationY": PI, **base, "rig": RIG["dad"]}, "mom": {**cast.mom(), "headUnlit": 0.9, "face": "happy_pink", "position": [-0.55, dip.FY, 0.95], "rotationY": PI, **base, "rig": RIG["mom"]},
          "noob": {**cast.noob(), "face": "cat", "position": WHO["noob"]["at"], "rotationY": WHO["noob"]["yaw"], "scale": 1.0, "faceY": 0.12, **base, "rig": RIG["noob"]},
          "bro": {"outfit": False, "face": "happy", "colors": {"head": SK, "arms": SK, "torso": "#FFFFFF", "legs": "#3F5E8C"}, "accessories": ["redCap"], "position": WHO["bro"]["at"], "rotationY": WHO["bro"]["yaw"], "scale": 0.80, **base, "rig": RIG["bro"]}}
 rnd = np.random.default_rng(9); tk, t = [], -0.2
 while t < END:
     tk.append({"t": round(t, 3), "intensity": round(0.95 + 0.2 * float(rnd.uniform(-1, 1)), 3), "color": "#FFD27A"}); t += float(rnd.uniform(0.16, 0.34))
 script = {
-    "fps": FPS, "duration": END, "captions": False, "transitions": False, "autoFrame": False, "ease": "quad", "propSpecular": 0.03, "title": "", "lighting": "skit", "mainCharacter": "mom",
+    "fps": FPS, "duration": END, "captions": False, "transitions": False, "autoFrame": False, "ease": "quad", "propSpecular": 0.03, "title": dip.TITLE, "titleOutline": 5, "lighting": "skit", "mainCharacter": "mom",
     "characters": chars, "moves": [], "actions": [{"char": "mom", "face": "shocked", "start": round(BG(67.72), 3), "end": 99}], "shots": shots, "environment": home_set.ENV, "lightingOverrides": {**home_set.EVE, **home_set.LOOK},
     "lights": home_set.HA["lights"] + [{"pos": [7.7, 7.4, -13.6], "color": "#FFD9A0", "intensity": 0.45, "range": 14}, {"pos": [0.0, 5.2, -5.5], "color": "#FFD27A", "intensity": 0.9, "range": 22, "keys": tk}], "props": PROPS,
 }

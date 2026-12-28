@@ -43,3 +43,5 @@ def stand_in(dad, mom, off=(0, 0, 0)):
             a.f[s].k = [(-1e9, F[s], "step")]
     for (a, s), h in arms(dad, mom).items():
         a.h[s].k = [(-1e9, h, "step")]
+
+TITLE = "When mom and dad\nboth want the remote"             # the one line of text, on screen through all three parts

@@ -65,7 +65,7 @@ def places():
 go("dip", 33.05, 34.7, 0.0, "sine"); go("d", 33.0, 34.4, 2.45); go("turn", 33.0, 34.4, 0.0); go("dturn", 33.0, 34.4, 0.0)
 go("th", 33.6, 37.0, -PI / 2 + 1.0 * PI, "sine"); go("th", 37.0, 41.0, -PI / 2 + 2.08 * PI, "sine")                       # the waltz: half a turn a bar
 go("d", 41.0, 41.9, 3.65); go("turn", 41.8, 44.2, -2 * PI, "sine"); go("th", 41.0, 44.5, -PI / 2 + 2.0 * PI); go("d", 44.0, 45.2, 2.45)
-go("th", 44.6, 53.4, -PI / 2 + 4.0 * PI, "sine")                 # one long turn, never stopping
+go("th", 44.6, 49.2, -PI / 2 + 2.24 * PI, "sine"); go("th", 49.2, 53.4, -PI / 2 + 2.0 * PI, "sine")                 # close on their faces: barely turning (about 20 degrees a second at most); seen from above they drift back
 go("x", 49.0, 51.0, 0.5, "sine"); go("z", 49.0, 50.0, 0.9, "sine"); go("z", 50.0, 52.0, -0.9, "sine"); go("x", 51.0, 53.0, 0.0, "sine"); go("z", 52.0, 53.0, 0.0, "sine")
 go("d", 53.0, 54.6, 3.9, "sine"); go("turn", 53.0, 54.6, K["turn"].at(B(53)) + PI / 2 - 0.25, "sine"); go("dturn", 53.0, 54.6, -PI / 2 + 0.25, "sine")                    # they open to the front like a book
 go("d", 55.95, 57.1, 2.3, "sine"); go("turn", 55.2, 57.0, K["turn"].at(B(55)) + 2 * PI - PI / 2 + 0.25, "sine"); go("dturn", 55.5, 56.9, 0.0, "sine")                          # she turns back to him
@@ -196,8 +196,8 @@ shots = [
     {"start": 0.0, "want": opening, "going": True, **DOF(2.4)},
     circle(37, (37, -0.75, 8.6, 16.0, 48), (42.2, 1.05, 4.6, 11.6, 48), ty=3.6, **DOF(2.4)),
     circle(42.2, (42.2, 0.70, 1.0, 13.0, 52), (46.9, -1.15, 1.9, 11.4, 52), ty=3.75, **DOF(2.4)),
-    {**ride(46.9, 49.3, 1, (-3.7, 2.1, 5.3), (-3.3, 1.6, 5.2), 40), "require": ["mom"], **DOF(1.4)},           # his head would fill the frame: he is left out of this one
-    {**ride(49.3, 51.6, -1, (3.6, 3.3, 5.4), (3.1, 2.7, 5.3), 40), **DOF(1.4)},
+    {**ride(46.9, 49.3, 1, (-3.6, 2.15, 4.55), (-3.4, 1.95, 4.5), 31, 4.62), "require": ["mom"], **DOF(1.4)},           # his head would fill the frame: he is left out of this one
+    {**ride(49.3, 51.6, -1, (3.4, 3.1, 4.6), (3.1, 2.8, 4.55), 34, 4.68), **DOF(1.4)},
     circle(51.6, (51.6, 0.0, 19.2, 2.6, 50), (56.3, 1.9, 15.6, 3.6, 50), ty=0.6),
     circle(56.3, (56.3, 0.62, 1.6, 12.8, 54), (61.0, -0.55, 2.2, 12.0, 54), ty=3.45, **DOF(2.4)),
     circle(61.0, (61.0, -0.55, 2.4, 10.4, 48), (62.6, 0.50, 3.2, 9.2, 46), (62.8, 0.60, 3.3, 9.2, 46), ty=3.3, dx=-0.7, **DOF(2.0)),
@@ -212,7 +212,7 @@ ym = cast.young_mom(hang={**hang(mom, END + 0.1, FPS), "front": 0.3}); ym["acces
 chars = {"dad": {**cast.young_dad(), "position": [2, 0, 0], "rotationY": 0, "bob": False, "autoWalk": False, "rig": RIG["dad"]}, "mom": {**ym, "position": [-2, 0, 0], "rotationY": 0, "bob": False, "autoWalk": False, "rig": RIG["mom"]}}
 L = H["light"]
 script = {
-    "fps": FPS, "duration": END, "captions": False, "transitions": False, "autoFrame": False, "ease": "quad", "propSpecular": 0.05, "charFlat": 0.32, "envMap": H["envMap"], "title": "", "lighting": "skit", "mainCharacter": "mom",
+    "fps": FPS, "duration": END, "captions": False, "transitions": False, "autoFrame": False, "ease": "quad", "propSpecular": 0.05, "charFlat": 0.32, "envMap": H["envMap"], "title": dip.TITLE, "titleOutline": 5, "lighting": "skit", "mainCharacter": "mom",
     "characters": chars, "moves": [], "actions": faces, "shots": shots, "environment": H["environment"], "lights": [spot, *cold], "props": PROPS,
     "blurs": [{"start": -1, "end": round(BG(31.45), 3), "samples": 12, "shutter": 0.012}],
     "lightingOverrides": {**L, "shadowDarkness": 0.3, "vignette": 2.2, "bloom": {"threshold": 0.72, "weight": 0.32, "kernel": 64}, "glow": 0.5, "particles": {"count": 90, "size": 0.025, "color": "#FFEBCF", "area": [9, 13, 9], "alpha": 0.6},

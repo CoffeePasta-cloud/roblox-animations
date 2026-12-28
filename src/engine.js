@@ -350,7 +350,8 @@ class Character {
     this.j.neck = joint('neck', this.j.root, PIVOT.neck, PIVOT.root);
     const head = meshFromSoup(id + 'head', RIG.head.pos, RIG.head.normals, scene);
     head.position = new Vector3(...PIVOT.neck.map(v => -v)); head.parent = this.j.neck;
-    head.material = mat(colors.head); head.receiveShadows = false; shadow.addShadowCaster(head); // a hat must not shade its own face dark
+    head.material = mat(colors.head); if (cfg.headUnlit) { const hm = head.material, k = cfg.headUnlit === true ? 1 : cfg.headUnlit; hm.disableLighting = true; hm.diffuseColor = Color3.Black(); hm.specularColor = Color3.Black(); hm.emissiveColor = Color3.FromHexString(colors.head).scale(k); }   // "headUnlit": true or a brightness: head and face keep their own colour whatever the light does
+    head.receiveShadows = false; shadow.addShadowCaster(head); // a hat must not shade its own face dark
     // face decal: front-facing head triangles with planar UVs
     const hp = RIG.head.pos, hn = RIG.head.normals, mn = RIG.head.min, mx = RIG.head.max, fp = [], fnm = [], fu = [];
     for (let i = 0; i < hp.length; i += 9) {
@@ -364,6 +365,7 @@ class Character {
     const fm = new B.StandardMaterial(id + 'faceMat', scene);
     fm.diffuseTexture = faceTex; fm.useAlphaFromDiffuseTexture = true;
     fm.specularColor = new Color3(0.1, 0.1, 0.1); fm.zOffset = -2; fm.backFaceCulling = false;
+    if (cfg.headUnlit) { const k = cfg.headUnlit === true ? 1 : cfg.headUnlit; fm.disableLighting = true; fm.diffuseColor = fm.specularColor = Color3.Black(); fm.emissiveColor = new Color3(k, k, k); if (GLOW) { GLOW.addExcludedMesh(head); GLOW.addExcludedMesh(face); } }
     face.material = fm; face.parent = this.j.neck; face.position = head.position.clone(); this.faceMesh = face;
     this.faceDefault = (cfg.face && FACES[cfg.face]) || faceTex; fm.diffuseTexture = this.faceDefault; this.faceMat = fm;   // cfg.face: this character's own default face (assets/faces/<name>.png)
     for (const k of ['lsh', 'rsh', 'lhip', 'rhip']) {
@@ -866,6 +868,7 @@ function drawSkitText(g, t) {
     const words = S_.title.split(' '), rows = []; let cur = '';
     for (const w of words) { const n = cur ? cur + ' ' + w : w; if (g.measureText(n).width > 640 && cur) { rows.push(cur); cur = w; } else cur = n; }
     rows.push(cur); if (S_.title.includes('\n')) rows.splice(0, rows.length, ...S_.title.split('\n'));   // your own line breaks
+    if (S_.titleOutline) { g.lineJoin = 'round'; g.lineWidth = S_.titleOutline * 2; g.strokeStyle = '#15100E'; rows.forEach((r, k) => g.strokeText(r, W / 2, H * 0.085 + k * 56)); }   // "titleOutline": px, a dark edge for bright backgrounds
     rows.forEach((r, k) => sh(() => g.fillText(r, W / 2, H * 0.085 + k * 56)));
   }
   for (const l of LABELS) if (t >= l.start && t < l.end) { g.textAlign = 'left'; g.font = '800 54px Montserrat'; sh(() => g.fillText(l.text, W * 0.075, H * 0.19)); }

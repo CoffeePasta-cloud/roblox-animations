@@ -105,6 +105,7 @@ Writing rules:
   "lighting": "skit",             // default (bright skit look); or "cinematic" / "gneef" (night) / "day"; fine-tune with "lightingOverrides"
   "music": "song.mp3",            // skit soundtrack (relative to the short); "musicStart", "bpm" hint, "musicVolume"
   "title": "When you meet your bro after 10 years",   // fixed text at the top for the whole video
+  "titleOutline": 5,                                // px: a dark edge round the title, for bright ceilings and walls (off by default)
   "labels": [ { "start": "B8", "end": "B14", "text": "Mom:" } ],   // speaker label under the title
   "watermark": "@YourChannel",    // small, bottom-right
   "captions": false,              // skits have no spoken-word captions

@@ -6,7 +6,7 @@ Music-led, no voice. 123 BPM: beat n is at 0.0425 + 0.4875 n; bars start on 1, 5
   b4   the remote, two hands creeping   b16.2 she plucks it, b16.4 slides back, click                        b25   he yanks: she comes along, her feet go from under her
   b6   mom's face / b7.5 dad's          b17.5 dad clicks an empty hand                                       b27   he catches her (dip.py), b28 the remote falls into his other hand
   b9.5 mom takes it / b11.5 dad pops it out of her hand, catches it over his head (b13)                      b28.2 she smiles up at him, eyes closed, blushing
-  b19.5 dad gets up, a travelling spin, a long side slide, takes it behind his back (b21.25), spins, toe stand, click (b22.5)
+  b19.5 dad gets up, a long side slide into one spin; coming round he swipes it out of her hand (b21.5), toe stand, click (b22.5)
   b29.2 they stay like that; the camera slides behind the clock (frame covered at b31 = 15.16 s, where part 2 starts in the same pose)
 In the code B(n) is n up to 14 and n + 2 after that.
 
@@ -155,24 +155,20 @@ def rise(a, t0, t1, x, z, yaw=None):
         a.go(t0 + 0.06, t1, yaw=yaw)
 
 
-# ---------- STEAL 4 (b19.25): dad gets up, one travelling spin, drops into a long side slide up to her and takes it behind his back without a look
-G4 = B(19.25)
+# ---------- STEAL 4 (b19.5): dad gets up, a long side slide over to her that winds up into a spin, his only one: away from her, round his back, and as he comes about his long arm swipes it out of her fist
+G4 = B(19.5)
 mom.go(BG(18.5), BG(19.2), hr=0.0, hy=0.0, hp=0.03); g4 = rem.at(G4)[0] + np.array([0.05, 0.05, -0.42])
 DX4, DZ4 = 1.80, g4[2] - 0.95
 rise(dad, B(17.4), B(18.05), 4.15, DZ4, PI); dad.go(B(17.3), B(17.7), hy=0.0, hp=0.0); dad.reach("l", B(17.4), B(18.0), ang(-0.25, 0.15)); dad.reach("r", B(17.3), B(17.55), ang(1.15, -0.25)); dad.reach("r", B(17.75), B(18.1), ang(0.25, 0.20))
-dad.go(B(18.05), B(18.62), px=3.05); dad.spin(B(18.05), B(18.62), yaw=PI + 2 * PI, cross="r")                                             # round once, arms in
-dad.reach("l", B(18.0), B(18.2), ang(1.0, -0.62)); dad.reach("r", B(18.0), B(18.2), ang(1.0, -0.62))
-dad.step("l", B(18.55), B(19.0), planted(DX4 - 1.45, DZ4 - 0.15), 0.0, "out"); dad.step("r", B(18.72), B(19.1), planted(DX4 + 1.15, DZ4 + 0.10), 0.0)      # the slide: one leg long, the other bent under him, the carpet does the rest
-dad.go(B(18.58), G4 - 0.02, px=DX4); dad.go(B(18.58), B(19.05), tilt=0.16, lean=0.06); dad.reach("r", B(18.55), B(19.0), ang(0.55, 1.35))
-dad.go(B(18.7), B(19.1), hy=0.55, hp=0.05)                                                                                                     # he looks the other way
-dad.reach("l", B(18.62), G4, world(*g4)); rem.held(G4, dad, "l", local=(0, -0.2, 0.05), blend=0.18)
-dad.reach("l", G4 + 0.05, G4 + 0.20, world(g4[0] + 0.55, g4[1] + 0.05, g4[2] - 0.15))
+dad.step("l", B(17.98), B(18.40), planted(DX4 + 0.75, DZ4 - 0.15), 0.0, "out"); dad.step("r", B(18.25), B(18.60), planted(DX4 + 1.75, DZ4 + 0.10), 0.0)      # the slide: one leg long, the other drags after it
+dad.go(B(17.98), B(19.15), px=DX4); dad.go(B(17.98), B(18.35), tilt=0.14, lean=0.05); dad.go(B(18.40), B(18.85), tilt=0.0, lean=0.0); dad.reach("r", B(18.05), B(18.45), ang(0.55, 1.25)); dad.reach("l", B(18.05), B(18.40), ang(0.45, 0.45))
+dad.spin(B(18.55), B(20.0), yaw=PI - 2 * PI, cross="l"); dad.reach("l", B(18.45), B(18.85), ang(1.0, -0.62)); dad.reach("r", B(18.50), B(18.90), ang(1.0, -0.62))                       # arms in, round
+dad.reach("l", B(19.08), G4, world(*g4), "in"); rem.held(G4, dad, "l", local=(0, -0.2, 0.05), blend=0.16); dad.reach("l", G4, B(19.85), ang(1.25, 0.95), "out"); dad.reach("r", B(19.3), B(19.8), ang(0.45, 0.85))      # the arm shoots out; the turn itself carries the remote away
 y, x = mom.look(B(19.8), mom.hand_frame("r", B(19.0))[0]); mom.go(B(19.35), B(19.65), hy=y, hp=x * 0.8)                                       # nothing in her hand
 
-# ---------- b19.5: he spins to the front, the remote close to his chest, up on his toes: click (b20.5)
+# ---------- b20: out of the spin to the front, up on his toes: click (b20.5)
 DX, DZ = 1.45, 1.75
-dad.go(B(19.5), B(20.3), px=DX, pz=DZ, lean=0.0, hp=0.0, tilt=0.0); dad.spin(B(19.5), B(20.3), yaw=PI + 4 * PI, cross="r")
-dad.reach("r", B(19.42), B(19.72), ang(1.0, -0.62)); dad.reach("l", B(19.5), B(19.80), ang(1.05, -0.45))
+dad.go(G4 + 0.05, B(20.3), px=DX, pz=DZ, lean=0.0, hp=0.0, tilt=0.0); dad.reach("l", B(19.85), B(20.05), ang(1.6, 0.35))
 for s in "lr":
     dad.step(s, B(20.12), B(20.38), under(-0.12, -0.78), 0.0)                                                                              # toe stand
 dad.go(B(20.1), B(20.4), lean=-0.16, hp=0.10); dad.reach("l", B(20.02), B(20.32), ang(1.45, 0.0)); dad.reach("r", B(20.0), B(20.42), ang(-0.30, 0.95)); tap(dad, "l", 20.5, 1.46, 0.0)
@@ -180,7 +176,7 @@ dad.go(B(20.1), B(20.4), lean=-0.16, hp=0.10); dad.reach("l", B(20.02), B(20.32)
 # ---------- TUG 1 (b21.4): she is up and has the other end. He pulls, she pulls; b23: he yanks
 # rc: the middle of the remote while both hold it. Each hand stays on its end; bodies are dragged along
 FARL, CH = 0.60, 0.50                                              # the hands meet a little to the far side; both are turned a little to the lens
-YD, YM = 5 * PI + PI / 2 - CH, PI - PI / 2 + CH                    # face to face
+YD, YM = -PI + PI / 2 - CH, PI - PI / 2 + CH                    # face to face
 E = 0.50
 ZT = 1.6; G5, Y5 = B(21.4), B(23.0)
 rc = {"x": Track(0.0), "y": Track(3.42), "z": Track(ZT + FARL)}
@@ -231,7 +227,7 @@ dad.reach("l", OFF, OFF + 0.14, ang(2.5, 0.2), "out"); rem.fly(OFF, 4.6, [1, 0.1
 mom.reach("r", OFF, B(23.95), ang(0.30, -0.10)); mom.reach("l", OFF, B(24.0), ang(1.2, 0.9)); mom.reach("l", B(24.0), B(24.45), ang(1.5, 1.1))                  # arms going round
 mom.go(OFF, B(24.2), hy=0.0, hp=-0.25)
 # he is there in one glide: behind her, a knee bent, his left arm under her back
-PXD, PZD, YC = dip.DAD["px"], dip.DAD["pz"], 4 * PI + dip.DAD["yaw"]; POSE = dip.arms(dad, mom)
+PXD, PZD, YC = dip.DAD["px"], dip.DAD["pz"], dip.DAD["yaw"] - 2 * PI; POSE = dip.arms(dad, mom)
 dad.go(B(23.75), B(24.85), px=PXD, pz=PZD, yaw=YC); dad.go(B(23.75), B(24.2), lean=0.12); dad.go(B(24.2), B(24.95), lean=dip.DAD_BODY["lean"])
 dad.step("l", B(23.75), B(24.35), planted(0.6, PZD - 0.1), 0.0); dad.step("r", B(23.95), B(24.6), dip.DAD_FEET["r"], 0.0); dad.step("l", B(24.4), B(24.9), dip.DAD_FEET["l"], 0.0)
 dad.reach("l", B(23.80), B(24.40), ang(0.5, 0.95)); dad.reach("l", B(24.45), C6 - 0.02, POSE[dad, "l"]); dad.reach("r", B(23.8), B(24.5), ang(0.2, 0.6))
@@ -318,7 +314,7 @@ moves = [{"char": c, "t": round(B(n), 3), "pos": [x, FY, z], "yaw": PI, "ease": 
 
 script = {
     "fps": FPS, "duration": round(END, 3), "captions": False, "transitions": False, "autoFrame": False, "ease": "quad", "music": "song.mp3",
-    "propSpecular": 0.03, "title": "", "lighting": "skit", "mainCharacter": "mom",
+    "propSpecular": 0.03, "title": dip.TITLE, "titleOutline": 5, "lighting": "skit", "mainCharacter": "mom",
     "characters": chars, "moves": moves, "actions": faces, "shots": shots, "shakes": shakes,
     "blurs": [{"start": round(BG(30.0), 3), "end": round(BG(30.5), 3), "samples": 8, "shutter": 0.012}, {"start": round(BG(30.5), 3), "end": 99, "samples": 24, "shutter": 0.012}],
     "environment": home_set.ENV,
