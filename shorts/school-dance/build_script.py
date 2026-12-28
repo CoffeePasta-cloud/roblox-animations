@@ -1,11 +1,12 @@
-"""Two scenes, one dance: the last school day before the holiday (across the yard to the gate), then home, where dinner is ready (from the small
-hallway to the table; his sister looks up at him after a while).
+"""Four scenes, one dance: the last school day before the holiday (across the yard to the gate); dinner is ready (down the hallway, mom puts the
+plate on the table); dad just gave him money (away from the sofa, notes in hand); and mom, dancing just like him, comes for him with a slipper.
 
 Music-led, no voice. The song is 112 BPM (beat 0.5357 s), the dance a 4-beat loop (2.14 s in the reference clip). Each scene is one shot of two
-loops, 8 beats = 4.29 s, with a hard cut on the bar, from the same place in the song as the clip. One handheld camera behind him, on his left.
+loops, 8 beats = 4.29 s, with a hard cut on the bar and a quick elastic jolt of the camera, from the same place in the song as the clip.
 
 Run (from the repo root; needs numpy, scipy):
   python3 tools/make_school_props.py <bold font.ttf>            # once: trees, backpack, signs
+  python3 tools/make_money.py                                   # once: the fan of notes
   python3 shorts/school-dance/build_script.py && scripts/render-parallel.sh shorts/school-dance"""
 import json
 import math
@@ -16,30 +17,38 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path[:0] = [ROOT, os.path.join(ROOT, "tools")]
+from characters import cast  # noqa: E402
 from characters.dance import hop_dance, hop_moves  # noqa: E402
-from sets.home_dining import home_dining  # noqa: E402
+from sets.home_dining import PLATE, T as TABLE, home_dining  # noqa: E402
+from sets.living_room import living_room  # noqa: E402
+from sets.long_bedroom import even_light, long_bedroom  # noqa: E402
 from sets.school_yard import school_yard  # noqa: E402
 from zfight import zfight_check  # noqa: E402
 
 PI = math.pi
 SONG_AT, BEAT0, BEAT = 0.117, 0.051, 0.5357                     # where the clip starts in the song, the first beat after that, one beat
 BAR2 = 8 * BEAT                                                 # one shot: two dance loops
-N = 2                                                           # scenes: school, home
+N = 4                                                           # scenes: school, dinner, money, slipper
 CUT = [round(i * BAR2, 4) for i in range(N + 1)]                # just ahead of the beat, like the loop point of the clip
 DUR = round(N * BAR2, 3)
 
 PROPS, Y = school_yard(gate=44.0, sun=(0.05, -0.215, -0.97), sun_at=(-4.5, 45, 428), sign=False); G = Y["gate"]
-# the camera stands inside the school doors: the front wall goes, a doorway seen from the hall takes its place
-PROPS = [p for p in PROPS if not (p["pos"][2] < -4.4 and p["pos"][1] > 0.2)]
-DZ, DX0, DX1, DH = -5.9, 0.05, 4.6, 8.2                         # door line, its two sides, its height
-for x0, x1 in ((DX0 - 9, DX0), (DX1, DX1 + 6)):
-    PROPS.append({"size": [x1 - x0, 14, 0.5], "pos": [(x0 + x1) / 2, 7, DZ - 0.6], "color": "#4A3230"})
-PROPS += [{"size": [DX1 - DX0 + 0.1, 5.8, 0.44], "pos": [(DX0 + DX1) / 2, DH + 3.2, DZ - 0.6], "color": "#4A3230"},
-          {"size": [DX1 - DX0 + 0.2, 0.36, 0.8], "pos": [(DX0 + DX1) / 2, DH + 0.12, DZ - 0.6], "color": "#1B3F49"},
-          *[{"size": [0.24, DH, 0.7], "pos": [x, DH / 2, DZ - 0.6], "color": "#1B3F49"} for x in (DX0 + 0.1, DX1 - 0.1)]]
-HOX = 400.0; HOME, HA = home_dining(HOX)
+PROPS = [p for p in PROPS if not (p["pos"][2] < -0.8 and p["pos"][1] > 0.2)]                    # the camera stands in the school doorway: front wall, porch and doors go
+CAM_Z = -11.5
+HOX, LOX, BOX = 400.0, 800.0, 1200.0
+HOME, HA = home_dining(HOX)
+LIVING, LA = living_room(LOX)
+LIVING = [p for p in LIVING if p["pos"][2] > -9.3 or p["size"][2] > 12]                          # the TV wall goes: the camera looks in from there
+for p in LIVING:
+    if p["size"][0] < 6 and abs(p["pos"][0] - LOX + 1.6) < 2.6 and 0 < p["pos"][2] < 2.5 and p["pos"][1] > 0.2:
+        p["pos"][0] += 6.9                                                                       # coffee table over to dad's end of the sofa
+for p in LIVING:
+    if p.get("glow") and p["size"][0] == 3.0:
+        p["pos"][2] = -7.0                                                                       # ceiling lamp out of the picture, not behind the caption
+even_light(LIVING)
+OY = 0.5; ROOM, BA = long_bedroom(BOX, oy=OY)
 bad = 0
-for name, ps in (("school", PROPS), ("home", HOME)):
+for name, ps in (("school", PROPS), ("home", HOME), ("living room", LIVING), ("bedroom", ROOM)):
     ps = [p for p in ps if not p.get("model") and not p.get("bake")]; pairs = zfight_check(ps); bad += len(pairs)
     print(f"z-fighting pairs, {name}: {len(pairs)}")
     for ia, ib, d, w in pairs[:12]:
@@ -57,13 +66,16 @@ CAST = {
     "s6": girl({"preset": "blondeHair2", "color": "#8A5A3C"}, "smile", "#4F86B8", SKIN2), "s7": boy("redCap", "neutral", "#454B54"), "s8": girl("blackHair", "lashes_pink", "#C95F5F", SKIN2),
     "s9": boy({"preset": "shortHair", "color": "#5B3A24"}, "smile", "#5C7A3A"),
 }
-chars = {"noob": {"outfit": "maleStudent", "accessories": ["scarf"], "position": [0, 0, 0], "autoWalk": False, "bob": False}}
+chars = {"noob": {"outfit": "maleStudent", "accessories": ["scarf"], "face": "cat", "faceY": 0.2, "position": [0, 0, 0], "autoWalk": False, "bob": False}}
 for k, v in CAST.items():
     chars[k] = {**v, "position": [60, 0, -40], "bob": False}
-SIS = "#CC8E69"
-chars["kid"] = {"outfit": False, "accessories": ["scarf"], "position": [HOX, 0, 20], "autoWalk": False, "bob": False}      # the noob at home: no uniform, only the scarf
+SIS = "#E8B48E"
+chars["kid"] = {"outfit": False, "face": "cat", "faceY": 0.2, "accessories": ["scarf", {"file": "/assets/accessories/money_hand.glb", "joint": "rsh", "at": [0, 0, 0], "show": [round(CUT[2] - 0.002, 4), round(CUT[3] - 0.002, 4)]}], "position": [HOX, 0, 20], "autoWalk": False, "bob": False}      # the noob at home: no uniform, only the scarf
 chars["sister"] = {"outfit": "femaleStudent", "body": "female", "face": "cool", "faceY": 0.1, "colors": {"head": SIS, "arms": SIS, "skin": SIS, "torso": "#C2477A", "legs": "#2B2B30"},
                    "accessories": ["blackHair"], "position": list(HA["seat"][:3]), "rotationY": HA["seat"][3], "bob": False}
+
+chars["dad"] = {**cast.dad(), "position": list(HA["dad"][:3]), "rotationY": HA["dad"][3], "autoWalk": False, "bob": False}
+chars["mom"] = {**cast.mom(extra=[cast.slipper_in_hand([round(CUT[3] - 0.002, 4), 99])]), "position": list(HA["mom"][:3]), "rotationY": HA["mom"][3], "autoWalk": False, "bob": False}
 
 # ============================================================ where everybody is in each shot: the noob's start z, then {student: (x, z ahead of him)}
 STEP = 1.7                                                      # studs per hop
@@ -71,10 +83,10 @@ RUN = 8 * STEP                                                  # studs a shot
 Z0 = 1.0                                                        # just out of the doors
 # the others, scattered: (x, z ahead of him, speed, sideways drift). + x = screen left. The left side is left open for the two who chat at the gate
 STAGE = [dict(z=Z0, x=-0.7, who={
-    "s0": (6.5, -1.6, 2.5, 0.0), "s7": (7.3, 6.2, 2.4, 0.0), "s2": (-5.6, 2.8, 2.7, 0.3), "s6": (-2.9, 10.5, 2.7, -0.5), "s4": (1.0, 14.6, 2.5, 0.4),
-    "s9": (-5.2, 19.5, 2.6, 0.6), "s5": (2.0, 27.0, 2.4, 0.0), "s8": (-1.8, 32.0, 2.5, -1.0)})]
-# two boys stopped at the gate for a chat, half turned to us: (x, z, yaw)
-CHAT = {"s3": (4.0, G - 2.6, math.atan2(1, -0.45)), "s1": (6.8, G - 2.9, math.atan2(-1, -0.45))}
+    "s0": (7.9, -1.6, 2.5, 0.0), "s7": (7.3, 6.2, 2.4, 0.0), "s2": (-5.6, 2.8, 2.7, 0.3), "s6": (-2.9, 10.5, 2.7, -0.5), "s4": (1.0, 14.6, 2.5, 0.4),
+    "s9": (-5.2, 19.5, 2.6, 0.6), "s5": (0.9, 27.0, 2.4, -0.6), "s8": (-1.8, 32.0, 2.5, -1.0)})]
+# two boys stopped at the gate, laughing, half turned to us: (x, z, yaw)
+CHAT = {"s3": (4.0, G - 7.0, math.atan2(1, -1.5)), "s1": (7.0, G - 7.3, math.atan2(-1, -1.5))}
 moves, A = [], []
 for i, st in enumerate(STAGE):
     t, end = CUT[i], CUT[i + 1]
@@ -89,26 +101,130 @@ for i, st in enumerate(STAGE):
                   {"char": sid, "t": round(end - 0.006, 4), "pos": [round(x + dx, 3), round(z + v * BAR2, 3)], "yaw": yaw, "faceDir": False, "ease": "linear"}]
 for sid, (x, z, yaw) in CHAT.items():
     moves.append({"char": sid, "t": -1, "pos": [x, z], "yaw": round(yaw, 4), "ease": "step"})
-A += [{"char": "s1", "anim": "talk", "start": -0.5, "end": 2.2, "fade": 0.3}, {"char": "s3", "anim": "crossArms", "start": -0.5, "end": 1.9, "fade": 0.3}, {"char": "s3", "anim": "nod", "start": 0.5, "end": 1.3, "fade": 0.2, "only": ["headPitch"]},
-      {"char": "s3", "anim": "talk", "start": 1.9, "end": 9, "fade": 0.3}, {"char": "s1", "anim": "laugh", "start": 2.5, "end": 3.7, "fade": 0.25, "only": ["lean", "headPitch", "lArmP", "rArmP"]}, {"char": "s1", "anim": "hips", "start": 3.5, "end": 9, "fade": 0.3},
-      {"char": "s1", "face": "cool_ooh", "start": 0.0, "end": 2.1}, {"char": "s1", "face": "laugh", "start": 2.5, "end": 3.7}, {"char": "s3", "face": "talk", "start": 1.95, "end": 9}]
+def still_legs(p):
+    """The same pose with the legs standing still on the ground, whatever the torso does (lean, rootY)."""
+    L, r = p.get("lean", 0), p.get("rootY", 0); c, sn = math.cos(L), math.sin(L)
+    return {**p, **{a + k: v for a in "lr" for k, v in (("LegP", L), ("LegY", 1 - c * (1 + r)), ("LegZ", sn * (1 + r)))}}
+
+
+def dense(char, t0, t1, f, fps=30, **kw):
+    """An action sampled from f(t, seconds into it) -> pose."""
+    n = round((t1 - t0) * fps)
+    return {"char": char, "anim": "keys", "start": round(t0, 4), "end": round(t1, 4), "fade": 0.01, "breathe": 0, "keys": [{"t": round(k / fps, 4), "ease": "linear", **{a: round(b, 4) for a, b in f(k / fps).items()}} for k in range(n + 1)], **kw}
+
+
+def laugh(ph, belly, look):
+    """Laughing out loud on planted legs: the torso bends back and forth and shakes, the head bobs, one arm (or both) on the belly."""
+    def f(t):
+        q = 0.5 + 0.5 * math.sin(t * 2.6 + ph); sh = math.sin(t * 2 * PI * 5.2 + ph)            # slow bend, quick "ha ha ha"
+        p = dict(lean=-0.16 + 0.34 * q + 0.022 * sh, rootY=-0.03 + 0.03 * sh, headPitch=-0.30 + 0.34 * q + 0.09 * sh, headYaw=look, headRoll=0.07 * math.sin(t * 2.6 + ph), lArmP=0.95 + 0.07 * sh, lArmR=-0.62)
+        p.update(dict(rArmP=0.95 + 0.07 * sh, rArmR=-0.62) if belly == 2 else dict(rArmP=1.35 + 0.10 * sh, rArmR=0.10 + 0.12 * q))
+        return still_legs(p)
+    return f
+
+
+A += [dense("s1", -0.2, CUT[1], laugh(0.0, 1, 0.1)), dense("s3", -0.2, CUT[1], laugh(2.2, 2, -0.1)), {"char": "s1", "face": "laugh", "start": -1, "end": 99}, {"char": "s3", "face": "laugh", "start": -1, "end": 99}]
 A += hop_dance(BEAT0, BEAT, 8)
-# ============================================================ home: down the hallway to the table; the sister looks up after a while
-KX, KZ, KSTEP, KY = HOX - 4.0, 18.9, 1.4, 0.1                     # KY = the floor boards' height
-moves.append({"char": "kid", "t": -1, "pos": [KX, KY, KZ], "yaw": round(PI, 4), "ease": "step"})
-moves += [{**m, "pos": [m["pos"][0], KY, m["pos"][1]]} for m in hop_moves(CUT[1] + BEAT0, BEAT, 8, [KX, KZ], [KX, KZ - 8 * KSTEP], char="kid", yaw=round(PI, 4))]
-A += hop_dance(CUT[1] + BEAT0, BEAT, 8, char="kid")
+
+
+def dance_in(i, char, a, b, y, n=8, yaw=PI, **kw):
+    """`char` hops from a to b (x, z) at floor height y in scene i."""
+    out = [{"char": char, "t": round(CUT[i] - 0.004, 4), "pos": [a[0], y, a[1]], "yaw": round(yaw, 4), "ease": "step"}]
+    return out + [{**m, "pos": [m["pos"][0], y, m["pos"][1]]} for m in hop_moves(CUT[i] + BEAT0, BEAT, n, a, b, char=char, yaw=round(yaw, 4)) if m["t"] < CUT[i + 1] - 0.006], hop_dance(CUT[i] + BEAT0, BEAT, n, char=char, **kw)
+
+
+def put(char, i, x, y, z, yaw):
+    return {"char": char, "t": round(CUT[i] - 0.004, 4), "pos": [x, y, z], "yaw": round(yaw, 4), "ease": "step"}
+
+
+# ============================================================ dinner: down the hallway to the table; mom sets the plate down, dad waits, the sister looks up after a while
 SIT = dict(rootY=-1.0, lLegP=PI / 2, rLegP=PI / 2, lArmP=0.95, rArmP=0.95, lArmR=0.06, rArmR=0.06)
+m, a = dance_in(1, "kid", [HOX - 4.9, 18.9], [HOX - 4.9, 18.9 - 8 * 1.38], 0.1); moves += m; A += a
 LOOK = CUT[1] + 2.15                                            # she keeps to her plate first, then turns her head to him and keeps looking
 A.append({"char": "sister", "anim": "keys", "start": 0, "end": 99, "fade": 0.01, "breathe": 0.6, "keys": [
     {"t": 0, **SIT, "headPitch": 0.20, "headYaw": 0.05}, {"t": round(CUT[1] + 0.9, 3), "ease": "quad", "headPitch": 0.24, "headYaw": -0.05, "rArmP": 1.05}, {"t": round(LOOK, 3), "ease": "quad", "headPitch": 0.18, "headYaw": 0.0, "rArmP": 0.95},
-    {"t": round(LOOK + 0.38, 3), "ease": "quad", "headPitch": -0.04, "headYaw": -1.12, "headRoll": 0.04}, {"t": round(LOOK + 1.4, 3), "ease": "quad", "headPitch": -0.03, "headYaw": -1.05, "headRoll": 0.07}, {"t": round(DUR + 0.2, 3), "ease": "quad", "headYaw": -0.98, "headRoll": 0.05}]})
-for k in range(8 * N):                                          # the wide-eyed look every time he throws his head to the side
-    if k % 4 in (1, 2):
-        A.append({"char": "noob" if k < 8 else "kid", "face": "shocked", "start": round(BEAT0 + k * BEAT + 0.08, 4), "end": round(BEAT0 + (k + 1) * BEAT - 0.08, 4)})
+    {"t": round(LOOK + 0.38, 3), "ease": "quad", "headPitch": -0.04, "headYaw": -1.12, "headRoll": 0.04}, {"t": round(LOOK + 1.4, 3), "ease": "quad", "headPitch": -0.03, "headYaw": -1.05, "headRoll": 0.07}, {"t": round(CUT[2] + 0.2, 3), "ease": "quad", "headYaw": -0.98, "headRoll": 0.05}]})
+SITD = {**SIT, "lArmP": 0.90, "rArmP": 0.90, "lArmR": -0.20, "rArmR": -0.20}                     # dad: eyes on the plate, then on the noob, a nod
+A.append({"char": "dad", "anim": "keys", "start": round(CUT[1] - 0.05, 4), "end": round(CUT[2], 4), "fade": 0.001, "breathe": 0.6, "keys": [
+    {"t": 0, **SITD, "headYaw": -0.95, "headPitch": 0.10}, {"t": 1.1, "ease": "quad", "headYaw": -0.95, "headPitch": 0.20}, {"t": 1.65, "ease": "quad", "headYaw": -0.16, "headPitch": 0.02, "headRoll": 0.05},
+    {"t": 2.3, "ease": "quad", "headPitch": -0.02}, {"t": 2.55, "ease": "quad", "headPitch": 0.20}, {"t": 2.85, "ease": "quad", "headPitch": -0.04, "headRoll": -0.04}, {"t": 4.4, "ease": "quad", "headPitch": 0.02, "headRoll": 0.06}]})
+moves += [put("dad", 1, *HA["dad"]), put("mom", 1, *HA["mom"])]
+T_PUT = 1.05                                                    # s into the scene: the plate touches the table
+mix = lambda p, q, u: {k: p.get(k, 0) + (q.get(k, 0) - p.get(k, 0)) * u for k in {**p, **q}}
+qio = lambda u: (lambda x: 2 * x * x if x < 0.5 else 1 - (2 - 2 * x) ** 2 / 2)(min(1, max(0, u)))
+HOLD = dict(lean=0.05, lArmP=2.05, rArmP=2.05, lArmR=0.10, rArmR=0.10, headPitch=0.10)           # plate held up in front of her
+DOWN = dict(lean=0.30, lArmP=2.00, rArmP=2.00, lArmR=0.10, rArmR=0.10, headPitch=0.22)           # bent over the table, hands either side of it
+LET = {**DOWN, "lArmR": 0.42, "rArmR": 0.42}                                                      # hands open
+UP = dict(lean=-0.05, lArmP=1.72, rArmP=1.72, lArmR=-0.62, rArmR=-0.62, headPitch=-0.02, headYaw=-0.02, headRoll=0.12)      # done: hands together, a smile at the noob
 
-# ============================================================ petals coming down round him, a fresh handful for every shot
+
+def mom_pose(t):
+    p = mix(HOLD, DOWN, qio((t - 0.15) / (T_PUT - 0.15)))
+    p = mix(p, LET, qio((t - T_PUT - 0.03) / 0.18)); p = mix(p, UP, qio((t - T_PUT - 0.18) / 0.55))
+    if t > T_PUT + 0.7:
+        p = {**p, "headRoll": p["headRoll"] + 0.05 * math.sin((t - T_PUT - 0.7) * 5), "lean": p["lean"] + 0.02 * math.sin((t - T_PUT - 0.7) * 2.5)}
+    return still_legs(p)
+
+
+A.append(dense("mom", CUT[1] - 1 / 30, CUT[2], lambda t: mom_pose(t - 1 / 30)))
 from scipy.spatial.transform import Rotation as Rot  # noqa: E402
+
+
+def hands(p):
+    """The middle between her two fists, in character studs (she faces +z)."""
+    body = Rot.from_euler("x", p.get("lean", 0)); o = []
+    for sd, k in ((1, "lArm"), (-1, "rArm")):
+        J = Rot.from_euler("z", sd * p[k + "R"]) * Rot.from_euler("x", -p[k + "P"])
+        o.append(body.apply([sd * 1.5, 0.65, 0] + J.apply([0, -1.45, 0])))
+    return (o[0] + o[1]) / 2 + [0, 3 + p.get("rootY", 0), 0]
+
+
+H1 = hands(mom_pose(T_PUT)); print("mom's hands at the table: y", round(H1[1] + HA["mom"][1], 2), "z", round(H1[2] + HA["mom"][2], 2), "| table top", TABLE, "plate z", PLATE[1])
+for p in HOME:
+    if p.pop("plate", None):
+        q = [round(float(c), 4) for c in Rot.from_euler("YXZ", [p.get("rotY", 0), p.get("rotX", 0), p.get("rotZ", 0)]).as_quat()]; v = []
+        for k in range(round(T_PUT * 60) + 2):
+            d = hands(mom_pose(min(k / 60, T_PUT))) - H1; v += [round(p["pos"][j] + float(d[j]), 4) for j in range(3)] + q
+        p["bake"] = {"t0": CUT[1], "fps": 60, "v": v}
+
+# ============================================================ money: he dances off with it, dad on the sofa behind him
+m, a = dance_in(2, "kid", [LOX - 1.2, 1.9], [LOX - 1.2, 1.9 - 8 * 1.0], 0.12); moves += m; A += a
+moves.append(put("dad", 2, LOX + 2.1, 1.5, 5.45, PI))
+SOFA = dict(rootY=-1.0, lLegP=PI / 2, rLegP=PI / 2)
+A.append({"char": "dad", "anim": "keys", "start": round(CUT[2], 4), "end": round(CUT[3], 4), "fade": 0.001, "breathe": 0.8, "keys": [                 # the hand that gave the money goes down; he watches him go and shakes his head
+    {"t": 0, **SOFA, "lean": 0.02, "lArmP": 1.45, "lArmR": 0.15, "rArmP": 0.70, "rArmR": 0.05, "headYaw": 0.28, "headPitch": 0.02}, {"t": 0.35, "ease": "quad", "lArmP": 1.40}, {"t": 0.95, "ease": "quad", "lArmP": 0.70, "lArmR": 0.05, "lean": -0.05},
+    {"t": 1.7, "ease": "quad", "headYaw": 0.24, "headRoll": 0.08, "headPitch": -0.03}, {"t": 1.95, "ease": "quad", "headYaw": 0.46}, {"t": 2.2, "ease": "quad", "headYaw": -0.02}, {"t": 2.45, "ease": "quad", "headYaw": 0.44}, {"t": 2.7, "ease": "quad", "headYaw": 0.06},
+    {"t": 3.0, "ease": "quad", "headYaw": 0.22, "headRoll": -0.04}, {"t": 4.3, "ease": "quad", "headRoll": 0.05, "headPitch": 0.03}]})
+
+# ============================================================ slipper: mom does his dance all the way to his bed, then leaps at him; cut before she lands
+NX, NZ, MX, MZ, MSTEP = BOX - 2.55, -5.75, BOX - 0.25, 9.0, 1.4
+m, a = dance_in(3, "mom", [MX, MZ], [MX, MZ - 6 * MSTEP], OY + 0.14, n=6, look={0: 1.7, 2: 2.0, 4: 1.9}); moves += m; A += a      # look: her head comes right round, the happy face over her shoulder
+T_J = 6 * BEAT + BEAT0                                          # the last beat but one: she drops into a crouch and jumps
+Z1 = MZ - 6 * MSTEP; TO = (BOX + 0.25, -1.3); L0 = 0.20         # L0: crouch
+yaw1 = PI + 0.42
+moves += [{"char": "mom", "t": round(CUT[3] + T_J + L0 - 0.02, 4), "pos": [MX, OY + 0.14, Z1], "yaw": round(yaw1, 4), "faceDir": False, "ease": "quad"}]
+for k in range(1, 13):                                          # up fast, floating at the top: she is still in the air at the cut
+    u = k / 12; w = 1 - (1 - u) ** 2
+    moves.append({"char": "mom", "t": round(CUT[3] + T_J + L0 + u * (BAR2 - T_J - L0), 4), "pos": [round(MX + (TO[0] - MX) * u, 3), round(OY + 0.14 + 2.7 * w, 3), round(Z1 + (TO[1] - Z1) * (0.25 * u + 0.75 * w), 3)], "yaw": round(yaw1, 4), "faceDir": False, "ease": "linear"})
+CR = still_legs(dict(lean=0.0)); CR.update(rootY=-0.55, lean=0.34, lLegP=0.60, rLegP=0.25, lLegY=0.55, rLegY=0.55, lArmP=-0.7, rArmP=-0.7, lArmR=0.35, rArmR=0.35, headPitch=-0.15, headYaw=0.25)
+A.append({"char": "mom", "anim": "keys", "start": round(CUT[3] + T_J - 0.09, 4), "end": round(DUR + 0.2, 4), "fadeIn": 0.10, "fadeOut": 0.001, "breathe": 0, "keys": [
+    {"t": 0, **CR}, {"t": 0.09 + L0, "ease": "quad", **CR, "rootY": -0.68, "lLegY": 0.68, "rLegY": 0.68},                                                       # then the torso goes first, legs, arms and head after it
+    {"t": 0.09 + L0 + 0.14, "ease": "out", "rootY": 0.0, "lean": 0.18, "tilt": 0.08, "twist": -0.10, "lLegP": 0.0, "rLegP": -0.3, "lLegY": -0.30, "rLegY": -0.30, "lArmP": 0.4, "rArmP": 1.0, "headYaw": 0.45},
+    {"t": 0.09 + L0 + 0.46, "ease": "out", "lean": 0.24, "lLegP": 0.95, "lLegR": 0.25, "lLegY": 0.05, "rLegP": -0.75, "rLegR": 0.30, "rLegY": 0.0, "lArmP": 1.10, "lArmR": 0.95, "rArmP": 2.55, "rArmR": -0.45, "headYaw": 0.55, "headPitch": 0.12, "headRoll": 0.10},
+    {"t": round(BAR2 - T_J + 0.2, 4), "ease": "linear", "lean": 0.30, "rArmP": 2.60, "headYaw": 0.60}]})
+
+
+def scared(t):
+    """Sitting on the bed, hugging himself, shaking harder and harder; leans back as she jumps."""
+    k = 0.6 + 0.6 * t / BAR2 + (0.6 if t > T_J else 0); a, b, c = (math.sin(2 * PI * f * t + o) for f, o in ((11.3, 0), (13.1, 1.2), (9.2, 2.1))); u = qio((t - T_J - 0.15) / 0.3)
+    return dict(rootY=-1.0 + 0.012 * k * a, lean=-0.06 - 0.14 * u + 0.012 * k * b, tilt=0.02 * k * c, twist=0.035 * k * a, headYaw=0.05 * k * b, headRoll=0.035 * k * a, headPitch=-0.02 - 0.10 * u, headY=0.02 * k * b,
+                lArmP=1.02 + 0.75 * u + 0.05 * k * c, rArmP=1.02 + 0.75 * u + 0.05 * k * b, lArmR=-0.58 + 0.45 * u, rArmR=-0.58 + 0.45 * u, lLegP=PI / 2 + 0.02 * k * abs(c), rLegP=PI / 2 + 0.02 * k * abs(b), lLegR=0.02 * k * a, rLegR=0.02 * k * c)
+
+
+moves.append(put("kid", 3, NX, OY + 2.12, NZ, math.atan2(MX - NX, MZ - NZ) * 0.5))
+A += [dense("kid", CUT[3], DUR + 0.1, scared, fps=60), {"char": "kid", "face": "shocked", "start": round(CUT[3], 4), "end": 99}, {"char": "mom", "face": "joy", "start": -1, "end": 99}]
+
+# ============================================================ petals coming down round him
 
 RP = random.Random(4)
 for i, st in enumerate(STAGE):
@@ -123,24 +239,34 @@ for i, st in enumerate(STAGE):
                       "show": [round(CUT[i] - 0.002, 4), round(CUT[i + 1] - 0.002, 4)], "bake": {"t0": CUT[i], "fps": 20, "v": v}})
 
 # ============================================================ shots
-# one handheld camera per scene, on his left, turning a touch with him: in the school doorway, and at the end of the hallway
-CAMS = [{"pos": [3.2, 4.5, DZ - 5.6], "target": [-3.4, 6.2, 19.0], "endTarget": [0.2, 6.2, 19.0], "fov": 66, "moveEase": "quad"},
-        {"pos": [HOX - 8.0, 4.8, 28.4], "target": [HOX - 2.2, 5.0, 0.0], "endTarget": [HOX - 5.2, 5.0, 0.0], "fov": 61, "moveEase": "quad"}]
+# one handheld camera per scene. Behind the dancer on the left for school, dinner and mom; in front of him for the money, with dad behind
+CAMS = [{"pos": [3.2, 4.5, CAM_Z], "target": [-3.4, 6.2, 19.0], "endTarget": [0.2, 6.2, 19.0], "fov": 66},
+        {"pos": [HOX - 7.9, 7.0, 28.4], "target": [HOX - 2.2, 4.9, 0.0], "endTarget": [HOX - 4.6, 4.9, 0.0], "fov": 61},
+        {"pos": [LOX - 0.4, 6.0, -15.6], "target": [LOX - 0.1, 5.0, 4.0], "endTarget": [LOX - 0.3, 4.7, 4.0], "fov": 58},
+        {"pos": [BOX - 4.3, OY + 6.8, 18.2], "target": [BOX + 0.5, OY + 2.3, -5.0], "endTarget": [BOX - 1.2, OY + 3.1, -5.0], "fov": 52}]
 BLOOM = {"bloom": {"threshold": 0.7, "weight": 0.55}, "glow": 0.45}      # soft golden-hour bloom
+BLOOM_IN = {"bloom": {"threshold": 0.8, "weight": 0.34}, "glow": 0.30}   # a little less of it at home
 Y["light"].update(BLOOM)
-LIGHTS = [{**Y["light"], **Y["into_sun"], **BLOOM}, {**Y["light"], **HA["light"], **BLOOM}]
-shots = [{"start": CUT[i], "focus": ("noob", "kid")[i], "require": [[*STAGE[0]["who"], *CHAT], ["sister"]][i], "in": "cut", "type": "medium", "move": "static", "follow": False, "handheld": 1,
-          **CAMS[i], "light": LIGHTS[i]} for i in range(N)]
+LAMP = {**Y["light"], **HA["light"], **BLOOM_IN}
+LIGHTS = [{**Y["light"], **Y["into_sun"], **BLOOM}, LAMP, {**LAMP, "keyDir": [0.10, -1.0, 0.22], "rimDir": [0.2, -0.4, -0.9]}, {**LAMP, **BA["light"]}]
+JOLT = {"back": 1.1, "side": 0.55, "up": 0.25, "roll": 3.0, "dur": 0.75}       # every scene opens with a quick springy shake (elastic out)
+WHO = [("noob", [*STAGE[0]["who"], *CHAT]), ("kid", ["sister", "mom", "dad"]), ("kid", ["dad"]), ("mom", ["kid"])]
+shots = [{"start": CUT[i], "focus": WHO[i][0], "require": WHO[i][1], "in": "cut", "type": "medium", "move": "static", "follow": False, "handheld": 1, "moveEase": "quad",
+          "intro": {**JOLT, "side": JOLT["side"] * (1, 1, -1, 1)[i]}, **CAMS[i], "light": LIGHTS[i]} for i in range(N)]
 PROPS = [p for p in PROPS if p["pos"][2] + max(p["size"]) / 2 > CAMS[0]["pos"][2] - 4]      # nothing behind the camera is ever seen, and the sun is in front
-for ps, span in ((PROPS, [-1, round(CUT[1] - 0.002, 4)]), (HOME, [round(CUT[1] - 0.002, 4), 99])):      # each place only exists in its own scene
+SPANS = [[-1 if i == 0 else round(CUT[i] - 0.002, 4), 99 if i == N - 1 else round(CUT[i + 1] - 0.002, 4)] for i in range(N)]
+for ps, span in zip((PROPS, HOME, LIVING, ROOM), SPANS):      # each place only exists in its own scene
     for p in ps:
         p.setdefault("show", span)
-PROPS = PROPS + HOME
-TITLES = [{"start": CUT[i], "end": CUT[i + 1] + (0.1 if i == N - 1 else -0.002), "text": x, "y": 0.215, "size": 58} for i, x in enumerate(("last day school\nbefore holiday", "when your mom cook\nyour favorite food"))]
+PROPS = PROPS + HOME + LIVING + ROOM
+LAMPS = [{**l, "show": SPANS[i]} for i, X in ((1, HA), (2, LA), (3, BA)) for l in X["lights"]]
+for l in LAMPS[2:5]:
+    l["intensity"] *= 0.6
+TITLES = [{"start": CUT[i], "end": CUT[i + 1] - 0.002, "text": x, "y": 0.175, "size": 58} for i, x in enumerate(("last day school\nbefore holiday", "when your mom cook\nyour favorite food", "when dad just\ngave you money"))]
 
 script = {
     "fps": 60, "duration": DUR, "captions": False, "transitions": False, "autoFrame": False, "ease": "quad", "propSpecular": 0.03, "charFlat": 0.5, "outfitFloor": "#3B4970",
-    "lighting": "skit", "mainCharacter": "noob", "characters": chars, "moves": moves, "actions": A, "shots": shots, "titles": TITLES, "lights": HA["lights"],
+    "lighting": "skit", "mainCharacter": "noob", "characters": chars, "moves": moves, "actions": A, "shots": shots, "titles": TITLES, "lights": LAMPS, "rumble": {"start": round(DUR - 1.4, 3), "end": DUR + 0.1, "amp": [0.006, 0.042], "freq": 8, "samples": 12, "shutter": 0.016},
     "environment": Y["env"], "lightingOverrides": Y["light"], "props": PROPS,
 }
 os.makedirs(os.path.join(HERE, "build"), exist_ok=True)

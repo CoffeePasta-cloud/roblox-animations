@@ -51,19 +51,20 @@ def planted(p, up=0.0):
     return {k: round(float(v), 4) for k, v in p.items()}
 
 
-LIMBS = ["lArmP", "lArmR", "rArmP", "rArmR", "headPitch", "headYaw", "headRoll", "lArmY", "rArmY", "headY"]
+LIMBS = ["lArmP", "lArmR", "rArmP", "rArmR", "headPitch", "headYaw", "headRoll", "lArmY", "rArmY", "headY", *(LEGS := ["lLegP", "lLegR", "lLegY", "lLegZ", "rLegP", "rLegR", "rLegY", "rLegZ"])]
 
 
 def _back(u):
     return 1 + 2.70158 * (u - 1) ** 3 + 1.70158 * (u - 1) ** 2
 
 
-def hop_dance(t0, beat, n, char="noob", lead=0.6, drag=0.36, arm_lag=0.6, head_lag=0.3):
-    """-> two actions: the body (torso and legs pop up in ~0.15 s) and the limbs (arms and head), which are dragged: on every hop they are left
-    behind, up to arm_lag / head_lag studs below their sockets, and rise after the torso with a quad ease-out over `drag` s. drag=0: no drag."""
+def hop_dance(t0, beat, n, char="noob", lead=0.6, drag=0.36, arm_lag=0.6, head_lag=0.3, leg_lag=0.4, look=None):
+    """-> two actions: the body (the torso pops up in ~0.15 s) and the limbs (arms, legs, head), which are dragged: on every hop they are left
+    behind, up to arm_lag / leg_lag / head_lag studs below their sockets, and rise after the torso with a quad ease-out over `drag` s. drag=0: no drag.
+    look={hop: headYaw}: another head turn on those hops (2 = right round to his left, so a camera behind him sees the face)."""
     start = planted({**FOLD, **CROUCH[0]}); body, limbs = [{"t": 0, **start}], [{"t": 0, **{k: start.get(k, 0) for k in LIMBS}}]
     for i in range(n):
-        b = lead + i * beat; h, c, c2 = HOPS[i % 4], {**FOLD, **CROUCH[i % 4]}, {**FOLD, **CROUCH[(i + 1) % 4]}
+        b = lead + i * beat; h, c, c2 = {**HOPS[i % 4], **({"headYaw": look[i]} if look and i in look else {})}, {**FOLD, **CROUCH[i % 4]}, {**FOLD, **CROUCH[(i + 1) % 4]}
         soft = {k: v * 0.93 for k, v in h.items() if k != "up"}                      # the pose settles a little as he comes down
         P0, P1, P2, P3 = planted({**c, "lean": c["lean"] + 0.05}), planted(h, h["up"] * 0.86), planted({**h}, h["up"]), planted(soft, 0.0)
         body += [{"t": round(t, 4), "ease": e, **p} for t, e, p in [(b - 0.035, "in", planted(c)), (b + 0.045, "linear", P0), (b + 0.150, "outBack", P1), (b + 0.225, "out", P2),
@@ -81,8 +82,17 @@ def hop_dance(t0, beat, n, char="noob", lead=0.6, drag=0.36, arm_lag=0.6, head_l
                 if dt > 0.18:
                     root = r1 + (P3["rootY"] - r1) * min(1, (dt - 0.18) / 0.175) ** 2
                 lag = min(0.0, r0 + (r1 - r0) * e - root); w = min(1.0, dt / 0.05)      # w: from the crouch into the dragged-down pose
-                k_ = {k: (c0.get(k, 0) * (1 - w) + low.get(k, 0) * w) * (1 - e) + {**REST, **h}.get(k, 0) * e for k in LIMBS}
+                v = min(1, max(0, dt - 0.18) / 0.175) ** 2; goal = lambda k: {**REST, **h}.get(k, 0) * (1 - v) + s.get(k, 0) * v
+                k_ = {k: (c0.get(k, 0) * (1 - w) + low.get(k, 0) * w) * (1 - e) + goal(k) * e for k in LIMBS}
                 k_.update(lArmY=-arm_lag * math.tanh(-lag / arm_lag), rArmY=-arm_lag * math.tanh(-lag / arm_lag), headY=-head_lag * math.tanh(-lag / head_lag * 0.6))
+                bu = _back(dt / 0.105) if dt < 0.105 else 1.0
+                body_ = {k: P0[k] + (P1[k] - P0[k]) * bu if dt < 0.18 else goal(k) for k in ("lean", "twist", "tilt")}
+                for a in "lr":                                                         # the legs trail below their hips, but never through the floor
+                    k_[a + "LegY"] -= leg_lag * math.tanh(-lag / leg_lag)
+                under = lowest({**REST, **k_, **body_}) + root
+                if under < 0:
+                    for a in "lr":
+                        k_[a + "LegY"] -= under / math.cos(body_["lean"])
                 limbs.append({"t": round(t1 + dt, 4), "ease": "linear", **{k: round(v, 4) for k, v in k_.items()}})
         else:
             limbs.append({"t": round(b + 0.15, 4), "ease": "outBack", **{k: {**REST, **h}.get(k, 0) for k in LIMBS}})

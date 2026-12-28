@@ -1110,7 +1110,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   sun.specular = Color3.FromHexString(L.keyColor).scale(0.6);
   const shadow = new B.ShadowGenerator(2048, sun);
   shadow.usePercentageCloserFiltering = true; shadow.filteringQuality = B.ShadowGenerator.QUALITY_HIGH;
-  shadow.bias = 0.001; shadow.normalBias = 0.02; shadow.darkness = L.shadowDarkness;
+  shadow.bias = 0.001; shadow.normalBias = 0.02; shadow.darkness = L.shadowDarkness; SHADOW = shadow;
   // the shadow map covers a 60-stud box around the camera target (the world can be large)
   sun.autoUpdateExtends = false; sun.autoCalcShadowZBounds = false;
   Object.assign(sun, { orthoLeft: -30, orthoRight: 30, orthoTop: 30, orthoBottom: -30, shadowMinZ: 1, shadowMaxZ: 160 });
@@ -1125,7 +1125,9 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   const mkPoint = (pos, l, i) => {
     const pl = new B.PointLight('practical' + i, new Vector3(...pos), scene);
     pl.diffuse = Color3.FromHexString(l.color); pl.specular = pl.diffuse.scale(0.5); pl.intensity = l.intensity; pl.range = l.range || 12;
+    if (l.show) LAMPS.push({ pl, show: l.show.map(parseT) });   // "show": [t0, t1]: a lamp of a set that is only on stage then (a material takes 8 lights at most)
   };
+  LAMPS = [];
   (L.practical || []).forEach((l, i) => mkPoint(l.offset.map((v, k) => v + (c0[k] || 0)), l, i));
   (script.lights || []).forEach((l, i) => mkPoint(l.pos, l, 'x' + i));
   GLOW = null; if (L.glow) { const gl = GLOW = new B.GlowLayer('glow', scene, { mainTextureSamples: 2 }); gl.intensity = L.glow; gl.addExcludedMesh(sky); }
@@ -1597,9 +1599,10 @@ function poseAt(tv) {
     }
     cam.handheld = sh.handheld; cam.sway = sh.sway;
     if (sh.rollTo) cam.roll = (cam.roll || 0) + sh.rollTo * PI / 180 * u; // slow roll of the image over the shot (degrees by its end)
-    if (sh.intro) { // "intro": { back, up, dur }: the camera starts further back (and up) and settles into place, elastic out
+    if (sh.intro) { // "intro": { back, up, side, roll (degrees), dur }: the camera starts further back (up, to its right, tilted) and springs into place, elastic out
       const k = elasticOut(Math.min(1, (t - sh.start) / (sh.intro.dur ?? 1.1))), d = cam.target.map((v, q) => v - cam.pos[q]), dl = Math.hypot(...d) || 1;
-      cam.pos = cam.pos.map((v, q) => v - d[q] / dl * (sh.intro.back ?? 1.5) * (1 - k) + (q === 1 ? (sh.intro.up ?? 0) * (1 - k) : 0));
+      cam.pos = cam.pos.map((v, q) => v - d[q] / dl * (sh.intro.back ?? 1.5) * (1 - k) + (q === 1 ? (sh.intro.up ?? 0) * (1 - k) : (sh.intro.side ?? 0) * (1 - k) * (q === 0 ? -d[2] : d[0]) / (Math.hypot(d[0], d[2]) || 1)));
+      cam.roll = (cam.roll || 0) + (sh.intro.roll ?? 0) * PI / 180 * (1 - k);
     }
     if (sh.aim) { // "aim": [dx, dy, dz]: the camera keeps looking at the focus character (head + offset), centred in frame
       const fa = typeof sh.focus === 'string' ? sh.focus : null; if (fa && chars[fa]) { const h = headAt(fa, t); cam.target = [h.x + sh.aim[0], h.y + sh.aim[1], h.z + sh.aim[2]]; }
@@ -1675,6 +1678,12 @@ function poseAt(tv) {
       cam = { ...cam, target: cam.target.map((v, k) => v + dl * (ox * r[k] / rlen + (k === 1 ? oy : 0))), roll: (cam.roll || 0) + rl };
     }
   }
+  if (S_.rumble && t >= parseT(S_.rumble.start) && t <= parseT(S_.rumble.end)) { // "rumble": { start, end, amp: [a0, a1], freq, samples, shutter }: a steady shake that grows (quad in) from a0 to a1, motion-blurred (see blurAt)
+    const R = S_.rumble, u = (t - parseT(R.start)) / (parseT(R.end) - parseT(R.start)), a = Math.min(1, u / 0.12) * (R.amp[0] + (R.amp[1] - R.amp[0]) * u * u), w = (R.freq ?? 9) * 2 * PI;
+    const ox = a * (0.7 * S(t * w + 1.3) + 0.3 * S(t * w * 1.73 + 0.2)), oy = a * (0.7 * S(t * w * 1.21 + 0.4) + 0.3 * S(t * w * 1.9 + 2.2));
+    const d = cam.target.map((v, k) => v - cam.pos[k]), dl = Math.hypot(...d) || 1, h = Math.hypot(d[0], d[2]) || 1;
+    cam = { ...cam, target: [cam.target[0] - dl * ox * d[2] / h, cam.target[1] + dl * oy, cam.target[2] + dl * ox * d[0] / h], roll: (cam.roll || 0) + a * 0.6 * S(t * w * 0.83 + 2.1) };
+  }
   if (cam.whip?.a) { // turn the aim about the camera: yaw for left/right, pitch for up/down
     const d = cam.target.map((v, k) => v - cam.pos[k]), a = cam.whip.a, dir = cam.whip.dir || 'right';
     if (dir === 'right' || dir === 'left') { const r = dir === 'right' ? a : -a, c = Math.cos(r), s = Math.sin(r); cam.target = [cam.pos[0] + c * d[0] + s * d[2], cam.target[1], cam.pos[2] - s * d[0] + c * d[2]]; }
@@ -1748,10 +1757,12 @@ function floatMath(g, t) {
   }
   g.restore();
 }
+let SHADOW = null, LAMPS = [];
 let FORCE_SHOT = null;   // set while a dissolve draws the other side of its cut
 const shotIndex = (t) => { if (FORCE_SHOT !== null) return FORCE_SHOT; let i = 0; while (SHOTS && i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++; return i; };
 // motion blur across motion transitions: S_.transitionBlur = { win (s each side of the cut), samples, shutter (s) }
 function blurAt(t) {
+  if (S_.rumble && t >= parseT(S_.rumble.start) && t <= parseT(S_.rumble.end)) return { samples: S_.rumble.samples ?? 8, shutter: S_.rumble.shutter ?? 0.018 };
   const tb = S_.transitionBlur; if (!tb || !SHOTS) return null;
   for (const s of SHOTS) if (s.start > 0 && MOVE_TRANS[TRANS_ALIAS[s.in] || s.in] && Math.abs(t - s.start) <= (tb.win ?? 0.15)) return tb;
   return null;
@@ -1759,6 +1770,7 @@ function blurAt(t) {
 let LAST_CAM = null;
 function draw3d(t) {
   const cam = poseAt(t); LAST_CAM = cam;
+  for (const l of LAMPS) l.pl.setEnabled(t >= l.show[0] && t < l.show[1]);
   if (SHOTS && SHOTS.some(s => s.light)) { // per-shot "light": overrides that hold from that shot on (sun, ambient, exposure) - a different room after a cut
     let lo = null; for (const s of SHOTS.slice(0, shotIndex(t) + 1)) if (s.light) lo = s.light;
     if (lo !== LCUR) {
@@ -1766,7 +1778,7 @@ function draw3d(t) {
       HEMI.intensity = L.ambient; HEMI.diffuse = Color3.FromHexString(L.ambientSky); HEMI.groundColor = Color3.FromHexString(L.ambientGround);
       SUN.direction = new Vector3(...L.keyDir).normalize(); SUN.intensity = L.key; SUN.diffuse = Color3.FromHexString(L.keyColor); SUN.specular = SUN.diffuse.scale(0.6);
       FILL_BASE = { i: L.fill, c: Color3.FromHexString(L.fillColor) }; FILL.intensity = L.fill; FILL.diffuse = FILL_BASE.c.clone();
-      RIM.direction = new Vector3(...L.rimDir).normalize(); RIM.intensity = L.rim;
+      RIM.direction = new Vector3(...L.rimDir).normalize(); RIM.intensity = L.rim; if (SHADOW) SHADOW.darkness = L.shadowDarkness;
       if (PIPE) { PIPE.imageProcessing.exposure = L.exposure; if (L.bloom) { PIPE.bloomThreshold = L.bloom.threshold; PIPE.bloomWeight = L.bloom.weight; } }
       if (GLOW && L.glow) GLOW.intensity = L.glow;
     }
