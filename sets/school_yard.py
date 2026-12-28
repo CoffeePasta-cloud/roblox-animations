@@ -1,17 +1,17 @@
 """The walk from the school doors to the school gate, at golden hour. `from sets.school_yard import school_yard`
 
-school_yard() -> (props, A). A paved avenue along z (x -9..9): the school front at z -6 (doors at x 0), cherry trees, lamps, benches and
+school_yard(gate=128, sun=...) -> (props, A): `gate` = how far the gate is from the doors (z; 19 = a small front yard), `sun` = the way the light travels. A paved avenue along z (x -9..9): the school front at z -6 (doors at x 0), cherry trees, lamps, benches and
 hedges down both sides, the wall and the open gate at A["gate"] (z), a street and houses behind it. The sun hangs low beyond the gate.
 A["light"] = lightingOverrides, A["env"] = environment. Everyone going home walks along +z."""
 import math
 import random
 
 PI = math.pi
-GATE, HW = 128.0, 9.0                      # gate line, half width of the avenue
-SUN = (-0.50, -0.235, -0.86)              # the way the light travels
+HW = 9.0                                   # half width of the avenue
 
 
-def school_yard(seed=5):
+def school_yard(seed=5, gate=128.0, sun=(-0.50, -0.235, -0.86)):
+    GATE, SUN = gate, sun
     out, R = [], random.Random(seed)
 
     def P(size, pos, color=None, **kw):
@@ -70,6 +70,8 @@ def school_yard(seed=5):
     for i in range(9):
         for s in (-1, 1):
             z = 8 + i * 13.6 + (3.0 if s > 0 else 0); x = s * (15.6 + R.uniform(-.4, .6)); h = R.uniform(9.0, 10.2); w = R.uniform(14.5, 17.0)
+            if z > GATE - 7:
+                continue
             P([1.5, h, 1.5], [x, h / 2, z], BARK, shape="cylinder"); P([2.1, 1.0, 2.1], [x, 0.45, z], "#5B3B2E", shape="cylinder", noShadow=True)
             for a in (0.6, 2.7, 4.6):
                 P([0.65, 5.2, 0.65], [x + 1.5 * math.cos(a), h + 0.9, z + 1.5 * math.sin(a)], BARK, shape="cylinder", rotZ=-0.75 * math.cos(a), rotX=0.75 * math.sin(a), noCollide=True)
@@ -77,19 +79,23 @@ def school_yard(seed=5):
     for s in (-1, 1):
         for i in range(14):
             z = 3.5 + i * 8.8
+            if z > GATE - 5:
+                continue
             P([1.7, 2.0 + 0.12 * (i % 2), 7.6], [s * 11.6, 1.0, z], "#5E9648" if i % 2 else "#679F4F")
         for i in range(5):                                                                                                    # lamps
-            z = 17.5 + i * 24
+            z = 17.5 + i * 24 if GATE > 40 else 7.5 + i * 24
+            if z > GATE - 8:
+                continue
             P([0.34, 11, 0.34], [s * 9.75, 5.5, z], "#3E4450", shape="cylinder"); P([0.9, 0.5, 0.9], [s * 9.75, 0.25, z], "#3E4450", shape="cylinder", noShadow=True)
             P([1.1, 1.3, 1.1], [s * 9.75, 11.5, z], glow="#FFD48A", noCollide=True); P([1.5, 0.3, 1.5], [s * 9.75, 12.35, z], "#3E4450", noCollide=True)
     lying = []
-    for i in range(400):                                                                                                      # fallen petals
+    for i in range(int(90 + 2.4 * GATE)):                                                                                                      # fallen petals
         x, z = R.choice((-1, 1)) * HW * R.random() ** 0.55, R.uniform(4, GATE + 30)
         if any(abs(x - u) + abs(z - v) < 0.4 for u, v in lying):
             continue
         lying.append((x, z)); P([R.uniform(.2, .32), 0.03, R.uniform(.14, .22)], [x, 0.055, z], ("#F4A9C4", "#FFC9DB", "#F7B7CD")[i % 3], rotY=round(R.uniform(0, 3), 2), **flat_)
     for i in range(120):                                                                                                      # flowers in the grass
-        x, z = R.choice((-1, 1)) * R.uniform(13.2, 30), R.uniform(0, GATE - 4)
+        x, z = R.choice((-1, 1)) * R.uniform(13.2, 30), R.uniform(0, GATE - 2)
         P([0.42, 0.26, 0.42], [x, 0.28 + 0.1 * R.random(), z], ("#FFFFFF", "#FFD85E", "#FF9DB9")[i % 3], shape="sphere", **deco)
     # ---------------------------------------------------------------- wall and gate
     for s in (-1, 1):
