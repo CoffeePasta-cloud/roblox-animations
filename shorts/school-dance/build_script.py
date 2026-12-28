@@ -37,7 +37,7 @@ PROPS = [p for p in PROPS if not (p["pos"][2] < -0.8 and p["pos"][1] > 0.2)]    
 CAM_Z = -11.5
 HOX, LOX, BOX = 400.0, 800.0, 1200.0
 HOME, HA = home_dining(HOX)
-LIVING, LA = living_room(LOX)
+LIVING, LA = living_room(LOX, hall=(-4.3, 1.1))                 # a hallway straight ahead of him
 SOFA_X, SOFA_Z = -2.2, 1.6                                      # where the sofa goes in the money scene
 LIVING = [p for p in LIVING if p["pos"][2] < 10 and not (abs(p["pos"][0] - LOX + 1.6) < 2.6 and 0 < p["pos"][2] < 2.5 and 0.2 < p["pos"][1] < 3 and p["size"][0] < 6)]      # no front wall (the camera stands there), no coffee table
 for p in LIVING:
@@ -76,7 +76,7 @@ chars["sister"] = {"outfit": "femaleStudent", "body": "female", "face": "cool", 
                    "accessories": ["blackHair"], "position": list(HA["seat"][:3]), "rotationY": HA["seat"][3], "bob": False}
 
 chars["dad"] = {**cast.dad(), "position": list(HA["dad"][:3]), "rotationY": HA["dad"][3], "autoWalk": False, "bob": False}
-chars["mom"] = {**cast.mom(extra=[cast.slipper_in_hand([round(CUT[3] - 0.002, 4), 99])]), "position": list(HA["mom"][:3]), "rotationY": HA["mom"][3], "autoWalk": False, "bob": False}
+chars["mom"] = {**cast.mom(extra=[cast.slipper_in_hand([round(CUT[3] - 0.002, 4), 99], upright=True)]), "position": list(HA["mom"][:3]), "rotationY": HA["mom"][3], "autoWalk": False, "bob": False}
 
 # ============================================================ where everybody is in each shot: the noob's start z, then {student: (x, z ahead of him)}
 STEP = 1.7                                                      # studs per hop
@@ -191,7 +191,7 @@ for p in HOME:
         p["bake"] = {"t0": CUT[1], "fps": 60, "v": v}
 
 # ============================================================ money: he dances off with it, dad on the sofa behind him
-m, a = dance_in(2, "kid", [LOX - 2.2, 3.4], [LOX - 2.2, 3.4 - 8 * 1.2], 0.12, look={2: 1.8, 6: 1.8}); moves += m; A += a
+m, a = dance_in(2, "kid", [LOX - 2.2, 3.4], [LOX - 1.8, 3.4 - 8 * 1.45], 0.12, look={2: 1.8, 6: 1.8}); moves += m; A += a
 moves.append(put("dad", 2, LOX + 5.45 + SOFA_X, 1.5, SOFA_Z - 2.1, -PI / 2))
 SOFA = dict(rootY=-1.0, lLegP=PI / 2, rLegP=PI / 2)
 A.append({"char": "dad", "anim": "keys", "start": round(CUT[2], 4), "end": round(CUT[3], 4), "fade": 0.001, "breathe": 0.8, "keys": [                 # the hand that gave the money goes down; he watches him go and shakes his head
@@ -202,7 +202,12 @@ A.append({"char": "dad", "anim": "keys", "start": round(CUT[2], 4), "end": round
 # ============================================================ slipper: mom does his dance all the way to his bed, then leaps at him; cut before she lands
 NX, NZ, MX, MZ, MSTEP = BOX - 2.55, -5.75, BOX - 0.05, 9.0, 1.4
 MX0 = BOX - 1.6                                                 # she starts nearer the middle of the picture, slipper hand in view
-m, a = dance_in(3, "mom", [MX0, MZ], [MX, MZ - 6 * MSTEP], OY + 0.14, n=6, look={0: 1.7, 2: 2.0, 4: 1.9}); moves += m; A += a      # look: her head comes right round, the happy face over her shoulder
+m, a = dance_in(3, "mom", [MX0, MZ], [MX, MZ - 6 * MSTEP], OY + 0.14, n=6, look={0: 1.7, 2: 2.0, 4: 1.9}); moves += m; A += a
+for ac in a:                                                    # the slipper hand stays up: the same swing, but between level and high
+    for k in ac["keys"]:
+        if "rArmR" in k:
+            k["rArmR"] = round(1.28 + 0.34 * (k["rArmR"] - 0.5), 4)
+# look: her head comes right round, the happy face over her shoulder
 T_J = 6 * BEAT + BEAT0                                          # the last beat but one: she drops into a crouch and jumps
 Z1 = MZ - 6 * MSTEP; TO = (BOX + 0.25, -1.3); L0 = 0.20         # L0: crouch
 yaw1 = PI + 0.42
@@ -210,7 +215,7 @@ moves += [{"char": "mom", "t": round(CUT[3] + T_J + L0 - 0.02, 4), "pos": [MX, O
 for k in range(1, 13):                                          # up fast, floating at the top: she is still in the air at the cut
     u = k / 12; w = 1 - (1 - u) ** 2
     moves.append({"char": "mom", "t": round(CUT[3] + T_J + L0 + u * (BAR2 - T_J - L0), 4), "pos": [round(MX + (TO[0] - MX) * u, 3), round(OY + 0.14 + 2.95 * w, 3), round(Z1 + (TO[1] - Z1) * (0.25 * u + 0.75 * w), 3)], "yaw": round(yaw1, 4), "faceDir": False, "ease": "linear"})
-CR = still_legs(dict(lean=0.0)); CR.update(rootY=-0.55, lean=0.34, lLegP=0.60, rLegP=0.25, lLegY=0.55, rLegY=0.55, lArmP=-0.7, rArmP=-0.7, lArmR=0.35, rArmR=0.35, headPitch=-0.15, headYaw=0.25)
+CR = still_legs(dict(lean=0.0)); CR.update(rootY=-0.55, lean=0.34, lLegP=0.60, rLegP=0.25, lLegY=0.55, rLegY=0.55, lArmP=-0.7, rArmP=-0.2, lArmR=0.35, rArmR=1.35, headPitch=-0.15, headYaw=0.25)
 A.append({"char": "mom", "anim": "keys", "start": round(CUT[3] + T_J - 0.09, 4), "end": round(DUR + 0.2, 4), "fadeIn": 0.10, "fadeOut": 0.001, "breathe": 0, "keys": [
     {"t": 0, **CR}, {"t": 0.09 + L0, "ease": "quad", **CR, "rootY": -0.68, "lLegY": 0.68, "rLegY": 0.68},                                                       # then the torso goes first, legs, arms and head after it
     {"t": 0.09 + L0 + 0.14, "ease": "out", "rootY": 0.0, "lean": 0.18, "tilt": 0.08, "twist": -0.10, "lLegP": 0.0, "rLegP": -0.3, "lLegY": -0.30, "rLegY": -0.30, "lArmP": 0.4, "rArmP": 1.0, "headYaw": 0.45},
@@ -246,8 +251,8 @@ for i, st in enumerate(STAGE):
 # one handheld camera per scene, always from the same angle: behind the dancer, on the left, looking over
 CAMS = [{"pos": [3.2, 4.5, CAM_Z], "target": [-3.4, 6.2, 19.0], "endTarget": [0.2, 6.2, 19.0], "fov": 66},
         {"pos": [HOX - 7.9, 7.0, 28.4], "target": [HOX - 2.2, 4.9, 0.0], "endTarget": [HOX - 4.6, 4.9, 0.0], "fov": 61},
-        {"pos": [LOX - 5.0, 7.0, 13.6], "target": [LOX + 3.3, 4.9, -9.0], "endTarget": [LOX + 2.1, 4.9, -9.0], "fov": 63},
-        {"pos": [BOX - 4.2, OY + 6.8, 19.6], "target": [BOX + 0.9, OY + 2.3, -5.0], "endTarget": [BOX - 1.2, OY + 3.1, -5.0], "fov": 52}]
+        {"pos": [LOX - 5.0, 7.0, 13.6], "target": [LOX + 3.3, 4.9, -9.0], "endTarget": [LOX + 1.9, 4.9, -9.0], "fov": 63},
+        {"pos": [BOX - 4.2, OY + 6.8, 19.6], "target": [BOX + 1.5, OY + 2.3, -5.0], "endTarget": [BOX - 1.2, OY + 3.1, -5.0], "fov": 52}]
 BLOOM = {"bloom": {"threshold": 0.7, "weight": 0.55}, "glow": 0.45}      # soft golden-hour bloom
 BLOOM_IN = {"bloom": {"threshold": 0.8, "weight": 0.34}, "glow": 0.30}   # a little less of it at home
 Y["light"].update(BLOOM)
@@ -264,7 +269,7 @@ for ps, span in zip((PROPS, HOME, LIVING, ROOM), SPANS):      # each place only 
         p.setdefault("show", span)
 PROPS = PROPS + HOME + LIVING + ROOM
 LAMPS = [{**l, "show": SPANS[i]} for i, X in ((1, HA), (2, LA), (3, BA)) for l in X["lights"]]
-for l in LAMPS[2:5]:
+for l in LAMPS[2:6]:
     l["intensity"] *= 0.6
 TITLES = [{"start": CUT[i], "end": CUT[i + 1] - 0.002, "text": x, "y": 0.175, "size": 58} for i, x in enumerate(("last day school\nbefore holiday", "when your mom cook\nyour favorite food", "when dad just\ngave you money", "when mom gonna\nbeat you up"))]
 

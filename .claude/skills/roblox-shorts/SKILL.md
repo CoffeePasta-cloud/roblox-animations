@@ -416,6 +416,8 @@ Everything below was tuned with the user shot by shot; start every new hand-stag
 - **Same angle in every scene** (the user's rule for this short): always behind the dancer, on the left, looking over him; also when someone else matters (dad's sofa stands along the way, facing across, so his face shows from there).
 - **One dancer in two scenes in a row**: start the second dance at the cut (`lead=BEAT0 + 0.004`, done in `dance_in`). With the default lead it starts 0.6 s early, cuts off the last hop and he glides with stiff legs. `hop_moves` moves him only while he is in the air. `high=1.35` = the jump height the user likes.
 - **Hot food**: a prop `"shape": "steam"` (`size` [w, h, 0.02], `wisps`, `alpha`, `rate`, `curl`): flat 2D smoke standing in the 3D scene; tag it `plate` to go along with a carried plate.
+- **Slipper held upright** (the user's rule): `cast.slipper_in_hand(show, upright=True)`: toe up whatever the arm does (accessory `"upright": true` with `"at"` = the grip). Keep that arm level or higher (`rArmR` >= ~1.2), or it runs along the arm.
+- **Living room with a hallway**: `living_room(ox, hall=(x0, x1))` opens a doorway in the TV wall for someone walking off along -z.
 - **Face height per expression**: a face action takes its own `"faceY"` (`cat` 0.2, `shocked` 0.08 over the scarf).
 - **Scene opening**: shot `"intro": {"back": 1.1, "side": 0.55, "up": 0.25, "roll": 3, "dur": 0.75}`: a quick springy jolt (elastic out) at every hard cut.
 - **Growing shake at the end**: script `"rumble": {"start", "end", "amp": [0.006, 0.042], "freq": 8, "samples": 12, "shutter": 0.016}`: a shake that gets stronger, with true motion blur (sub-frames; those frames take `samples` times as long).

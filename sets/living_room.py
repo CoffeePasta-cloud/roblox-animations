@@ -8,7 +8,8 @@ import math
 PI = math.pi
 
 
-def living_room(ox=0.0):
+def living_room(ox=0.0, hall=None):
+    """hall=(x0, x1): a doorway there in the TV wall, with a hallway behind it (z -11.6..-27); the TV moves over to the left. A["lights"] gets a lamp for it."""
     out = []
 
     def L(size, pos, color=None, **kw):
@@ -30,7 +31,29 @@ def living_room(ox=0.0):
     L([X1 - X0 + 2 * T, 0.5, Z1 - Z0 + 2 * T], [0, H + 0.25, 0], CEIL, flat=True, noShadow=True)
     L([3.0, 0.2, 3.0], [0, H - 0.1, 0], None, shape="cylinder", glow="#FFF4DE")
     L([T, H, Z1 - Z0 + 2 * T], [X1 + T / 2, H / 2, 0], WALL)
-    L([X1 - X0, H, T], [0, H / 2, Z0 - T / 2], WALL2)
+    if hall:
+        D0, D1, DH = hall[0], hall[1], 8.4
+        L([D0 - X0, H, T], [(X0 + D0) / 2, H / 2, Z0 - T / 2], WALL2); L([X1 - D1, H, T], [(X1 + D1) / 2, H / 2, Z0 - T / 2], WALL2); L([D1 - D0, H - DH, T - 0.04], [(D0 + D1) / 2, (H + DH) / 2, Z0 - T / 2], WALL2)
+        for x, s in ((D0, 1), (D1, -1)):
+            L([0.5, DH + 0.02, T + 0.26], [x - s * 0.15, (DH + 0.02) / 2 + 0.01, Z0 - T / 2], "#8A5A40")
+        L([D1 - D0 + 1.0, 0.55, T + 0.34], [(D0 + D1) / 2, DH + 0.2, Z0 - T / 2], "#8A5A40")
+        HA0, HA1, HZ, HH = D0 - 0.6, D1 + 0.6, Z0 - T - 15.4, 10.0; W, LL, xm, zm = HA1 - HA0, 15.4, (HA0 + HA1) / 2, Z0 - T - 7.7       # the hallway: boards, walls, ceiling, a door at the far end
+        L([W + 1, 0.4, LL + T - 0.1], [xm, -0.31, zm + T / 2 - 0.05], "#7A5236", floor=True, noShadow=True)
+        for i in range(6):
+            L([W / 6 - 0.06, 0.1, LL + T], [HA0 + (i + 0.5) * W / 6, -0.05, zm + T / 2], ("#A9764A", "#B07E52", "#A26F45")[i % 3], floor=True, noShadow=True)
+        deco = dict(noShadow=True, noCollide=True)
+        for x, s in ((HA0, -1), (HA1, 1)):
+            L([0.5, HH, LL], [x + s * 0.25, HH / 2, zm], "#DDB48F"); L([0.12, 0.6, LL - 0.1], [x - s * 0.06, 0.34, zm], "#8A5A40", **deco); L([0.1, 0.2, LL - 0.1], [x - s * 0.05, 3.6, zm], "#8A5A40", **deco)
+        L([W + 1, 0.4, LL], [xm, HH + 0.2, zm], "#D6BC9F", flat=True, noShadow=True); L([W + 1.04, HH + 0.2, 0.5], [xm, HH / 2, HZ - 0.25], "#CFA27E")
+        L([4.7, 7.8, 0.2], [xm, 4.0, HZ + 0.1], "#8A5A40", **deco); L([4.0, 7.5, 0.2], [xm, 3.78, HZ + 0.2], "#F3ECDD", **deco); L([0.34, 0.34, 0.34], [xm + 1.5, 3.7, HZ + 0.45], "#D9B36A", shape="sphere", **deco)
+        for y, h in ((5.6, 2.9), (2.0, 2.7)):
+            L([3.0, h, 0.1], [xm, y, HZ + 0.29], "#E2D8C4", **deco)
+        for x, s, items in ((HA0, 1, ((-15.0, 2.0, 1.6, "#6FA3B8", "#F2D28B"), (-19.0, 1.7, 2.2, "#D98B5F", "#7C4B3A"))), (HA1, -1, ((-14.6, 1.7, 2.2, "#E3B15B", "#8A4B58"), (-18.2, 2.0, 1.6, "#8FB07A", "#F4E7C6")))):
+            for z, w, h, c1, c2 in items:
+                L([0.14, h + 0.3, w + 0.3], [x + s * 0.07, 6.0, z], "#5B4030", **deco); L([0.1, h, w], [x + s * 0.13, 6.0, z], c1, **deco); L([0.1, h * 0.42, w * 0.96], [x + s * 0.18, 6.0 - h * 0.27, z], c2, **deco)
+        L([1.6, 0.2, 1.6], [xm, HH - 0.1, zm], None, shape="cylinder", glow="#FFDDA6", **deco)
+    else:
+        L([X1 - X0, H, T], [0, H / 2, Z0 - T / 2], WALL2)
     L([X1 - X0, H, T], [0, H / 2, Z1 + T / 2], WALL2)
     # left wall with a window z -7..-1.5, y 3.5..9 (dusk outside)
     WZ0, WZ1, WY0, WY1 = -7.0, -1.5, 3.5, 9.0
@@ -47,7 +70,9 @@ def living_room(ox=0.0):
         for z0 in (WZ0 - 1.4, WZ1 + 0.1):
             L([0.06, WY1 - WY0 + 3.0, 0.42], [X0 + (0.45 if k % 2 else 0.6), WCY - 0.5, z0 + 0.33 * k], "#A33B45", rotY=0.3 if k % 2 else -0.3)
     L([0.14, 0.14, WZ1 - WZ0 + 3.2], [X0 + 0.7, WY1 + 0.7, WCZ], "#6B4A33")
-    L([X1 - X0 - 0.04, 0.5, 0.14], [0, 0.35, Z0 + 0.07], SK); L([0.14, 0.5, Z1 - Z0 - 0.3], [X1 - 0.07, 0.36, 0], SK)
+    for a, b in (((X0 + 0.02, hall[0] - 0.4), (hall[1] + 0.4, X1 - 0.02)) if hall else ((X0 + 0.02, X1 - 0.02),)):
+        L([b - a, 0.5, 0.14], [(a + b) / 2, 0.35, Z0 + 0.07], SK)
+    L([0.14, 0.5, Z1 - Z0 - 0.3], [X1 - 0.07, 0.36, 0], SK)
     L([X1 - X0 - 0.36, 0.5, 0.14], [0, 0.37, Z1 - 0.07], SK); L([0.14, 0.5, Z1 - Z0 - 0.4], [X0 + 0.07, 0.38, 0], SK)
 
     def frame(x, y, w, h, col, z=None, side=None, inner="#F4EFE3"):   # a picture on the back/front wall (z) or the left/right wall (side)
@@ -59,10 +84,11 @@ def living_room(ox=0.0):
             L([0.14, h, w], [X + s * 0.07, y, x], "#6B4A33"); L([0.08, h - 0.3, w - 0.3], [X + s * 0.16, y, x], inner); L([0.06, h - 0.7, w - 0.7], [X + s * 0.23, y, x], col)
 
     # TV wall
-    L([9.0, 2.0, 2.2], [-2.6, 1.0, Z0 + 1.1], "#6E4A30")
+    TV = hall[0] - 4.6 if hall else -2.6; k = 0.9 if hall else 1.0
+    L([9.0 * k, 2.0, 2.2], [TV, 1.0, Z0 + 1.1], "#6E4A30")
     for i in range(3):
-        L([2.6, 1.4, 0.06], [-5.5 + 2.9 * i, 1.0, Z0 + 2.23], "#7E5838"); L([0.5, 0.12, 0.1], [-5.5 + 2.9 * i, 1.4, Z0 + 2.3], "#D9B36A")
-    L([7.4, 4.2, 0.35], [-2.6, 5.0, Z0 + 0.2], "#151517"); L([6.9, 3.75, 0.06], [-2.6, 5.0, Z0 + 0.41], None, glow="#4E7FB8", id="tv")
+        L([2.6 * k, 1.4, 0.06], [TV + 2.9 * k * (i - 1), 1.0, Z0 + 2.23], "#7E5838"); L([0.5, 0.12, 0.1], [TV + 2.9 * k * (i - 1), 1.4, Z0 + 2.3], "#D9B36A")
+    L([7.4, 4.2, 0.35], [TV, 5.0, Z0 + 0.2], "#151517"); L([6.9, 3.75, 0.06], [TV, 5.0, Z0 + 0.41], None, glow="#4E7FB8", id="tv")
     frame(3.4, 7.0, 2.2, 2.6, "#B98B6A", z=Z0); frame(5.7, 7.9, 1.7, 1.7, "#7FA7C9", z=Z0)
     # front wall behind the sofa: pictures and a shelf
     frame(-2.2, 8.0, 3.2, 2.4, "#C98A5A", z=Z1); frame(1.4, 7.7, 2.0, 2.6, "#7E9C78", z=Z1); frame(9.6, 7.6, 2.4, 2.8, "#C27A6A", z=Z1)
@@ -135,4 +161,6 @@ def living_room(ox=0.0):
                     {"pos": [ox + TX_ - 2.5, 4.5, TZ_ + 2.5], "color": "#FFB58A", "intensity": 0.5, "range": 9}],
          "light": {"keyDir": [0.55, -0.62, -0.45], "key": 1.0, "keyColor": "#FFCF9C", "ambient": 0.50, "ambientSky": "#F0DEC4", "ambientGround": "#8E735A",
                    "fill": 0.28, "fillColor": "#FFE9D2", "rimDir": [0.4, -0.3, -1.0], "rim": 0.25, "exposure": 0.95}}
+    if hall:
+        A["lights"].append({"pos": [ox + (hall[0] + hall[1]) / 2, 7.6, -19.0], "color": "#FFCF94", "intensity": 0.4, "range": 14})
     return out, A

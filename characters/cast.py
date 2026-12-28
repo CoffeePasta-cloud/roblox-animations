@@ -69,6 +69,9 @@ def dad_thumbs_up(show):
     return {"preset": "thumbsUpHand", "color": SKIN, "show": show}
 
 
-def slipper_in_hand(show):
-    """A slipper held by the heel like a hammer, in the right hand (pair with the slipperSmack action)."""
+def slipper_in_hand(show, upright=False):
+    """A slipper held by the heel like a hammer, in the right hand (pair with the slipperSmack action).
+    upright: held by the heel with the toe straight up whatever the arm does, sole ahead (keep the arm level or higher, or it runs along the arm)."""
+    if upright:
+        return {"file": "/assets/accessories/slipper_hand.glb", "joint": "rsh", "upright": True, "at": [0, -1.42, 0], "offset": [0, -0.12, 0.1], "q": [-0.70710678, 0, 0, 0.70710678], "scale": 1.1, "show": show}
     return {"file": "/assets/accessories/slipper_hand.glb", "joint": "rsh", "top": 2.45, "offset": [-0.76, 0, 0.67], "rotY": 1.0, "show": show}

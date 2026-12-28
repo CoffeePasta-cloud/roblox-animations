@@ -438,9 +438,11 @@ class Character {
       const sc = a.scale ?? 1, cx = (A.min[0] + A.max[0]) / 2, cz = (A.min[2] + A.max[2]) / 2, pv = PIVOT[a.joint || 'root'], o = a.offset || [0, 0, 0];
       const ry = a.rotY || 0, cs = Math.cos(ry), sn = Math.sin(ry);
       const sq = a.at ? new Quaternion(...(a.q || [0, 0, 0, 1])) : null;   // socket form: the model's own origin at "at" (joint-local studs), turned by "q" (tools/grip.py solves both for a pose)
+      let hold = null, at = a.at;   // "upright": true (with "at" = the grip): the thing keeps its own up straight up in the world and its front ahead of the character, whatever the arm does; "offset" moves it on the grip
+      if (sq && a.upright) { hold = new B.TransformNode(id + 'hold' + ai, scene); hold.parent = this.j[a.joint || 'root']; hold.position.set(...a.at); at = o; (this.upright ??= []).push(hold); }
       A.prims.forEach((pr, k) => {
         const P = new Float32Array(pr.P.length);
-        if (sq) for (let i = 0; i < P.length; i += 3) { const v = rotV([pr.P[i] * sc, pr.P[i + 1] * sc, pr.P[i + 2] * sc], sq); P[i] = v.x + a.at[0]; P[i + 1] = v.y + a.at[1]; P[i + 2] = v.z + a.at[2]; }
+        if (sq) for (let i = 0; i < P.length; i += 3) { const v = rotV([pr.P[i] * sc, pr.P[i + 1] * sc, pr.P[i + 2] * sc], sq); P[i] = v.x + at[0]; P[i + 1] = v.y + at[1]; P[i + 2] = v.z + at[2]; }
         else for (let i = 0; i < P.length; i += 3) {
           const x = (pr.P[i] - cx) * sc * (a.mirrorX ? -1 : 1), y = (pr.P[i + 1] - A.max[1]) * sc, z = (pr.P[i + 2] - cz) * sc;
           P[i] = cs * x + sn * z + o[0] - pv[0]; P[i + 1] = y + (a.top ?? pv[1]) + o[1] - pv[1]; P[i + 2] = -sn * x + cs * z + o[2] - pv[2];
@@ -458,7 +460,7 @@ class Character {
         if (a.color) mt.diffuseColor = Color3.FromHexString(a.color);
         if (a.normal) mt.bumpTexture = new B.Texture(a.normal, scene, false, false);
         mt.specularColor = new Color3(0.08, 0.08, 0.08); mt.backFaceCulling = !pr.doubleSided; // OBJ accessories are rewound outward by tools/obj-to-glb.py, so culling hides only inner faces
-        m.material = mt; m.parent = this.j[a.joint || 'root']; m.receiveShadows = true; m.metadata = { faceWear: !!a.faceWear, show: a.show ? a.show.map(parseT) : null }; shadow.addShadowCaster(m);
+        m.material = mt; m.parent = hold || this.j[a.joint || 'root']; m.receiveShadows = true; m.metadata = { faceWear: !!a.faceWear, show: a.show ? a.show.map(parseT) : null }; shadow.addShadowCaster(m);
       });
     }
     if (cfg.scale) this.root.scaling.setAll(cfg.scale);
@@ -478,6 +480,13 @@ class Character {
         P[i] = x + k * (px + A * (S(ph) + 0.35 * S(2.1 * ph + z * 2))); P[i + 1] = y + k * A * 0.25 * S(ph + 1); P[i + 2] = z + k * (pz + A * 0.6 * S(ph * 0.8 + 2 + x));
       }
       w.m.updateVerticesData(B.VertexBuffer.PositionKind, P);
+    }
+  }
+  setUpright() {
+    for (const h of this.upright || []) {
+      const chain = []; for (let q = h.parent; q; q = q.parent) chain.unshift(q); chain.forEach(q => q.computeWorldMatrix(true));
+      const pq = new Quaternion(); h.parent.getWorldMatrix().decompose(undefined, pq);
+      h.rotationQuaternion = Quaternion.Inverse(pq).multiply(Quaternion.RotationAxis(new Vector3(0, 1, 0), this.root.rotation.y));
     }
   }
   setPencil(t) {
@@ -1541,7 +1550,7 @@ function charState(id, t) {
   }
   if (cfg.armDrag) { const dx = armDragAt(id, t); p.lArmR += dx; p.rArmR += dx; }
   c.apply(p, x, y, z, yaw);
-  c.setButton(t); c.setFace(t); c.setPencil(t);
+  c.setButton(t); c.setFace(t); c.setPencil(t); c.setUpright();
 }
 let ACTIONS = [], FILL = null, FILL_BASE = null, WATERS = [], RIPPLE_INIT = () => {};
 const FACES = {};
