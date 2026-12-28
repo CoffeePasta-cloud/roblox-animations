@@ -3,9 +3,10 @@ until both hands land on it.
 
 Music-led, no voice. 123 BPM: beat n is at 0.0425 + 0.4875 n; bars start on 1, 5, 9 ... Hard cuts, on the beats.
   b0   both stare at the TV             b13   mom points to his right, long and clear; he looks               b23.4 she grabs it too; pull, pull
-  b4   the remote, two hands creeping   b16.1 she scoots over and plucks it, b17.3 slides back, click        b25   he yanks: she comes along, her feet go from under her
-  b6   mom's face / b7.5 dad's          b18   dad clicks an empty hand                                     b27   he catches her (dip.py), b28 the remote falls into his other hand
-  b9.5 mom takes it / b11.5 dad pops it out of her hand, catches it over his head (b13)                    b28.2 she smiles up at him, eyes closed, blushing
+  b4   the remote, two hands creeping   b14   mom flicks it out of his fist with her foot, catches it          b23.4 she grabs it too; pull, pull
+  b6   mom's face / b7.5 dad's          b16   she waves it under his nose: he takes it, b17.5 she catches his toss   b25   he yanks: she comes along, her feet go from under her
+  b9.5 mom takes it / b11.5 dad pops it out of her hand, catches it over his head (b13)                        b27   he catches her (dip.py), b28 the remote falls into his other hand
+  b18.4 he snatches at it: it flies to her other hand and back                                                           b28.2 she smiles up at him, eyes closed, blushing
   b19.5 dad gets up, a travelling spin, a long side slide, takes it behind his back (b21.25), spins, toe stand, click (b22.5)
   b29.2 they stay like that; the camera slides behind the clock (frame covered at b31 = 15.16 s, where part 2 starts in the same pose)
 In the code B(n) is n up to 14 and n + 2 after that.
@@ -31,7 +32,7 @@ from zfight import zfight_check  # noqa: E402
 
 PI = math.pi
 BG = lambda n: 0.0425 + 0.4875 * n                               # the beats of the song
-B = lambda n: BG(n if n < 14.05 else n + 2)                      # the beats of the story: her pointing lasts two beats longer than it was written for, everything after it comes two later
+B = lambda n: BG(n if n < 14.05 else n + 2)                      # the beats of the story: two beats of extra steals (b13-17) were put in later, everything after them comes two later
 FPS = 60
 END = BG(31) + 0.05                                              # the frame is black behind the clock from b31 on
 
@@ -104,9 +105,9 @@ dad.go(B(9.5), B(9.9), hy=0.72, hp=0.12); dad.go(B(10.0), B(10.4), hp=-0.02); da
 K2, C2T = B(11.5), B(13)
 F2 = mom.hand_frame("r", K2)[0]
 dad.scoot(B(10.45), B(11.2), SX - 0.35, steps=1)
-dad.reach("l", B(10.6), B(11.1), world(F2[0] + 0.55, 1.95, F2[2] + 0.75)); dad.reach("l", B(11.15), K2 + 0.02, world(F2[0] + 0.35, F2[1] - 0.62, F2[2] + 0.35), "in")
-dad.go(B(10.6), B(11.1), twist=-0.24, tilt=-0.15, hy=0.10)
-dad.reach("l", K2 + 0.02, K2 + 0.18, world(F2[0] + 0.5, F2[1] + 0.05, F2[2] + 0.4), "out"); dad.reach("l", K2 + 0.18, B(12.7), ang(2.60, 0.06))
+dad.reach("l", B(10.6), B(11.1), world(F2[0] + 1.00, 1.90, F2[2] + 0.10)); dad.reach("l", B(11.15), K2 + 0.02, world(F2[0] + 0.62, F2[1] - 0.42, F2[2] - 0.48), "in")
+dad.go(B(10.6), B(11.1), twist=-0.20, tilt=-0.05, lean=0.32, hy=0.10)
+dad.reach("l", K2 + 0.02, K2 + 0.18, world(F2[0] + 0.95, F2[1] + 0.35, F2[2] - 0.35), "out"); dad.reach("l", K2 + 0.18, B(12.7), ang(2.60, 0.06))
 dad.go(K2 + 0.10, B(12.4), twist=0.0, tilt=0.03, hy=0.0, lean=-0.10); dad.scoot(B(11.85), B(12.75), SX, steps=1)
 mom.reach("r", K2, K2 + 0.14, ang(2.0, 0.10), "out"); mom.reach("r", K2 + 0.14, B(12.5), ang(1.50, 0.05)); mom.reach("l", K2 + 0.05, K2 + 0.32, ang(1.5, 0.25))
 rem.fly(K2 + 0.02, 3.4, [1, 0.12, 0.25], 2)
@@ -116,33 +117,46 @@ for k in range(9):                                              # her head follo
     t = K2 + 0.06 + k * 0.085; mom.look_at(t, rem.at(t)[0], "sine", 0.9)
 mom.go(K2, K2 + 0.22, lean=-0.14, tilt=0.02); mom.go(B(12.3), B(13), lean=-0.05, twist=-0.20)
 dad.reach("l", C2T, C2T + 0.08, ang(2.48, 0.06), "out");
-HOLD = world(0.55, 2.30, 4.42); dad.reach("l", C2T + 0.10, B(13.9), HOLD)
+LIFTED = world(0.22, 3.62, 4.62); dad.reach("l", C2T + 0.08, BG(13.8), LIFTED)
 
-# ---------- STEAL 3 (b15): mom, the moment he has it. "What is THAT?!" - points to his right; he looks; she scoots over and picks it out of his fist
-PT = aim(0.94, 0.20, -0.36); PT2 = aim(0.90, 0.40, -0.36)            # straight out past his chest, to his right
-mom.scoot(B(12.95), B(13.6), -SX + 1.0, steps=1, out=0.25); mom.go(B(12.9), B(13.2), hy=-0.80, hp=0.04, hr=0.0); mom.reach("r", B(12.95), B(13.15), ang(0.9, -0.5)); mom.reach("r", B(13.15), B(13.5), PT, "outBack"); mom.reach("l", B(13.2), B(13.6), ang(2.0, -0.62))      # the arm shoots out and stays, the other hand to her mouth
-mom.go(B(13.15), B(13.5), lean=0.10, twist=0.30, tilt=0.26, hy=-0.95, hp=-0.06)
-for k in range(3):                                               # there! there! there!
-    mom.reach("r", BG(14.0 + 0.72 * k), BG(14.2 + 0.72 * k), PT2); mom.reach("r", BG(14.2 + 0.72 * k), BG(14.42 + 0.72 * k), PT, "in")
-dad.go(BG(14.2), BG(14.75), hy=-1.15, hp=-0.06, twist=-0.03, lean=-0.07, tilt=0.0)
-G3 = B(15.1)
-mom.go(B(14.3), B(14.7), hy=-0.55, hp=0.12)
-tip = rem.at(G3); grab3 = tip[0] + tip[1].apply([0, 0, 0.42])
-mom.reach("r", B(14.62), G3 - 0.10, world(grab3[0] - 0.45, grab3[1] + 0.35, grab3[2] + 0.10)); mom.reach("r", G3 - 0.10, G3, world(*grab3))
-mom.go(B(14.62), G3, lean=0.22, twist=0.22, tilt=0.12, hy=-0.45, hp=0.16)
-rem.held(G3, mom, "r", local=(0, -0.2, 0.05), blend=0.22)
-mom.reach("r", G3, G3 + 0.16, world(grab3[0] - 0.75, grab3[1] + 0.75, grab3[2] + 0.05)); mom.reach("l", B(14.4), B(14.9), ang(0.85, -0.05))
+# ---------- STEAL 3 (b14): mom, with her foot. She slides in, leans back on her hands and flicks it up out of his fist with her toes; it comes down in her hand
+MX = -1.62; KT, CT = BG(14.0), BG(15.05)
+mom.scoot(BG(12.75), BG(13.45), MX, steps=1, out=0.22); mom.reach("r", BG(12.9), BG(13.4), ang(-0.10, -0.03)); mom.reach("l", BG(12.9), BG(13.4), ang(-0.02, 0.35))
+mom.go(BG(13.0), BG(13.75), lean=-0.36, twist=0.10, tilt=-0.05, hy=-0.50, hp=0.22, hr=0.0)
+mom.go(BG(13.35), BG(13.65), "quad", ro=0.46, rl=0.03); mom.go(BG(13.65), KT, "in", ro=0.72, rl=-0.60); mom.go(KT, BG(14.22), "out", rl=-0.90); mom.go(BG(14.35), BG(15.0), ro=0.15, rl=0.0)      # wind up, flick, through, down again
+rem.fly(KT, 2.7, [1, 0.1, -0.2], -2); rem.held(CT, mom, "r", local=(0, -0.2, 0.05), blend=0)
+dad.reach("l", KT, KT + 0.10, world(1.15, 4.95, 5.25), "out"); dad.reach("l", BG(14.35), BG(14.95), ang(0.85, -0.22)); dad.go(KT, BG(14.3), "out", lean=-0.16, tilt=0.05); dad.go(BG(14.4), BG(14.9), lean=-0.05, tilt=0.0)
+mom.go(BG(14.1), BG(14.8), lean=-0.10, twist=0.0, tilt=0.0, hy=-0.10); mom.reach("r", BG(14.2), CT - 0.03, ang(2.62, 0.02)); mom.reach("l", BG(14.3), BG(14.9), ang(0.80, 0.02))
+for k in range(8):
+    t = KT + 0.05 + k * 0.06; mom.look_at(t, rem.at(t)[0], "sine", 0.7)
+mom.reach("r", CT, CT + 0.09, ang(2.45, 0.02), "out")
 
-# ---------- b15.3: she slides back to her place with it: click
-mom.scoot(B(15.25), B(15.85), -SX, steps=2); mom.reach("r", G3 + 0.16, B(15.7), ang(1.40, 0.0)); mom.go(B(15.2), B(15.7), lean=-0.05, twist=0.0, tilt=0.0, hy=0.05, hp=0.02, hr=0.10)
-tap(mom, "r", 15.92, 1.40, 0.0)
+# ---------- STEAL 3b (b16): she waves it under his nose. His other hand just takes it
+GD, UP, CM = BG(16.0), BG(16.7), BG(17.45)
+TAUNT = world(1.34, 4.02, 4.66); mom.reach("r", CT + 0.09, BG(15.55), TAUNT); mom.go(BG(15.1), BG(15.55), lean=0.20, tilt=0.06, twist=0.16, hy=-0.70, hp=0.0, hr=0.10)
+dad.reach("l", BG(15.0), BG(15.5), ang(0.12, -0.04)); dad.go(BG(15.0), BG(15.5), lean=-0.12)
+tip = rem.at(GD); g5 = tip[0] + tip[1].apply([0, 0, 0.42])
+dad.reach("r", BG(15.3), BG(15.65), world(g5[0] + 1.3, g5[1] - 0.5, g5[2] - 0.2)); dad.reach("r", BG(15.65), GD, world(*g5)); rem.held(GD, dad, "r", local=(0, -0.2, 0.05), blend=0.16)
+dad.reach("r", GD + 0.02, BG(16.40), ang(1.20, 0.20)); dad.reach("r", BG(16.42), UP, ang(2.35, 0.10), "in"); dad.reach("r", UP, UP + 0.12, ang(2.75, 0.0), "out"); dad.reach("r", BG(17.0), BG(17.6), ang(0.72, 0.06))      # and tosses it over to the other one
+mom.reach("r", GD + 0.05, GD + 0.22, world(0.45, 4.75, 4.85)); mom.go(BG(16.1), BG(16.5), lean=-0.05, tilt=0.0, hr=0.0)       # gone
 
-# ---------- b16: dad presses a button that is not there
-dad.reach("l", G3, G3 + 0.16, world(0.62, 2.18, 4.44)); dad.reach("l", G3 + 0.16, G3 + 0.36, HOLD)                                        # his hand never noticed
-dad.go(B(15.4), B(16), hy=0.0, hp=0.0, twist=0.0); dad.reach("l", B(15.55), B(16.1), ang(1.38, 0.0))
-for n in (16.35, 16.7):
-    dad.reach("l", B(n) - 0.10, B(n), ang(1.22, 0.0)); dad.reach("l", B(n), B(n) + 0.12, ang(1.38, 0.0))
-y, x = dad.look(B(17), dad.hand_frame("l", B(17))[0]); dad.go(B(16.8), B(17.05), hy=y, hp=x)
+# ---------- STEAL 3c (b17.5): only it never gets there: she picks it out of the air
+rem.fly(UP, 2.0, [0.3, 0.1, 1], 2); rem.held(CM, mom, "r", local=(0, -0.2, 0.05), blend=0)
+dad.reach("l", BG(16.6), BG(17.15), world(1.05, 3.0, 4.50))                                                # an open hand; nothing comes
+mom.reach("r", BG(16.6), CM - 0.03, ang(2.72, 0.05)); mom.go(BG(16.6), BG(17.3), twist=0.0)
+for k in range(6):
+    t = UP + k * 0.06; mom.look_at(t, rem.at(t)[0], "sine", 0.7)
+mom.reach("r", CM, CM + 0.09, ang(2.55, 0.05), "out"); mom.scoot(BG(17.5), BG(18.0), -SX, steps=1); mom.reach("r", CM + 0.09, BG(18.0), ang(1.50, 0.05)); mom.go(BG(17.6), BG(18.0), hy=0.05, hp=0.0, hr=0.08, lean=-0.05)
+
+# ---------- b18.4: he snatches at it: it is in her other hand. And back again: click (b19.6)
+T1, T2, T3, T4 = BG(18.30), BG(18.80), BG(19.0), BG(19.42)
+y, x = dad.look(BG(17.9), mom.hand_frame("r", BG(17.9))[0]); dad.go(BG(17.5), BG(17.9), hy=y * 0.8, hp=x)
+dad.reach("l", BG(17.85), BG(18.42), world(-0.18, 3.30, 4.28), "in"); dad.scoot(BG(17.7), BG(18.3), 1.85, steps=1); dad.go(BG(17.9), BG(18.42), twist=-0.18, tilt=-0.06, lean=0.10)
+mom.reach("r", BG(18.05), T1, ang(1.95, 0.30), "in"); rem.fly(T1, 1.25, [0.2, 0, 1], 1); rem.held(T2, mom, "l", local=(0, -0.2, 0.05), blend=0)
+mom.reach("r", T1, BG(18.55), ang(2.15, 0.30), "out"); mom.reach("l", BG(18.2), T2 - 0.02, ang(1.95, 0.20)); mom.reach("l", T2, T2 + 0.08, ang(1.80, 0.20), "out"); mom.reach("l", T2 + 0.08, T3, ang(2.0, 0.10), "in"); mom.reach("l", T3, BG(19.5), ang(0.80, 0.05))
+rem.fly(T3, 1.25, [0.2, 0, -1], 1); rem.held(T4, mom, "r", local=(0, -0.2, 0.05), blend=0); mom.reach("r", BG(18.7), T4 - 0.02, ang(1.90, 0.15)); mom.reach("r", T4, T4 + 0.07, ang(1.75, 0.10), "out"); mom.reach("r", T4 + 0.07, BG(19.72), ang(1.42, 0.0)); tap(mom, "r", 17.90, 1.40, 0.0)
+mom.go(T1, T2, hy=0.35, hp=-0.12); mom.go(T3, T4, hy=-0.20, hp=-0.10); mom.go(T4, BG(19.8), hy=0.05, hp=0.02)
+dad.reach("l", BG(18.50), BG(18.95), ang(1.10, 0.15)); dad.go(BG(18.55), BG(19.0), twist=0.0, tilt=0.0, lean=-0.05, hy=0.35, hp=0.0); dad.go(BG(19.0), BG(19.4), hy=0.0)
 
 
 def rise(a, t0, t1, x, z, yaw=None):
@@ -157,9 +171,9 @@ def rise(a, t0, t1, x, z, yaw=None):
 
 # ---------- STEAL 4 (b19.25): dad gets up, one travelling spin, drops into a long side slide up to her and takes it behind his back without a look
 G4 = B(19.25)
-mom.go(B(16.5), B(17.2), hr=0.0, hy=0.0, hp=0.03); g4 = rem.at(G4)[0] + np.array([0.05, 0.05, -0.42])
+g4 = rem.at(G4)[0] + np.array([0.05, 0.05, -0.42])
 DX4, DZ4 = 1.80, g4[2] - 0.95
-rise(dad, B(17.4), B(18.05), 4.15, DZ4, PI); dad.go(B(17.3), B(17.7), hy=0.0, hp=0.0); dad.reach("l", B(17.4), B(18.0), ang(-0.25, 0.15)); dad.reach("r", B(17.3), B(17.55), ang(1.15, -0.25)); dad.reach("r", B(17.75), B(18.1), ang(0.25, 0.20))
+rise(dad, B(17.4), B(18.05), 4.15, DZ4, PI); dad.reach("l", B(17.4), B(18.0), ang(-0.25, 0.15)); dad.reach("r", B(17.3), B(17.55), ang(1.15, -0.25)); dad.reach("r", B(17.75), B(18.1), ang(0.25, 0.20))
 dad.go(B(18.05), B(18.62), px=3.05); dad.spin(B(18.05), B(18.62), yaw=PI + 2 * PI, cross="r")                                             # round once, arms in
 dad.reach("l", B(18.0), B(18.2), ang(1.0, -0.62)); dad.reach("r", B(18.0), B(18.2), ang(1.0, -0.62))
 dad.step("l", B(18.55), B(19.0), planted(DX4 - 1.45, DZ4 - 0.15), 0.0, "out"); dad.step("r", B(18.72), B(19.1), planted(DX4 + 1.15, DZ4 + 0.10), 0.0)      # the slide: one leg long, the other bent under him, the carpet does the rest
@@ -244,10 +258,10 @@ dad.go(B(26.25), B(26.8), hy=D["hy"], hp=D["hp"], hr=D["hr"], tilt=0.0, twist=0.
 print('  heads', np.round(dad.head(B(27)),2), np.round(mom.head(B(27)),2)); print("  look: dad at mom", np.round(dad.look(B(27), mom.head(B(27))), 2), " mom at dad", np.round(mom.look(B(27), dad.head(B(27))), 2))
 
 # ---------- faces: dad has one
-face("mom", "neutral", -1, B(6.5)); face("mom", "smug", B(6.5), B(10.3)); face("mom", "joy", B(10.3), K2 + 0.03); face("mom", "ooh", K2 + 0.03, B(13.2)); face("mom", "shocked", B(13.2), BG(15.9))
-face("mom", "evil", BG(15.9), B(15.6)); face("mom", "joy", B(15.6), G4 + 0.14); face("mom", "ooh", G4 + 0.14, B(20.1)); face("mom", "angry", B(20.1), Y5 + 0.05); face("mom", "shocked", Y5 + 0.05, C6 + 0.10)
+face("mom", "neutral", -1, B(6.5)); face("mom", "smug", B(6.5), B(10.3)); face("mom", "joy", B(10.3), K2 + 0.03); face("mom", "ooh", K2 + 0.03, B(13.2)); face("mom", "evil", B(13.2), CT); face("mom", "joy", CT, GD + 0.10); face("mom", "shocked", GD + 0.10, CM)
+face("mom", "evil", CM, BG(19.45)); face("mom", "joy", BG(19.45), G4 + 0.14); face("mom", "ooh", G4 + 0.14, B(20.1)); face("mom", "angry", B(20.1), Y5 + 0.05); face("mom", "shocked", Y5 + 0.05, C6 + 0.10)
 face("mom", "happy_pink", C6 + 0.10, 99)                       # caught: she smiles up at him, eyes closed, blushing
-for t, a_ in ((G1, 0.010), (K2, 0.016), (C2T, 0.012), (G3, 0.008), (G4, 0.008), (B(20.5), 0.012), (G5, 0.010), (Y5 + 0.1, 0.016), (C6, 0.024), (C7, 0.010)):
+for t, a_ in ((G1, 0.010), (K2, 0.016), (C2T, 0.012), (KT, 0.014), (CT, 0.008), (GD, 0.008), (CM, 0.010), (G4, 0.008), (B(20.5), 0.012), (G5, 0.010), (Y5 + 0.1, 0.016), (C6, 0.024), (C7, 0.010)):
     shakes.append({"t": round(t, 3), "amp": a_, "len": 0.34, "freq": 15})
 
 # ============================================================ the clock the camera slides behind (only in the last shot), a dark bookcase beside it
@@ -280,16 +294,17 @@ PROPS.append(home_set.remote(rb))
 R2 = ["dad", "mom"]; CAM0 = dip.cam((0, 0, 0))                    # CAM0: the match-cut camera, part 2 has the same one
 cam = lambda n, pos, target, fov, ease="quad": {"t": round(B(n), 3), "pos": pos, "target": target, "fov": fov, "ease": ease}
 S = lambda n, *keys, **kw: {"start": B(n) if n else 0, "camKeys": [cam(*k) for k in keys], "pos": keys[0][1], "target": keys[0][2], "fov": keys[0][3], **kw}
+SB = lambda n, *keys, **kw: {"start": BG(n), "camKeys": [{**cam(0, *k[1:]), "t": BG(k[0])} for k in keys], "pos": keys[0][1], "target": keys[0][2], "fov": keys[0][3], **kw}      # song beats
 shots = [
     S(0, (0, [0.5, 3.9, -9.0], [0.0, 3.7, 6.0], 62), (4, [0.0, 3.7, -7.6], [0, 3.55, 6.0], 60)),
     S(4, (4, [0.55, 3.5, 1.0], [0.05, 1.95, 5.05], 46), (6, [0.15, 3.2, 1.4], [0, 1.92, 5.05], 42), focus="remote"),
     S(6, (6, [-1.6, 4.5, 1.0], [-2.2, 4.55, 6.1], 42), (7.5, [-1.75, 4.6, 1.4], [-2.23, 4.62, 6.1], 41)),
     S(7.5, (7.5, [1.6, 4.45, 1.4], [2.3, 4.48, 6.1], 42), (9, [1.6, 4.5, 1.9], [2.05, 4.52, 6.1], 40)),
     S(9, (9, [-0.5, 3.4, -6.4], [-0.2, 3.6, 6.1], 60), (11.4, [-0.2, 3.3, -5.8], [-0.1, 3.7, 6.1], 59), (12.4, [0.0, 2.9, -6.4], [0.0, 4.6, 6.1], 63), (13, [0.1, 3.1, -6.1], [0.0, 4.2, 6.1], 62)),
-    S(13, (13, [-0.9, 3.9, -6.6], [0.45, 3.6, 5.6], 55), (14.6, [-0.1, 3.9, -5.9], [0.75, 3.6, 5.6], 53)),
-    S(14.6, (14.6, [-5.0, 4.6, -4.4], [-0.35, 3.45, 5.6], 57), (15.5, [-4.6, 4.5, -3.8], [-0.45, 3.35, 5.4], 55)),
-    S(16, (16, [0.45, 4.0, 0.2], [1.75, 3.95, 6.0], 52), (17.4, [0.6, 4.1, 0.7], [1.8, 4.0, 6.0], 49)),
-    S(17.4, (17.4, [1.35, 2.7, -8.6], [1.3, 3.05, 3.4], 73), (18.2, [1.35, 2.7, -8.6], [1.3, 3.05, 3.4], 73), (19.4, [0.1, 2.5, -8.4], [-0.15, 3.05, 3.4], 62), (20.3, [0.0, 2.3, -8.2], [-0.1, 3.1, 2.0], 62), (20.95, [0.0, 2.2, -8.0], [-0.1, 3.1, 2.0], 62)),
+    SB(13, (13, [-2.6, 3.0, -4.6], [0.05, 3.2, 5.6], 57), (14.2, [-1.5, 2.9, -4.4], [0.05, 3.5, 5.6], 57), (15.2, [-0.7, 3.2, -4.6], [-0.1, 4.1, 5.6], 58)),
+    SB(15.2, (15.2, [2.2, 4.4, -3.6], [0.25, 4.3, 5.8], 58), (17.25, [0.9, 4.1, -4.0], [0.15, 3.8, 5.8], 57)),
+    SB(17.25, (17.25, [-3.2, 3.7, -5.6], [-0.55, 4.1, 5.8], 61), (19.8, [-1.7, 3.6, -5.4], [-0.75, 4.1, 5.8], 61)),
+    S(17.5, (17.5, [1.35, 2.7, -8.6], [1.3, 3.05, 3.4], 73), (18.2, [1.35, 2.7, -8.6], [1.3, 3.05, 3.4], 73), (19.4, [0.1, 2.5, -8.4], [-0.15, 3.05, 3.4], 62), (20.3, [0.0, 2.3, -8.2], [-0.1, 3.1, 2.0], 62), (20.95, [0.0, 2.2, -8.0], [-0.1, 3.1, 2.0], 62)),
     S(20.95, (20.95, [0.5, 3.4, -8.5], [-0.05, 3.5, 1.6], 58), (22.9, [0.2, 3.4, -8.2], [0.0, 3.5, 1.6], 58)),
     S(22.9, (22.9, [0.2, 2.5, -8.6], [0.1, 3.4, 1.3], 60), (23.6, [0.2, 2.5, -8.6], [0.2, 3.4, 1.3], 60), (24.9, [-0.9, 2.6, -8.3], [-1.05, 2.8, 1.5], 57), (26.2, [-1.0, 2.8, -7.6], [-1.15, 2.95, 1.5], 56)),
     S(26.2, (26.2, [1.5, 5.0, -2.5], [-1.6, 3.95, 2.1], 59), (27.2, [1.3, 5.1, -1.9], [-1.65, 3.9, 2.1], 58)),
@@ -311,13 +326,13 @@ for i, c in enumerate(clicks):
 tv = {"pos": [0.0, 5.2, -5.5], "color": CHAN[0], "intensity": 0.9, "range": 22, "keys": [{"t": round(a, 3), "intensity": round(b, 3), "color": c} for a, b, c in sorted(tk)]}
 
 RIG = {"dad": dad.bake(END + 0.1, FPS), "mom": mom.bake(END + 0.1, FPS)}
-chars = {"dad": {**cast.dad(), "face": "dad_smug", "position": [SX, SY, SZC], "rotationY": PI, "bob": False, "autoWalk": False, "rig": RIG["dad"]},
+chars = {"dad": {**cast.dad(), "position": [SX, SY, SZC], "rotationY": PI, "bob": False, "autoWalk": False, "rig": RIG["dad"]},
          "mom": {**cast.mom(), "position": [-SX, SY, SZC], "rotationY": PI, "bob": False, "autoWalk": False, "rig": RIG["mom"]}}
 moves = [{"char": c, "t": round(B(n), 3), "pos": [x, FY, z], "yaw": PI, "ease": "step", "faceDir": False} for c, n, x, z in (("mom", 20.2, -1.9, 1.6), ("dad", 17.5, 2.0, 2.4))]     # only tells the engine roughly where they are
 
 script = {
     "fps": FPS, "duration": round(END, 3), "captions": False, "transitions": False, "autoFrame": False, "ease": "quad", "music": "song.mp3",
-    "propSpecular": 0.03, "title": "Mom and dad backstory", "lighting": "skit", "mainCharacter": "mom",
+    "propSpecular": 0.03, "title": "", "lighting": "skit", "mainCharacter": "mom",
     "characters": chars, "moves": moves, "actions": faces, "shots": shots, "shakes": shakes,
     "blurs": [{"start": round(BG(30.0), 3), "end": round(BG(30.5), 3), "samples": 8, "shutter": 0.012}, {"start": round(BG(30.5), 3), "end": 99, "samples": 24, "shutter": 0.012}],
     "environment": home_set.ENV,
@@ -330,7 +345,7 @@ json.dump({"duration": script["duration"], "lines": []}, open(os.path.join(HERE,
 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", os.path.join(HERE, "song.mp3"), "-vn", "-t", str(END), "-af", f"afade=t=out:st={END - 0.12}:d=0.12", "-ar", "48000", os.path.join(HERE, "build", "voice.wav")], check=True)
 
 # ---------- does every hand get where it should? (distance from the grip to its target at the steals)
-for n, a, s, t in (("mom takes", mom, "r", G1), ("dad knocks", dad, "l", K2 + 0.02), ("mom plucks", mom, "r", G3), ("dad takes", dad, "l", G4), ("mom grabs", mom, "r", G5), ("dad's end", dad, "l", G5), ("yank mom", mom, "r", B(23.4)), ("yank dad", dad, "l", B(23.4)), ("he has her", dad, "l", C6)):
+for n, a, s, t in (("mom takes", mom, "r", G1), ("dad knocks", dad, "l", K2 + 0.02), ("foot", mom, "r", KT), ("catch", mom, "r", CT), ("under his nose", dad, "r", GD), ("out of the air", mom, "r", CM), ("dad takes", dad, "l", G4), ("mom grabs", mom, "r", G5), ("dad's end", dad, "l", G5), ("yank mom", mom, "r", B(23.4)), ("yank dad", dad, "l", B(23.4)), ("he has her", dad, "l", C6)):
     g = a.hand_frame(s, t)[0]; w_ = a.hand_target(s, t); print(f"  {t:6.2f} {n:14s} misses by {np.linalg.norm(g - w_):.2f}   remote {np.linalg.norm(g - rem.at(t)[0]):.2f} away")
 for n in ("dad", "mom"):                                        # joints that jump in one frame; hips that come off the body; feet through the floor
     v = np.array(RIG[n]["v"]).reshape(-1, 41)
