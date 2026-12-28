@@ -73,7 +73,7 @@ CAM0 = dip.cam((0, 0, 0)); cam = lambda n, pos, target, fov, ease="quad": {"t": 
 shots = [
     {"start": 0.0, "keys": [cam(60, *CAM0), cam(66.9, *CAM0), cam(69.3, [-2.9, 4.3, -10.1], [1.45, 2.75, 1.7], 69), cam(71, [-3.4, 4.4, -10.0], [1.5, 2.75, 1.7], 69)], "handheld": 0, "sway": 0},
     {"start": BG(69.9), "keys": [cam(69.9, [1.6, 3.2, -6.6], [3.75, 2.55, 0.8], 47), cam(72.6, [3.7, 3.0, -6.7], [3.85, 2.55, 0.8], 46, "sine")], "focus": "noob"},
-    {"start": BG(72.6), "keys": [cam(72.6, [2.4, 4.0, -10.4], [1.0, 2.9, 1.7], 70), cam(77.4, [-1.2, 3.7, -10.4], [1.05, 2.9, 1.7], 69, "sine")]},
+    {"start": BG(72.6), "keys": [cam(72.6, [2.4, 4.0, -10.4], [1.45, 2.9, 1.7], 76), cam(77.4, [-1.2, 3.7, -10.4], [1.40, 2.9, 1.7], 75, "sine")]},
 ]
 shots = [{"type": "medium", "move": "static", "handheld": 0.6, "sway": 0.08, "follow": False, "focus": "mom", "require": ["dad", "mom", "noob", "bro"], "in": "cut", **s, "start": round(s["start"], 4)} for s in shots]
 for s, k in zip(shots, damped([(s["start"], e["start"] if e else END, keyed(s.pop("keys")), s["start"] > 0) for s, e in zip(shots, [*shots[1:], None])], damping=0.08)):
