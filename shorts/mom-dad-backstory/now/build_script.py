@@ -1,5 +1,5 @@
 """Mom and dad backstory, part 3: today again. Fades in over the last two beats of the ballroom: the same pose, the same place, the same camera (dip.py), only the clothes and the room are today's.
-They notice the camera, mouths open: it is the noob (red scarf) and his little brother (red cap), in the doorway next to the TV, clapping.
+They notice the camera, her mouth open (he has his one face): it is the noob (red scarf) and his little brother (red cap), in front of the doorway next to the TV, clapping.
   song b65-67 the fade (join.sh)   b67.5 both heads turn to the lens   b69 what they see: the doorway   b73 closer on the two boys   b77 end
 
 Run: .venv/bin/python shorts/mom-dad-backstory/now/build_script.py && scripts/render-parallel.sh shorts/mom-dad-backstory/now; then ../join.sh"""
@@ -33,9 +33,9 @@ for a, n in ((dad, 67.45), (mom, 67.6)):
     y, x = a.look(BG(68), LENS); a.go(BG(n), BG(n + 0.42), "softBack", hy=y, hp=x, hr=0.0)
 dad.reach("r", BG(67.5), BG(67.95), ang(2.55, -0.55))      # his arm out of the way of his face
 
-# ============================================================ the doorway: a wide opening in the TV wall, left of the TV (seen from the sofa), a lit hall behind it
-DX0, DX1, DH, Z = 3.0, 12.4, 8.0, -11.0; WALL, TRIM, HALLW = "#D8B99C", "#F6F5F0", "#E9CDA6"
-PROPS = [p for p in PROPS if not (p["pos"][2] < -10.7 and (p["size"][0] > 27 or 2.0 < p["pos"][0] < 6.5 and p["pos"][1] < 9.5))]
+# ============================================================ the doorway: an ordinary door, open, next to the TV, a lit hall behind it
+DX0, DX1, DH, Z = 5.7, 9.5, 7.2, -11.0; WALL, TRIM, HALLW = "#D8B99C", "#F6F5F0", "#E9CDA6"
+PROPS = [p for p in PROPS if not (p["pos"][2] < -10.7 and (p["size"][0] > 27 or 4.6 < p["pos"][0] < 6.5 and p["pos"][1] < 9.5))]
 
 
 def box(size, pos, color=None, **kw):
@@ -43,20 +43,20 @@ def box(size, pos, color=None, **kw):
 
 
 box([DX0 + 14, 12, 0.6], [(DX0 - 14) / 2, 6, Z - 0.3], WALL); box([14 - DX1, 12, 0.6], [(DX1 + 14) / 2, 6, Z - 0.3], WALL); box([DX1 - DX0, 12 - DH, 0.6], [(DX0 + DX1) / 2, (12 + DH) / 2, Z - 0.3], WALL)
-box([DX0 + 13.6, 0.5, 0.14], [(DX0 - 14.4) / 2, 0.35, Z + 0.07], "#CDBFAA"); box([1.0, 0.5, 0.14], [DX1 + 0.9, 0.35, Z + 0.07], "#CDBFAA")
+box([DX0 + 13.6, 0.5, 0.14], [(DX0 - 14.4) / 2, 0.35, Z + 0.07], "#CDBFAA"); box([13.8 - DX1, 0.5, 0.14], [(DX1 + 14.4) / 2, 0.35, Z + 0.07], "#CDBFAA")
 for x in (DX0, DX1):
     box([0.5, DH + 0.25, 0.9], [x, (DH + 0.25) / 2, Z - 0.28], TRIM)
 box([DX1 - DX0 + 0.9, 0.5, 0.94], [(DX0 + DX1) / 2, DH + 0.2, Z - 0.28], TRIM)
 box([15, 0.4, 7.4], [7.7, -0.21, Z - 3.72], "#9F6E43", floor=True); box([15, 12, 0.4], [7.7, 6, Z - 7.4], HALLW); box([15, 0.4, 7.4], [7.7, 8.3, Z - 4.2], "#F6F0E4", flat=True, noShadow=True)
 for x in (0.6, 14.8):
     box([0.4, 12, 7.4], [x, 6, Z - 4.1], HALLW)
-for x, w, h, c in ((5.6, 1.7, 2.1, "#7E9C78"), (7.7, 1.5, 1.5, "#C98A5A"), (9.8, 1.7, 2.1, "#7FA7C9")):
-    box([w, h, 0.12], [x, 6.3, Z - 7.14], "#6B4A33"); box([w - 0.4, h - 0.4, 0.08], [x, 6.3, Z - 7.05], c)
+box([1.7, 2.1, 0.12], [7.6, 5.9, Z - 7.14], "#6B4A33"); box([1.3, 1.7, 0.08], [7.6, 5.9, Z - 7.05], "#7FA7C9")
+box([0.2, DH - 0.1, 3.5], [DX1 - 0.12, DH / 2, Z - 2.45], TRIM); box([0.3, 0.3, 0.3], [DX1 - 0.36, 3.5, Z - 3.8], "#D9B36A", shape="sphere")      # the door leaf, swung open into the hall
 
 # ============================================================ the boys, each in a place of his own (feet, turn, size); they clap
 SK = "#CC8E69"
-WHO = {"noob": dict(at=[5.65, 0.0, -10.4], yaw=-0.24, scale=1.0, period=0.300, seed=3, first=0.05),
-       "bro": dict(at=[9.85, 0.0, -10.5], yaw=-0.42, scale=0.80, period=0.292, seed=8, first=0.19)}
+WHO = {"noob": dict(at=[5.45, 0.0, -8.7], yaw=-0.24, scale=1.0, period=0.300, seed=3, first=0.05),
+       "bro": dict(at=[9.65, 0.0, -8.8], yaw=-0.42, scale=0.80, period=0.292, seed=8, first=0.19)}
 kids = {}; HIT, OPEN = 0.235, 0.90                                 # the hand's place left / right of the middle: together (the palms touch) and apart, always in front of the chest
 
 
@@ -90,8 +90,8 @@ def placed(rig, k):
 CAM0 = dip.cam((0, 0, 0)); cam = lambda n, pos, target, fov, ease="quad": {"t": BG(n), "pos": list(pos), "target": list(target), "fov": fov, "ease": ease}
 shots = [
     {"start": 0.0, "keys": [cam(60, *CAM0), cam(66.9, *CAM0), cam(68.3, [-0.95, 3.9, -6.3], [-1.15, 3.85, 2.0], 45), cam(70, [-0.97, 3.92, -5.9], [-1.17, 3.88, 2.0], 45, "sine")], "handheld": 0, "sway": 0, "require": ["dad", "mom"]},
-    {"start": BG(69), "keys": [cam(69, [0.6, 4.8, 4.7], [4.9, 4.1, -11.0], 68), cam(73.4, [1.2, 4.7, 3.6], [5.6, 4.0, -11.0], 67, "sine")], "focus": "noob", "require": ["noob", "bro"]},
-    {"start": BG(73), "keys": [cam(73, [5.4, 3.7, 1.8], [7.35, 3.55, -10.6], 62), cam(77.4, [6.0, 3.6, 1.0], [7.35, 3.4, -10.6], 61, "sine")], "focus": "noob", "require": ["noob", "bro"]},
+    {"start": BG(69), "keys": [cam(69, [3.4, 4.8, 5.3], [6.0, 4.1, -10.0], 69), cam(73.4, [3.8, 4.7, 4.6], [6.3, 4.0, -10.0], 68, "sine")], "focus": "noob", "require": ["noob", "bro"]},
+    {"start": BG(73), "keys": [cam(73, [5.6, 3.9, 3.8], [7.35, 3.6, -8.8], 62), cam(77.4, [6.2, 3.8, 3.0], [7.35, 3.45, -8.8], 61, "sine")], "focus": "noob", "require": ["noob", "bro"]},
 ]
 shots = [{"type": "medium", "move": "static", "handheld": 0.6, "sway": 0.08, "follow": False, "focus": "mom", "require": ["dad", "mom", "noob", "bro"], "in": "cut", **s, "start": round(s["start"], 4)} for s in shots]
 for s, k in zip(shots, damped([(s["start"], e["start"] if e else END, keyed(s.pop("keys")), s["start"] > 0) for s, e in zip(shots, [*shots[1:], None])], damping=0.08)):
@@ -110,7 +110,7 @@ while t < END:
     tk.append({"t": round(t, 3), "intensity": round(0.95 + 0.2 * float(rnd.uniform(-1, 1)), 3), "color": "#FFD27A"}); t += float(rnd.uniform(0.16, 0.34))
 script = {
     "fps": FPS, "duration": END, "captions": False, "transitions": False, "autoFrame": False, "ease": "quad", "propSpecular": 0.03, "title": "", "lighting": "skit", "mainCharacter": "mom",
-    "characters": chars, "moves": [], "actions": [{"char": "dad", "face": "dad_shocked", "start": round(BG(67.6), 3), "end": 99}, {"char": "mom", "face": "shocked", "start": round(BG(67.72), 3), "end": 99}], "shots": shots, "environment": home_set.ENV, "lightingOverrides": {**home_set.EVE, **home_set.LOOK},
+    "characters": chars, "moves": [], "actions": [{"char": "mom", "face": "shocked", "start": round(BG(67.72), 3), "end": 99}], "shots": shots, "environment": home_set.ENV, "lightingOverrides": {**home_set.EVE, **home_set.LOOK},
     "lights": home_set.HA["lights"] + [{"pos": [7.7, 7.4, -13.6], "color": "#FFD9A0", "intensity": 0.45, "range": 14}, {"pos": [0.0, 5.2, -5.5], "color": "#FFD27A", "intensity": 0.9, "range": 22, "keys": tk}], "props": PROPS,
 }
 os.makedirs(os.path.join(HERE, "build"), exist_ok=True)
