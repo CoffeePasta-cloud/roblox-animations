@@ -1,6 +1,6 @@
 """Mom and dad backstory, part 3: today again. Fades in over the last two beats of the ballroom: the same pose, the same place, the same camera (dip.py), only the clothes and the room are today's.
 They notice the camera, her mouth open (he has his one face): it is the noob (red scarf) and his little brother (red cap), in front of the doorway next to the TV, clapping.
-  song b65-67 the fade (join.sh)   b67.5 both heads turn to the lens   b69 what they see: the doorway   b73 closer on the two boys   b77 end
+  song b65-67 the fade (join.sh)   b67.5 both heads turn to the lens   b69 one close shot of the two boys, about 2 s   b73.3 end
 
 Run: .venv/bin/python shorts/mom-dad-backstory/now/build_script.py && scripts/render-parallel.sh shorts/mom-dad-backstory/now; then ../join.sh"""
 import json
@@ -22,7 +22,7 @@ from orbit_camera import damped, keyed  # noqa: E402
 PI, FPS = math.pi, 60
 T0 = round((0.0425 + 0.4875 * 65) * 60) / 60                    # the song's time at this part's first frame
 BG = lambda n: 0.0425 + 0.4875 * n - T0
-END = round(BG(77) * 60) / 60
+END = round(BG(73.3) * 60) / 60
 PROPS = list(home_set.PROPS)
 
 # ============================================================ mom and dad: the dip, breathing
@@ -55,8 +55,8 @@ box([0.2, DH - 0.1, 3.5], [DX1 - 0.12, DH / 2, Z - 2.45], TRIM); box([0.3, 0.3, 
 
 # ============================================================ the boys, each in a place of his own (feet, turn, size); they clap
 SK = "#CC8E69"
-WHO = {"noob": dict(at=[5.45, 0.0, -8.7], yaw=-0.24, scale=1.0, period=0.300, seed=3, first=0.05),
-       "bro": dict(at=[9.65, 0.0, -8.8], yaw=-0.42, scale=0.80, period=0.292, seed=8, first=0.19)}
+WHO = {"noob": dict(at=[5.45, 0.0, -9.6], yaw=0.06, scale=1.0, period=0.300, seed=3, first=0.05),
+       "bro": dict(at=[8.4, 0.0, -7.0], yaw=-0.12, scale=0.80, period=0.292, seed=8, first=0.19)}
 kids = {}; HIT, OPEN = 0.235, 0.90                                 # the hand's place left / right of the middle: together (the palms touch) and apart, always in front of the chest
 
 
@@ -90,8 +90,7 @@ def placed(rig, k):
 CAM0 = dip.cam((0, 0, 0)); cam = lambda n, pos, target, fov, ease="quad": {"t": BG(n), "pos": list(pos), "target": list(target), "fov": fov, "ease": ease}
 shots = [
     {"start": 0.0, "keys": [cam(60, *CAM0), cam(66.9, *CAM0), cam(68.3, [-0.95, 3.9, -6.3], [-1.15, 3.85, 2.0], 45), cam(70, [-0.97, 3.92, -5.9], [-1.17, 3.88, 2.0], 45, "sine")], "handheld": 0, "sway": 0, "require": ["dad", "mom"]},
-    {"start": BG(69), "keys": [cam(69, [3.4, 4.8, 5.3], [6.0, 4.1, -10.0], 69), cam(73.4, [3.8, 4.7, 4.6], [6.3, 4.0, -10.0], 68, "sine")], "focus": "noob", "require": ["noob", "bro"]},
-    {"start": BG(73), "keys": [cam(73, [5.6, 3.9, 3.8], [7.35, 3.6, -8.8], 62), cam(77.4, [6.2, 3.8, 3.0], [7.35, 3.45, -8.8], 61, "sine")], "focus": "noob", "require": ["noob", "bro"]},
+    {"start": BG(69), "keys": [cam(69, [7.45, 4.1, 2.5], [7.05, 3.3, -8.4], 48), cam(73.4, [7.45, 4.05, 2.2], [7.05, 3.3, -8.4], 48, "sine")], "focus": "noob", "require": ["noob", "bro"]},
 ]
 shots = [{"type": "medium", "move": "static", "handheld": 0.6, "sway": 0.08, "follow": False, "focus": "mom", "require": ["dad", "mom", "noob", "bro"], "in": "cut", **s, "start": round(s["start"], 4)} for s in shots]
 for s, k in zip(shots, damped([(s["start"], e["start"] if e else END, keyed(s.pop("keys")), s["start"] > 0) for s, e in zip(shots, [*shots[1:], None])], damping=0.08)):
