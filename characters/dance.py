@@ -1,0 +1,73 @@
+"""Dances as keyframed acting ("anim": "keys"), timed to a beat.
+
+hop_dance(t0, beat, n) -> an action: the four-hop dance read frame by frame off the Randy clip (a 4-beat loop). Every beat he drops into a
+crouch, then pops into the next pose and hops forward in it:
+  1 back to camera, leaning right, right arm up, left arm low, left knee up      2 head thrown right, both arms wide, right leg kicked out level
+  3 head thrown left, elbows out, legs split under him in mid-air                4 left arm up, right arm out, right knee up
+hop_moves(t0, beat, n, a, b) -> the moves that carry him from a to b: he covers the ground while he is in the air, so his feet don't slide.
+t0 = the time of the first beat."""
+import math
+
+import numpy as np
+
+REST = dict(rootY=0, lean=0, twist=0, tilt=0, headPitch=0, headYaw=0, headRoll=0, lArmP=0, lArmR=0, rArmP=0, rArmR=0, lLegP=0, lLegR=0, rLegP=0, rLegR=0,
+            lLegY=0, rLegY=0, lLegZ=0, rLegZ=0)
+# + yaw / twist = his left, + tilt = leans to his right, arm R: 0 hangs, 1.57 level, more = up
+HOPS = [
+    dict(twist=0.12, tilt=0.17, lean=0.05, headYaw=-0.10, headRoll=0.05, rArmR=2.42, rArmP=0.10, lArmR=0.86, lArmP=0.05, lLegP=1.20, lLegR=0.72, lLegY=0.10, rLegP=-0.10, rLegR=0.20, up=0.55),
+    dict(twist=-0.38, tilt=-0.15, lean=-0.04, headYaw=-1.36, headPitch=-0.05, rArmR=1.42, rArmP=0.20, lArmR=2.05, lArmP=0.05, rLegP=0.30, rLegR=1.42, lLegP=-0.12, lLegR=0.16, up=0.50),
+    dict(twist=0.38, tilt=-0.12, lean=0.12, headYaw=1.36, headPitch=-0.05, lArmR=0.92, lArmP=-0.25, rArmR=0.98, rArmP=-0.25, lLegP=0.45, lLegR=1.05, rLegP=-0.40, rLegR=1.12, up=0.95),
+    dict(twist=-0.10, tilt=0.06, lean=0.06, headYaw=0.10, headRoll=-0.05, lArmR=2.38, lArmP=0.10, rArmR=1.36, rArmP=0.10, rLegP=1.20, rLegR=0.80, rLegY=0.10, lLegP=-0.40, lLegR=0.10, up=0.55),
+]
+CROUCH = [   # what the arms and head do in the crouch before each hop; the legs always fold the same way
+    dict(twist=-0.30, lArmR=0.50, rArmR=0.50, lArmP=-0.15, rArmP=-0.15, headYaw=-0.20),
+    dict(lArmR=0.85, rArmR=2.25, rArmP=0.30, headYaw=0.0),
+    dict(lArmR=1.10, rArmR=1.10, lArmP=0.75, rArmP=0.75, headYaw=0.0),
+    dict(lArmR=0.85, rArmR=0.85, lArmP=-0.45, rArmP=-0.45, headYaw=0.0),
+]
+FOLD = dict(lean=0.26, headPitch=0.05, lLegP=0.42, rLegP=0.12, lLegR=0.44, rLegR=0.44, lLegY=0.52, rLegY=0.52, lLegZ=0.10, rLegZ=0.05)
+
+
+def _rx(a): c, s = math.cos(a), math.sin(a); return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
+def _ry(a): c, s = math.cos(a), math.sin(a); return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
+def _rz(a): c, s = math.cos(a), math.sin(a); return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
+
+
+def lowest(p):
+    """Height of the lowest corner of the legs with rootY 0 (the R6 rig: hips at +-0.5, 2, 0; legs 1 x 2 x 1)."""
+    R = _rx(p["lean"]) @ _ry(p["twist"]) @ _rz(p["tilt"]); lo = 9
+    for s, k in ((1, "l"), (-1, "r")):
+        L = _rz(s * p[k + "LegR"]) @ _rx(-p[k + "LegP"]); h = np.array([s * 0.5, -1 + p[k + "LegY"], p[k + "LegZ"]])
+        for x in (-.45, .45):
+            for z in (-.45, .45):
+                for y in (0, -2):
+                    lo = min(lo, 3 + (R @ (h + L @ np.array([x, y, z])))[1])
+    return lo
+
+
+def planted(p, up=0.0):
+    p = {**REST, **{k: v for k, v in p.items() if k != "up"}}
+    p["rootY"] = -lowest(p) + up
+    return {k: round(float(v), 4) for k, v in p.items()}
+
+
+def hop_dance(t0, beat, n, char="noob", lead=0.6):
+    keys = [{"t": 0, **planted({**FOLD, **CROUCH[0]})}]
+    for i in range(n):
+        b = lead + i * beat; h, c, c2 = HOPS[i % 4], {**FOLD, **CROUCH[i % 4]}, {**FOLD, **CROUCH[(i + 1) % 4]}
+        soft = {k: v * 0.93 for k, v in h.items() if k != "up"}                      # the pose settles a little as he comes down
+        add = [(b - 0.035, "in", planted(c)), (b + 0.045, "linear", planted({**c, "lean": c["lean"] + 0.05})),
+               (b + 0.150, "outBack", planted(h, h["up"] * 0.86)), (b + 0.225, "out", planted({**h}, h["up"])),
+               (b + 0.400, "in", planted(soft, 0.0)), (b + beat - 0.095, "linear", planted(soft, 0.0))]
+        keys += [{"t": round(t, 4), "ease": e, **p} for t, e, p in add]
+    return {"char": char, "anim": "keys", "start": round(t0 - lead, 4), "end": round(t0 + n * beat, 4), "fade": 0.001, "breathe": 0, "keys": keys}
+
+
+def hop_moves(t0, beat, n, a, b, char="noob", yaw=0.0):
+    out = []
+    at = lambda u: [round(a[k] + (b[k] - a[k]) * u, 4) for k in range(2)]
+    for i in range(n):
+        t = t0 + i * beat
+        for dt, u, e in ((0.05, 0.05, "linear"), (0.40, 0.90, "quad"), (beat, 1.0, "linear")):
+            out.append({"char": char, "t": round(t + dt, 4), "pos": at((i + u) / n), "yaw": yaw, "faceDir": False, "ease": e})
+    return out

@@ -319,7 +319,9 @@ class Character {
       const sk0 = Color3.FromHexString(colors.skin || colors.head), skin = new Color3(...[sk0.r, sk0.g, sk0.b].map(v => Math.pow(v, 1 / 2.2))).toHexString();
       const draw = (name) => {
         const dt = new B.DynamicTexture(id + name, { width: 864, height: 720 }, scene, true), cx = dt.getContext();
-        cx.fillStyle = skin; cx.fillRect(0, 0, 864, 720); cx.drawImage(outfitImg, 0, 0); dt.update(false);
+        cx.fillStyle = skin; cx.fillRect(0, 0, 864, 720); cx.drawImage(outfitImg, 0, 0);
+        if (S_.outfitFloor) { cx.globalCompositeOperation = 'lighten'; cx.fillStyle = S_.outfitFloor; cx.fillRect(0, 0, 864, 720); cx.globalCompositeOperation = 'source-over'; }   // "outfitFloor": darkest colour cloth may have, so near-black uniforms keep their shape
+        dt.update(false);
         dt.wrapU = dt.wrapV = B.Texture.CLAMP_ADDRESSMODE; dt.anisotropicFilteringLevel = 8; return dt;
       };
       const flat = S_.charFlat ?? (LIGHTING[S_.lighting || 'skit'] || {}).charFlat ?? 0.55; // same flat Roblox shading as plain parts
@@ -1080,7 +1082,8 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   // sky dome with vertex-colour gradient
   const sky = B.MeshBuilder.CreateSphere('sky', { diameter: 800, segments: 24, sideOrientation: B.Mesh.DOUBLESIDE }, scene);
   const sp = sky.getVerticesData('position'), col = [];
-  for (let i = 0; i < sp.length; i += 3) { const h = Math.min(1, Math.max(0, sp[i + 1] / 400 * 1.6)); const c = Color3.Lerp(skyBot, skyTop, h); col.push(c.r, c.g, c.b, 1); }
+  for (let i = 0; i < sp.length; i += 3) { const h = Math.min(1, Math.max(0, sp[i + 1] / 400 * 1.6)); const c = env.sky[2] ? (h < 0.3 ? Color3.Lerp(skyBot, Color3.FromHexString(env.sky[2]), h / 0.3) : Color3.Lerp(Color3.FromHexString(env.sky[2]), skyTop, (h - 0.3) / 0.7)) : Color3.Lerp(skyBot, skyTop, h);   // sky: [top, horizon, optional band between them (sunset)]
+    col.push(c.r, c.g, c.b, 1); }
   sky.setVerticesData('color', col);
   const skyMat = new B.StandardMaterial('skyMat', scene);
   skyMat.disableLighting = true; skyMat.emissiveColor = Color3.White(); skyMat.fogEnabled = false; skyMat.backFaceCulling = false;
@@ -1164,7 +1167,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       m = B.MeshBuilder.CreatePlane('prop' + i, { width: p.size[0], height: p.size[1], sideOrientation: B.Mesh.FRONTSIDE }, scene);
       const mt = new B.StandardMaterial('propDecal' + i, scene), tx = new B.Texture(p.decal, scene, false, true, B.Texture.TRILINEAR_SAMPLINGMODE);
       tx.hasAlpha = true; tx.anisotropicFilteringLevel = 8; mt.diffuseTexture = tx; mt.useAlphaFromDiffuseTexture = true;
-      if (p.unlit && !p.billboard) tx.uScale = -1;   // pictures and letters that don't turn to the camera came out mirrored
+      if ((p.unlit && !p.billboard) || p.flipU) tx.uScale = -1;   // pictures and letters that don't turn to the camera came out mirrored
       if (p.normal) { mt.bumpTexture = new B.Texture(p.normal, scene, false, true); mt.bumpTexture.level = p.bump ?? 1; }
       mt.specularColor = new Color3(0.03, 0.03, 0.03); mt.zOffset = p.zOffset ?? -2; m.material = mt; m.receiveShadows = true;
       if (p.unlit) { mt.emissiveTexture = tx; mt.disableLighting = true; mt.diffuseColor = Color3.Black(); m.receiveShadows = false; if (GLOW) GLOW.addExcludedMesh(m); }   // "unlit": true: drawn at its own colours (hearts, sparkles, a TV picture)
@@ -1187,7 +1190,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       : sh === 'wedge' ? wedgeMesh('prop' + i, gs, scene)
       : B.MeshBuilder.CreateBox('prop' + i, { width: gs[0], height: gs[1], depth: gs[2], ...(p.image ? { faceUV: [0, 1, 2, 3, 4, 5].map(k => k === 4 ? new B.Vector4(0, 0, 1, 1) : new B.Vector4(0.002, 0.002, 0.004, 0.004)) } : {}) }, scene);
     // "image": a PNG drawn on the box's top face (+y): paper, book pages, screens; the other faces take its corner pixel
-    const mk = [p.color, p.glow, p.alpha, p.flat, p.image, sh === 'paper'].join('|');
+    const mk = [p.color, p.glow, p.alpha, p.flat, p.image, sh === 'paper', p.noFog].join('|');
     let pm = matCache[mk];
     if (!pm) {
       pm = matCache[mk] = new B.StandardMaterial('propMat' + i, scene); pm.diffuseColor = Color3.FromHexString(p.color || '#A3A2A5');
@@ -1196,6 +1199,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       if (p.flat) { pm.emissiveColor = Color3.FromHexString(p.color || '#A3A2A5'); pm.disableLighting = true; pm.diffuseColor = Color3.Black(); } // evenly lit, no bloom (ceilings)
       if (p.alpha !== undefined) { pm.alpha = p.alpha; pm.specularColor = new Color3(0.9, 0.9, 0.9); pm.specularPower = 64; }
       if (p.image) { const tx = new B.Texture(p.image, scene, false, false); tx.anisotropicFilteringLevel = 8; pm.diffuseTexture = tx; pm.diffuseColor = Color3.White(); pm.specularColor = new Color3(0.04, 0.04, 0.04); }
+      if (p.noFog) pm.fogEnabled = false;   // "noFog": far things that belong to the sky (sun, clouds)
       if (sh === 'paper') { pm.backFaceCulling = false; pm.twoSidedLighting = true; }
     }
     m.material = pm; m.receiveShadows = !p.glow && !p.flat; if (p.flat && GLOW) GLOW.addExcludedMesh(m);
