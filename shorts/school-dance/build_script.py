@@ -49,7 +49,6 @@ for p in LIVING:
         p["pos"][0], p["pos"][2] = LOX + 7, 9.0                                                                       # ceiling lamp out of the picture, not behind the caption
 even_light(LIVING)
 OY = 0.5; ROOM, BA = long_bedroom(BOX, oy=OY)
-ROOM.append({"size": [2.9, 0.05, 2.17], "pos": [BOX - 3.3, OY + 0.06, 6.0], "shape": "paper", "curl": [0.05, 0.0, 0.2], "image": "/shorts/school-dance/test_f.png", "rotY": round(PI / 2 + 0.22, 4), "noCollide": True, "noContact": True})      # his failed test on the floor (make_test_paper.py)
 bad = 0
 for name, ps in (("school", PROPS), ("home", HOME), ("living room", LIVING), ("bedroom", ROOM)):
     ps = [p for p in ps if not p.get("model") and not p.get("bake")]; pairs = zfight_check(ps); bad += len(pairs)
@@ -172,7 +171,8 @@ def mom_pose(t):
 
 
 A.append(dense("mom", CUT[1] - 1 / 30, CUT[2], lambda t: mom_pose(t - 1 / 30)))
-from scipy.spatial.transform import Rotation as Rot  # noqa: E402
+import numpy as np  # noqa: E402
+from scipy.spatial.transform import Rotation as Rot, Slerp  # noqa: E402
 
 
 def hands(p):
@@ -210,6 +210,45 @@ for ac in a:                                                    # the slipper ha
         if "rArmR" in k:
             k["rArmR"] = round(1.28 + 0.34 * (k["rArmR"] - 0.5), 4)
 # look: her head comes right round, the happy face over her shoulder
+
+
+# his failed test (make_test_paper.py), A4: in her left hand at the cut, dropped on the first beat, it swings down like a sheet of paper and lands face up in front of the camera
+def sample(keys, t):
+    """Pose of a "keys" action t s into it."""
+    E = {"in": lambda u: u * u, "out": lambda u: 1 - (1 - u) ** 2, "quad": qio, "linear": lambda u: u, "outBack": lambda u: 1 + 2.70158 * (u - 1) ** 3 + 1.70158 * (u - 1) ** 2}
+    for p, q in zip(keys, keys[1:]):
+        if t <= q["t"]:
+            u = E[q.get("ease", "quad")]((t - p["t"]) / max(1e-6, q["t"] - p["t"])); return {k: p[k] + (q.get(k, p[k]) - p[k]) * u for k in p if k not in ("t", "ease")}
+    return keys[-1]
+
+
+def left_fist(t):
+    """Where her left fist is, t s into the scene (world studs)."""
+    p = {**sample(a[0]["keys"], t + 0.004), **sample(a[1]["keys"], t + 0.004)}
+    B = Rot.from_euler("x", p["lean"]) * Rot.from_euler("y", p["twist"]) * Rot.from_euler("z", p["tilt"]); J = Rot.from_euler("z", p["lArmR"]) * Rot.from_euler("x", -p["lArmP"])
+    v = B.apply([1.5, 0.65 + p["lArmY"], 0] + J.apply([0, -1.5, 0])) + [0, 3 + p["rootY"], 0]
+    i, r = divmod(t - BEAT0, BEAT); w = max(0, i) + (qio((r - 0.05) / 0.35) if i >= 0 else 0)
+    return np.array([MX0 + (MX - MX0) * w / 6 - v[0], OY + 0.14 + v[1], MZ - MSTEP * w - v[2]])
+
+
+T_REL, T_FALL, PW, PL = 0.36, 1.20, 1.5, 2.12                   # s into the scene: she lets go; s it takes to come down; width, length (A4)
+LAND = np.array([BOX - 2.65, OY + 0.055, 7.45])
+face_cam = Rot.from_euler("xyz", [0.30, 0.10, 0.0]) * Rot.from_matrix(np.array([[0, 0, -1], [-1, 0, 0], [0, 1, 0]], float))      # page upright, printed side to the camera (page top = local -x, print = +y)
+flat_ = Rot.from_euler("y", -PI / 2 + 0.10)
+CORN = [np.array([x * PL / 2, 0, z * PW / 2]) for x in (-1, 1) for z in (-1, 1)]
+grip = lambda R: R.apply([PL / 2 - 0.25, 0, 0]) + [0.15, 0.32, 0.88]      # she pinches it by its top edge, on the camera's side of her hand
+v = []
+for k in range(int(BAR2 * 60) + 3):
+    t = k / 60
+    if t < T_REL:
+        q = Rot.from_euler("z", 0.10 * math.sin(9 * t)) * face_cam; pos = left_fist(t) + grip(q)
+    else:
+        u = min(1, (t - T_REL) / T_FALL); p0 = left_fist(T_REL) + grip(face_cam); amp = (1 - u) ** 0.8 * min(1, u * 5); w = 2 * PI * 1.35 * u
+        q = Rot.from_euler("zx", [-0.42 * amp * math.sin(w), 0.30 * amp * math.sin(w * 1.5 + 0.6)]) * Slerp([0, 1], Rot.concatenate([Rot.from_euler("z", 0.10 * math.sin(9 * T_REL)) * face_cam, flat_]))(1 - (1 - min(1, u * 1.15)) ** 1.7)
+        g = 1 - (1 - u) ** 2; pos = p0 + (LAND - p0) * np.array([g, g, qio(u)]); pos[0] += 0.55 * amp * math.sin(w); pos[2] += 1.0 * math.sin(PI * min(1, u * 1.2)) ** 2 if u < 0.833 else 0; pos[1] = p0[1] + (LAND[1] - p0[1]) * (0.55 * u + 0.45 * u * u) + 0.12 * amp * abs(math.sin(w))
+        pos[1] = max(pos[1], LAND[1] - min(q.apply(c)[1] for c in CORN))                            # never through the floor
+    v += [round(float(c), 4) for c in (*pos, *q.as_quat())]
+ROOM.append({"size": [PL, 0.05, PW], "pos": v[:3], "shape": "paper", "curl": [0.05, 0.42, 0.10], "image": "/shorts/school-dance/test_f.png", "noCollide": True, "noContact": True, "bake": {"t0": CUT[3], "fps": 60, "v": v}})
 T_J = 6 * BEAT + BEAT0                                          # the last beat but one: she drops into a crouch and jumps
 Z1 = MZ - 6 * MSTEP; TO = (BOX + 0.25, -1.3); L0 = 0.20         # L0: crouch
 yaw1 = PI + 0.42

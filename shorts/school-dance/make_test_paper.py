@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__)); FONTS = os.path.join(HERE, "..", "..", "assets", "fonts")
 font = lambda name, s: ImageFont.truetype(os.path.join(FONTS, name), s)
-W, H, RED, INK, BLACK = 900, 1200, "#D3161C", "#1F3FA8", "#26262E"
+W, H, RED, INK, BLACK = 900, 1273, "#D3161C", "#1F3FA8", "#26262E"
 R = random.Random(11)
 im = Image.fromarray(np.clip(np.full((H, W, 3), (251, 247, 234), float) + np.random.default_rng(4).normal(0, 1.8, (H, W, 1)), 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
 
@@ -37,21 +37,21 @@ def pen(pts, w0, w1):
 
 def cross(x, y, s):
     j = lambda k=0.13: R.uniform(-k, k) * s
-    pen([(x - s + j(), y - s + j()), (x + j(0.1), y + j(0.1)), (x + s + j(), y + s * 0.95 + j())], 9.5, 5.5)
-    pen([(x + s * 0.95 + j(), y - s * 1.05 + j()), (x + j(0.1), y + j(0.1)), (x - s * 0.9 + j(), y + s * 1.05 + j())], 10, 4.5)
+    pen([(x - s + j(), y - s + j()), (x + j(0.1), y + j(0.1)), (x + s + j(), y + s * 0.95 + j())], 14, 9)
+    pen([(x + s * 0.95 + j(), y - s * 1.05 + j()), (x + j(0.1), y + j(0.1)), (x - s * 0.9 + j(), y + s * 1.05 + j())], 14.5, 8)
 
 
-write(52, 118, "Math Test", "Caveat-Bold.ttf", 118, BLACK, 1); d.line([(54, 140), (270, 135), (520, 141)], fill=BLACK, width=5, joint="curve")
-write(54, 232, "Name: Noob", "Caveat-Bold.ttf", 88, INK, 1)
-rows = [("1)  2 + 2 =", "22"), ("2)  5 × 3 =", "idk"), ("3)  10 − 7 =", "17"), ("4)  9 ÷ 3 =", "93"), ("5)  1 + 1 =", "11"), ("6)  8 × 0 =", "80"), ("7)  6 + 7 =", "67")]
+write(44, 150, "Math Test", "Caveat-Bold.ttf", 122, BLACK, 2); d.line([(46, 178), (230, 172), (470, 180)], fill=BLACK, width=6, joint="curve")
+write(46, 292, "Name: Noob", "Caveat-Bold.ttf", 92, INK, 2)
+rows = [("1)  2 + 2 =", "22"), ("2)  5 × 3 =", "idk"), ("3)  10 − 7 =", "17"), ("4)  9 ÷ 3 =", "93"), ("5)  1 + 1 =", "11"), ("6)  8 × 0 =", "80")]
 for i, (q, a) in enumerate(rows):
-    y = 412 + 122 * i
-    d.line([50, y + 24, W - 50, y + 24], fill="#C9D3E6", width=3); d.text((60, y), q, font=font("PatrickHand.ttf", 78), fill="#2A2A33", anchor="ls")
-    write(405, y + 2, a, "Caveat-Bold.ttf", 108, INK, 1)
-    cross(690 + R.uniform(-45, 60), y - 28 + R.uniform(-10, 10), R.uniform(43, 56))
-    if i in (1, 3, 4, 6):
-        cross(462 + R.uniform(-14, 14), y - 26, R.uniform(40, 48))                                # and some right across his answer
+    y = 538 + 134 * i
+    d.line([50, y + 24, W - 50, y + 24], fill="#C9D3E6", width=3); d.text((60, y), q, font=font("PatrickHand.ttf", 82), fill="#2A2A33", anchor="ls")
+    write(415, y + 2, a, "Caveat-Bold.ttf", 116, INK, 2)
+    cross(730 + R.uniform(-40, 50), y - 28 + R.uniform(-8, 8), R.uniform(56, 66))
+    if i in (1, 3, 4):
+        cross(462 + R.uniform(-14, 14), y - 26, R.uniform(50, 58))                                # and some right across his answer
 # the grade: three strokes and a quick ring whose ends overlap
-pen([(664, 70), (656, 150), (640, 262)], 14, 10); pen([(652, 76), (720, 66), (792, 50)], 13, 8); pen([(654, 158), (704, 152), (756, 142)], 12, 7)
-pen([(708 + (150 + 8 * math.sin(2.3 * a)) * math.cos(a) + 3 * a, 158 + (138 + 6 * math.sin(1.7 * a)) * math.sin(a) - 2 * a) for a in [-2.0 + 6.9 * k / 24 for k in range(25)]], 7.5, 4.5)
-im.save(os.path.join(HERE, "test_f.png"))
+pen([(638, 88), (626, 200), (604, 352)], 22, 16); pen([(622, 98), (720, 84), (806, 62)], 21, 13); pen([(626, 212), (692, 204), (758, 190)], 20, 12)
+pen([(694 + (182 + 8 * math.sin(2.3 * a)) * math.cos(a) + 3 * a, 214 + (186 + 6 * math.sin(1.7 * a)) * math.sin(a) - 2 * a) for a in [-2.0 + 6.9 * k / 24 for k in range(25)]], 11, 7)
+im.rotate(180).save(os.path.join(HERE, "test_f.png"))              # upside down: the paper prop curls up at its -x end, and that is to be the top of the page
