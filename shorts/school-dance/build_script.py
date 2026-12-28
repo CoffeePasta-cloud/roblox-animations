@@ -6,6 +6,7 @@ loops, 8 beats = 4.29 s, with a hard cut on the bar and a quick elastic jolt of 
 
 Run (from the repo root; needs numpy, scipy):
   python3 tools/make_school_props.py <bold font.ttf>            # once: trees, backpack, signs
+  python3 shorts/school-dance/make_test_paper.py                # once: the failed test
   python3 tools/make_money.py                                   # once: the fan of notes
   python3 shorts/school-dance/build_script.py && scripts/render-parallel.sh shorts/school-dance"""
 import json
@@ -48,6 +49,7 @@ for p in LIVING:
         p["pos"][0], p["pos"][2] = LOX + 7, 9.0                                                                       # ceiling lamp out of the picture, not behind the caption
 even_light(LIVING)
 OY = 0.5; ROOM, BA = long_bedroom(BOX, oy=OY)
+ROOM.append({"size": [2.9, 0.05, 2.17], "pos": [BOX - 3.3, OY + 0.06, 6.0], "shape": "paper", "curl": [0.05, 0.0, 0.2], "image": "/shorts/school-dance/test_f.png", "rotY": round(PI / 2 + 0.22, 4), "noCollide": True, "noContact": True})      # his failed test on the floor (make_test_paper.py)
 bad = 0
 for name, ps in (("school", PROPS), ("home", HOME), ("living room", LIVING), ("bedroom", ROOM)):
     ps = [p for p in ps if not p.get("model") and not p.get("bake")]; pairs = zfight_check(ps); bad += len(pairs)
