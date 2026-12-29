@@ -825,11 +825,11 @@ function drawSkitText(g, t) {
   const sh = (fn) => { g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 8; g.shadowOffsetY = 2; fn(); g.shadowColor = 'transparent'; };
   g.save(); g.textBaseline = 'middle'; g.fillStyle = '#FFFFFF';
   if (S_.title) {
-    g.textAlign = 'center'; g.font = '800 46px Montserrat';
+    g.textAlign = 'center'; const tz = S_.titleSize ?? 46; g.font = `800 ${tz}px Montserrat`;
     const words = S_.title.split(' '), rows = []; let cur = '';
-    for (const w of words) { const n = cur ? cur + ' ' + w : w; if (g.measureText(n).width > 640 && cur) { rows.push(cur); cur = w; } else cur = n; }
+    for (const w of words) { const n = cur ? cur + ' ' + w : w; if (g.measureText(n).width > 640 * tz / 46 && cur) { rows.push(cur); cur = w; } else cur = n; }
     rows.push(cur); if (S_.title.includes('\n')) rows.splice(0, rows.length, ...S_.title.split('\n'));   // your own line breaks
-    rows.forEach((r, k) => sh(() => g.fillText(r, W / 2, H * 0.085 + k * 56)));
+    rows.forEach((r, k) => sh(() => g.fillText(r, W / 2, H * 0.085 + k * tz * 1.217)));
   }
   for (const l of LABELS) if (t >= l.start && t < l.end) { g.textAlign = 'left'; g.font = '800 54px Montserrat'; sh(() => g.fillText(l.text, W * 0.075, H * 0.19)); }
   if (S_.watermark) { g.textAlign = 'right'; g.font = '800 26px Montserrat'; g.globalAlpha = 0.85; sh(() => g.fillText(S_.watermark, W * 0.95, H * 0.94)); }
@@ -1079,9 +1079,26 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   scene.clearColor = Color4.FromColor3(skyBot);
   // sky dome with vertex-colour gradient
   const sky = B.MeshBuilder.CreateSphere('sky', { diameter: 800, segments: 24, sideOrientation: B.Mesh.DOUBLESIDE }, scene);
-  const sp = sky.getVerticesData('position'), col = [];
-  for (let i = 0; i < sp.length; i += 3) { const h = Math.min(1, Math.max(0, sp[i + 1] / 400 * 1.6)); const c = Color3.Lerp(skyBot, skyTop, h); col.push(c.r, c.g, c.b, 1); }
-  sky.setVerticesData('color', col);
+  const paintSky = ([top, bot]) => { // the dome's gradient and the fog; also per shot: a shot's "light": { "sky": [top, horizon] }
+    const a = Color3.FromHexString(top), b = Color3.FromHexString(bot), sp = sky.getVerticesData('position'), col = [];
+    for (let i = 0; i < sp.length; i += 3) { const h = Math.min(1, Math.max(0, sp[i + 1] / 400 * 1.6)); const c = Color3.Lerp(b, a, h); col.push(c.r, c.g, c.b, 1); }
+    sky.setVerticesData('color', col); scene.clearColor = Color4.FromColor3(b); scene.fogColor = b;
+  };
+  // "skyImage": a painted panorama (tools/make_sky.py) in "environment" or in a shot's "light", on a dome of its own in front of the plain one;
+  // u = once round, left to right from inside, -z in the middle; v = elevation 80 deg (top) to -10 deg. The horizon colour stays "sky"[1] (fog).
+  const pano = {};
+  for (const url of new Set([env.skyImage, ...(script.shots || []).map(s => s.light?.skyImage)].filter(Boolean))) {
+    const nu = 96, nv = 40, P = [], U = [], I = [], m = new B.Mesh('sky', scene), vd = new B.VertexData(), mt = new B.StandardMaterial('skyPano', scene);
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+      const u = i / nu, el = (80 - 90 * j / nv) * Math.PI / 180, az = (u - 0.5) * 2 * Math.PI; P.push(390 * Math.cos(el) * Math.sin(az), 390 * Math.sin(el), -390 * Math.cos(el) * Math.cos(az)); U.push(u, j / nv);
+    }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const q = j * (nu + 1) + i; I.push(q, q + 1, q + nu + 1, q + 1, q + nu + 2, q + nu + 1); }
+    vd.positions = P; vd.uvs = U; vd.indices = I; vd.normals = P.map(v => -v / 390); vd.applyToMesh(m);
+    const tx = new B.Texture(url, scene, false, false, B.Texture.TRILINEAR_SAMPLINGMODE); tx.wrapV = B.Texture.CLAMP_ADDRESSMODE;
+    mt.disableLighting = true; mt.diffuseColor = mt.specularColor = Color3.Black(); mt.emissiveColor = Color3.Black(); tx.level = env.skyLevel ?? 1.25; mt.emissiveTexture = tx; mt.fogEnabled = false; mt.backFaceCulling = false; m.material = mt; m.infiniteDistance = true; m.setEnabled(false); pano[url] = m;
+  }
+  const showPano = (url) => { for (const k in pano) pano[k].setEnabled(k === url); };
+  paintSky(env.sky); showPano(env.skyImage); SKY = { paint: (l) => { paintSky(l?.sky || env.sky); showPano(l?.skyImage || env.skyImage); } };
   const skyMat = new B.StandardMaterial('skyMat', scene);
   skyMat.disableLighting = true; skyMat.emissiveColor = Color3.White(); skyMat.fogEnabled = false; skyMat.backFaceCulling = false;
   sky.material = skyMat; sky.infiniteDistance = true;
@@ -1117,7 +1134,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   };
   (L.practical || []).forEach((l, i) => mkPoint(l.offset.map((v, k) => v + (c0[k] || 0)), l, i));
   (script.lights || []).forEach((l, i) => mkPoint(l.pos, l, 'x' + i));
-  GLOW = null; if (L.glow) { const gl = GLOW = new B.GlowLayer('glow', scene, { mainTextureSamples: 2 }); gl.intensity = L.glow; gl.addExcludedMesh(sky); }
+  GLOW = null; if (L.glow) { const gl = GLOW = new B.GlowLayer('glow', scene, { mainTextureSamples: 2 }); gl.intensity = L.glow; gl.addExcludedMesh(sky); for (const k in pano) gl.addExcludedMesh(pano[k]); }
   MOTES = [];
   if (L.particles?.count) {
     const pc = L.particles, mm = new B.StandardMaterial('mote', scene);
@@ -1744,7 +1761,7 @@ function blurAt(t) {
   for (const s of SHOTS) if (s.start > 0 && MOVE_TRANS[TRANS_ALIAS[s.in] || s.in] && Math.abs(t - s.start) <= (tb.win ?? 0.15)) return tb;
   return null;
 }
-let LAST_CAM = null;
+let LAST_CAM = null, SKY = null;
 function draw3d(t) {
   const cam = poseAt(t); LAST_CAM = cam;
   if (SHOTS && SHOTS.some(s => s.light)) { // per-shot "light": overrides that hold from that shot on (sun, ambient, exposure) - a different room after a cut
@@ -1757,6 +1774,7 @@ function draw3d(t) {
       RIM.direction = new Vector3(...L.rimDir).normalize(); RIM.intensity = L.rim;
       if (PIPE) { PIPE.imageProcessing.exposure = L.exposure; if (L.bloom) { PIPE.bloomThreshold = L.bloom.threshold; PIPE.bloomWeight = L.bloom.weight; } }
       if (GLOW && L.glow) GLOW.intensity = L.glow;
+      SKY.paint(lo);
     }
   }
   spaceBg(t);
@@ -1912,7 +1930,7 @@ function drawImpact(t) {
 // Flashback looks, drawn on the finished 3D frame (under the title):
 // "ripples": [{ t, len, amp (px) }]: the picture wobbles like water round t (the "going into a memory" effect), strongest at t
 // "filters": [{ start, end, css, fade, haze }]: a canvas filter over the picture, e.g. "sepia(0.3)"; "haze" (0-1): a soft cream glow round the edges
-// "flashes": [{ t, in, out, color }]: a full-screen flash peaking at t (a camera flash, or a dreamy fade to white)
+// "flashes": [{ t, in, hold, out, color }]: a full-screen flash peaking at t (a camera flash, or a dreamy fade to white); "in": 0 = white at once, "hold" (s) = stays full that long
 function drawMemory(t) {
   const copy = () => { if (!BLUR_CANVAS) { BLUR_CANVAS = document.createElement('canvas'); BLUR_CANVAS.width = W; BLUR_CANVAS.height = H; }
     const bc = BLUR_CANVAS.getContext('2d'); bc.clearRect(0, 0, W, H); bc.drawImage(outCanvas, 0, 0); return BLUR_CANVAS; };
@@ -1927,7 +1945,7 @@ function drawMemory(t) {
     if (f.haze) { const g = out2d.createRadialGradient(W / 2, H / 2, H * 0.28, W / 2, H / 2, H * 0.62); g.addColorStop(0, 'rgba(255,240,214,0)'); g.addColorStop(1, `rgba(255,240,214,${f.haze})`); out2d.fillStyle = g; out2d.fillRect(0, 0, W, H); }
   }
   for (const f of S_.flashes || []) {
-    const d = t - parseT(f.t), k = d < 0 ? 1 + d / (f.in ?? 0.2) : 1 - d / (f.out ?? 0.3); if (k <= 0) continue;
+    const d = t - parseT(f.t), k = d < 0 ? (f.in === 0 ? 0 : 1 + d / (f.in ?? 0.2)) : Math.min(1, 1 - (d - (f.hold ?? 0)) / (f.out ?? 0.3)); if (k <= 0) continue;
     out2d.globalAlpha = smooth(k); out2d.fillStyle = f.color || '#FFFDF6'; out2d.fillRect(0, 0, W, H); out2d.globalAlpha = 1;
   }
 }
