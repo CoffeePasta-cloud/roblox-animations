@@ -165,15 +165,15 @@ step("guest", T_GONE, OFF, 0)
 
 # ============================================================ shots
 W = lambda d: {"in": "whip", "whipLen": 0.22, "whipEase": "quad", "whipDir": d}
-CUT = {"in": "cut"}
+CUT = {"in": "cut"}; STEADY = {"handheld": 0, "sway": 0}           # STEADY: the playing shots, only the slow orbit
 sx, sz = on(0, 0)[0], on(0, 0)[2]; tx, ty, tz = A_["tramp"]; bx, by, bz = A_["bench"]
-# seven shots of 3 s (the last 4 s); the camera only ever makes one very slow, small orbit round them ("orbit": degrees over the shot, at a constant speed), held by hand ("handheld", "sway"), a different way each time
+# seven shots of 3 s (the last 4 s); the camera only ever makes one very slow, small orbit round them ("orbit": degrees over the shot, at a constant speed), held by hand ("handheld", "sway") except in the playing shots, a different way each time
 shots = [
     {"start": 0, "focus": "noob", "pos": [1.6, 2.9, 10.6], "target": [0, 3.75, 0], "fov": 50, "orbit": 4, "orbitEase": "linear", "light": A_["day"]},
     {"start": T_SEE, "focus": "noob", "require": ["guest"], "pos": [-0.6, 3.6, 16.5], "target": [0, 4.0, 0], "fov": 62, "orbit": -4, "orbitEase": "linear", **W("right")},
-    {"start": T_P1, "focus": "noob", "require": ["guest"], "pos": [sx - 1.0, 3.2, sz + 18.0], "target": [sx, 4.05, sz], "fov": 54, "orbit": -4, "orbitEase": "linear", **CUT},
-    {"start": T_P2, "focus": "noob", "require": ["guest"], "pos": [tx + 1.6, 3.0, tz + 18.2], "target": [tx, 6.0, tz], "fov": 54, "orbit": 4, "orbitEase": "linear", **CUT},
-    {"start": T_P3, "focus": "noob", "require": ["guest"], "pos": [bx - 1.6, 5.9, bz + 13.8], "target": [bx - 0.1, 3.6, bz], "fov": 50, "orbit": -4, "orbitEase": "linear", **CUT},
+    {"start": T_P1, "focus": "noob", "require": ["guest"], "pos": [sx - 1.0, 3.2, sz + 18.0], "target": [sx, 4.05, sz], "fov": 54, "orbit": -4, "orbitEase": "linear", **CUT, **STEADY},
+    {"start": T_P2, "focus": "noob", "require": ["guest"], "pos": [tx + 1.6, 3.0, tz + 18.2], "target": [tx, 6.0, tz], "fov": 54, "orbit": 4, "orbitEase": "linear", **CUT, **STEADY},
+    {"start": T_P3, "focus": "noob", "require": ["guest"], "pos": [bx - 1.6, 5.9, bz + 13.8], "target": [bx - 0.1, 3.6, bz], "fov": 50, "orbit": -4, "orbitEase": "linear", **CUT, **STEADY},
     {"start": T_GOLD, "focus": "noob", "require": ["guest"], "pos": [0.6, 3.0, 16.0], "target": [-0.2, 4.2, 0], "fov": 50, "orbit": 4, "orbitEase": "linear", "light": A_["gold"], **CUT},
     {"start": T_HUG, "focus": "noob", "require": ["guest"], "pos": [-1.0, 3.9, 11.2], "target": [0.45, 3.8, 0], "fov": 49, "orbit": 4, "orbitEase": "linear", **CUT},
 ]
