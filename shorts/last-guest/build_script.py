@@ -80,7 +80,7 @@ step("noob", T_SEE, NP, YN); step("guest", T_SEE, GP, YG)
 def wave(c, s, e, rest, up, swing, per, other, arm="r", fwd=0.12, **kw):
     """A big wave of one arm: up, then swings that ease quad in-out into every turn. The torso turns after the hand, always a little late
     (it is still catching up when the hand turns back); the feet stay where they are (rest has "plant")."""
-    lag = 0.45 * per; t, k = s + 0.32, 1; P, R, OR, d = arm + "ArmP", arm + "ArmR", {"r": "l", "l": "r"}[arm] + "ArmR", {"r": 0.15, "l": -0.15}[arm]
+    lag = 0.45 * per; t, k = s + 0.32, 1; P, R, OR, d = arm + "ArmP", arm + "ArmR", {"r": "l", "l": "r"}[arm] + "ArmR", {"r": 0.07, "l": -0.07}[arm]
     ks = [{"t": s, **rest}, {"t": t, **rest, **other, P: fwd + 0.03, R: up + swing, "headRoll": 0.08}]; tw = [{"t": s, "twist": rest.get("twist", 0)}, {"t": t + lag, "twist": d}]
     while t < e:
         t += per; k = -k; ks.append({"t": t, P: fwd + 0.20 - 0.20 * k, R: up + k * swing, "headRoll": 0.05 + 0.04 * k, OR: other[OR] + 0.04 * k}); tw.append({"t": t + lag, "twist": d * k})
