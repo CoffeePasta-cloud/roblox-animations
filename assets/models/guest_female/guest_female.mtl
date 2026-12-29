@@ -1,0 +1,50 @@
+newmtl handleMtl
+Ka 0.373615 0.368591 0.383775
+Kd 0.373615 0.368591 0.383775
+Ks 0.0234425 0.0231273 0.02408
+Ns 0
+d 1
+map_Ka handle_diff.png
+map_Kd handle_diff.png
+map_d handle_diff.png
+
+newmtl right_legMtl
+Ka 0.00258583 0.00258583 0.00258583
+Kd 0.00258583 0.00258583 0.00258583
+Ks 0.000162248 0.000162248 0.000162248
+Ns 0
+d 1
+map_Ka right_leg_diff.png
+map_Kd right_leg_diff.png
+map_d right_leg_diff.png
+
+newmtl right_armMtl
+Ka 0.91575 0.618686 0.0253713
+Kd 0.91575 0.618686 0.0253713
+Ks 0.0574588 0.0388195 0.00159192
+Ns 0
+d 1
+map_Ka right_leg_diff.png
+map_Kd right_leg_diff.png
+map_d right_leg_diff.png
+
+newmtl torsoMtl
+Ka 0.00143313 0.14198 0.420508
+Kd 0.00143313 0.14198 0.420508
+Ks 8.99222e-05 0.00890857 0.0263848
+Ns 0
+d 1
+map_Ka right_leg_diff.png
+map_Kd right_leg_diff.png
+map_d right_leg_diff.png
+
+newmtl headMtl
+Ka 0.940601 0.940601 0.940601
+Kd 0.940601 0.940601 0.940601
+Ks 0.0590181 0.0590181 0.0590181
+Ns 0
+d 1
+map_Ka right_leg_diff.png
+map_Kd right_leg_diff.png
+map_d right_leg_diff.png
+
