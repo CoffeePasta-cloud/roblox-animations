@@ -508,11 +508,18 @@ class Character {
     const hb = this.hipBase || (this.hipBase = { l: J.lhip.position.clone(), r: J.rhip.position.clone() });
     J.lhip.position.set(hb.l.x, hb.l.y + (p.lLegY || 0), hb.l.z + (p.lLegZ || 0));
     J.rhip.position.set(hb.r.x, hb.r.y + (p.rLegY || 0), hb.r.z + (p.rLegZ || 0));
+    // "plant" (0..1): the body twists, leans and tilts at the waist; the legs keep standing as if it didn't
+    J.root.position.x = J.root.position.z = 0;
+    if (p.plant > 0) {
+      const R = Quaternion.Slerp(Quaternion.Identity(), J.root.rotationQuaternion, p.plant), inv = R.conjugate(), w = new Vector3(0, PIVOT.lhip[1] - PIVOT.root[1], 0);
+      J.root.position.addInPlace(w.subtract(w.applyRotationQuaternion(R)));
+      for (const h of [J.lhip, J.rhip]) { h.position = w.add(h.position.subtract(w).applyRotationQuaternion(inv)); h.rotationQuaternion = inv.multiply(h.rotationQuaternion); }
+    }
   }
 }
 
 // ---------- Animation presets ----------
-const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRoll', 'lArmP', 'lArmR', 'rArmP', 'rArmR', 'lLegP', 'lLegR', 'rLegP', 'rLegR', 'lLegY', 'lLegZ', 'rLegY', 'rLegZ', 'lArmT', 'rArmT', 'rArmX', 'rArmY', 'rArmZ', 'lArmX', 'lArmY', 'lArmZ'];
+const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRoll', 'lArmP', 'lArmR', 'rArmP', 'rArmR', 'lLegP', 'lLegR', 'rLegP', 'rLegR', 'lLegY', 'lLegZ', 'rLegY', 'rLegZ', 'lArmT', 'rArmT', 'rArmX', 'rArmY', 'rArmZ', 'lArmX', 'lArmY', 'lArmZ', 'plant'];
 const pose = (o = {}) => Object.fromEntries(KEYS.map(k => [k, o[k] || 0]));
 const S = Math.sin, PI = Math.PI;
 
@@ -525,7 +532,7 @@ const KEYS_ANIM = (t, d, a) => { // "keys": [{ t (s into the action), ease, any 
   let i = 0; while (i + 1 < ks.length && ks[i + 1].t <= t) i++;
   const p = ks[i], q = ks[i + 1] || p, u = q === p ? 0 : (EASE[q.ease] || quadIO)(Math.min(1, Math.max(0, (t - p.t) / Math.max(1e-3, q.t - p.t))));
   const o = Object.fromEntries(KEYS.map(k => [k, p[k] + (q[k] - p[k]) * u]));
-  const br = a.breathe ?? 1; o.rootY += 0.02 * br * S(t * 2.4); o.headPitch += 0.015 * br * S(t * 1.6); o.lArmP += 0.015 * br * S(t * 2.1); o.rArmP += 0.015 * br * S(t * 2.1 + 0.4); return o;
+  const br = a.breathe ?? 1; o.rootY += 0.02 * br * (1 - o.plant) * S(t * 2.4); o.headPitch += 0.015 * br * S(t * 1.6); o.lArmP += 0.015 * br * S(t * 2.1); o.rArmP += 0.015 * br * S(t * 2.1 + 0.4); return o;
 };
 export const ANIMS = {
   keys: KEYS_ANIM,
