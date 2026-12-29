@@ -138,7 +138,6 @@ down = {**REST_N, "lArmR": 0.03, "headYaw": 0.25, "headPitch": 0.12, "headRoll":
 keys("noob", T_GOLD, T_HUG, [{"t": T_GOLD, **down}, {"t": T_GOLD + 0.35, **down}, {"t": T_GOLD + 1.05, "headPitch": 0.26, "headRoll": -0.06, "lean": 0.05, "lArmP": 0.16, "rArmP": 0.04}, {"t": T_GOLD + 1.7, "headPitch": 0.22}, {"t": T_GOLD + 2.35, "headPitch": 0.02, "headRoll": 0.10, "lean": 0.02}], br=0.7)
 keys("guest", T_GOLD, T_HUG + 0.5, [{"t": T_GOLD, **REST_G}, {"t": T_HUG + 0.5, **REST_G}], br=0.8)
 wave("guest", T_GOLD + 0.55, T_HUG - 0.02, REST_G, 2.55, 0.34, 0.30, {"lArmR": 0.18, "lArmP": 0.14, "headYaw": 0.30}, fade=0.01)     # goodbye
-keys("guest", T_HUG - 0.01, T_BACK + 0.05, [{"t": T_HUG - 0.01, **REST_G}, {"t": T_IN - 0.12, "headRoll": 0.10}, {"t": T_IN + 0.12, "lean": -0.05, "headRoll": 0.12, "lArmP": 0.18, "rArmP": -0.08}], br=0.8)
 # the guest's near (right) arm and the noob's far (right) arm go over, their left arms under, so the arms pass each other;
 # the guest looks away from the noob, over to his own right (which is also where the camera is); then the noob's arms, one across the other
 HOLD_G = {"rArmP": 1.30, "rArmR": -0.10, "rArmY": -0.10, "rArmX": 0.12, "lArmP": 1.05, "lArmR": -0.22, "lArmX": -0.10, "lean": 0.05, "tilt": 0.03, "headRoll": 0.10, "headPitch": 0.02, "headYaw": -1.25}
@@ -159,7 +158,9 @@ a0 = REST_N["rLegP"]; a1 = -math.asin((D - 2 * math.sin(a0)) / 2); S0, S1 = T_GO
 hold("noob", S0, [-HX, PAD, HZ], YH); move("noob", S1, [-HX - D, PAD, HZ], YH)
 keys("noob", S0, DUR + 1, [{"t": S0, **LEGS}, {"t": S1, **LEGS, "rLegP": a1, "lLegP": -a1, "rootY": 2 * (math.cos(a1) - math.cos(a0)) + 0.13}], only=["rLegP", "lLegP", "rootY"], br=0)
 keys("noob", S0, S1, [{"t": S0}, {"t": (S0 + S1) / 2, "lLegY": 0.22}, {"t": S1, "lLegY": 0}], only=["lLegY"], br=0)
-keys("guest", T_BACK, DUR + 1, [{"t": T_BACK, **REST_G, "headRoll": 0.12}, {"t": T_BACK + 0.42, **HOLD_G}, {"t": T_BACK + 1.0, **HOLD_G, "headRoll": 0.14}], br=0.35, fadeIn=0.08)
+# the guest, being hugged: the bump rocks his body back from the waist (feet planted), arms and head swing late; he rocks forward again into hugging back, then sways a little with the squeeze
+keys("guest", T_HUG - 0.01, DUR + 1, [{"t": T_HUG - 0.01, **REST_G}, {"t": T_IN - 0.10, "headRoll": 0.06}, {"t": T_IN + 0.10, "lean": -0.17, "twist": 0.09, "tilt": 0.03, "headPitch": 0.10, "headRoll": 0.10, "lArmP": 0.30, "rArmP": 0.42, "lArmR": 0.30, "rArmR": 0.22},
+     {"t": T_BACK + 0.42, **HOLD_G, "twist": 0, "lean": 0.08}, {"t": T_BACK + 0.72, **HOLD_G, "twist": -0.04, "tilt": 0.05, "lean": 0.02, "headRoll": 0.15}, {"t": T_BACK + 1.02, **HOLD_G, "twist": 0.02, "tilt": 0.02, "headRoll": 0.12}], br=0.35)
 step("guest", T_GONE, OFF, 0)
 
 # ============================================================ shots
