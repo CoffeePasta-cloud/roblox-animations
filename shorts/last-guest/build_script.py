@@ -131,7 +131,7 @@ YH = -PI / 2; D = 0.60                                             # D: how far 
 step("noob", T_HUG, [NX, PAD, HZ], YH); step("guest", T_HUG, [HX, PAD, -HZ], PI / 2)
 hold = lambda c, t, pos, yaw: moves.append({"char": c, "t": round(t, 3), "pos": [round(v, 4) for v in pos], "yaw": round(yaw, 4), "ease": "linear", "faceDir": False})
 hold("noob", T_STEP, [NX, PAD, HZ], YH); move("noob", T_IN, [-HX, PAD, HZ], YH)
-face("noob", "sad_scarf", T_GOLD, T_GONE); face("noob", "sad_shut_scarf", T_GONE, DUR + 1)   # his eyes shut the moment the guest is gone ("sad" with the mouth higher, clear of the scarf)
+face("noob", "sad_scarf", T_GOLD, T_GONE); face("noob", "crying", T_GONE, DUR + 1)   # tears the moment the guest is gone, eyes open (the user's face); "sad_scarf" = "sad" with the mouth higher, clear of the scarf
 face("noob", "cat", T_WAVE + 0.25, T_P2); face("noob", "laugh", T_P2, T_P3); face("noob", "cat", T_P3, T_GOLD)   # "_" until he waves back, then :3; excited (>o<) on the trampoline
 face("guest", "smile_shut", T_IN, T_GONE + 1)                      # his eyes close as the noob hugs him
 down = {**REST_N, "lArmR": 0.03, "headYaw": 0.25, "headPitch": 0.12, "headRoll": 0.04}
