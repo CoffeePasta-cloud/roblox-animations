@@ -78,19 +78,19 @@ keys("noob", L0 - 0.05, T_SEE, [{"t": L0 - 0.05, **REST_N, "headRoll": 0.03}, {"
 step("noob", T_SEE, NP, YN); step("guest", T_SEE, GP, YG)
 # ---------- they wave
 def wave(c, s, e, rest, up, swing, per, other, arm="r", fwd=0.12, **kw):
-    """A big wave of one arm: up, then swings that ease quad in-out into every turn. The torso turns after the hand, always a little late
+    """A big wave of one arm: up, then swings that ease quad in-out into every turn. The torso turns and tips to the side after the hand, always a little late
     (it is still catching up when the hand turns back); the feet stay where they are (rest has "plant")."""
-    lag = 0.45 * per; t, k = s + 0.32, 1; P, R, OR, d = arm + "ArmP", arm + "ArmR", {"r": "l", "l": "r"}[arm] + "ArmR", {"r": 0.07, "l": -0.07}[arm]
-    ks = [{"t": s, **rest}, {"t": t, **rest, **other, P: fwd + 0.03, R: up + swing, "headRoll": 0.08}]; tw = [{"t": s, "twist": rest.get("twist", 0)}, {"t": t + lag, "twist": d}]
+    lag = 0.45 * per; t, k = s + 0.32, 1; P, R, OR, d = arm + "ArmP", arm + "ArmR", {"r": "l", "l": "r"}[arm] + "ArmR", {"r": 0.07, "l": -0.07}[arm]; t0, tl = rest["tilt"], {"r": -0.07, "l": 0.07}[arm]
+    ks = [{"t": s, **rest}, {"t": t, **rest, **other, P: fwd + 0.03, R: up + swing, "headRoll": 0.08}]; tw = [{"t": s, "twist": rest.get("twist", 0), "tilt": t0}, {"t": t + lag, "twist": d, "tilt": t0 + tl}]
     while t < e:
-        t += per; k = -k; ks.append({"t": t, P: fwd + 0.20 - 0.20 * k, R: up + k * swing, "headRoll": 0.05 + 0.04 * k, OR: other[OR] + 0.04 * k}); tw.append({"t": t + lag, "twist": d * k})
-    keys(c, s, e, ks, br=0.5, **kw); keys(c, s, e, tw, br=0, only=["twist"], **kw)
+        t += per; k = -k; ks.append({"t": t, P: fwd + 0.20 - 0.20 * k, R: up + k * swing, "headRoll": 0.05 + 0.04 * k, OR: other[OR] + 0.04 * k}); tw.append({"t": t + lag, "twist": d * k, "tilt": t0 + tl * k})
+    keys(c, s, e, ks, br=0.5, **kw); keys(c, s, e, tw, br=0, only=["twist", "tilt"], **kw)
 
 
 # side on, each waves with the arm away from the camera and tips his head a little toward it, so the faces show
-wave("guest", T_SEE - 0.60, T_P1, REST_G, 2.55, 0.34, 0.31, {"lArmR": 0.20, "lArmP": -0.18, "headYaw": 0.32}, fwd=0.38, fade=0.01)
+wave("guest", T_SEE - 0.60, T_P1, REST_G, 2.50, 0.60, 0.36, {"lArmR": 0.20, "lArmP": -0.18, "headYaw": 0.32}, fwd=0.38, fade=0.01)
 keys("noob", T_SEE - 0.01, T_WAVE + 0.01, [{"t": T_SEE - 0.01, **REST_N, "headYaw": -0.45}, {"t": T_SEE + 0.5, "headRoll": -0.10, "headPitch": -0.04}, {"t": T_WAVE, "headRoll": 0.0, "headPitch": 0.0}])
-wave("noob", T_WAVE, T_P1, {**REST_N, "headYaw": -0.45}, 2.45, 0.36, 0.28, {"rArmR": 0.24, "rArmP": 0.20}, arm="l", fwd=0.42, fade=0.01)
+wave("noob", T_WAVE, T_P1, {**REST_N, "headYaw": -0.45}, 2.48, 0.62, 0.34, {"rArmR": 0.24, "rArmP": 0.20}, arm="l", fwd=0.42, fade=0.01)
 step("noob", T_P1 - 0.02, NP, YN); step("guest", T_P1 - 0.02, GP, YG)
 
 # ---------- three snapshots of them playing, in very slow motion: one long quad in-out ease that starts before the shot and ends after it, so it never stops
@@ -131,13 +131,13 @@ YH = -PI / 2; D = 0.60                                             # D: how far 
 step("noob", T_HUG, [NX, PAD, HZ], YH); step("guest", T_HUG, [HX, PAD, -HZ], PI / 2)
 hold = lambda c, t, pos, yaw: moves.append({"char": c, "t": round(t, 3), "pos": [round(v, 4) for v in pos], "yaw": round(yaw, 4), "ease": "linear", "faceDir": False})
 hold("noob", T_STEP, [NX, PAD, HZ], YH); move("noob", T_IN, [-HX, PAD, HZ], YH)
-face("noob", "sad_scarf", T_GOLD, DUR + 1)                        # "sad" with its mouth higher, clear of the scarf
+face("noob", "sad_scarf", T_GOLD, T_GONE); face("noob", "sad_shut_scarf", T_GONE, DUR + 1)   # his eyes shut the moment the guest is gone ("sad" with the mouth higher, clear of the scarf)
 face("noob", "cat", T_WAVE + 0.25, T_P2); face("noob", "laugh", T_P2, T_P3); face("noob", "cat", T_P3, T_GOLD)   # "_" until he waves back, then :3; excited (>o<) on the trampoline
 face("guest", "smile_shut", T_IN, T_GONE + 1)                      # his eyes close as the noob hugs him
 down = {**REST_N, "lArmR": 0.03, "headYaw": 0.25, "headPitch": 0.12, "headRoll": 0.04}
 keys("noob", T_GOLD, T_HUG, [{"t": T_GOLD, **down}, {"t": T_GOLD + 0.35, **down}, {"t": T_GOLD + 1.05, "headPitch": 0.26, "headRoll": -0.06, "lean": 0.05, "lArmP": 0.16, "rArmP": 0.04}, {"t": T_GOLD + 1.7, "headPitch": 0.22}, {"t": T_GOLD + 2.35, "headPitch": 0.02, "headRoll": 0.10, "lean": 0.02}], br=0.7)
 keys("guest", T_GOLD, T_HUG + 0.5, [{"t": T_GOLD, **REST_G}, {"t": T_HUG + 0.5, **REST_G}], br=0.8)
-wave("guest", T_GOLD + 0.55, T_HUG - 0.02, REST_G, 2.55, 0.34, 0.30, {"lArmR": 0.18, "lArmP": 0.14, "headYaw": 0.30}, fade=0.01)     # goodbye
+wave("guest", T_GOLD + 0.55, T_HUG - 0.02, REST_G, 2.45, 0.60, 0.37, {"lArmR": 0.18, "lArmP": 0.14, "headYaw": 0.30}, fade=0.01)     # goodbye
 # the guest's near (right) arm and the noob's far (right) arm go over, their left arms under, so the arms pass each other;
 # the guest looks away from the noob, over to his own right (which is also where the camera is); then the noob's arms, one across the other
 HOLD_G = {"rArmP": 1.30, "rArmR": -0.10, "rArmY": -0.10, "rArmX": 0.12, "lArmP": 1.05, "lArmR": -0.22, "lArmX": -0.10, "lean": 0.05, "tilt": 0.03, "headRoll": 0.10, "headPitch": 0.02, "headYaw": -1.25}
