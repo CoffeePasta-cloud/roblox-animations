@@ -319,7 +319,7 @@ class Character {
       const sk0 = Color3.FromHexString(colors.skin || colors.head), skin = new Color3(...[sk0.r, sk0.g, sk0.b].map(v => Math.pow(v, 1 / 2.2))).toHexString();
       const draw = (name) => {
         const dt = new B.DynamicTexture(id + name, { width: 864, height: 720 }, scene, true), cx = dt.getContext();
-        cx.fillStyle = skin; cx.fillRect(0, 0, 864, 720); cx.drawImage(outfitImg, 0, 0); dt.update(false);
+        cx.fillStyle = skin; cx.fillRect(0, 0, 864, 720); if (cfg.outfitLift) cx.filter = `brightness(${cfg.outfitLift})`; cx.drawImage(outfitImg, 0, 0); cx.filter = 'none'; dt.update(false);   // "outfitLift": 1.7 = lighter clothes (a near-black uniform in a dark room)
         dt.wrapU = dt.wrapV = B.Texture.CLAMP_ADDRESSMODE; dt.anisotropicFilteringLevel = 8; return dt;
       };
       const flat = S_.charFlat ?? (LIGHTING[S_.lighting || 'skit'] || {}).charFlat ?? 0.55; // same flat Roblox shading as plain parts
@@ -348,7 +348,7 @@ class Character {
     this.j.neck = joint('neck', this.j.root, PIVOT.neck, PIVOT.root);
     const head = meshFromSoup(id + 'head', RIG.head.pos, RIG.head.normals, scene);
     head.position = new Vector3(...PIVOT.neck.map(v => -v)); head.parent = this.j.neck;
-    head.material = mat(colors.head); head.receiveShadows = false; shadow.addShadowCaster(head); // a hat must not shade its own face dark
+    head.material = this.headMat = mat(colors.head); this.headCol = [this.headMat.diffuseColor.clone(), this.headMat.emissiveColor.clone()]; head.receiveShadows = false; shadow.addShadowCaster(head); // a hat must not shade its own face dark
     // face decal: front-facing head triangles with planar UVs
     const hp = RIG.head.pos, hn = RIG.head.normals, mn = RIG.head.min, mx = RIG.head.max, fp = [], fnm = [], fu = [];
     for (let i = 0; i < hp.length; i += 9) {
@@ -481,6 +481,8 @@ class Character {
     const tf = this.cfg.talkFace ? FACES['__talk_' + this.id] : !this.cfg.face && FACES.__talk;
     if (!set && tf && TL.lines.some(ln => ln.char === this.id && t >= ln.start && t < ln.end + 0.1)) tex = tf;
     if (this.faceMat.diffuseTexture !== tex) this.faceMat.diffuseTexture = tex;
+    if (this.cfg.headShade) { const k = samplePath(this.cfg.headShade, t, ['s'], quadIO).s; this.headMat.diffuseColor = this.headCol[0].scale(k); this.headMat.emissiveColor = this.headCol[1].scale(k); }   // "headShade": [{ t, s }]: the head falls into shadow (s 1 = its own colour)
+    if (this.cfg.faceGlow) { const g = samplePath(this.cfg.faceGlow, t, ['s'], quadIO).s; this.faceMat.emissiveTexture = g > 0 ? tex : null; this.faceMat.emissiveColor = Color3.Black(); if (g > 0) tex.level = 1; this.faceMat.diffuseColor = Color3.White().scale(1 - g); }   // "faceGlow": [{ t, s }]: white eyes stay bright in the dark
   }
   setButton(t) {
     if (!this.btnMat) return;
@@ -1044,7 +1046,7 @@ export const LIGHTING = {
 };
 
 // ---------- Scene ----------
-let BLUR_CANVAS = null;
+let BLUR_CANVAS = null, MIRRORS = [];
 let HEMI, RIM, LBASE, LCUR = null, SUN, GLOW = null, PROPS = [], MOTES = [], SHOTS, PIPE, engine, scene, camera, glCanvas, out2d, outCanvas, chars = {}, S_, TL;
 
 function studTexture(hex) {
@@ -1137,7 +1139,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
 
   // props: box (default), wedge (Roblox WedgePart: tall at the back -z, slope down to the front +z), cylinder or sphere; optional id, show [t0, t1], keys [{t, pos, rotY, ease}],
   // fall {t, spin}, glow colour, alpha (glass), noShadow
-  PROPS = [];
+  PROPS = []; MIRRORS = [];
   const matCache = {};
   for (const [i, p0] of (script.props || []).entries()) {
     const p = { ...p0, size: p0.size || [1, 1, 1] };
@@ -1164,7 +1166,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       m = B.MeshBuilder.CreatePlane('prop' + i, { width: p.size[0], height: p.size[1], sideOrientation: B.Mesh.FRONTSIDE }, scene);
       const mt = new B.StandardMaterial('propDecal' + i, scene), tx = new B.Texture(p.decal, scene, false, true, B.Texture.TRILINEAR_SAMPLINGMODE);
       tx.hasAlpha = true; tx.anisotropicFilteringLevel = 8; mt.diffuseTexture = tx; mt.useAlphaFromDiffuseTexture = true;
-      if (p.unlit && !p.billboard) tx.uScale = -1;   // pictures and letters that don't turn to the camera came out mirrored
+      if ((p.unlit && !p.billboard) || p.letters) tx.uScale = -1;   // pictures and letters that don't turn to the camera came out mirrored
       if (p.normal) { mt.bumpTexture = new B.Texture(p.normal, scene, false, true); mt.bumpTexture.level = p.bump ?? 1; }
       mt.specularColor = new Color3(0.03, 0.03, 0.03); mt.zOffset = p.zOffset ?? -2; m.material = mt; m.receiveShadows = true;
       if (p.unlit) { mt.emissiveTexture = tx; mt.disableLighting = true; mt.diffuseColor = Color3.Black(); m.receiveShadows = false; if (GLOW) GLOW.addExcludedMesh(m); }   // "unlit": true: drawn at its own colours (hearts, sparkles, a TV picture)
@@ -1197,6 +1199,34 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       if (p.alpha !== undefined) { pm.alpha = p.alpha; pm.specularColor = new Color3(0.9, 0.9, 0.9); pm.specularPower = 64; }
       if (p.image) { const tx = new B.Texture(p.image, scene, false, false); tx.anisotropicFilteringLevel = 8; pm.diffuseTexture = tx; pm.diffuseColor = Color3.White(); pm.specularColor = new Color3(0.04, 0.04, 0.04); }
       if (sh === 'paper') { pm.backFaceCulling = false; pm.twoSidedLighting = true; }
+    }
+    // "tile": { image, normal, size, bump, gloss, tint }: a repeating texture laid over every face of a box in world studs ("size" studs per repeat), so
+    // floors and walls made of several boxes keep one continuous grid; "normal" gives grout and tile edges real relief, "gloss" a glazed shine
+    if (p.tile && sh === 'box') {
+      const T = p.tile, tk = 'tile|' + JSON.stringify(T) + '|' + (p.color || ''), P0 = m.getVerticesData('position'), N0 = m.getVerticesData('normal'), uv = [], o = p.parent ? [0, 0, 0] : p.pos;
+      for (let k = 0; k < P0.length; k += 3) {
+        const w = [P0[k] + o[0], P0[k + 1] + o[1], P0[k + 2] + o[2]], ax = Math.abs(N0[k]) > 0.5 ? [2, 1] : Math.abs(N0[k + 1]) > 0.5 ? [0, 2] : [0, 1];
+        uv.push(w[ax[0]] / T.size, w[ax[1]] / T.size);
+      }
+      m.setVerticesData('uv', uv); pm = matCache[tk];
+      if (!pm) {
+        pm = matCache[tk] = new B.StandardMaterial('tileMat' + i, scene);
+        pm.diffuseTexture = new B.Texture(T.image, scene, false, false); pm.diffuseTexture.anisotropicFilteringLevel = 16; pm.diffuseColor = Color3.FromHexString(p.color || '#FFFFFF');
+        if (T.normal) { pm.bumpTexture = new B.Texture(T.normal, scene, false, false); pm.bumpTexture.level = T.bump ?? 1; pm.bumpTexture.anisotropicFilteringLevel = 16; }
+        const g = T.gloss ?? 0.1; pm.specularColor = new Color3(g, g, g); pm.specularPower = 90;
+      }
+    }
+    // "mirror": { axis: [nx, ny, nz] (the way the face looks), level, size, blur }: a real reflection of the room (one extra scene draw per plane, shared by
+    // every prop on the same plane); on a tiled floor a low level gives wet, polished tiles
+    if (p.mirror) {
+      const M = p.mirror, n = M.axis, at = p.pos.map((v, k) => v + n[k] * p.size[k] / 2), d = -(n[0] * at[0] + n[1] * at[1] + n[2] * at[2]), k = ['mir', ...n, d.toFixed(2)].join('|');
+      let mt = matCache[k];
+      if (!mt && !(M.level < 0.5 && script.draft)) {
+        mt = matCache[k] = new B.MirrorTexture('mirror' + i, M.size || 512, scene, false); mt.mirrorPlane = new B.Plane(-n[0], -n[1], -n[2], -d); mt.level = M.level ?? 0.85;
+        if (M.blur) mt.adaptiveBlurKernel = M.blur; MIRRORS.push({ mt, n, d });
+      }
+      pm = pm.clone(pm.name + 'm'); if (mt) { pm.reflectionTexture = mt; }
+      if (M.level === undefined || M.level > 0.5) { pm.diffuseColor = Color3.Black(); pm.specularColor = Color3.Black(); }
     }
     m.material = pm; m.receiveShadows = !p.glow && !p.flat; if (p.flat && GLOW) GLOW.addExcludedMesh(m);
     if (!p.glow && !p.noShadow && p.alpha === undefined) shadow.addShadowCaster(m);
@@ -1258,6 +1288,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   for (const [id, cfg] of Object.entries(script.characters || {})) if (outfitOf(id, cfg)) { const u = OUTFITS[outfitOf(id, cfg)] || outfitOf(id, cfg); try { await loadOutfit(u); } catch (e) { console.error('outfit ' + u + ': ' + e.message); } }
   for (const [id, cfg] of Object.entries(script.characters || {})) chars[id] = new Character(id, cfg, scene, faceTex, shadow);
   RIPPLE_INIT();
+  for (const M of MIRRORS) M.mt.renderList = scene.meshes.filter(m => m.name !== 'ground');
 
   camera = new B.FreeCamera('cam', new Vector3(0, 4.5, 9), scene);
   camera.minZ = 0.3; camera.maxZ = 1000; // near plane 0.3 keeps depth precise enough for the anti z-fighting offsets camera.fovMode = B.Camera.FOVMODE_VERTICAL_FIXED;
@@ -1554,6 +1585,8 @@ function poseAt(tv) {
     const vis = !p.show || (t >= p.show[0] && t < p.show[1]);
     p.m.setEnabled(vis);
     if (p.cloth) { if (vis) animateCurtain(p, t); continue; }
+    if (vis && p.scaleKeys) p.m.scaling.setAll(Math.max(0.001, samplePath(p.scaleKeys, t, ['s'], quadIO).s));
+    if (vis && p.alphaKeys) (p.m.material || p.m).alpha = samplePath(p.alphaKeys, t, ['a'], quadIO).a;   // "alphaKeys": [{ t, a }], "scaleKeys": [{ t, s }]: fades and growth (decals, dust)
     if (vis && p.carry) { placeCarried(p, t); continue; }
     if (vis && p.throw) { placeThrown(p, t); continue; }
     if (vis && p.pop && p.show) { const w = p.pop === true ? 0.18 : p.pop, k = Math.min(1, (t - p.show[0]) / w), q = Math.min(1, (p.show[1] - t) / w); p.m.scaling.setAll(Math.max(0.001, easeOutBack(Math.max(0, k)) * quadIO(Math.max(0, q)))); }   // "pop": grows in and shrinks out (s) over its "show" span
@@ -1579,6 +1612,7 @@ function poseAt(tv) {
     if (nx?.in === 'white' && left < TRANS_LEN.white[0]) z *= 1 + 0.25 * Math.pow(1 - left / TRANS_LEN.white[0], 2);
     if (sh.in === 'zoom' && dt < TRANS_LEN.zoom[1]) z *= 1 + 0.2 * Math.pow(1 - dt / TRANS_LEN.zoom[1], 2);          // lands zoomed in, eases out
     if (sh.in === 'white' && dt < TRANS_LEN.white[1]) z *= 1 + 0.08 * (1 - dt / TRANS_LEN.white[1]);
+    if (sh.path) { const q = samplePath(sh.path, t, ['pos', 'target', 'fov', 'roll'], (x) => x); cam.pos = q.pos; cam.target = q.target; cam.fov = q.fov ?? cam.fov; cam.roll = q.roll ?? cam.roll; }   // "path": [{ t, pos, target, fov, roll }]: a camera move worked out outside (dense keys, linear between them)
     if (sh.orbit) { // slow orbit round the target (degrees over the shot), still looking at it
       const a = sh.orbit * PI / 180 * (sh.orbitEase === 'linear' ? u : w), dx = cam.pos[0] - cam.target[0], dz = cam.pos[2] - cam.target[2];
       cam.pos = [cam.target[0] + dx * Math.cos(a) - dz * Math.sin(a), cam.pos[1], cam.target[2] + dx * Math.sin(a) + dz * Math.cos(a)];
@@ -1617,7 +1651,7 @@ function poseAt(tv) {
       cam.pos = cam.pos.map((v, k) => v + d[k]); cam.target = cam.target.map((v, k) => v + d[k]);
     }
     const fid = sh.follow ?? (typeof sh.focus === 'string' ? sh.focus : null);
-    if (sh.pos && fid && chars[fid] && sh.follow !== false) { // skill: a placed camera on a character follows their body (head) movement
+    if (sh.pos && !sh.path && fid && chars[fid] && sh.follow !== false) { // skill: a placed camera on a character follows their body (head) movement
       const ref = sh.followRef !== undefined ? parseT(sh.followRef) : sh.start;
       const a = headAt(fid, ref), b = headAt(fid, t), d = [b.x - a.x, b.y - a.y, b.z - a.z], fp = sh.followPos ?? 0.5, ft = sh.followAmt ?? 1;
       cam.target = cam.target.map((v, k) => v + d[k] * ft); cam.pos = cam.pos.map((v, k) => v + d[k] * fp);
