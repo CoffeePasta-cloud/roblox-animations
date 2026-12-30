@@ -494,7 +494,7 @@ class Character {
     if (this.cfg.headShade) { const k = samplePath(this.cfg.headShade, t, ['s'], quadIO).s; this.headMat.diffuseColor = this.headCol[0].scale(k); this.headMat.emissiveColor = this.headCol[1].scale(k); }   // "headShade": [{ t, s }]: the head falls into shadow (s 1 = its own colour)
     if (this.cfg.headGradient) this.gradient(samplePath(this.cfg.headGradient, t, ['s'], quadIO).s);   // "headGradient": [{ t, s }]: black from the top of the head, gone by the middle of the face
     if (this.cfg.faceGlow) { const g = samplePath(this.cfg.faceGlow, t, ['s'], quadIO).s; this.faceMat.emissiveTexture = g > 0 ? tex : null; this.faceMat.emissiveColor = Color3.Black(); if (g > 0) tex.level = 1; this.faceMat.diffuseColor = Color3.White().scale(1 - g); }   // "faceGlow": [{ t, s }]: white eyes stay bright in the dark
-    if (this.cfg.faceFade) this.fadeFace(samplePath(this.cfg.faceFade, t, ['s'], quadIO).s);   // "faceFade": [{ t, s }]: the head's shadow swallows the face as well (same headGradientRange): eyes gone, mouth still there
+    if (this.cfg.faceFade) this.fadeFace(samplePath(this.cfg.faceFade, t, ['s'], quadIO).s);   // "faceFade": [{ t, s }]: the head's shadow swallows the face as well (headGradientRange, or "faceFadeRange"): eyes gone, mouth still there
     if (this.cfg.faceAlpha) this.faceMat.alpha = Math.max(0.001, samplePath(this.cfg.faceAlpha, t, ['a'], quadIO).a);   // "faceAlpha": [{ t, a }]: the face fades out and in (swap it while it is gone)
   }
   setButton(t) {
@@ -508,7 +508,7 @@ class Character {
   fadeFace(s) {
     if (this.fadeS === s) return; this.fadeS = s;
     if (!this.fadeT) { const x = this.fadeT = new B.DynamicTexture('faceFade', { width: 4, height: 256 }, this.headMesh.getScene(), false); x.wrapU = x.wrapV = 0; x.getAlphaFromRGB = true; this.faceMat.opacityTexture = x; }
-    const g = this.fadeT.getContext(), [y0, y1] = this.cfg.headGradientRange || [0.12, 0.56];
+    const g = this.fadeT.getContext(), [y0, y1] = this.cfg.faceFadeRange || this.cfg.headGradientRange || [0.12, 0.56];
     for (let y = 0; y < 256; y++) { const top = 0.5 - (0.5 - y / 255) * FACE_SCALE - (this.cfg.faceY || 0), d = Math.min(1, Math.max(0, (y1 - top) / (y1 - y0))), v = Math.round(255 * (1 - s * d)); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, y, 4, 1); }
     this.fadeT.update();
   }
