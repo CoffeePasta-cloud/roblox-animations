@@ -494,6 +494,7 @@ class Character {
     if (this.cfg.headShade) { const k = samplePath(this.cfg.headShade, t, ['s'], quadIO).s; this.headMat.diffuseColor = this.headCol[0].scale(k); this.headMat.emissiveColor = this.headCol[1].scale(k); }   // "headShade": [{ t, s }]: the head falls into shadow (s 1 = its own colour)
     if (this.cfg.headGradient) this.gradient(samplePath(this.cfg.headGradient, t, ['s'], quadIO).s);   // "headGradient": [{ t, s }]: black from the top of the head, gone by the middle of the face
     if (this.cfg.faceGlow) { const g = samplePath(this.cfg.faceGlow, t, ['s'], quadIO).s; this.faceMat.emissiveTexture = g > 0 ? tex : null; this.faceMat.emissiveColor = Color3.Black(); if (g > 0) tex.level = 1; this.faceMat.diffuseColor = Color3.White().scale(1 - g); }   // "faceGlow": [{ t, s }]: white eyes stay bright in the dark
+    if (this.cfg.faceAlpha) this.faceMat.alpha = Math.max(0.001, samplePath(this.cfg.faceAlpha, t, ['a'], quadIO).a);   // "faceAlpha": [{ t, a }]: the face fades out and in (swap it while it is gone)
   }
   setButton(t) {
     if (!this.btnMat) return;
@@ -512,7 +513,7 @@ class Character {
       const sc = this.headMesh.getScene(); this.gradT = [0, 1].map(k => { const x = new B.DynamicTexture('headGrad' + k, { width: 4, height: 256 }, sc, false); x.wrapV = 0; return x; });
     }
     const [y0, y1] = this.cfg.headGradientRange || [0.12, 0.56], ec = this.headCol[1];
-    this.gradT.forEach((x, k) => { const g = x.getContext(); for (let y = 0; y < 256; y++) { let d = Math.min(1, Math.max(0, (y1 - y / 255) / (y1 - y0))); const even = this.cfg.headGradientEven; d = (even ? d : Math.pow(d * d * (3 - 2 * d), 0.62)) * s; const v = Math.pow(1 - 0.97 * d, even ? 1 : 1.3) * 255, c = k ? [ec.r, ec.g, ec.b] : [1, 1, 1]; g.fillStyle = `rgb(${c.map(q => Math.round(q * v)).join(',')})`; g.fillRect(0, y, 4, 1); } x.update(true); });
+    this.gradT.forEach((x, k) => { const g = x.getContext(); for (let y = 0; y < 256; y++) { let d = Math.min(1, Math.max(0, (y1 - y / 255) / (y1 - y0))); const even = this.cfg.headGradientEven; d = (even ? d : Math.pow(d * d * (3 - 2 * d), 0.62)) * s; const v = even ? (1 - d) * 255 : Math.pow(1 - 0.97 * d, 1.3) * 255, c = k ? [ec.r, ec.g, ec.b] : [1, 1, 1]; g.fillStyle = `rgb(${c.map(q => Math.round(q * v)).join(',')})`; g.fillRect(0, y, 4, 1); } x.update(true); });
     M.diffuseTexture = this.gradT[0]; M.emissiveTexture = this.gradT[1]; M.emissiveColor = Color3.Black();
   }
   apply(p, x, y, z, yaw) {
@@ -1341,11 +1342,11 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     pipe.depthOfFieldBlurLevel = B.DepthOfFieldEffectBlurLevel.High; const D0 = L.dof || { fStop: 64, focalLength: 50 }; DOF_BASE = D0;
     pipe.depthOfField.fStop = D0.fStop; pipe.depthOfField.focalLength = D0.focalLength;
   }
-  PIPE = pipe;
+  PIPE = pipe; buildTrails(script.trails);
   if (!script.draft && B.SSAO2RenderingPipeline.IsSupported) {
     const ssao = new B.SSAO2RenderingPipeline('ssao', scene, { ssaoRatio: 0.5, blurRatio: 1 }, [camera]);
     ssao.radius = 1.2; ssao.totalStrength = L.ao; ssao.samples = 16; ssao.expensiveBlur = true; ssao.maxZ = 60;
-    const soft = PROPS.filter(p => p.soft).map(p => p.m), pp = scene.prePassRenderer, gb = scene.geometryBufferRenderer;   // "soft": true on a decal (smoke): no contact shading, or its square edges show
+    const soft = [...PROPS.filter(p => p.soft).map(p => p.m), ...TRAILS.map(q => q.m)], pp = scene.prePassRenderer, gb = scene.geometryBufferRenderer;   // "soft": true on a decal (smoke): no contact shading, or its square edges show
     if (pp?.excludedMaterials) pp.excludedMaterials.push(...soft.map(m => m.material));
     if (gb && soft.length) gb.getGBuffer().renderListPredicate = m => !soft.includes(m);
   }
@@ -1619,6 +1620,46 @@ function shakeAt(t) {
   }
   return [ox, oy, rl];
 }
+// script "trails": [{ path: [[t, s, x, y, z], ...], len, width, color }]: a glowing neon line left behind by a moving point (eyes). It shows the last `len` seconds
+// of the path, measured in s (scene time, so it hangs in the air in slow motion), as a ribbon turned to the camera that thins out toward its tail.
+const TRAIL_N = 56; let TRAILS = [];
+function buildTrails(list) {
+  TRAILS = (list || []).map((q, i) => {
+    const m = new B.Mesh('trail' + i, scene), pos = new Float32Array(TRAIL_N * 6), col = new Float32Array(TRAIL_N * 8), uv = [], idx = [];
+    for (let k = 0; k < TRAIL_N; k++) { uv.push(0, 0.5, 1, 0.5); if (k) { const a = 2 * k - 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+    const vd = new B.VertexData(); vd.positions = pos; vd.colors = col; vd.uvs = uv; vd.indices = idx; vd.applyToMesh(m, true);
+    const tx = new B.DynamicTexture('trailT' + i, { width: 128, height: 4 }, scene, false), g = tx.getContext(), c = Color3.FromHexString(q.color || '#FF1420');
+    for (let x = 0; x < 128; x++) { const d = Math.abs(x / 127 - 0.5) * 2, core = Math.exp(-((d / 0.13) ** 2)), body = Math.exp(-((d / 0.24) ** 4)), halo = 0.42 * Math.pow(Math.max(0, 1 - d), 2.2), w = 0.75 * core;
+      g.clearRect(x, 0, 1, 4); g.fillStyle = `rgba(${[c.r, c.g, c.b].map(v => Math.round(255 * (v + (1 - v) * w))).join(',')},${Math.min(1, body + halo)})`; g.fillRect(x, 0, 1, 4); }
+    tx.hasAlpha = true; tx.update(false);
+    const mt = new B.StandardMaterial('trailM' + i, scene); mt.diffuseTexture = tx; mt.useAlphaFromDiffuseTexture = true; mt.emissiveTexture = tx; mt.diffuseColor = Color3.Black(); mt.specularColor = Color3.Black(); mt.disableLighting = true; mt.backFaceCulling = false; mt.disableDepthWrite = true; mt.fogEnabled = false;
+    m.material = mt; m.hasVertexAlpha = true; m.alwaysSelectAsActiveMesh = true; if (GLOW) GLOW.addExcludedMesh(m);
+    return { m, pos, col, path: q.path, len: q.len ?? 0.35, width: q.width ?? 0.3 };
+  });
+}
+function updateTrails(t, eye) {
+  for (const q of TRAILS) {
+    const P = q.path, n = P.length; let on = t >= P[0][0] && t <= P[n - 1][0] + 1e-4;
+    if (on) {
+      const at = (k, v) => { let a = 0, b = n - 1; if (v <= P[0][k]) return P[0]; if (v >= P[b][k]) return P[b]; while (b - a > 1) { const c = (a + b) >> 1; if (P[c][k] <= v) a = c; else b = c; } const u = (v - P[a][k]) / ((P[b][k] - P[a][k]) || 1); return P[a].map((x, j) => x + (P[b][j] - x) * u); };
+      const s1 = at(0, t)[1], s0 = Math.max(P[0][1], s1 - q.len), pts = []; let L = 0;
+      for (let k = 0; k < TRAIL_N; k++) { pts.push(at(1, s1 - (s1 - s0) * k / (TRAIL_N - 1)).slice(2)); if (k) L += Math.hypot(...pts[k].map((v, j) => v - pts[k - 1][j])); }
+      on = L > 0.2;
+      if (on) {
+        const fade = Math.min(1, (L - 0.2) / 0.5); let last = [0, 1, 0];
+        for (let k = 0; k < TRAIL_N; k++) {
+          const a = pts[Math.max(0, k - 1)], b = pts[Math.min(TRAIL_N - 1, k + 1)], d = b.map((v, j) => v - a[j]), e = eye.map((v, j) => v - pts[k][j]);
+          let x = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]]; const l = Math.hypot(...x); x = l > 1e-5 ? x.map(v => v / l) : last; if (x[0] * last[0] + x[1] * last[1] + x[2] * last[2] < 0 && k) x = x.map(v => -v); last = x;
+          const u = k / (TRAIL_N - 1), w = q.width / 2 * Math.pow(1 - u, 0.6);
+          for (let j = 0; j < 3; j++) { q.pos[k * 6 + j] = pts[k][j] - x[j] * w; q.pos[k * 6 + 3 + j] = pts[k][j] + x[j] * w; }
+          for (const o of [0, 4]) { q.col[k * 8 + o] = q.col[k * 8 + o + 1] = q.col[k * 8 + o + 2] = 1; q.col[k * 8 + o + 3] = fade * Math.pow(1 - u, 0.7); }
+        }
+        q.m.updateVerticesData('position', q.pos); q.m.updateVerticesData('color', q.col);
+      }
+    }
+    q.m.setEnabled(on);
+  }
+}
 function poseAt(tv) {
   let t = sceneTime(tv);
   for (const id in chars) charState(id, t);
@@ -1760,6 +1801,7 @@ function poseAt(tv) {
   camera.setTarget(new Vector3(...cam.target));
   if (cam.roll) camera.rotation.z += cam.roll;
   if (cam.shake) camera.rotation.z += 0.01 * cam.shake * S(t * 37);
+  updateTrails(t, cam.pos);
   return cam;
 }
 
