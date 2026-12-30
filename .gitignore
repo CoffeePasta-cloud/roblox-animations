@@ -2,3 +2,5 @@ node_modules/
 .venv/
 shorts/*/build/
 __pycache__/
+# temporary chunks of a parallel render (joined, then deleted)
+shorts/*/*.part[0-9]*.mp4
