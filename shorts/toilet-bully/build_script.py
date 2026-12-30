@@ -9,6 +9,7 @@ Run: .venv/bin/python shorts/toilet-bully/build_script.py, then node scripts/ren
 Faces: stand_in/*.png are stand-ins; the user's own go in faces/ under the same names.
 """
 import json
+import functools
 import math
 import os
 import random
@@ -19,7 +20,7 @@ import numpy as np
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, "..", ".."); sys.path[:0] = [ROOT, os.path.join(ROOT, "tools")]
-from r6 import EASES, R6, kneel_legs, lowest, plant, put_leg, rx, ry, track  # noqa: E402
+from r6 import EASES, PIV, R6, kneel_legs, lowest, plant, put_leg, rx, ry, track  # noqa: E402
 from sets.school_hallway import hallway  # noqa: E402
 from sets.school_toilet import FLOOR, toilet  # noqa: E402
 
@@ -30,11 +31,10 @@ os.makedirs(os.path.join(HERE, "build"), exist_ok=True)
 T_B, SLAP, T_D, FADE, DARK, T_POV, LOOK, T_E, T_F, RIP, RISE, GRAB, WIND, HIT, T_I = 1.42, 2.04, 2.72, 3.30, 4.40, 4.62, 4.88, 5.46, 5.92, 6.08, 6.26, 7.00, 7.96, 8.10, 9.45
 SWAP = 4.16                                                       # the hurt face has faded away. T_POV to T_E: seen by the bully who is about to be slammed, the only time an eye glows
 T_J, TURN, SHOVE, T_L, T_L2, T_SIDE, TP, FACE, T_SM = 10.09, 11.40, 12.10, 12.49, 13.49, 14.50, 15.01, 15.51, 15.85      # TP: grabbed by the collar; FACE: he turns round; T_SM: what he sees
-TILT, T_DK, T_P, T_P2, T_P3, T_AU, DUR = 16.14, 16.65, 18.16, 19.67, 20.69, 22.20, 25.735                  # the smiling head tips over, the dark comes back, both fists, the last scene (eyes shut, right hand only)
-DARK2 = float(os.environ.get("DARK2", 0.5))                          # the second dark: strength of the shadow on the top half of the head (0.5 = half dark, the user: "only 50%, not fully"; 1 = solid black)
+TILT, T_DK, T_P, T_AU, DUR = 16.14, 16.65, 18.16, 22.20, 25.735                  # the smiling head tips over, the dark comes back, both fists, the last scene (eyes shut, right hand only)
+DARK1, DARK2, DARK3 = 1, 0.33, 0.29                                  # the black on the top half of his head: toilet (solid black, the user: "fully, only in the toilet"), hallway, fists. The hallway ones come out at about 40% opacity on the screen, measured (the user: "like 40%"); a face in the shade needs a smaller number
 BEAT = 0.505                                                      # kick to kick after the second drop (16.14)
 SLOW = 0.062                                                      # speed of the world after the slam
-AX = 130.0                                                        # the last scene stands here, in front of a blurred neon picture
 HX = 60.0                                                         # the school hallway stands here
 
 
@@ -146,20 +146,68 @@ ZG = Z0 + RUN_V * (TP - T_L); ZE = ZG + 0.25                      # grabbed here
 bz = track((T_L - 0.2, Z0 - 0.2 * RUN_V), (TP, ZG, "lin"), (TP + 0.10, ZG + 0.62, "out"), (TP + 0.42, ZE, "io"))
 NO, BYAW, NYAW = V(HX + 0.80, 0, ZE - 2.75), math.atan2(0.80, -2.75), math.atan2(-0.80, 2.75)          # the noob behind him, and the ways they face each other
 kick_ = lambda x, up, d: 0.0 if x <= 0 else min(1.0, x / up) * math.exp(-max(0.0, x - up) / d)
-JABS = [(T_P + BEAT / 2 * k, "rl"[k % 2]) for k in range(int(round((T_AU - T_P) / BEAT * 2)))]                              # two punches a kick, right, left, right ...
-AURA = [T_AU + 0.02 + BEAT / 4 * k for k in range(int((DUR - T_AU) / BEAT * 4) + 2)]                                          # four a kick
 rj = random.Random(5); RV = [V(rj.uniform(-1, 1), rj.uniform(-0.6, 1.2), rj.uniform(-1, 1)) for _ in range(400)]
-HB = V(HX, 4.6 * B.s, ZE); _d = (NO - V(HX, 0, ZE)) / 2.864; FIST_AT = lambda s, k: HB + _d * 1.06 + V(0.13 if s == "r" else -0.13, 0.05 + 0.10 * RV[k][0], 0)       # knuckles on his face
-AN, AB = V(AX + 0.76, 0, 0), V(AX - 0.45, 0, -2.10); ABYAW = 0.35; UP = V(0, 0.50, 0); HAB = AB + UP + V(0, 4.6 * B.s, 0); _a = ry(-0.60) @ V(0, 0, 1)
-AIMS = [("face", HAB + _a * 1.0 + [0, -0.32, 0]), ("hook", HAB + ry(-1.0) @ V(0, 0, 1.0) + [0, -0.15, 0]), ("face", HAB + _a * 1.0 + [0, -0.45, 0]), ("chin", HAB + ry(0.0) @ V(0, 0, 0.90) + [0, -0.85, 0]), ("face", HAB + ry(-0.95) @ V(0, 0, 1.0) + [0, -0.25, 0]), ("chest", AB + UP + V(0, 3.6, 0) + ry(0.1) @ V(0, 0, 0.95)), ("face", HAB + _a * 1.0 + [0, -0.38, 0])]      # from the side and from below: his face stays in view
-aura_aim = lambda k: AIMS[(k * 3 + k // 7) % len(AIMS)]
+HB = V(HX, 4.6 * B.s, ZE); _d = (NO - V(HX, 0, ZE)) / 2.864; _e = ry(NYAW) @ V(1, 0, 0)                               # his head's place, the way to the noob, the noob's left
+# both fists: a heavy one on every kick, in between a flurry; no two gaps the same, no two blows alike
+_fl = [[0, .13, .21, .36], [0, .085, .17, .255, .34, .425], [0, .17, .26, .33, .41], [0, .10, .28, .37], [0, .075, .15, .23, .39], [0, .19, .27, .35, .43], [0, .09, .175, .30, .37, .44], [0, .12, .20, .27, .34, .41]]
+_kd = ["jab", "hook", "jab", "upper", "over", "jab", "hook", "over", "jab", "hook", "upper", "jab", "over"]
+JABS = [{"h": T_P + BEAT * i + o, "s": "rl"[k % 2], "kind": _kd[k % len(_kd)], "heavy": o == 0, "dur": 0.045 + 0.035 * abs(RV[k][0]) + 0.03 * (o == 0)} for k, (i, o) in enumerate((i, o) for i, L in enumerate(_fl) for o in L)]
+# the last scene: the right fist alone, quick and uneven
+_g = [.12, .10, .19, .11, .14, .23, .10, .12, .16, .11, .21, .13, .10, .17, .12, .26, .11, .13, .10, .18, .14, .11, .20, .12, .15, .11, .22]; _ak = ["over", "side", "upper", "over", "side", "over", "upper", "side"]
+AURA = [{"h": h, "s": "r", "kind": _ak[k % 8], "heavy": k % 4 == 0, "dur": 0.05 + 0.03 * abs(RV[k + 60][0])} for k, h in enumerate(np.cumsum([T_AU + 0.06] + _g)) if h < DUR + 0.3]
+AN, AB = V(HX + 0.55, 0, ZE - 2.4), V(HX - 1.05, 0, ZE - 4.75); ABYAW = 0.06                                                    # the last scene, same hallway: the bully behind his right shoulder
+COCK = {"jab": ([1.40, 0.45, 0.45], None), "hook": ([2.55, 0.75, 0.30], [2.45, 1.0, 1.7]), "upper": ([1.45, -0.95, 0.75], [1.05, -0.5, 1.9]), "over": ([2.10, 2.0, 0.25], [1.5, 2.3, 1.6]),
+        "a_over": ([2.05, 2.25, 0.35], [2.1, 2.2, -1.2]), "a_side": ([3.15, 0.75, 0.15], [3.0, 1.1, -1.2]), "a_upper": ([2.25, -1.0, 0.10], [2.2, -0.6, -1.5])}      # where a fist winds up, and the bend in its way in (torso frame, mirrored for the right)
+STICK = 0.022
 
 
-def jab(c, p, pos, yaw, s, t, hits, cock):
-    """A fist that is on its target at every hit and pulls back to `cock` (in the torso's frame) in between: out quickly, a short wait, in fast."""
-    C = c.point(p, pos, yaw, "root", cock); a = [h for h in hits if h[0] <= t]; z = [h for h in hits if h[0] > t]; T = hits[1][0] - hits[0][0]
-    t0, F0 = a[-1] if a else (z[0][0] - T, C); t1, F1 = z[0] if z else (t0 + T, C); u = clip((t - t0) / (t1 - t0)); q = EASES["out"](clip(u / 0.42)); v = clip((u - 0.62) / 0.38) ** 2
-    return c.reach(p, pos, yaw, s, (F0 * (1 - q) + C * q) * (1 - v) + F1 * v, slack=0.85)
+def limb(c, p, pos, yaw, s, target, slack=0.85):
+    """An arm to a world point by the shortest turn from hanging down, so it never spins about its own length."""
+    A, o = c.torso(p, pos, yaw); sd = 1 if s == "l" else -1; sh = o + A @ (PIV[s + "sh"] - PIV["root"]) * c.s; v = A.T @ (np.array(target, float) - sh) / c.s; n = np.linalg.norm(v); d = v / n; k = max(-slack, min(slack, n - 1.65))
+    turn(p, s, d)
+    for i, ax in enumerate("XYZ"):
+        p[s + "Arm" + ax] = float(d[i] * k)
+    return abs(n - 1.65 - k) * c.s
+
+
+def turn(p, s, d):
+    d = np.array(d, float); d = d / np.linalg.norm(d); a = V(0, -1, 0); x = np.cross(a, d); K = np.array([[0, -x[2], x[1]], [x[2], 0, -x[0]], [-x[1], x[0], 0]]); L = np.eye(3) + K + K @ K / max(1e-6, 1 + a @ d); sd = 1 if s == "l" else -1
+    p[s + "ArmP"], p[s + "ArmR"], p[s + "ArmT"] = -math.asin(max(-1, min(1, L[2, 1]))), sd * math.atan2(-L[0, 1], L[1, 1]), -sd * math.atan2(-L[2, 0], L[2, 2])
+
+
+_ft = {}
+
+
+def fist_at(H, k):
+    """Where blow k lands: on the bully's face where it really is at that moment."""
+    q = H[k]; key = (q["h"], q["s"])
+    if key not in _ft:
+        c = B.point(*bully_b_end(q["h"] - 1e-4), "neck", [0, 0.6, 0]); sg = 1 if q["s"] == "l" else -1; j = RV[k + 150]
+        if H is AURA:
+            m = AN + V(-1.55, 0, 0) - c; m[1] = 0; m = m / np.linalg.norm(m); f = c + m * 0.62 + {"over": V(0.05, 0.30, 0), "side": V(-0.32, 0.0, -0.02), "upper": V(0.0, -0.40, 0)}[q["kind"]]
+        else:
+            f = c + {"jab": _d * 0.62 + _e * sg * 0.16, "hook": _d * 0.46 + _e * sg * 0.66, "upper": _d * 0.62 + _e * sg * 0.08 + V(0, -0.42, 0), "over": _d * 0.56 + _e * sg * 0.18 + V(0, 0.36, 0)}[q["kind"]] + V(0, 0.08 * j[0], 0)
+        _ft[key] = f
+    return _ft[key]
+
+
+def punch(c, p, pos, yaw, s, t, H):
+    """The fist of side s: stays on the face for a blink, snaps back, winds up its own way, and comes in along its own curve."""
+    sg = 1 if s == "l" else -1; I = [k for k, q in enumerate(H) if q["s"] == s]; a = [k for k in I if H[k]["h"] <= t]; z = [k for k in I if H[k]["h"] > t]; W_ = lambda v: c.point(p, pos, yaw, "root", V(sg * v[0], v[1], v[2]))
+    pre = "a_" if H is AURA else ""; zk = H[z[0]] if z else None; ck, ct = COCK[pre + (zk["kind"] if zk else "over" if pre else "jab")]
+    if a and t < H[a[-1]]["h"] + STICK:
+        return limb(c, p, pos, yaw, s, fist_at(H, a[-1]))
+    t0 = H[a[-1]]["h"] + STICK if a else t - 1; T = (zk["h"] - t0) if zk else 9; amp = max(0.62, clip(T / 0.24)); C = W_(ck)
+    if not pre:
+        C = C * amp + W_([1.35, 0.55, 1.05]) * (1 - amp)
+    F0 = fist_at(H, a[-1]) if a else C; ds = min(zk["dur"], 0.5 * T) if zk else 0; q = EASES["out"](clip((t - t0) / max(1e-3, min(0.11, T - ds)))) if a else 1.0
+    if pre and a and q < 1:                                       # back out round his own shoulder, never through his body
+        M_ = W_([3.0, 0.9, -0.8]); P_ = F0 * (1 - q) ** 2 + M_ * 2 * q * (1 - q) + C * q * q
+    else:
+        P_ = F0 * (1 - q) + C * q
+    if zk and t > zk["h"] - ds:
+        v = clip((t - zk["h"] + ds) / ds) ** 1.5; F1 = fist_at(H, z[0]); M_ = W_(ct) if ct else (P_ + F1) / 2; P_ = P_ * (1 - v) ** 2 + M_ * 2 * v * (1 - v) + F1 * v * v
+    return limb(c, p, pos, yaw, s, P_)
 
 
 def noob_after(t):
@@ -168,32 +216,65 @@ def noob_after(t):
         return p, FAR, 0.0
     if t >= T_AU:
         return noob_aura(t)
-    grab = smooth((t - TP + 0.10) / 0.09) * (1 - smooth((t - FACE + 0.02) / 0.14)); mv = clip((T_P - 0.16 - t) / -0.16); pos = V(NO[0], 0, bz(t) - 2.75)
+    grab = smooth((t - TP + 0.10) / 0.09) * (1 - smooth((t - FACE + 0.02) / 0.14)); mv = clip((T_P - 0.16 - t) / -0.16); pos = V(NO[0], 0, bz(t) - 2.75) - _d * (0.38 if t >= T_P else 0)      # a step nearer for the fists
     p["twist"] = 0.45 * grab; p["lean"] += 0.16 * grab
     p["headRoll"] = 0.34 * EASES["back"](clip((t - TILT) / 0.34)) * (1 - 0.65 * mv); p["headPitch"] += 0.10 * smooth((t - T_DK) / 1.2); p["headYaw"] = 0.30 * (1 - mv) * (t > FACE - 0.1) * smooth((t - FACE) / 0.3)
     if t > T_P - 0.4:                                             # shoulders swing with every punch
-        tw = track((T_P - 0.36, 0.0), (T_P - 0.12, -0.35), *[(h, 0.42 if s == "r" else -0.42, "io") for h, s in JABS], (T_AU + 0.3, 0.42)); p["twist"] = tw(t); p["headYaw"] -= 0.7 * p["twist"]; p["lean"] = 0.03 + 0.17 * mv; p["headRoll"] += 0.05 * S(t * 12.4)
+        tw = track((T_P - 0.36, 0.0), (T_P - 0.12, -0.30), *[(q["h"], (0.34 if q["heavy"] else 0.20) * (1 if q["s"] == "r" else -1), "io") for q in JABS], (T_AU + 0.3, 0.3)); p["twist"] = tw(t); p["headYaw"] -= 0.7 * p["twist"]; p["lean"] = 0.03 + 0.17 * mv; p["headRoll"] += 0.05 * S(t * 12.4)
     pos = stand(N, p, pos, NYAW, spots(N, pos, NYAW, 0.62))
     if grab > 0:
         N.reach(p, pos, NYAW, "r", B.point(*bully_b_after(t), "root", [0.18, 0.92, -0.75]), grab, slack=0.75)
     if mv > 0:
         for s, sg in (("l", 1), ("r", -1)):
-            q = dict(p); jab(N, q, pos, NYAW, s, t, [(h, FIST_AT(s, k)) for k, (h, w) in enumerate(JABS) if w == s], [sg * 1.55, 0.55, 0.95]); d0, d1 = R6.armdir(p, s), R6.armdir(q, s); w = smooth(mv); R6.aim(p, s, d0 * (1 - w) + d1 * w)
-            for ax in "XYZ":
-                p[s + "Arm" + ax] = q[s + "Arm" + ax] * w
+            q = dict(p); punch(N, q, pos, NYAW, s, t, JABS); w = smooth(mv); d0, d1 = N.point(p, pos, NYAW, s + "sh", [0, -1.65, 0]), N.point(q, pos, NYAW, s + "sh", [0, -1.65, 0]); m = limb(N, p, pos, NYAW, s, d0 * (1 - w) + d1 * w)
     return p, pos, NYAW
 
 
-a_hand = track((0, [0.55, -0.55, 1.05]), (0.15, [0.50, -0.30, 1.10]), (0.21, [0.42, 0.50, 1.22], "io"), (0.27, [0.40, 0.55, 1.22]), (0.36, [0.40, 1.12, 1.08], "io"), (0.56, [0.42, 1.22, 1.00]), (0.68, [0.45, 1.62, 0.55], "io"), (1.0, [0.50, 1.70, 0.20]))      # his left hand, from the neck: under the chin, over the face, up into the hair
-a_pitch, a_roll, a_x = track((0, 0.08), (0.27, 0.12), (0.45, 0.02), (0.70, -0.16), (1.0, -0.30)), track((0, 0.0), (0.27, -0.03), (0.60, -0.08), (1.0, -0.20)), track((0, 0.0), (0.5, 0.0), (1.0, 0.0))
+# ---- the head wipe (as the reference runs a hand through his hair; the noob is bald): left arm's way (torso frame), its twist and the lifted shoulder; how far it sits from the head is solved
+RUB_D = track((0, [-0.52, 0.42, 0.74]), (0.20, [-0.52, 0.46, 0.72]), (0.50, [-0.56, 0.56, 0.61]), (0.80, [-0.64, 0.62, 0.45]), (1.15, [-0.74, 0.66, 0.02]), (1.50, [-0.68, 0.66, 0.32]), (1.85, [-0.74, 0.66, 0.02]), (2.20, [-0.68, 0.66, 0.32]), (2.55, [-0.74, 0.66, 0.02]), (2.90, [-0.68, 0.66, 0.32]), (3.25, [-0.74, 0.66, 0.02]), (3.60, [-0.68, 0.66, 0.32]))      # up the face, then back and forth over the top
+RUB_T = track((0, 0.04), (0.50, -0.10), (0.80, -0.08), (1.15, 0.0))
+RUB_S = track((0, [0.10, 0.42, 0.10]), (0.48, [0.05, 0.38, 0.10]), (1.02, [0.05, 0.45, 0.10]), (1.35, [0.0, 0.50, 0.05]))
+RUB_N = track((0, [0.10, 0.0, 1.0]), (0.50, [0.12, 0.15, 1.0]), (0.80, [0.30, 0.60, 0.72]), (1.15, [0.42, 0.90, 0.06]), (1.50, [0.40, 0.84, 0.36]), (1.85, [0.42, 0.90, 0.06]), (2.20, [0.40, 0.84, 0.36]), (2.55, [0.42, 0.90, 0.06]), (2.90, [0.40, 0.84, 0.36]), (3.25, [0.42, 0.90, 0.06]), (3.60, [0.40, 0.84, 0.36]))                    # the way out of the head there
+
+
+def _head():
+    """The real head of the rig as a set of planes (from the neck), and points all over an arm's lower part."""
+    raw = open(os.path.join(ROOT, "assets", "RobloxRig.glb"), "rb").read(); n = int.from_bytes(raw[12:16], "little"); js = json.loads(raw[20:20 + n]); bn = raw[28 + n:]; a = js["accessors"][js["meshes"][0]["primitives"][0]["attributes"]["POSITION"]]; w = js["bufferViews"][a["bufferView"]]
+    P = np.frombuffer(bn, "<f4", a["count"] * 3, w.get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(-1, 3).astype(float); P = P[(P[:, 1] > 4.1) & (abs(P[:, 0]) < 0.61)] - [0, 4, 0]
+    k = np.arange(160) + 0.5; ph, th = np.arccos(1 - 2 * k / 160), PI * (1 + 5 ** 0.5) * k; D = np.r_[np.c_[np.cos(th) * np.sin(ph), np.cos(ph), np.sin(th) * np.sin(ph)], np.eye(3), -np.eye(3)]; e = np.linspace(-0.5, 0.5, 5)
+    arm = [[u, y, v] for y in np.linspace(-1.65, 0.0, 10) for q in e for u, v in ((q, 0.5), (q, -0.5), (0.5, q), (-0.5, q))] + [[u, -1.65, v] for u in e for v in e]
+    return D, (P @ D.T).max(0), np.array(arm, float)
+
+
+HEAD_D, HEAD_H, ARM_P = _head()
+
+
+def head_gap(p, pos, yaw, s="l"):
+    """Distance (studs, < 0 = inside) from an arm to his own head; also where on the head and where on the arm."""
+    A, o = N.joint(p, pos, yaw, "neck"); M, m = N.joint(p, pos, yaw, s + "sh"); L = (m + ARM_P @ M.T * N.s - o) @ A / N.s; d = (L @ HEAD_D.T - HEAD_H).max(1); k = d.argmin(); return d[k], L[k], ARM_P[k]
+
+
+def rub(p, pos, yaw, x):
+    """The left hand on his head, touching it at every moment."""
+    d, tw, so, nn = (np.array(q(x), float) for q in (RUB_D, RUB_T, RUB_S, RUB_N)); d = d / np.linalg.norm(d); nn = nn / np.linalg.norm(nn); turn(p, "l", d); p["lArmT"] += float(tw); lo, hi = -0.8, 0.9
+    for _ in range(11):
+        k = (lo + hi) / 2; o = so + nn * k; p["lArmX"], p["lArmY"], p["lArmZ"] = (float(v) for v in o)
+        lo, hi = (k, hi) if head_gap(p, pos, yaw)[0] < -0.012 else (lo, k)
+
+
+a_pitch, a_roll, a_x = track((0, 0.08), (0.20, 0.12), (0.42, 0.02), (1.0, -0.14)), track((0, 0.0), (0.20, -0.03), (0.42, -0.30), (1.0, -0.42)), track((0, 0.0), (0.5, 0.0), (1.0, 0.0))
+
+
+@functools.lru_cache(None)
+def _aura(t):
+    """Facing the camera, eyes shut, left hand wiping up his face and over his bald head, while the right fist keeps hitting the other one without a look."""
+    u = min(1.0, (t - T_AU) / 3.3); q_ = S(t * 1.7) * smooth((t - T_AU - 2.6) / 0.8)
+    p = dict(lean=-0.03 - 0.04 * u, tilt=-0.02 - 0.02 * u, twist=-0.34 + 0.015 * S(t * 2.1), headPitch=float(a_pitch(u)) + 0.03 * q_, headYaw=0.30, headRoll=float(a_roll(u)) + 0.02 * S(t * 1.1), lLegR=0.05, rLegR=0.05); pos = AN      # his body stays calm: only the arm works
+    pos = stand(N, p, pos, 0.0, spots(N, pos, 0.0, 0.6)); punch(N, p, pos, 0.0, "r", t, AURA); rub(p, pos, 0.0, t - T_AU); return p, pos, 0.0
 
 
 def noob_aura(t):
-    """Facing the camera, eyes shut, hand going up his face into his hair, while the right fist keeps hitting the other one without a look."""
-    u = min(1.0, (t - T_AU) / 3.3); q_ = S(t * 1.7) * smooth((t - T_AU - 2.6) / 0.8); w = sum((-1) ** k * kick_(t - h, 0.03, 0.07) for k, h in enumerate(AURA) if 0 < t - h < 0.5)
-    p = dict(lean=-0.04 - 0.06 * u, tilt=-0.03 - 0.03 * u + 0.015 * w, twist=-0.16 + 0.05 * w, headPitch=float(a_pitch(u)) + 0.035 * q_, headYaw=0.12, headRoll=float(a_roll(u)) + 0.03 * S(t * 1.1) * smooth((t - T_AU - 2.6) / 0.8), lLegR=0.05, rLegR=0.05); pos = AN + [float(a_x(u)), 0, 0]
-    pos = stand(N, p, pos, 0.0, spots(N, pos, 0.0, 0.6)); jab(N, p, pos, 0.0, "r", t, [(h, aura_aim(k)[1]) for k, h in enumerate(AURA)], [-2.05, -0.15, 0.30])
-    N.reach(p, pos, 0.0, "l", N.point(p, pos, 0.0, "neck", a_hand(u)), slack=0.6); return p, pos, 0.0
+    p, pos, yaw = _aura(round(float(t), 6)); return dict(p), pos.copy(), yaw
 
 
 # ============================================================ bully A (slaps, gets slammed; beside the noob and a little in front, screen left)
@@ -328,23 +409,23 @@ def bully_b_after(t):
 def bully_b_end(t):
     if t >= T_AU:                                                 # the last scene: a punch bag, arms and head thrown about by every hit
         p = {"lean": -0.16, "headPitch": -0.14, "headYaw": 0.0, "headRoll": 0.0, "tilt": 0.03, "twist": 0.0, "lLegR": 0.05, "rLegR": 0.05}; al, ar = V(0.95, 0.25, 0.10), V(-0.85, -0.20, 0.30); off = V(0, 0, 0)
-        for k, h in enumerate(AURA):
-            x = t - h
+        for k, q in enumerate(AURA):
+            x = t - q["h"]
             if 0 < x < 1.2:
-                w, z, q = kick_(x, 0.03, 0.10), RV[k + 60], aura_aim(k)[0]; f = q in ("face", "hook", "chin")
-                p["headYaw"] += w * (0.75 * (-1 if q != "hook" else 1) * (0.6 + 0.4 * z[0]) if f else 0.15 * z[0]); p["headPitch"] += w * (-0.55 if q == "chin" else -0.25 if f else 0.55); p["headRoll"] += w * 0.40 * z[2]; p["lean"] += w * (-0.16 if f else 0.22); p["twist"] += w * 0.25 * z[0]; p["tilt"] += w * 0.05 * z[2]
-                w = kick_(x, 0.05, 0.22); al = al + 0.95 * w * z * [1, 1, 0.7]; ar = ar + 0.95 * w * RV[k + 200] * [1, 1, 0.7]; off = off + V(0.02, 0, -0.06) * w
-        pos = stand(B, p, AB + off, ABYAW, spots(B, AB, ABYAW, 0.6)) + UP; R6.aim(p, "l", al); R6.aim(p, "r", ar); return p, pos, ABYAW
+                m = (1.0 if q["heavy"] else 0.6); w, z, kd = m * kick_(x, 0.03, 0.09), RV[k + 60], q["kind"]
+                p["headYaw"] += w * {"over": 0.35, "side": 0.75, "upper": -0.20}[kd]; p["headPitch"] += w * {"over": 0.30, "side": -0.15, "upper": -0.60}[kd]; p["headRoll"] += w * 0.35 * z[2]; p["lean"] -= 0.12 * w; p["twist"] += w * 0.22 * z[0]
+                w = m * kick_(x, 0.05, 0.20); al = al + 0.8 * w * z * [1, 1, 0.7]; ar = ar + 0.8 * w * RV[k + 200] * [1, 1, 0.7]
+        pos = stand(B, p, AB, ABYAW, spots(B, AB, ABYAW, 0.6)); turn(p, "l", al); turn(p, "r", ar); return p, pos, ABYAW
     yaw = float(h_yaw(t)); a0 = V(HX, 0, float(bz(t))); fz = smooth((t - FACE - 0.42) / 0.12); tr = 0.02 * S(t * 47) * fz
     p = {"lean": -0.12 * fz, "headPitch": -0.12 * (1 - fz) - 0.03 * fz, "headYaw": 0.55 * (1 - smooth((t - FACE - 0.15) / 0.25)) + tr, "headRoll": 0.02 * S(t * 41) * fz, "tilt": 0.02 * S(t * 3), "twist": 0.0}
     al, ar = V(0.30, -0.9, 0.35) * (1 - fz) + V(0.32, -0.72 + 2 * tr, 0.45) * fz, V(-0.30, -0.9, 0.35) * (1 - fz) + V(-0.32, -0.72 - 2 * tr, 0.45) * fz; off = V(0, 0, 0); g = smooth((t - T_P) / 0.25)
-    al = al * (1 - g) + g * (V(0.65, 0.05 + 0.60 * S(t * 12.5), 0.45 * S(t * 9.1 + 1) + 0.15) if t > T_P3 else V(0.55, -0.75 + 0.25 * S(t * 12.5), 0.45 * S(t * 9.1 + 1) - 0.70)); ar = ar * (1 - g) + g * V(-0.65, 0.10 + 0.60 * S(t * 11.3 + 2), 0.45 * S(t * 10.3) + (-0.75 if t > T_P3 else 0.15))      # the arm on the camera's side thrashes behind him, so his face stays in view
-    for k, (h, s) in enumerate(JABS):                             # hit from the noob's right = his own left: the head goes the other way
-        x = t - h
+    al = al * (1 - g) + g * V(0.55, -0.75 + 0.25 * S(t * 12.5), 0.45 * S(t * 9.1 + 1) - 0.70); ar = ar * (1 - g) + g * V(-0.65, 0.10 + 0.60 * S(t * 11.3 + 2), 0.45 * S(t * 10.3) + 0.15)      # the arm on the camera's side thrashes behind him, so his face stays in view
+    for k, q in enumerate(JABS):                                  # hit from the noob's right = his own left: the head goes the other way
+        x = t - q["h"]
         if 0 < x < 1.2:
-            w, sg = kick_(x, 0.03, 0.10), -1 if s == "r" else 1; p["headYaw"] += 0.62 * sg * w; p["headPitch"] -= 0.28 * w; p["headRoll"] -= 0.22 * sg * w; p["lean"] -= 0.14 * w; p["twist"] += 0.26 * sg * w; off = off - _d * 0.12 * w
-            w = kick_(x, 0.05, 0.20); al = al + (0.6 if t > T_P3 else 0.2) * w * RV[k]; ar = ar + 0.6 * w * RV[k + 100]
-    pos = stand(B, p, a0 + off, yaw, spots(B, a0, yaw, 0.60)); R6.aim(p, "l", al); R6.aim(p, "r", ar); return p, pos, yaw
+            m = 1.0 if q["heavy"] else 0.55; w, sg, kd = m * kick_(x, 0.03, 0.09), -1 if q["s"] == "r" else 1, q["kind"]; p["headYaw"] += sg * w * {"jab": 0.30, "hook": 0.85, "upper": 0.10, "over": 0.35}[kd]; p["headPitch"] += w * {"jab": -0.30, "hook": -0.10, "upper": -0.62, "over": 0.34}[kd]
+            p["headRoll"] -= 0.20 * sg * w; p["lean"] -= 0.10 * w; p["twist"] += 0.22 * sg * w; off = off - _d * 0.07 * w; w = m * kick_(x, 0.05, 0.18); al = al + 0.2 * w * RV[k]; ar = ar + 0.6 * w * RV[k + 100]
+    pos = stand(B, p, a0 + off, yaw, spots(B, a0, yaw, 0.60)); turn(p, "l", al); turn(p, "r", ar); return p, pos, yaw
 
 
 # ============================================================ three students at the door, each in a pose of their own; the bully goes right through them
@@ -396,8 +477,10 @@ for f in (bully_a, bully_b):
     print("  wrist misses", f.__name__, [f"{k}:{v}" for k, v in f.__defaults__[1]["log"].items() if v > 0.05][::12])
 for k, c, a_, b_ in (("bullyA", A, 2.3, 5.9), ("bullyB", B, 0.0, 6.1)):           # while they laugh the soles must not move
     f = [[c.point(*q, s, [0, -2, 0]) for s in ("lhip", "rhip")] for t, q in tl[k] if a_ <= t <= b_]; print(f"  {k}: feet move {max(np.linalg.norm(np.array(x) - np.array(f[0]), axis=1).max() for x in f):.4f} studs while laughing")
-actions, moves = [], []
+fine = [T_P - 0.3 + i / 240 for i in range(int((DUR + 0.05 - T_P + 0.3) * 240)) if i % 4]; actions, moves = [], []
 for k, L in tl.items():
+    if k in ("noob", "bullyB"):
+        L = sorted(L + [(t, noob_after(t) if k == "noob" else bully_b_after(t)) for t in fine], key=lambda z: z[0])
     ks = [{"t": round(t + 1, 5), "ease": "linear", **{q: round(float(p.get(q, 0.0)), 4) for q in KEYS}} for t, (p, _, _) in L]; actions.append({"char": k, "anim": "keys", "start": -1, "end": 99, "fade": 0.001, "breathe": 0, "keys": [{**ks[0], "t": 0}, *ks]})      # starts a second early: the very first frame is already the pose
     moves += [{"char": k, "t": round(t, 5), "pos": [round(float(v), 4) for v in pos], "yaw": round(float(yaw), 4), "faceDir": False, "ease": "linear"} for t, (_, pos, yaw) in L]
 
@@ -467,8 +550,6 @@ for id_, x, y in (("slapmark", 0, 0),):                          # a puff off th
 
 L_ = lambda v: [round(float(q), 3) for q in v]
 
-PROPS.append({"size": [9.5, 15, 0], "pos": [AX, 4.6, -4.8], "rotY": PI, "decal": "/assets/props/toilet/neon_blur.png", "unlit": True, "noContact": True, "show": [T_AU, 99]})
-PROPS.append({"size": [16, 0.3, 14], "pos": [AX, -0.15, 1.5], "color": "#1A1450", "noContact": True, "floor": True, "show": [T_AU, 99]})
 # ============================================================ the school hallway: same warm lockers as behind the toilet door, and that blue door in its wall
 HALL, HA = hallway(HX)
 WARM = {"#6FB3AA": "#DE8453", "#67AAA1": "#D77A4A", "#78BBB1": "#E8935F", "#4C857E": "#8A4A2C", "#F3E6CB": "#E3D3AE", "#D9A78A": "#2F8F8C", "#B97F62": "#8C6A4A"}
@@ -478,10 +559,10 @@ for q in [q for q in HALL if q["size"][2] > 40 and q["size"][0] > 1 and q["size"
     HALL.remove(q); a, c = q["pos"][2] - q["size"][2] / 2, q["pos"][2] + q["size"][2] / 2
     HALL += [{**q, "size": [*q["size"][:2], round(z1 - z0, 3)], "pos": [*q["pos"][:2], round((z0 + z1) / 2, 3)]} for z0, z1 in ((a, DOOR[1] - 3.0), (DOOR[1] + 3.0, c))]
 for q in HALL:
-    q["color"] = WARM.get(q.get("color"), q.get("color")) or "#FFFFFF"; q["show"] = [T_L, T_AU]
+    q["color"] = WARM.get(q.get("color"), q.get("color")) or "#FFFFFF"; q["show"] = [T_L, 99]
 x0, z0 = DOOR
 for size, pos, col, kw in (([0.5, 7.9, 0.45], [x0 + 0.2, 3.95, z0 - 2.3], "#E9E4D4", {}), ([0.5, 7.9, 0.45], [x0 + 0.2, 3.95, z0 + 2.3], "#E9E4D4", {}), ([0.60, 0.45, 5.15], [x0 + 0.24, 8.20, z0], "#E9E4D4", {}), ([0.3, 7.7, 4.14], [x0 + 0.20, 3.93, z0], "#2D6FA3", {}), ([0.30, 1.1, 3.7], [x0 + 0.26, 0.75, z0], "#B9C4C4", {}), ([0.40, 1.5, 0.55], [x0 + 0.21, 3.9, z0 + 1.6], "#B9C4C4", {}), ([1.5, 1.5, 0], [x0 + 0.42, 5.7, z0], None, {"decal": "/assets/props/toilet/sign_boys.png", "letters": True, "rotY": -PI / 2})):
-    HALL.append({"size": size, "pos": L_(pos), "show": [T_L, T_AU], "noCollide": True, **({"color": col} if col else {}), **kw})
+    HALL.append({"size": size, "pos": L_(pos), "show": [T_L, 99], "noCollide": True, **({"color": col} if col else {}), **kw})
 from zfight import zfight_check  # noqa: E402
 HF = [q for q in HALL if q["size"][2]]; hz = zfight_check(HF); [print('   z-fight', HF[i]["size"], HF[i]["pos"], '|', HF[j]["size"], HF[j]["pos"]) for i, j, *_ in hz]; hz = hz if isinstance(hz, int) else len(hz); PROPS += HALL
 
@@ -490,9 +571,8 @@ head = lambda who, t: {"noob": N, "bullyA": A, "bullyB": B}[who].point(*tl[who][
 hA = head("bullyA", 5.55)
 DIM = {**SET["light"], "ambient": 0.34, "ambientSky": "#9FB4CC", "ambientGround": "#5A6A78", "key": 0.75, "keyColor": "#DCE6FF", "fill": 0.22, "rim": 1.5, "rimDir": [0.5, -0.5, 1], "exposure": 0.96, "vignette": 3.0}
 HALLWAY = {**HA["light"], "ambient": 0.46, "exposure": 0.92}
-HAUNT = {**HA["light"], "ambient": 0.50, "ambientSky": "#AEBBD6", "ambientGround": "#6E7488", "key": 0.65, "keyColor": "#B9CBF2", "fill": 0.30, "rim": 1.5, "rimDir": [0.4, -0.5, 1.0], "exposure": 1.08, "vignette": 3.0}
 SMILE = {**HA["light"], "ambient": 0.60, "exposure": 0.98, "fill": 0.40}
-HIT_L = {**HAUNT, "key": 0.35, "ambient": 0.42, "fill": 0.12, "rim": 0.8, "exposure": 0.97}
+HIT_L = {**HALLWAY, "ambient": 0.40, "fill": 0.12, "key": 0.7 * HALLWAY["key"], "exposure": 0.84}               # the usual hallway light, so that his face is not darker than its shadow makes it
 MOOD = {**SET["light"], "ambient": 0.46, "ambientSky": "#BFD0DC", "ambientGround": "#93A5A8", "key": 1.0, "fill": 0.26, "rim": 0.9, "exposure": 1.0}
 
 
@@ -527,12 +607,20 @@ zs = lambda t: float(bB2(t)[2])
 away_cam = dolly(T_L, T_L2, lambda t: V(HX, 0, zs(t)) + track((T_L, [-0.2, 3.6, -9.0]), (13.1, [2.6, 3.8, -8.2]), (T_L2, [3.4, 3.8, -6.6]))(t), lambda t: V((bx(t) + HX) / 2, 0, zs(t)) + [0, 3.15, 0.4], track((T_L, 57), (T_L2, 52)), track((T_L, 0.08), (T_L2, -0.05)))
 hall_cam = dolly(T_L2, T_SIDE, lambda t: V(HX, 0, zs(t)) + track((T_L2, [-1.5, 3.0, 6.9]), (T_SIDE, [-1.2, 3.4, 6.0]))(t), lambda t: V(HX, 0, zs(t)) + [0.0, 3.8, 0], track((T_L2, 52), (T_SIDE, 50)), track((T_L2, -0.05), (T_SIDE, 0.05)))
 side_cam = dolly(T_SIDE, T_SM, lambda t: V(HX, 0, zs(t)) + track((T_SIDE, [4.5, 4.9, 2.4]), (TP - 0.05, [4.5, 5.2, 1.5]), (TP + 0.12, [4.3, 5.5, -1.0], "io"), (T_SM, [4.2, 5.4, -1.1]))(t), lambda t: V(HX, 0, zs(t)) + track((T_SIDE, [0, 4.2, 0.95]), (TP, [0, 4.3, 0.80]), (TP + 0.12, [0, 4.35, 0.12], "io"), (T_SM, [0, 4.4, 0.05]))(t), track((T_SIDE, 52), (TP, 50), (TP + 0.12, 46, "out"), (T_SM, 45)), track((T_SIDE, 0.05), (T_SM, -0.03)))
-soft_n = soft("noob", 0.08); smile_cam = dolly(T_SM, T_P, lambda t: HB + _d * track((T_SM, -0.32), (TILT, -0.12), (T_P, 0.28))(t) + [0, 0.40, 0], lambda t: NO + [0.02, 4.62, 0] + (soft_n(t) - soft_n(TILT)) * 0.5, track((T_SM, 46), (T_P, 41)), track((T_SM, -0.05), (T_P, 0.04)))
-jab1 = dolly(T_P, T_P2, track((T_P, [HX - 5.0, 4.3, ZE - 2.7]), (T_P2, [HX - 4.7, 4.4, ZE - 2.4])), track((T_P, [HX + 0.35, 3.85, ZE - 0.75]), (T_P2, [HX + 0.35, 4.0, ZE - 0.70])), track((T_P, 68), (T_P2, 64)), track((T_P, 0.05), (T_P2, -0.05)))
-jab2 = dolly(T_P2, T_P3, track((T_P2, [HX - 2.6, 5.7, ZE - 3.3]), (T_P3, [HX - 2.4, 5.6, ZE - 3.0])), lambda t: HB + [-0.25, -0.25, 0.05], track((T_P2, 47), (T_P3, 44)), track((T_P2, -0.06), (T_P3, 0.04)))
-jab3 = dolly(T_P3, T_AU, track((T_P3, [HX + 4.5, 5.9, ZE - 4.4]), (T_AU, [HX + 4.2, 5.8, ZE - 4.0])), track((T_P3, [HX + 0.25, 4.25, ZE - 1.05]), (T_AU, [HX + 0.22, 4.35, ZE - 0.95])), track((T_P3, 56), (T_AU, 52)), track((T_P3, 0.06), (T_AU, -0.06)))
-eC = soft("noob", 0.20); aX = lambda t: 0.5 * float(eC(T_AU + 0.05)[0] + eC(max(t, T_AU + 0.05))[0]) - 0.42; aura_cam = dolly(T_AU, DUR + 0.1, lambda t: [aX(t), 4.75, float(track((T_AU, 6.2), (DUR, 5.7))(t))], lambda t: [aX(t), 4.55, 0], track((T_AU, 39.5), (DUR, 39)), track((T_AU, 0.0), (DUR, 0.05)))              # close: his head and the top of his torso, the bully's face beside it
-NEON = {"ambient": 0.62, "ambientSky": "#B9A2FF", "ambientGround": "#6A3FB0", "key": 0.8, "keyColor": "#FFC4F0", "keyDir": [0.5, -0.5, -0.7], "fill": 0.30, "fillColor": "#B8A8FF", "rim": 1.8, "rimDir": [-0.6, -0.3, 1.0], "exposure": 1.02}
+soft_n = soft("noob", 0.08); smile_cam = dolly(T_SM, T_P, lambda t: HB + _d * track((T_SM, -3.0), (TILT, -2.7), (T_P, -2.1))(t) + [0, 0.25, 0], lambda t: NO + [0.02, 4.10, 0] + (soft_n(t) - soft_n(TILT)) * 0.5, track((T_SM, 48), (T_P, 45)), track((T_SM, -0.05), (T_P, 0.04)))      # far enough for his head and chest
+
+
+def fist_blur():
+    """True motion blur while fists fly: as many sub-frames as the faster hand needs in that frame, so that it is a smear and not a row of ghosts."""
+    out = []; sh = 0.013; F = lambda t: [N.point(*noob_after(t), s + "sh", [0, -1.65, 0]) for s in "lr"]
+    for i in range(int(math.ceil((T_P + 0.02) * FPS)), int(DUR * FPS) + 1):
+        t = i / FPS; a, m, z = F(t - sh / 2), F(t), F(t + sh / 2); d = max(np.linalg.norm(m[k] - a[k]) + np.linalg.norm(z[k] - m[k]) for k in (0, 1))
+        out.append({"t": [round(t - 0.004, 4), round(t + 0.004, 4)], "samples": int(max(2, min(14, math.ceil(d / 0.08)))), "shutter": sh})
+    return out
+
+
+jab_cam = dolly(T_P, T_AU, track((T_P, [HX - 5.0, 4.8, ZE - 2.6]), (T_AU, [HX - 4.75, 4.7, ZE - 2.3])), track((T_P, [HX + 0.35, 3.95, ZE - 1.02]), (T_AU, [HX + 0.30, 4.1, ZE - 0.98])), track((T_P, 80), (T_AU, 76)), track((T_P, 0.05), (T_AU, -0.05)))      # all the punches in one shot
+aura_cam = dolly(T_AU, DUR + 0.1, track((T_AU, AN + [-0.45, 6.75, 2.75]), (DUR, AN + [-0.40, 6.65, 2.50])), track((T_AU, AN + [-0.30, 5.35, 0]), (DUR, AN + [-0.22, 5.30, 0])), track((T_AU, 84), (DUR, 86)), track((T_AU, 0.0), (DUR, 0.05)))      # high, close and very wide: everything stretches
 shots = [
     {"start": 0, **chase(0, T_B, [0.30, -0.95, 3.7], [0.0, -0.28, 3.2], 42, 38, aim=(0, -0.10, 0)), "focus": "noob"},
     {"start": T_B, "pos": [0.45, 2.6, 10.2], "endPos": [0.1, 2.5, 9.6], "target": [-0.10, 3.25, 0], "endTarget": [-0.05, 3.15, 0], "fov": 62, "focus": "noob", "follow": False, "in": "whip", "whipDir": "left"},
@@ -547,20 +635,18 @@ shots = [
     {"start": T_L, **away_cam, "focus": "bullyB", "light": HALLWAY, "in": "whip", "whipDir": "right"},
     {"start": T_L2, **hall_cam, "focus": "bullyB", "light": HALLWAY, "in": "whip", "whipDir": "left"},
     {"start": T_SIDE, **side_cam, "focus": "bullyB", "light": HALLWAY, "in": "whip", "whipDir": "right"},
-    {"start": T_SM, **smile_cam, "pov": "bullyB", "focus": "noob", "light": SMILE, "in": "whip", "whipDir": "left"},
-    {"start": T_P, **jab1, "focus": "bullyB", "light": HIT_L, "in": "whip", "whipDir": "right"},
-    {"start": T_P2, **jab2, "focus": "bullyB", "light": HIT_L, "in": "whip", "whipDir": "left"},
-    {"start": T_P3, **jab3, "focus": "bullyB", "light": {**HIT_L, "key": 0.15, "exposure": 0.90}, "in": "whip", "whipDir": "right"},
-    {"start": T_AU, **aura_cam, "focus": "noob", "light": NEON, "in": "whip", "whipDir": "left"},
+    {"start": T_SM, **smile_cam, "require": ["noob"], "focus": "noob", "light": SMILE, "in": "whip", "whipDir": "left"},
+    {"start": T_P, **jab_cam, "focus": "bullyB", "light": HIT_L, "in": "whip", "whipDir": "right"},
+    {"start": T_AU, **aura_cam, "focus": "noob", "light": HALLWAY, "in": "whip", "whipDir": "left"},
 ]
 everyone = list(tl)
 # the red neon line behind the glowing eye
-EYE = {"l": [0.167, 0.81, 0.70], "r": [-0.175, 0.845, 0.70]}; trails = []                  # from the neck, on the front of the face
+EYE = {"l": [0.167, 0.81, 0.70], "r": [-0.215, 0.80, 0.64]}; trails = []                  # from the neck, on the front of the face
 for s, spans in (("r", ((T_POV, T_E),)),):
     for t0, t1 in spans:
         L = [(t, q) for t, q in tl["noob"] if t0 - 1e-6 <= t < t1 + (0.05 if t1 == DUR else -1e-6)]; Q = np.array([N.point(*q, "neck", EYE[s]) for t, q in L]); n = len(Q)
-        Q = np.array([Q[max(0, i - m):i + m + 1].mean(0) for i in range(n) for m in [min(4, i, n - 1 - i)]])                     # smoothed: the tremble of the head draws no spikes
-        trails.append({"path": [[round(t, 4), round(scene(t), 5), *(round(float(v), 4) for v in q)] for (t, _), q in zip(L, Q)], "len": 0.55, "width": 0.40, "color": "#FF1022"})
+        Q = np.array([Q[max(0, i - m):i + m + 1].mean(0) for i in range(n) for m in [min(1, i, n - 1 - i)]])                     # smoothed: the tremble of the head draws no spikes
+        trails.append({"path": [[round(t, 4), round(scene(t), 5), *(round(float(v), 4) for v in q)] for (t, _), q in zip(L, Q)], "len": 0.55, "width": 1.20, "round": True, "color": "#FF1022"})
 shots = [{"type": "medium", "move": "static", "require": everyone, **({"whipLen": 0.12, "whipEase": "inOutBack"} if s.get("in") == "whip" else {}), **s} for s in shots]
 
 
@@ -574,18 +660,18 @@ skin = lambda c: {"head": c, "arms": c, "legs": c, "skin": c}
 who = lambda k, **kw: {"position": L_(tl[k][0][1][1]), "rotationY": round(float(tl[k][0][1][2]), 4), "autoWalk": False, "bob": False, "talkFace": False, **kw}
 pk = lambda k, sk, hair, fem=False, **kw: who(k, scale=SC[k], outfit="femaleStudent" if fem else "maleStudent", **({} if fem else {"outfitLift": 1.7}), colors=skin(sk), accessories=[*hair] if isinstance(hair, list) else [hair], **({"body": "female"} if fem else {}), **kw)
 script = {
-    "fps": FPS, "duration": DUR, "lighting": "skit", "lightingOverrides": SET["light"], "lights": SET["lights"] + HA["lights"], "handheld": 1.5, "sway": 0.06, "trails": trails, "blurAt": [{"t": [WIND + 0.02, HIT + 0.012], "samples": 8, "shutter": 0.022}], "propSpecular": 0.12, "environment": {"groundY": -1.5, "fog": False}, "captions": False, "autoFrame": False, "transitions": False, "ease": "quad", "motionBlur": 1, "motionBlurOn": "in",
+    "fps": FPS, "duration": DUR, "lighting": "skit", "lightingOverrides": SET["light"], "lights": SET["lights"] + HA["lights"], "handheld": 1.5, "sway": 0.06, "trails": trails, "echoes": [{"t": LOOK + 0.12, "len": 0.40, "scale": 1.45, "alpha": 0.6}], "blurAt": [{"t": [WIND + 0.02, HIT + 0.012], "samples": 8, "shutter": 0.022}, *fist_blur()], "propSpecular": 0.12, "environment": {"groundY": -1.5, "fog": False}, "captions": False, "autoFrame": False, "transitions": False, "ease": "quad", "motionBlur": 1, "motionBlurOn": "in",
     "mainCharacter": "noob", "faces": {**{k: fpath(k) for k in ("noob_bruised", "noob_hurt", "noob_smile", "noob_closed", "noob_closed_open", "bully_hurt")}, "noob_dark_right": W + "build/noob_dark_right.png", "none": W + "build/none.png"},
     "characters": {
-        "noob": who("noob", scale=N.s, outfit="maleStudent", outfitLift=1.7, accessories=["scarf"], faceY=0.09, headGradient=[{"t": FADE, "s": 0}, {"t": DARK, "s": 1}, {"t": T_L, "s": 0, "ease": "step"}, {"t": T_DK, "s": 0}, {"t": T_P - 0.10, "s": DARK2}, {"t": T_AU, "s": 0, "ease": "step"}], headGradientRange=[0.40, 0.50], headGradientEven=True, faceFadeRange=[0.36, 0.44], faceFade=[{"t": T_DK, "s": 0}, {"t": T_P - 0.10, "s": 1}, {"t": T_AU, "s": 0, "ease": "step"}],
+        "noob": who("noob", scale=N.s, outfit="maleStudent", outfitLift=1.7, accessories=["scarf"], faceY=0.09, headGradient=[{"t": FADE, "s": 0}, {"t": DARK, "s": DARK1}, {"t": T_L, "s": 0, "ease": "step"}, {"t": T_DK, "s": 0}, {"t": T_P - 0.10, "s": DARK2}, {"t": T_P, "s": DARK3, "ease": "step"}, {"t": T_AU, "s": 0, "ease": "step"}], headGradientRange=[0.40, 0.50], headGradientEven=True, faceFadeRange=[0.36, 0.44], faceFade=[{"t": T_DK, "s": 0}, {"t": T_P - 0.10, "s": 1}, {"t": T_AU, "s": 0, "ease": "step"}],
                     faceGlow=[{"t": T_POV - 0.01, "s": 0}, {"t": T_POV, "s": 1, "ease": "step"}, {"t": T_E, "s": 0, "ease": "step"}], faceAlpha=[{"t": FADE + 0.15, "a": 1}, {"t": SWAP, "a": 0}, {"t": LOOK, "a": 0}, {"t": LOOK + 0.14, "a": 1}]),
         "bullyA": who("bullyA", scale=A.s, outfit="maleStudent", colors=skin("#CC8E69"), accessories=["coolHair"], outfitLift=1.7),
         "bullyB": who("bullyB", scale=B.s, outfit="maleStudent", colors=skin("#EAB892"), accessories=[{"preset": "shortHair", "color": "#7A3E1D"}], outfitLift=1.7),
         "p1": pk("p1", "#EAB892", "youngHair"), "p2": pk("p2", "#EAB892", "blondeHair", True), "p3": pk("p3", "#B97A56", [{"preset": "shortHair", "color": "#2A2430"}, "phoneHandR"]),
     },
     "dialogue": [], "actions": actions, "moves": moves, "shots": shots, "props": PROPS,
-    "shakes": [{"t": SLAP, "amp": 0.035, "len": 0.50}, {"t": HIT, "amp": 0.050, "len": 0.60}, {"t": HIT + 0.60, "amp": 0.070, "len": 0.90}], "shakeBlur": 1.6,                   # only the slap and the slam shake the camera
-    "impact": {"start": HIT, "end": HIT + 0.60, "fps": 24, "blink": 2, "invert": [2, 3, 4, 8, 9], "rays": 90, "raysIn": [0.55, 0.95], "grow": [HIT + 0.08, HIT + 0.60], "len": [2, 26], "focus": [0.36, 0.78], "gamma": 0.45, "edge": 30, "dark": 108, "line": 1.0, "thick": [3, 6], "gap": [0, 1], "slide": 2},
+    "shakes": [{"t": SLAP, "amp": 0.035, "len": 0.50}, {"t": LOOK + 0.12, "amp": 0.022, "len": 0.25}, {"t": HIT, "amp": 0.050, "len": 0.30}, {"t": HIT + 0.30, "amp": 0.075, "len": 1.1}, {"t": SHOVE + 0.03, "amp": 0.055, "len": 0.55}, *[{"t": round(float(q["h"]), 4), "amp": 0.017 if q["heavy"] else 0.010, "len": 0.22 if q["heavy"] else 0.14, "freq": 11} for q in JABS + AURA if q["h"] < DUR]], "shakeBlur": 1.6,                   # the slap, the slam and the shove at the door shake the camera hard, every punch a little
+    "impact": {"start": HIT, "end": HIT + 0.30, "fps": 24, "blink": 1, "invert": [1, 2, 5], "rays": 90, "raysIn": [0.55, 0.95], "grow": [HIT + 0.04, HIT + 0.30], "len": [2, 26], "focus": [0.36, 0.78], "gamma": 0.45, "edge": 30, "dark": 108, "line": 1.0, "thick": [3, 6], "gap": [0, 1], "slide": 2},
 }
 json.dump(script, open(os.path.join(HERE, "script.json"), "w"), separators=(",", ":"))
 json.dump({"duration": DUR, "lines": []}, open(os.path.join(HERE, "build", "timeline.json"), "w"))

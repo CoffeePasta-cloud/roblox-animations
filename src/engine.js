@@ -1630,11 +1630,11 @@ function shakeAt(t) {
 }
 // script "trails": [{ path: [[t, s, x, y, z], ...], len, width, color }]: a glowing neon line left behind by a moving point (eyes). It shows the last `len` seconds
 // of the path, measured in s (scene time, so it hangs in the air in slow motion), as a ribbon turned to the camera that thins out toward its tail.
-const TRAIL_N = 56; let TRAILS = [];
+const TRAIL_N = 56, TRAIL_M = 13; let TRAILS = [];   // points along, points across (one strip only would make the texture zigzag where the width changes)
 function buildTrails(list) {
   TRAILS = (list || []).map((q, i) => {
-    const m = new B.Mesh('trail' + i, scene), pos = new Float32Array(TRAIL_N * 6), col = new Float32Array(TRAIL_N * 8), uv = [], idx = [];
-    for (let k = 0; k < TRAIL_N; k++) { uv.push(0, 0.5, 1, 0.5); if (k) { const a = 2 * k - 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+    const m = new B.Mesh('trail' + i, scene), pos = new Float32Array(TRAIL_N * TRAIL_M * 3), col = new Float32Array(TRAIL_N * TRAIL_M * 4), uv = [], idx = [];
+    for (let k = 0; k < TRAIL_N; k++) for (let c = 0; c < TRAIL_M; c++) { uv.push(c / (TRAIL_M - 1), 0.5); if (k && c) { const a = (k - 1) * TRAIL_M + c - 1, d = a + TRAIL_M; idx.push(a, a + 1, d, a + 1, d + 1, d); } }
     const vd = new B.VertexData(); vd.positions = pos; vd.colors = col; vd.uvs = uv; vd.indices = idx; vd.applyToMesh(m, true);
     const tx = new B.DynamicTexture('trailT' + i, { width: 128, height: 4 }, scene, false), g = tx.getContext(), c = Color3.FromHexString(q.color || '#FF1420');
     for (let x = 0; x < 128; x++) { const d = Math.abs(x / 127 - 0.5) * 2, core = Math.exp(-((d / 0.13) ** 2)), body = Math.exp(-((d / 0.24) ** 4)), halo = 0.42 * Math.pow(Math.max(0, 1 - d), 2.2), w = 0.75 * core;
@@ -1642,7 +1642,7 @@ function buildTrails(list) {
     tx.hasAlpha = true; tx.update(false);
     const mt = new B.StandardMaterial('trailM' + i, scene); mt.diffuseTexture = tx; mt.useAlphaFromDiffuseTexture = true; mt.emissiveTexture = tx; mt.diffuseColor = Color3.Black(); mt.specularColor = Color3.Black(); mt.disableLighting = true; mt.backFaceCulling = false; mt.disableDepthWrite = true; mt.fogEnabled = false;
     m.material = mt; m.hasVertexAlpha = true; m.alwaysSelectAsActiveMesh = true; if (GLOW) GLOW.addExcludedMesh(m);
-    return { m, pos, col, path: q.path, len: q.len ?? 0.35, width: q.width ?? 0.3 };
+    return { m, pos, col, path: q.path, len: q.len ?? 0.35, width: q.width ?? 0.3, round: q.round };
   });
 }
 function updateTrails(t, eye) {
@@ -1650,17 +1650,20 @@ function updateTrails(t, eye) {
     const P = q.path, n = P.length; let on = t >= P[0][0] && t <= P[n - 1][0] + 1e-4;
     if (on) {
       const at = (k, v) => { let a = 0, b = n - 1; if (v <= P[0][k]) return P[0]; if (v >= P[b][k]) return P[b]; while (b - a > 1) { const c = (a + b) >> 1; if (P[c][k] <= v) a = c; else b = c; } const u = (v - P[a][k]) / ((P[b][k] - P[a][k]) || 1); return P[a].map((x, j) => x + (P[b][j] - x) * u); };
-      const s1 = at(0, t)[1], s0 = Math.max(P[0][1], s1 - q.len), pts = []; let L = 0;
-      for (let k = 0; k < TRAIL_N; k++) { pts.push(at(1, s1 - (s1 - s0) * k / (TRAIL_N - 1)).slice(2)); if (k) L += Math.hypot(...pts[k].map((v, j) => v - pts[k - 1][j])); }
-      on = L > 0.2;
+      const s1 = at(0, t)[1], s0 = Math.max(P[0][1], s1 - q.len), D = (a, c) => Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]); let raw = [];
+      for (let k = 0; k < 120; k++) { const u = k / 119; raw.push([...at(1, s1 - (s1 - s0) * u).slice(2), u]); }
+      const near = q.width * 0.3; let k0 = 1; while (k0 < 120 && D(raw[k0], raw[0]) < near) k0++;   // a head that holds still would knot the line up in front of the eye: start it at the eye, go on where it leaves the eye behind
+      raw = [raw[0], ...raw.slice(k0)]; const S = [0]; for (let k = 1; k < raw.length; k++) S.push(S[k - 1] + D(raw[k], raw[k - 1])); const L = S[S.length - 1];
+      on = raw.length > 3 && L > 0.2;
       if (on) {
+        let pts = [], a = 0; for (let k = 0; k < TRAIL_N; k++) { const g = L * k / (TRAIL_N - 1); while (a < S.length - 2 && S[a + 1] < g) a++; const u = Math.min(1, Math.max(0, (g - S[a]) / ((S[a + 1] - S[a]) || 1))); pts.push(raw[a].map((v, j) => v + (raw[a + 1][j] - v) * u)); }
+        for (let n = 0; n < 12; n++) pts = pts.map((v, k) => k && k < TRAIL_N - 1 ? v.map((x, j) => (pts[k - 1][j] + 2 * x + pts[k + 1][j]) / 4) : v);
         const fade = Math.min(1, (L - 0.2) / 0.5); let last = [0, 1, 0];
         for (let k = 0; k < TRAIL_N; k++) {
-          const a = pts[Math.max(0, k - 1)], b = pts[Math.min(TRAIL_N - 1, k + 1)], d = b.map((v, j) => v - a[j]), e = eye.map((v, j) => v - pts[k][j]);
+          const p0 = pts[Math.max(0, k - 3)], p1 = pts[Math.min(TRAIL_N - 1, k + 3)], d = [0, 1, 2].map(j => p1[j] - p0[j]), e = eye.map((v, j) => v - pts[k][j]);
           let x = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]]; const l = Math.hypot(...x); x = l > 1e-5 ? x.map(v => v / l) : last; if (x[0] * last[0] + x[1] * last[1] + x[2] * last[2] < 0 && k) x = x.map(v => -v); last = x;
-          const u = k / (TRAIL_N - 1), w = q.width / 2 * Math.pow(1 - u, 0.6);
-          for (let j = 0; j < 3; j++) { q.pos[k * 6 + j] = pts[k][j] - x[j] * w; q.pos[k * 6 + 3 + j] = pts[k][j] + x[j] * w; }
-          for (const o of [0, 4]) { q.col[k * 8 + o] = q.col[k * 8 + o + 1] = q.col[k * 8 + o + 2] = 1; q.col[k * 8 + o + 3] = fade * Math.pow(1 - u, 0.7); }
+          const u = pts[k][3], hr = q.width * 0.24, w = q.width / 2 * Math.pow(1 - u, 0.6) * (q.round ? Math.sqrt(Math.max(0.02, 1 - Math.max(0, 1 - L * k / (TRAIL_N - 1) / hr) ** 2)) : 1), al = fade * Math.pow(1 - u, 0.7);   // "round": the head of the trail is round, as an eye
+          for (let c = 0; c < TRAIL_M; c++) { const o = k * TRAIL_M + c, f = (c / (TRAIL_M - 1) * 2 - 1) * w; for (let j = 0; j < 3; j++) q.pos[o * 3 + j] = pts[k][j] + x[j] * f; q.col[o * 4] = q.col[o * 4 + 1] = q.col[o * 4 + 2] = 1; q.col[o * 4 + 3] = al; }
         }
         q.m.updateVerticesData('position', q.pos); q.m.updateVerticesData('color', q.col);
       }
@@ -2145,6 +2148,12 @@ export function renderAt(t) {
     if (nx?.in === 'white' && nx.start - t < a) wh = smooth(1 - (nx.start - t) / a);
     if (sh.in === 'white' && t - sh.start < b) wh = Math.max(wh, 1 - smooth((t - sh.start) / b));
     if (wh > 0) { out2d.fillStyle = `rgba(250,250,250,${wh * 0.95})`; out2d.fillRect(0, 0, W, H); }
+  }
+  for (const q of S_.echoes || []) { // "echoes": [{ t, len, scale, alpha }]: the whole picture doubles itself in the same size, and the copy on top grows from the middle and fades out while the video plays on
+    const u = (t - parseT(q.t)) / (q.len ?? 0.4); if (u < 0 || u >= 1) continue;
+    if (!BLUR_CANVAS) { BLUR_CANVAS = document.createElement('canvas'); BLUR_CANVAS.width = W; BLUR_CANVAS.height = H; }
+    const bc = BLUR_CANVAS.getContext('2d'), k = 1 + ((q.scale ?? 1.4) - 1) * (1 - (1 - u) ** 2); bc.clearRect(0, 0, W, H); bc.drawImage(outCanvas, 0, 0);
+    out2d.save(); out2d.globalAlpha = (q.alpha ?? 0.6) * (1 - u); out2d.translate(W / 2, H / 2); out2d.scale(k, k); out2d.drawImage(BLUR_CANVAS, -W / 2, -H / 2); out2d.restore();
   }
   drawMemory(t);
   if (curShot(t)?.memory) memoryLook(out2d, t, curShot(t).memory, 1);
