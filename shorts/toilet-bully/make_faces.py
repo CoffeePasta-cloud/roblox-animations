@@ -1,5 +1,6 @@
 """Stand-in faces until the user sends the real ones. Run: .venv/bin/python shorts/toilet-bully/make_faces.py
-noob_bruised (start), noob_hurt (after the slap), noob_dark (from 4.06 s). To use the user's faces, put them in faces/ under the same names
+noob_bruised (start), noob_hurt (after the slap), noob_dark (the eyes in the bully's view), noob_smile (in the hallway),
+noob_closed and noob_closed_open (eyes shut, the last scene), bully_hurt (the bully being punched). To use the user's faces, put them in faces/ under the same names
 (noob_bruised.png, noob_hurt.png, noob_dark.png); build_script.py takes those first. Eyes and mouths come from the user's own face files."""
 import os
 
@@ -23,11 +24,6 @@ def bruises(more=False):
     d = ImageDraw.Draw(im)
     for x, y, l in ((262, 578, 62), (280, 602, 74), (268, 628, 56)):                                                     # scrapes
         d.line([(x, y), (x + l, y - 14)], fill=(140, 30, 34, 215), width=7)
-    p = Image.new("RGBA", (300, 110), (0, 0, 0, 0)); q = ImageDraw.Draw(p); q.rounded_rectangle([4, 20, 296, 90], 34, fill=(236, 190, 146, 255), outline=(176, 128, 88, 255), width=5); q.rounded_rectangle([104, 22, 196, 88], 6, fill=(248, 218, 184, 255))
-    for i in range(3):
-        for k in range(2):
-            q.ellipse([120 + 24 * i, 38 + 24 * k, 128 + 24 * i, 46 + 24 * k], fill=(190, 145, 105, 255))
-    p = p.rotate(-24, expand=True, resample=Image.BICUBIC); im.alpha_composite(p, (610, 170))                            # plaster on the brow
     if more:
         blot(im, 300, 590, 130, 105, (214, 52, 44), 0.62, 26)                                                            # the slapped cheek
     return im
@@ -38,6 +34,14 @@ for name, face, more in (("noob_bruised", "scared", False), ("noob_hurt", "shy",
     if face == "shy":                                            # without the pink blush of that face
         a = np.array(f); a[..., 3] = np.where(a[..., :3].max(-1) > 90, 0, a[..., 3]); f = Image.fromarray(a)
     b.alpha_composite(f); b.save(os.path.join(O, name + ".png"))
+    if face == "shy":
+        f.save(os.path.join(O, "bully_hurt.png"))                # the bully who gets hit: no bruises
+cut = lambda f, a, b: Image.fromarray(np.where((np.arange(N) / N >= a)[:, None, None] & (np.arange(N) / N < b)[:, None, None], np.array(f), 0).astype("uint8"))
+for name, f in (("noob_smile", Image.open(os.path.join(F, "../face.png")).convert("RGBA").resize((N, N), Image.LANCZOS)), ("noob_closed", load("flat_frown"))):
+    if name == "noob_smile":                                       # a little higher: the scarf must not cover the mouth
+        f = f.transform(f.size, Image.AFFINE, (1, 0, 0, 0, 1, 45))
+    b = bruises(); b.alpha_composite(f); b.save(os.path.join(O, name + ".png"))
+b = bruises(); b.alpha_composite(cut(load("flat_frown"), 0, 0.62)); b.alpha_composite(cut(load("cool_ooh"), 0.62, 1)); b.save(os.path.join(O, "noob_closed_open.png"))        # eyes shut, lips apart
 # dark: only the eyes, glowing; the black itself is on the head (headGradient in build_script.py: black at the top, fading down to his own yellow)
 im = Image.new("RGBA", (N, N), (0, 0, 0, 0)); e = np.array(load("evil")); e[N // 2 + 40:, :, 3] = 0; e[..., :3] = 245; e = Image.fromarray(e); g = Image.new("RGBA", (N, N), (255, 60, 50, 0)); g.putalpha(e.getchannel("A").filter(ImageFilter.GaussianBlur(18)).point(lambda v: int(v * 0.8)))
 im.alpha_composite(g); im.alpha_composite(e); im.save(os.path.join(O, "noob_dark.png")); print("ok")

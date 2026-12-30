@@ -5,6 +5,7 @@ Run: .venv/bin/python tools/make_toilet_textures.py      -> assets/props/toilet/
 """
 import math
 import os
+import random
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -180,8 +181,32 @@ def smoke():
     Image.fromarray(np.clip(d, 0, 255).astype(np.uint8)).save(os.path.join(OUT, "smoke.png"), optimize=True)
 
 
+def sparks(n=512, variants=3):
+    """Anime hit marks: short bright dashes shooting out from a blow, open in the middle."""
+    for k in range(variants):
+        r = random.Random(40 + k); L = Image.new("L", (n * 2, n * 2), 0); d = ImageDraw.Draw(L); a0 = r.uniform(0, 6.28)
+        for i in range(30):
+            a = a0 + 2 * math.pi * (i + r.uniform(-0.3, 0.3)) / 30
+            if math.sin(a * 2 + k) < -0.72:
+                continue
+            r0 = n * r.uniform(0.40, 0.52); l = n * r.choice([0.14, 0.20, 0.30, 0.42]); w = r.uniform(5, 11); c, q = math.cos(a), math.sin(a)
+            d.polygon([(n + r0 * c - w * q, n + r0 * q + w * c), (n + r0 * c + w * q, n + r0 * q - w * c), (n + (r0 + l) * c, n + (r0 + l) * q)], fill=255)
+        L = L.resize((n, n), Image.LANCZOS); g = np.asarray(L.filter(ImageFilter.GaussianBlur(5)), float) * 0.9; a = np.asarray(L, float); im = np.zeros((n, n, 4), np.uint8)
+        im[..., :3] = np.where(a[..., None] > 90, [255, 246, 250], [255, 150, 200]); im[..., 3] = np.clip(np.maximum(a, g), 0, 255); save(f"spark{k}.png", Image.fromarray(im))
+
+
+def neon(n=1024):
+    """Out-of-focus neon night behind the last scene: violet and blue, pink signs at the left, a teal light, red seats."""
+    yy, xx = np.mgrid[0:n, 0:n] / n; im = np.zeros((n, n, 3)); mix = lambda im, c, a: im * (1 - a[..., None]) + np.array(c) * a[..., None]
+    im = mix(im, (70, 34, 150), np.ones((n, n))); im = mix(im, (26, 20, 120), np.clip((yy - 0.42 + 0.10 * xx) / 0.10, 0, 1)); im = mix(im, (10, 8, 58), np.clip((xx - 0.55) / 0.5, 0, 1) * 0.8); im = mix(im, (150, 60, 200), np.exp(-((xx - 0.30) / 0.16) ** 2 - ((yy - 0.25) / 0.30) ** 2) * 0.7)
+    im = mix(im, (60, 150, 200), np.exp(-((xx - 0.50) / 0.055) ** 2) * np.clip(1 - yy / 0.62, 0, 1) ** 0.5 * 0.8)
+    for x, y, w, h, c in ((0.05, 0.16, 0.10, 0.10, (255, 70, 140)), (0.17, 0.20, 0.09, 0.08, (255, 110, 170)), (0.08, 0.32, 0.08, 0.07, (255, 60, 110)), (0.21, 0.34, 0.06, 0.05, (235, 80, 190)), (0.30, 0.13, 0.05, 0.10, (90, 200, 220)), (0.00, 0.60, 0.30, 0.40, (190, 18, 48)), (0.72, 0.18, 0.05, 0.04, (150, 90, 240))):
+        im = mix(im, c, ((np.abs(xx - x - w / 2) < w / 2) & (np.abs(yy - y - h / 2 + 0.25 * (xx - x)) < h / 2)) * 0.95)
+    Image.fromarray(np.clip(im * 1.5 + 14, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(n / 46)).save(os.path.join(OUT, "neon_blur.png"))
+
+
 if __name__ == "__main__":
     tiles("wall_tile", 4, 1024, ["#EFF4F1", "#E9F0EC", "#F3F6F3", "#E4ECE8"], "#A9B0A8", 6, 0.025, 0.10, 1, 22)
     tiles("floor_tile", 8, 2048, ["#9FB3B5", "#94AAAD", "#A9BBBB", "#8DA2A6", "#B2C1BF"], "#5E6766", 7, 0.05, 0.22, 2, 20)
     tiles("ceiling_tile", 2, 1024, ["#E6E4DA", "#DEDCD1"], "#A8A69C", 9, 0.02, 0.16, 3, 14)
-    grime(); signs(); crack(); smoke(); print(sorted(os.listdir(OUT)))
+    grime(); signs(); crack(); smoke(); sparks(); neon(); print(sorted(os.listdir(OUT)))

@@ -494,6 +494,7 @@ class Character {
     if (this.cfg.headShade) { const k = samplePath(this.cfg.headShade, t, ['s'], quadIO).s; this.headMat.diffuseColor = this.headCol[0].scale(k); this.headMat.emissiveColor = this.headCol[1].scale(k); }   // "headShade": [{ t, s }]: the head falls into shadow (s 1 = its own colour)
     if (this.cfg.headGradient) this.gradient(samplePath(this.cfg.headGradient, t, ['s'], quadIO).s);   // "headGradient": [{ t, s }]: black from the top of the head, gone by the middle of the face
     if (this.cfg.faceGlow) { const g = samplePath(this.cfg.faceGlow, t, ['s'], quadIO).s; this.faceMat.emissiveTexture = g > 0 ? tex : null; this.faceMat.emissiveColor = Color3.Black(); if (g > 0) tex.level = 1; this.faceMat.diffuseColor = Color3.White().scale(1 - g); }   // "faceGlow": [{ t, s }]: white eyes stay bright in the dark
+    if (this.cfg.faceFade) this.fadeFace(samplePath(this.cfg.faceFade, t, ['s'], quadIO).s);   // "faceFade": [{ t, s }]: the head's shadow swallows the face as well (same headGradientRange): eyes gone, mouth still there
     if (this.cfg.faceAlpha) this.faceMat.alpha = Math.max(0.001, samplePath(this.cfg.faceAlpha, t, ['a'], quadIO).a);   // "faceAlpha": [{ t, a }]: the face fades out and in (swap it while it is gone)
   }
   setButton(t) {
@@ -503,6 +504,13 @@ class Character {
       const col = Color3.FromHexString(c), red = col.r > col.g * 1.6 && col.r > 0.4;
       this.btnMat.diffuseColor = col; this.btnMat.emissiveColor = red ? col.scale(0.55) : Color3.Black(); this._btnC = c;
     }
+  }
+  fadeFace(s) {
+    if (this.fadeS === s) return; this.fadeS = s;
+    if (!this.fadeT) { const x = this.fadeT = new B.DynamicTexture('faceFade', { width: 4, height: 256 }, this.headMesh.getScene(), false); x.wrapU = x.wrapV = 0; x.getAlphaFromRGB = true; this.faceMat.opacityTexture = x; }
+    const g = this.fadeT.getContext(), [y0, y1] = this.cfg.headGradientRange || [0.12, 0.56];
+    for (let y = 0; y < 256; y++) { const top = 0.5 - (0.5 - y / 255) * FACE_SCALE - (this.cfg.faceY || 0), d = Math.min(1, Math.max(0, (y1 - top) / (y1 - y0))), v = Math.round(255 * (1 - s * d)); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, y, 4, 1); }
+    this.fadeT.update();
   }
   gradient(s) { // the head's own colour times a ramp by height, so it goes round the whole head
     const M = this.headMat; if (this.gradS === s) return; this.gradS = s;
@@ -1932,6 +1940,7 @@ function drawImpact(t) {
   if (step < (I.blink ?? 0)) { out2d.fillStyle = step % 2 ? '#000' : '#fff'; out2d.fillRect(0, 0, W, H); return; }   // "blink": first drawings flash white / black
   const id = out2d.getImageData(0, 0, W, H), px = id.data, N = W * H, Lm = new Float32Array(N);
   for (let i = 0; i < N; i++) Lm[i] = 0.299 * px[4 * i] + 0.587 * px[4 * i + 1] + 0.114 * px[4 * i + 2];
+  if (I.gamma) for (let i = 0; i < N; i++) Lm[i] = 255 * Math.pow(Lm[i] / 255, I.gamma);   // "gamma" < 1: finds the outlines inside dark clothes too
   const M = new Uint8Array(N), eT = I.edge ?? 40, dT = I.dark ?? 24;
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
     const i = y * W + x;
@@ -2020,8 +2029,16 @@ function drawImpact(t) {
     }
   } else if ((I.dir ?? 'right') !== 'right') { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) out[y * W + x] = Op[y * W + W - 1 - x]; }
   else out.set(Op);
-  for (let i = 0; i < N; i++) { const v = out[i] ? 0 : 255; px[4 * i] = px[4 * i + 1] = px[4 * i + 2] = v; px[4 * i + 3] = 255; }
+  const inv = (I.invert || []).includes(step) ? 0 : 255;   // "invert": [2, 3]: these drawings are white on black
+  for (let i = 0; i < N; i++) { const v = out[i] ? 255 - inv : inv; px[4 * i] = px[4 * i + 1] = px[4 * i + 2] = v; px[4 * i + 3] = 255; }
   out2d.putImageData(id, 0, 0);
+  if (I.rays && radial) {   // "rays": n spikes from the edge of the picture toward the focus, drawn anew each time; "raysIn": how near they come (frame widths)
+    const [q0, q1] = I.raysIn || [0.45, 0.75], far = Math.hypot(W, H) * 1.2; out2d.fillStyle = inv ? '#000' : '#fff';
+    for (let k = 0; k < I.rays; k++) {
+      const a = (k + 0.8 * rnd(k * 3 + 401)) / I.rays * 2 * PI, w = (0.004 + 0.016 * rnd(k * 5 + 77) ** 2), q = W * (q0 + (q1 - q0) * rnd(k * 7 + 13));
+      out2d.beginPath(); out2d.moveTo(fx + q * Math.cos(a), fy + q * Math.sin(a)); out2d.lineTo(fx + far * Math.cos(a - w), fy + far * Math.sin(a - w)); out2d.lineTo(fx + far * Math.cos(a + w), fy + far * Math.sin(a + w)); out2d.fill();
+    }
+  }
 }
 // Flashback looks, drawn on the finished 3D frame (under the title):
 // "ripples": [{ t, len, amp (px) }]: the picture wobbles like water round t (the "going into a memory" effect), strongest at t
@@ -2113,7 +2130,7 @@ export function renderAt(t) {
       out2d.globalAlpha = 1;
     }
   }
-  if (S_.shakeBlur && !cam?.whip) { // "shakeBlur": shutter in frames (~1.5): the handheld wobble and the shake hits smear the picture along their own motion
+  if (S_.shakeBlur && !cam?.whip && !impactOf(t)) { // "shakeBlur": shutter in frames (~1.5): the handheld wobble and the shake hits smear the picture along their own motion
     const fps = S_.fps || 30, h = S_.shakeBlur / fps / 2, hh = cam.handheld ?? S_.handheld ?? 1, fpx = (H / 2) / Math.tan(cam.fov * PI / 360), a = jitterAt(t - h, hh), c = jitterAt(t + h, hh), sa = shakeAt(t - h), sc = shakeAt(t + h);
     const dx = (c.yaw - a.yaw + sc[0] - sa[0]) * fpx, dy = (c.pitch - a.pitch + sc[1] - sa[1]) * fpx, dr = c.roll - a.roll + sc[2] - sa[2], L0 = Math.hypot(dx, dy) + Math.abs(dr) * H / 2, q = Math.min(1, 64 / (L0 || 1)), len = L0 * q;
     if (len > 1.5) {
