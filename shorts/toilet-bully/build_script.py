@@ -689,15 +689,16 @@ shots = [
 ]
 everyone = list(tl)
 # the red neon line behind the glowing eye
-def wind():
-    """Anime wind for the last scene: every blow sends one see-through cone from behind the bully's head at the lens: thin where it starts, widest at the camera, where it fades. It opens into two halfway.
-    It starts well behind his head and never goes through it. Bigger on the heavy blows."""
-    W_, rw = [], random.Random(21); C0 = AN + V(-0.42, 5.30, 2.92); fw = AN + V(-0.26, 5.03, 0) - C0; fw = fw / np.linalg.norm(fw); rt = np.cross(fw, V(0, 1, 0)); rt = rt / np.linalg.norm(rt); up = np.cross(rt, fw); aim = [0.95, 1.75, 1.25, 2.20]      # which way out, as the lens sees it (0 = right, PI/2 = up)
-    r_ = lambda v: [round(float(x), 4) for x in v]
-    for k, q in enumerate(AURA):
-        hv = q["heavy"]; h = B.point(*bully_b_end(q["h"]), "neck", [0, 0.6, 0]) - C0; d = h @ fw; way = 1 if k % 2 == 0 else -1; an = aim[k % 4] + rw.uniform(-0.12, 0.12); tn = 0.17 * way
-        W_.append({"t": round(q["h"], 4), "out": 0.17 if hv else 0.14, "len": 0.36 if hv else 0.27, "lens": [r_(C0), r_(fw), r_(rt), r_(up)], "c": r_([h @ rt / d, h @ up / d]), "d": [round(float(d + 1.35), 3), 0.9], "r": round((1.10 if hv else 0.92) * rw.uniform(0.95, 1.05), 3), "turns": tn, "phase": round(an - tn * 2 * PI * 0.55, 3), "split": 0.42, "gap": 0.15 if hv else 0.11, "width": 1.25 if hv else 0.92, "alpha": 0.62})
-    return W_
+def bursts():
+    """The user's hand-drawn hit effect (fx/punch1-3.png), one per punch: three drawings of two video frames each, on the spot the fist hits, each turned its own way and up to 10 % bigger or smaller."""
+    rb = random.Random(412); L = []
+    for H, end in ((JABS, T_AU), (AURA, DUR)):
+        for k, q in enumerate(H):
+            L.append({"t": round(math.ceil(q["h"] * FPS - 0.1) / FPS, 5), "end": round(end, 4), "pos": [round(float(v), 3) for v in fist_at(H, k)], "size": round(FX * rb.uniform(0.9, 1.1), 3), "rot": round(rb.uniform(0, 2 * PI), 3), "near": 0.7})
+    return {"images": [f"/shorts/toilet-bully/fx/punch{i}.png" for i in (1, 2, 3)], "hold": round(2 / FPS, 5), "pivot": [0.503, 0.532], "over": "bullyB", "list": L}
+
+
+FX = 5.0      # studs across a whole drawing (the ring of the first one is a third of that)
 
 
 EYE = {"l": [0.167, 0.81, 0.70], "r": [-0.215, 0.80, 0.64]}; trails = []                  # from the neck, on the front of the face
@@ -719,7 +720,7 @@ skin = lambda c: {"head": c, "arms": c, "legs": c, "skin": c}
 who = lambda k, **kw: {"position": L_(tl[k][0][1][1]), "rotationY": round(float(tl[k][0][1][2]), 4), "autoWalk": False, "bob": False, "talkFace": False, **kw}
 pk = lambda k, sk, hair, fem=False, **kw: who(k, scale=SC[k], outfit="femaleStudent" if fem else "maleStudent", **({} if fem else {"outfitLift": 1.7}), colors=skin(sk), accessories=[*hair] if isinstance(hair, list) else [hair], **({"body": "female"} if fem else {}), **kw)
 script = {
-    "fps": FPS, "duration": DUR, "lighting": "skit", "lightingOverrides": SET["light"], "lights": SET["lights"] + HA["lights"], "handheld": 1.5, "sway": 0.06, "trails": trails, "swooshes": wind(), "echoes": [{"t": LOOK + 0.12, "len": 0.40, "scale": 1.45, "alpha": 0.6}], "blurAt": [{"t": [WIND + 0.02, HIT + 0.012], "samples": 8, "shutter": 0.022}, *(fist_blur() if FINAL else [])], "propSpecular": 0.12, "environment": {"groundY": -1.5, "fog": False}, "captions": False, "autoFrame": False, "transitions": False, "ease": "quad", "motionBlur": 1, "motionBlurOn": "in",
+    "fps": FPS, "duration": DUR, "lighting": "skit", "lightingOverrides": SET["light"], "lights": SET["lights"] + HA["lights"], "handheld": 1.5, "sway": 0.06, "trails": trails, "bursts": bursts(), "echoes": [{"t": LOOK + 0.12, "len": 0.40, "scale": 1.45, "alpha": 0.6}], "blurAt": [{"t": [WIND + 0.02, HIT + 0.012], "samples": 8, "shutter": 0.022}, *(fist_blur() if FINAL else [])], "propSpecular": 0.12, "environment": {"groundY": -1.5, "fog": False}, "captions": False, "autoFrame": False, "transitions": False, "ease": "quad", "motionBlur": 1, "motionBlurOn": "in",
     "mainCharacter": "noob", "faces": {**{k: fpath(k) for k in ("noob_bruised", "noob_hurt", "noob_smile", "noob_closed", "noob_closed_open", "bully_hurt")}, "noob_dark_right": W + "build/noob_dark_right.png", "none": W + "build/none.png"},
     "characters": {
         "noob": who("noob", scale=N.s, outfit="maleStudent", outfitLift=1.7, accessories=["scarf"], faceY=0.09, headGradient=[{"t": FADE, "s": 0}, {"t": DARK, "s": DARK1}, {"t": T_L, "s": 0, "ease": "step"}, {"t": T_DK, "s": 0}, {"t": T_P - 0.10, "s": DARK2}, {"t": T_P, "s": DARK3, "ease": "step"}, {"t": T_AU, "s": 0, "ease": "step"}], headGradientRange=[0.40, 0.50], headGradientEven=True, faceFadeRange=[0.36, 0.44], faceFade=[{"t": T_DK, "s": 0}, {"t": T_P - 0.10, "s": 1}, {"t": T_AU, "s": 0, "ease": "step"}],

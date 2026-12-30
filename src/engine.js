@@ -1350,7 +1350,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     pipe.depthOfFieldBlurLevel = B.DepthOfFieldEffectBlurLevel.High; const D0 = L.dof || { fStop: 64, focalLength: 50 }; DOF_BASE = D0;
     pipe.depthOfField.fStop = D0.fStop; pipe.depthOfField.focalLength = D0.focalLength;
   }
-  PIPE = pipe; buildTrails(script.trails); buildSwooshes(script.swooshes);
+  PIPE = pipe; buildTrails(script.trails);
   if (!script.draft && B.SSAO2RenderingPipeline.IsSupported) {
     const ssao = new B.SSAO2RenderingPipeline('ssao', scene, { ssaoRatio: 0.5, blurRatio: 1 }, [camera]);
     ssao.radius = 1.2; ssao.totalStrength = L.ao; ssao.samples = 16; ssao.expensiveBlur = true; ssao.maxZ = 60;
@@ -1375,6 +1375,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   outCanvas = document.createElement('canvas'); outCanvas.width = W; outCanvas.height = H;
   out2d = outCanvas.getContext('2d');
   await scene.whenReadyAsync();
+  await buildBursts(script.bursts);
 }
 
 function propState(p, t) {
@@ -1671,36 +1672,35 @@ function updateTrails(t, eye) {
     q.m.setEnabled(on);
   }
 }
-// script "swooshes": [{ t, out, len, lens: [place, forward, right, up], c: [x, y], d: [far, near], r, turns, phase, split, gap, width, alpha }]: anime wind that rushes at the camera. At time t one large, clean,
-// see-through line starts thin behind something (c = its place as the lens sees it, 1 = one stud aside at one stud away; far = studs away), curves outwards with a gentle curl ("turns") up to "r" from there and comes
-// near all the while, swelling like a cone to "width" and melting away at the lens. Halfway ("split", 0..1) it opens into two, "gap" apart: two halves that share their middle edge until they part.
-// It is laid out flat to the lens, so it never twists, but every part of it stands at its real distance: it passes behind and in front of things. Its front is out after "out" s, its end follows, gone at "len" s.
-const SW_N = 52, SW_M = 7; let SWOOSH = [];
-function buildSwooshes(list) {
-  if (!(list || []).length) { SWOOSH = []; return; }
-  const H = 128, tx = new B.DynamicTexture('swooshT', { width: 4, height: H }, scene, true), g = tx.getContext(), a = g.createLinearGradient(0, 0, 0, H);
-  for (const [k, v] of [[0, 0], [0.05, 0.9], [0.12, 1], [0.45, 0.72], [1, 0.50]]) a.addColorStop(k, `rgba(255,255,255,${v})`);   // a bright rim outside, thinner air toward the middle
-  g.clearRect(0, 0, 4, H); g.fillStyle = a; g.fillRect(0, 0, 4, H); tx.hasAlpha = true; tx.update(false); tx.wrapU = tx.wrapV = B.Texture.CLAMP_ADDRESSMODE; tx.level = 1.5;   // brighter than a material can be, so it is still white after the tone mapping
-  SWOOSH = list.flatMap(q => [{ ...q, side: 1 }, { ...q, side: -1 }]).map((q, i) => {
-    const m = new B.Mesh('swoosh' + i, scene), pos = new Float32Array(SW_N * SW_M * 3), col = new Float32Array(SW_N * SW_M * 4).fill(1), uv = [], idx = [];
-    for (let k = 0; k < SW_N; k++) for (let c = 0; c < SW_M; c++) { uv.push(0.5, c / (SW_M - 1)); if (k && c) { const a = (k - 1) * SW_M + c - 1, d = a + SW_M; idx.push(a, a + 1, d, a + 1, d + 1, d); } }   // v 1 (top of the drawing) = outer rim
-    const vd = new B.VertexData(); vd.positions = pos; vd.colors = col; vd.uvs = uv; vd.indices = idx; vd.applyToMesh(m, true);
-    const mt = new B.StandardMaterial('swooshM' + i, scene); mt.diffuseTexture = tx; mt.useAlphaFromDiffuseTexture = true; mt.diffuseColor = Color3.Black(); mt.emissiveColor = Color3.FromHexString(q.color || '#FFFFFF'); mt.specularColor = Color3.Black(); mt.disableLighting = true; mt.backFaceCulling = false; mt.disableDepthWrite = true; mt.fogEnabled = false;
-    m.material = mt; m.hasVertexAlpha = true; m.alwaysSelectAsActiveMesh = true; m.alphaIndex = 5000; m.setEnabled(false); if (GLOW) GLOW.addExcludedMesh(m); return { ...q, m, pos, col };
-  });
+// script "bursts": { images: [drawing, drawing, ...], hold, pivot: [x, y], over, list: [{ t, pos, size, rot, near, end }] }: a hand-drawn hit effect, played drawing by drawing. From time t each drawing (white on transparent) stands
+// for "hold" s at "pos", flat to the lens, "size" studs wide, turned by "rot" (rad) round its "pivot" (0..1 from the top left), pulled "near" studs toward the lens without changing its size on screen.
+// It is laid over the finished picture, so no light, shadow, glow, blur or colour grade touches it: the drawing's own white. Characters nearer to the lens still cover it (drawn on its own, with the characters as black cut-outs), but never the head of "over", the one being hit.
+let BURSTS = null;
+async function buildBursts(q) {
+  BURSTS = null; if (!q?.list?.length) return;
+  const flat = (n, c) => { const m = new B.StandardMaterial(n, scene); m.diffuseColor = m.specularColor = Color3.Black(); m.emissiveColor = c; m.disableLighting = true; m.backFaceCulling = false; m.fogEnabled = false; return m; };
+  const mats = await Promise.all(q.images.map((f, i) => new Promise((ok, no) => {
+    const mt = flat('burstM' + i, Color3.White()), tx = new B.Texture(f, scene, false, true, B.Texture.TRILINEAR_SAMPLINGMODE, () => ok(mt), () => no(new Error('burst image missing: ' + f)));
+    tx.wrapU = tx.wrapV = B.Texture.CLAMP_ADDRESSMODE; tx.hasAlpha = true; tx.anisotropicFilteringLevel = 8; mt.opacityTexture = tx; mt.disableDepthWrite = true;
+  })));
+  const m = new B.Mesh('burst', scene), vd = new B.VertexData(), black = flat('burstCut', Color3.Black()), [px, py] = q.pivot || [0.5, 0.5];
+  vd.positions = new Float32Array(12); vd.uvs = [0, 0, 1, 0, 1, 1, 0, 1]; vd.indices = [0, 1, 2, 0, 2, 3]; vd.applyToMesh(m, true); m.alwaysSelectAsActiveMesh = true; m.material = mats[0];
+  const cut = Object.entries(chars).flatMap(([id, c]) => { const head = q.over === id ? new Set(c.j.neck.getChildMeshes(false)) : new Set(); return c.root.getChildMeshes(false).filter(x => x.getTotalVertices() && x !== c.faceMesh && !head.has(x)); }), rt = new B.RenderTargetTexture('burstRT', { width: W, height: H }, scene, false, true);
+  rt.samples = 4; rt.noPrePassRenderer = true; rt.clearColor = new B.Color4(0, 0, 0, 1); rt.activeCamera = camera; rt.renderList = [...cut, m]; rt.setMaterialForRendering(cut, black);
+  for (const x of mats) { m.material = x; for (let i = 0; !rt.isReadyForRendering(); i++) { if (i > 600) throw new Error('burst shaders not ready'); await new Promise(r => setTimeout(r, 50)); } }
+  m.setEnabled(false); BURSTS = { hold: q.hold ?? 1 / 30, n: mats.length, list: q.list, mats, m, rt, buf: new Uint8Array(W * H * 4), quad: [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => [x - px, py - y]) };
 }
-function updateSwooshes(t) {
-  const sm = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
-  for (const q of SWOOSH) {
-    const x = t - q.t, L = q.len, on = x > 0 && x < L; q.m.setEnabled(on); if (!on) continue;
-    const z = x / L, hd = Math.pow(Math.min(1, x / q.out), 0.8), tl = 0.85 * sm((z - 0.30) / 0.70), [o, F, R, U] = q.lens;
-    const at = u => { const an = q.phase + q.turns * 6.2832 * u, r = q.r * u; return [q.c[0] + Math.cos(an) * r, q.c[1] + Math.sin(an) * r]; };
-    for (let k = 0; k < SW_N; k++) {
-      const s = k / (SW_N - 1), u = tl + (hd - tl) * s, p = at(u), a = at(u - 0.01), b = at(u + 0.01), l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [(a[1] - b[1]) / l, (b[0] - a[0]) / l], D = 1 / (1 / q.d[0] + (1 / q.d[1] - 1 / q.d[0]) * Math.pow(sm((u - 0.26) / 0.90), 1.2));
-      const w = q.width / 2 * (0.05 + 0.95 * Math.pow(u, 1.5)) * sm(0.12 + s / 0.40) * Math.pow(Math.min(1, (1 - s) / 0.30 + 0.25), 0.7), gp = q.gap * Math.pow(Math.max(0, (u - q.split) / (1 - q.split)), 1.4), al = q.alpha * sm(s / 0.2) * sm((1 - s) / 0.35) * (1 - sm((u - 0.62) / 0.40)) * Math.pow(1 - z, 0.6);
-      for (let c = 0; c < SW_M; c++) { const i = k * SW_M + c, f = q.side * (gp + c / (SW_M - 1) * w), X = p[0] + n[0] * f, Y = p[1] + n[1] * f; for (let j = 0; j < 3; j++) q.pos[i * 3 + j] = o[j] + D * (F[j] + R[j] * X + U[j] * Y); q.col[i * 4 + 3] = al; }
-    }
-    q.m.updateVerticesData('position', q.pos); q.m.updateVerticesData('color', q.col);
+function drawBursts(tv) {
+  if (!BURSTS) return; const q = BURSTS, t = sceneTime(tv);
+  for (const h of q.list) {
+    const k = Math.floor((t - h.t) / q.hold + 1e-3); if (k < 0 || k >= q.n || t >= h.end - 1e-4) continue;
+    camera.computeWorldMatrix(true); const [R, U, F] = [B.Axis.X, B.Axis.Y].map(v => camera.getDirection(v).normalize().asArray()).concat([camera.getForwardRay().direction.asArray()]), E = camera.position.asArray();
+    const d = h.pos.reduce((a, v, j) => a + (v - E[j]) * F[j], 0), f = Math.max(0.2, 1 - (h.near || 0) / d), c = h.pos.map((v, j) => E[j] + (v - E[j]) * f), C = Math.cos(h.rot), S = Math.sin(h.rot), pos = [];
+    for (const [x, y] of q.quad) { const X = (x * C - y * S) * h.size * f, Y = (x * S + y * C) * h.size * f; for (let j = 0; j < 3; j++) pos.push(c[j] + R[j] * X + U[j] * Y); }
+    q.m.updateVerticesData('position', pos); q.m.material = q.mats[k]; q.m.setEnabled(true); q.rt.render(); q.m.setEnabled(false);
+    const px = q.rt._readPixelsSync(0, 0, q.buf), g = layer('burst').getContext('2d'), id = g.createImageData(W, H), o = id.data;
+    for (let y = 0; y < H; y++) for (let x = 0, a = y * W * 4, b = (H - 1 - y) * W * 4; x < W; x++, a += 4, b += 4) if (px[a]) { o[b] = o[b + 1] = o[b + 2] = 255; o[b + 3] = px[a]; }   // the target is stored upside down
+    g.putImageData(id, 0, 0); out2d.drawImage(layer('burst'), 0, 0);
   }
 }
 function poseAt(tv) {
@@ -1844,7 +1844,7 @@ function poseAt(tv) {
   camera.setTarget(new Vector3(...cam.target));
   if (cam.roll) camera.rotation.z += cam.roll;
   if (cam.shake) camera.rotation.z += 0.01 * cam.shake * S(t * 37);
-  updateTrails(t, cam.pos); updateSwooshes(t);
+  updateTrails(t, cam.pos);
   return cam;
 }
 
@@ -2154,7 +2154,7 @@ export function renderAt(t) {
   }
   out2d.globalAlpha = 1;
   const cam = LAST_CAM;
-
+  if (cam?.whip) drawBursts(t);   // smeared along with a whip turn, else laid over the finished picture (below)
   if (cam?.whip && S_.motionBlur !== false && (!S_.motionBlurOn || S_.motionBlurOn === cam.whip.side)) { // motionBlurOn: 'in' = only as the camera lands in the new shot // camera motion blur: a turning camera smears the image along the turn
     const fps = S_.fps || 30, fpx = (H / 2) / Math.tan(cam.fov * PI / 360), len = Math.min(260, cam.whip.v / fps * fpx * (S_.motionBlur ?? 1)), hz = cam.whip.dir === 'right' || cam.whip.dir === 'left';
     if (len > 2) {
@@ -2174,6 +2174,7 @@ export function renderAt(t) {
       for (let k = 1; k <= n; k++) { const o = (k / n - 0.5) * q; out2d.save(); out2d.globalAlpha = 1 / (k + 1); out2d.translate(W / 2 + dx * o, H / 2 + dy * o); out2d.rotate(dr * o); out2d.drawImage(BLUR_CANVAS, -W / 2, -H / 2); out2d.restore(); }
     }
   }
+  if (!cam?.whip) drawBursts(t);
   if (SHOTS) { // white flash transition
     let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++;
     const sh = SHOTS[i], nx = SHOTS[i + 1], [a, b] = TRANS_LEN.white; let wh = 0;
