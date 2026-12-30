@@ -38,8 +38,6 @@ for name, face, more in (("noob_bruised", "scared", False), ("noob_hurt", "shy",
     if face == "shy":                                            # without the pink blush of that face
         a = np.array(f); a[..., 3] = np.where(a[..., :3].max(-1) > 90, 0, a[..., 3]); f = Image.fromarray(a)
     b.alpha_composite(f); b.save(os.path.join(O, name + ".png"))
-yy, xx = np.mgrid[0:N, 0:N] / N                                   # blacked out: the whole face in shadow, only the eyes cut through it
-r = np.sqrt(((xx - 0.5) / 0.60) ** 2 + ((yy - 0.40) / 0.66) ** 2); a = np.clip((1.02 - r) / 0.24, 0, 1); a = a * a * (3 - 2 * a) * 0.97
-im = np.zeros((N, N, 4), np.uint8); im[..., :3] = (8, 6, 10); im[..., 3] = a * 255; im = Image.fromarray(im)
-e = np.array(load("evil")); e[N // 2 + 40:, :, 3] = 0; e[..., :3] = 245; e = Image.fromarray(e); g = Image.new("RGBA", (N, N), (255, 60, 50, 0)); g.putalpha(e.getchannel("A").filter(ImageFilter.GaussianBlur(18)).point(lambda v: int(v * 0.8)))
+# dark: only the eyes, glowing; the black itself is on the head (headGradient in build_script.py: black at the top, fading down to his own yellow)
+im = Image.new("RGBA", (N, N), (0, 0, 0, 0)); e = np.array(load("evil")); e[N // 2 + 40:, :, 3] = 0; e[..., :3] = 245; e = Image.fromarray(e); g = Image.new("RGBA", (N, N), (255, 60, 50, 0)); g.putalpha(e.getchannel("A").filter(ImageFilter.GaussianBlur(18)).point(lambda v: int(v * 0.8)))
 im.alpha_composite(g); im.alpha_composite(e); im.save(os.path.join(O, "noob_dark.png")); print("ok")

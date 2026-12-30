@@ -63,6 +63,21 @@ class R6:
         return abs(e - k) * self.s
 
 
+def put_leg(c, p, pos, yaw, side, H, R):
+    """Leg placed in the world whatever the torso does: its top end (hip) at H, turned by the matrix R (identity = straight down, facing +z)."""
+    A, o = c.torso(p, pos, yaw); sd = 1 if side == "l" else -1; L = A.T @ R; k = side + "Leg"                      # L = Rz(sd r) Rx(-P) Ry(-sd T)
+    P = -math.asin(max(-1, min(1, L[2, 1]))); r = math.atan2(-L[0, 1], L[1, 1]); T = math.atan2(-L[2, 0], L[2, 2]); d = A.T @ (np.array(H, float) - o) / c.s - (PIV[side + "hip"] - PIV["root"])
+    p[k + "P"], p[k + "R"], p[k + "T"] = P, sd * r, -sd * T
+    for i, ax in enumerate("XYZ"):
+        p[k + ax] = float(d[i])
+
+
+def plant(c, p, pos, yaw, side, foot, turn=0.0):
+    """A standing leg: the sole stays on `foot` (world), the leg swings about it so its top stays under the hip."""
+    A, o = c.torso(p, pos, yaw); hip = o + A @ (PIV[side + "hip"] - PIV["root"]) * c.s; f = np.array(foot, float); u = hip - f; u = u / np.linalg.norm(u); f = f + [0, 0.46 * c.s * (abs(u[0]) + abs(u[2])), 0]; z = ry(turn) @ np.array([0, 0, 1.0]); x = np.cross(u, z); x /= np.linalg.norm(x); z = np.cross(x, u)
+    put_leg(c, p, pos, yaw, side, f + u * 2 * c.s, np.column_stack([x, u, z]))
+
+
 def lowest(c, p, pos, yaw):
     """Height of the lowest corner of the two legs (legs are 1 x 2 x 1 with rounded edges)."""
     return min(c.point(p, pos, yaw, j, [x, y, z])[1] for j in ("lhip", "rhip") for x in (-0.46, 0.46) for y in (-1.98, -0.04) for z in (-0.46, 0.46))

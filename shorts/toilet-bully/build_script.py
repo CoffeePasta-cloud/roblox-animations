@@ -17,215 +17,341 @@ import sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, "..", ".."); sys.path[:0] = [ROOT, os.path.join(ROOT, "tools")]
-from r6 import R6, drop, kneel_legs, lowest, ry, track  # noqa: E402
+from r6 import EASES, R6, kneel_legs, lowest, plant, put_leg, rx, ry, track  # noqa: E402
+from sets.school_hallway import hallway  # noqa: E402
 from sets.school_toilet import FLOOR, toilet  # noqa: E402
 
 PI, S, FPS, W = math.pi, math.sin, 60, "/shorts/toilet-bully/"
 os.makedirs(os.path.join(HERE, "build"), exist_ok=True)
 
-# ============================================================ timing (s; kicks of the song: 1.42 2.04 3.44 4.06 5.46 6.08 7.48 8.10 11.52)
-T_B, SLAP, T_PEEK, T_D, DARK, LOOK, T_E, T_F, RIP, GRAB, T_H, HIT, T_I, DUR = 1.42, 2.04, 2.62, 3.44, 4.06, 4.62, 5.12, 5.90, 6.08, 6.78, 7.30, 8.10, 9.75, 11.52
+# ============================================================ timing (s; hits of the song: 1.42 2.04 4.06 6.08 7.48 8.10 9.45 10.09 11.47 12.10 12.49 13.49 14.11 15.01 15.50, second drop 16.14)
+T_B, SLAP, T_D, DARK, LOOK, T_E, T_F, RIP, GRAB, T_H, WIND, HIT, T_I = 1.42, 2.04, 2.72, 4.06, 4.66, 5.34, 5.90, 6.08, 6.78, 7.30, 7.98, 8.10, 9.45
+T_POV = 4.52                                                      # from here to T_E: seen by the bully who is about to be slammed
+T_J, TURN, SHOVE, T_K, VANISH, T_L, TP, FACE, DUR = 10.09, 11.40, 12.10, 12.49, 12.99, 13.49, 15.01, 15.42, 16.14
 SLOW = 0.062                                                      # speed of the world after the slam
+HX = 60.0                                                         # the school hallway stands here
 
 
 def scene(t):
+    """Scene time: real time, very slow after the slam, real time again (dust down, body flat) from the cut to the other bully."""
     u = t - HIT; r = 0.10
     if u <= 0:
         return t
+    if t >= T_J:
+        return HIT + 0.95 + (t - T_J)
     v = min(u, r); return HIT + SLOW * u + (1 - SLOW) * (r / 3) * (1 - (1 - v / r) ** 3)
 
 
 N, A, B = R6(0.95), R6(1.05), R6(1.02)
-SPOT = np.array([-1.95, 0.0, 0.55])                               # where the face meets the floor
-hc = np.array([0, 0.6, 0])                                        # middle of a head, from the neck
+V = lambda *a: np.array(a, float)
+SPOT = V(-1.95, 0.0, 0.75)                                        # where the face meets the floor
+hc = V(0, 0.6, 0)                                                 # middle of a head, from the neck
+FAR = V(200, 0, 200)                                              # off stage
+clip = lambda x: min(1.0, max(0.0, x)); smooth = lambda x: (lambda q: q * q * (3 - 2 * q))(clip(x))
 
-# ============================================================ the noob
-n_leg = track((0, 1.27), (0.3, 1.27), (1.2, 1.40), (1.9, 1.36), (SLAP, 1.36), (2.2, 1.50, "out"), (2.7, 1.43), (4.0, 1.46), (5.9, 1.45), (RIP, 1.36), (6.3, 1.46), (6.62, 1.30), (7.30, 0.62), (7.50, 0.58), (HIT, 1.40, "in"), (HIT + 0.2, 1.50, "out"))
-n_front = track((6.30, 0.0), (6.66, 1.0))                         # his left foot comes forward: up on one knee
-n_lean = track((0, 0.42), (0.28, 0.47), (1.05, 0.10), (1.3, 0.05, "out"), (1.9, 0.07), (SLAP, 0.05), (2.15, 0.24, "out"), (2.7, 0.33), (4.0, 0.35), (4.13, 0.20, "out"), (5.0, 0.16), (5.93, 0.14), (6.02, 0.24), (RIP + 0.10, -0.10, "out"), (6.45, 0.05), (GRAB, 0.38, "in"), (7.32, -0.06), (7.52, -0.16), (HIT, 0.74, "in"), (HIT + 0.2, 0.86, "out"))
-n_tilt = track((0, 0.05), (0.6, -0.04), (1.3, 0.02), (SLAP, 0.0), (2.14, -0.16, "out"), (2.7, -0.08), (4.0, -0.05), (4.2, 0), (5.95, 0), (RIP + 0.08, 0.10, "out"), (6.5, 0), (7.45, 0.12), (HIT, -0.10, "in"))
-n_twist = track((0, 0), (1.95, -0.04), (SLAP, 0), (2.14, 0.22, "out"), (2.8, 0.08), (4.2, 0), (LOOK, 0), (5.0, -0.12), (5.95, -0.10), (6.03, 0.16), (RIP + 0.10, -0.55, "out"), (6.45, -0.30), (GRAB, 0.45, "in"), (7.45, -0.10), (HIT, 0.62, "in"), (HIT + 0.2, 0.70, "out"))
-n_yaw = track((RIP, 0), (6.4, -0.70, "out"), (GRAB, -1.15), (7.45, -1.10), (HIT, -1.22))
-n_pos = track((RIP, [0, 0, 0]), (6.4, [0.30, 0, 0.05]), (GRAB, [0.18, 0, 0.0], "in"), (7.10, [0.15, 0, 0.0]), (7.50, [0.0, 1.05, -0.05], "out"), (HIT, [0.0, 0, -0.05], "in"))
-n_hp = track((0, 0.84), (0.28, 0.92), (0.72, 0.42), (0.88, 0.50), (1.28, -0.16, "out"), (1.9, -0.10), (SLAP, -0.08), (2.12, 0.10, "out"), (2.7, 0.46), (3.44, 0.42), (4.0, 0.42), (4.12, 0.10, "back"), (LOOK, 0.08), (5.0, 0.02), (5.95, 0.0), (6.2, 0.05), (GRAB, 0.05), (7.45, 0.05), (HIT, 0.12, "in"), (HIT + 0.2, -0.05, "out"))
-n_hy = track((0, 0.10), (0.7, -0.08), (1.28, 0.0), (1.85, -0.10), (SLAP - 0.02, -0.08), (2.11, 0.98, "out"), (2.32, 0.80), (2.8, 0.62), (3.44, 0.42), (4.0, 0.36), (4.12, 0.0, "back"), (LOOK, 0.0), (5.0, -0.98, "io"), (6.0, -0.98), (6.4, -0.20), (GRAB, 0.35), (7.45, 0.45), (HIT, 0.10))
-n_hr = track((0, 0.10), (0.6, -0.08), (1.28, 0.05), (SLAP, 0), (2.11, -0.30, "out"), (2.8, -0.12), (4.0, -0.10), (4.12, 0, "back"), (LOOK, 0), (4.9, 0.10), (6.0, 0.06), (6.4, 0))
-n_ra = track((0, [0.10, 2.36]), (1.3, [0.02, 2.48]), (SLAP, [0.0, 2.46]), (2.15, [0.18, 2.24], "out"), (2.8, [0.08, 2.40]), (5.9, [0.05, 2.38]), (6.02, [0.0, 2.52]))     # right arm (pitch, roll) while it is held
-n_la = track((0, [0.10, 2.36]), (1.3, [0.02, 2.48]), (SLAP, [0.0, 2.46]), (2.15, [-0.05, 2.62], "out"), (2.8, [0.08, 2.40]), (5.9, [0.05, 2.38]), (RIP, [0.05, 2.38]), (6.30, [-0.20, 1.70], "out"), (6.55, [-0.45, 0.45]), (GRAB, [-0.60, 0.22]), (7.45, [-0.75, 0.30]), (HIT, [-0.95, 0.40], "in"), (HIT + 0.2, [-1.10, 0.50], "out"))
+
+def stand(c, p, pos, yaw, feet, turn=None, lift=(0, 0)):
+    """Feet planted at feet = (left, right) in the world, whatever the body does; the body comes down just enough for the leg tops to stay inside it.
+    It leans about the hips, so laughing or swaying never moves the legs. Returns the place of the body."""
+    p["rootY"] = 0.0; pos = pos + (c.torso(p, [0, 0, 0], yaw)[0] @ V(0, 1, 0)) * [1, 0, 1] * c.s; T, o = c.torso(p, pos, yaw); dy = 9.0
+    for s, x, f, up in (("l", 0.5, feet[0], lift[0]), ("r", -0.5, feet[1], lift[1])):
+        h = o + T @ V(x, -1, 0) * c.s; d = math.hypot(h[0] - f[0], h[2] - f[2]); dy = min(dy, f[1] - up + math.sqrt(max(0.5, (2 * c.s) ** 2 - d * d)) - h[1])
+    p["rootY"] = (min(dy, 0.0) - 0.04) / c.s
+    for s, f in (("l", feet[0]), ("r", feet[1])):
+        plant(c, p, pos, yaw, s, f, yaw if turn is None else turn)
+    return pos
+
+
+class Steps:
+    """Feet that stay put and step one at a time: Steps(left, right, [(side, t0, t1, to), ...]) -> (positions, lifts) at t."""
+    def __init__(self, l, r, steps):
+        self.q = {"l": V(*l), "r": V(*r)}; self.st = steps
+
+    def __call__(self, t):
+        q = dict(self.q); up = {"l": 0.0, "r": 0.0}
+        for s, a, b, to in self.st:
+            if t >= b:
+                q[s] = V(*to)
+            elif t > a:
+                u = (t - a) / (b - a); q[s] = q[s] + (V(*to) - q[s]) * smooth(u); up[s] = 0.32 * S(PI * u)
+        return (q["l"] + [0, up["l"], 0], q["r"] + [0, up["r"], 0]), (up["l"], up["r"])
+
+
+def spots(c, pos, yaw, w=0.58):
+    side = ry(yaw) @ V(1, 0, 0) * w * c.s; return V(*pos) + side, V(*pos) - side
+
+
+# ============================================================ the noob: on his knees the whole fight (legs stay where they are, only the body moves on top of them)
+KNEE = 1.24                                                       # legs tipped back from standing (PI/2 = flat on the floor): the knee end is up, the toes are down
+n_lean = track((0, 0.42), (0.28, 0.47), (1.05, 0.10), (1.3, 0.05, "out"), (1.9, 0.07), (SLAP, 0.05), (2.15, 0.24, "out"), (2.7, 0.33), (4.0, 0.35), (4.13, 0.20, "out"), (5.0, 0.16), (5.93, 0.14), (6.02, 0.24), (RIP + 0.10, -0.08, "out"), (6.45, 0.05), (GRAB, 0.30, "in"), (7.15, 0.24), (7.80, 0.06), (WIND, 0.02), (HIT, 0.80, "in"), (HIT + 0.2, 0.90, "out"))
+n_tilt = track((0, 0.05), (0.6, -0.04), (1.3, 0.02), (SLAP, 0.0), (2.14, -0.16, "out"), (2.7, -0.08), (4.0, -0.05), (4.2, 0), (5.95, 0), (RIP + 0.08, 0.10, "out"), (6.5, 0), (WIND, 0.10), (HIT, -0.08, "in"))
+n_twist = track((0, 0), (1.95, -0.04), (SLAP, 0), (2.14, 0.22, "out"), (2.8, 0.08), (4.2, 0), (LOOK, 0), (LOOK + 0.25, -0.16, "out"), (5.95, -0.16), (6.03, 0.14), (RIP + 0.10, -0.40, "out"), (6.45, -0.25), (GRAB, 0.35, "in"), (WIND, -0.12), (HIT, 0.50, "in"), (HIT + 0.2, 0.58, "out"))
+n_yaw = track((RIP, 0), (6.42, -0.62, "out"), (GRAB, -0.95), (WIND, -0.95), (HIT, -1.05))
+n_hp = track((0, 0.84), (0.28, 0.92), (0.72, 0.42), (0.88, 0.50), (1.28, -0.16, "out"), (1.9, -0.10), (SLAP, -0.08), (2.12, 0.10, "out"), (2.7, 0.46), (3.44, 0.42), (4.0, 0.42), (4.12, 0.10, "back"), (LOOK, 0.16), (LOOK + 0.20, -0.10, "back"), (5.95, -0.08), (6.2, 0.05), (GRAB, 0.05), (WIND, 0.10), (HIT, 0.12, "in"), (HIT + 0.2, -0.05, "out"))
+n_hy = track((0, 0.10), (0.7, -0.08), (1.28, 0.0), (1.85, -0.10), (SLAP - 0.02, -0.08), (2.11, 0.98, "out"), (2.32, 0.80), (2.8, 0.62), (3.44, 0.42), (4.0, 0.36), (4.12, 0.42, "back"), (LOOK, 0.46), (LOOK + 0.20, -0.05, "back"), (T_E, -0.03), (6.0, -0.28), (6.4, -0.35), (GRAB, 0.10), (WIND, 0.42), (HIT, 0.10))      # after the face goes black he snaps round to the bully: one eye left in sight
+n_hr = track((0, 0.10), (0.6, -0.08), (1.28, 0.05), (SLAP, 0), (2.11, -0.30, "out"), (2.8, -0.12), (4.0, -0.10), (4.12, 0, "back"), (LOOK, 0), (LOOK + 0.20, 0.10, "back"), (6.0, 0.08), (6.4, 0))
+HOLD = {"r": V(-1.88, 4.12, 0.42), "l": V(1.88, 4.12, 0.42)}      # the bullies keep his fists here
+n_la = track((6.20, [0.05, 2.38]), (6.42, [-0.20, 1.70], "out"), (6.62, [-0.45, 0.45]), (GRAB, [-0.60, 0.22]), (WIND, [-0.75, 0.35]), (HIT, [-0.95, 0.40], "in"), (HIT + 0.2, [-1.10, 0.50], "out"))
 n_rip = track((6.02, [0, 0, 0]), (RIP + 0.09, [0.35, -0.25, 0.90], "out3"), (6.36, [0.30, -0.42, 0.55]), (6.60, [-0.75, 0.10, 0.10]))              # the freed right arm: direction in the torso's frame
 
 
-def noob(ts):
-    a = n_leg(ts); f = n_front(ts); hold = min(1, max(0, (6.0 - ts) / 0.3))
-    a += 0.022 * S(ts * 5.1) * hold + 0.012 * S(ts * 13.0) * hold
-    p = kneel_legs(a - f * (a + 0.40), a) if f < 1e-6 or f >= 1 else None
-    if p is None:                                                 # the left leg swings from under him to the front, lifted a little on the way
-        q0, q1 = kneel_legs(a), kneel_legs(-0.40, a); p = {k: q0[k] * (1 - f) + q1[k] * f for k in q0}; p["lLegY"] += 0.55 * S(PI * f)
-    b = S(ts * 6.6)                                               # breathing hard, trembling
-    p.update(lean=n_lean(ts) + 0.020 * b, tilt=n_tilt(ts) + 0.030 * S(ts * 3.4 + 0.6) * hold, twist=n_twist(ts) + 0.045 * S(ts * 4.3) * hold,
-             headPitch=n_hp(ts) - 0.018 * b + 0.007 * S(ts * 41) * hold, headYaw=n_hy(ts) + 0.03 * S(ts * 2.3) * hold, headRoll=n_hr(ts) + 0.03 * S(ts * 3.1 + 1) * hold)
-    P, R = n_la(ts); p.update(lArmP=P + 0.05 * S(ts * 7.1) * hold, lArmR=R + 0.07 * S(ts * 5.3 + 1) * hold)
-    if ts < 6.02:
-        P, R = n_ra(ts); p.update(rArmP=P + 0.05 * S(ts * 6.3) * hold, rArmR=R + 0.07 * S(ts * 5.9) * hold)
+def kneel(p, base, yaw):
+    """Both legs on their toes and tipped back by KNEE, fixed on the floor; the torso sits down into their top sides, so there is never a gap."""
+    c = N; R = ry(yaw); a = KNEE; H = V(0, 2 * math.cos(a) + 0.5 * S(a), 0.70) * c.s; f = p["lean"]
+    top = lambda z: (H[1] + 0.5 * c.s * S(a)) - ((H[2] - 0.5 * c.s * math.cos(a)) - z) / math.tan(a)              # height of the legs' upper side at depth z
+    y = top(-0.475) - 0.05 - 0.475 * S(max(0, f)) * 0.75 - 0.6 * abs(S(p["tilt"])); T = c.torso(p, [0, 0, 0], yaw)[0]
+    o = V(*base) + [0, y, 0] + T @ V(0, 1, 0) * c.s; p["rootY"] = o[1] / c.s - 3; pos = V(o[0], 0, o[2])
+    for s, x in (("l", 0.5), ("r", -0.5)):
+        put_leg(c, p, pos, yaw, s, V(*base) + R @ V(x * c.s, H[1], H[2]), R @ rx(a))
+    return pos
+
+
+def noob(ts, t=None, st={}):
+    t = ts if t is None else t
+    if t >= T_J:
+        return noob_after(t)
+    hold = clip((6.0 - ts) / 0.3); b = S(ts * 6.6)                # breathing hard, trembling
+    p = dict(lean=n_lean(ts) + 0.020 * b, tilt=n_tilt(ts) + 0.030 * S(ts * 3.4 + 0.6) * hold, twist=n_twist(ts) + 0.045 * S(ts * 4.3) * hold,
+             headPitch=n_hp(ts) - 0.018 * b + 0.007 * S(ts * 41) * hold, headYaw=n_hy(ts) + 0.02 * S(ts * 2.3) * hold, headRoll=n_hr(ts) + 0.03 * S(ts * 3.1 + 1) * hold)
+    yaw = n_yaw(ts); pos = kneel(p, [0, 0, 0], yaw); jig = V(0.05 * S(ts * 5.3), 0.05 * S(ts * 7.1 + 1), 0.04 * S(ts * 6.3)); kick = math.exp(-max(0, ts - SLAP) / 0.18) * (ts > SLAP) * S((ts - SLAP) * 26) * 0.10
+    for s, off in (("l", 6.20), ("r", 6.02)):
+        N.reach(p, pos, yaw, s, HOLD[s] + jig * (1 if s == "l" else -1) + [kick, 0, 0], slack=0.45)
+        if ts > off:                                              # let go / ripped free: from there to its own swing
+            if s not in st:
+                q = noob(off); st[s] = (R6.armdir(q[0], s), [q[0][s + "Arm" + k] for k in "XYZ"])
+            d0, o0 = st[s]; w = smooth((ts - off) / 0.12)
+            if s == "l":
+                q = {}; q["lArmP"], q["lArmR"] = n_la(ts); d1 = R6.armdir(q, "l")
+            else:
+                d1 = n_rip(ts)
+            R6.aim(p, s, d0 * (1 - w) + d1 * w)
+            for k, v in zip("XYZ", o0):
+                p[s + "Arm" + k] = v * (1 - w)
+    return p, pos, yaw
+
+
+STANDS = V(-0.95, 0, -0.45)                                       # where he stands, looking at the door, when the other bully has run
+
+
+def noob_after(t):
+    b = S(t * 2.2); p = dict(lean=0.06 + 0.01 * b, tilt=0.0, twist=0.0, headPitch=0.16, headYaw=0.0, headRoll=0.12 + 0.02 * b)
+    if t < VANISH:                                                # fists meet in front of the chest, like a ninja's sign, and he is gone
+        w = EASES["back"](clip((t - VANISH + 0.36) / 0.20)); pos, yaw = STANDS, PI - 0.12; p.update(headRoll=0.12 * (1 - w))
+    elif t < TP:
+        w, pos, yaw = 0, FAR, 0.0
     else:
-        P, R = n_ra(6.02); d0 = np.array([-math.cos(P) * S(R), -math.cos(P) * math.cos(R), S(P)]); w = min(1, (ts - 6.02) / 0.12); R6.aim(p, "r", d0 * (1 - w) + n_rip(ts) * w)
-    pos, yaw = n_pos(ts), n_yaw(ts); return p, pos - [0, min(0, lowest(N, p, pos, yaw) - 0.0), 0], yaw
+        w, pos, yaw = 0, V(HX + 2.0, 0, bz(TP + 0.3) - 2.5), -0.20; p.update(headPitch=0.10, headYaw=-0.20 + 0.20 * smooth((t - TP - 0.1) / 0.4), headRoll=0.16 * smooth((t - FACE) / 0.4))
+    p.update(lArmR=0.10, rArmR=0.10); pos = stand(N, p, pos, yaw, spots(N, pos, yaw, 0.52))
+    for s, sg in (("l", 1), ("r", -1)):
+        if w > 0:
+            N.reach(p, pos, yaw, s, N.point(p, pos, yaw, "root", [sg * 0.30, 0.55 + 0.10 * sg, 1.30]), min(1.0, w), slack=0.60)
+    return p, pos, yaw
 
 
-# ============================================================ bully A (slaps, gets slammed; on the noob's right, screen left)
-a_pos = track((0, [-2.72, 0, -0.42]), (1.5, [-2.76, 0, -0.42]), (1.86, [-2.92, 0, -0.50]), (SLAP, [-2.42, 0, -0.25], "in"), (2.2, [-2.36, 0, -0.22], "out"), (2.7, [-2.68, 0, -0.40]), (5.2, [-2.72, 0, -0.42]), (5.8, [-2.80, 0, -0.45]), (6.02, [-2.74, 0, -0.42]), (RIP + 0.14, [-2.62, 0, -0.10], "out"), (6.45, [-2.75, 0, 0.22]), (GRAB, [-2.85, 0, 0.35]))
-a_yaw = track((0, 0.95), (1.45, 0.90), (1.86, 0.42), (SLAP, 1.62, "in"), (2.18, 1.80, "out"), (2.75, 1.05), (5.2, 0.98), (6.02, 1.05), (6.35, 1.50), (GRAB, 1.66), (7.45, 1.62), (HIT, 1.50))
-a_lean = track((0, 0.08), (1.4, 0.05), (1.86, -0.08), (SLAP, 0.12, "in"), (2.2, 0.16, "out"), (2.7, 0.04), (5.2, 0.05), (5.75, -0.10), (6.02, 0.0), (RIP + 0.14, 0.42, "out"), (6.45, 0.62), (GRAB, 0.80), (6.95, 0.66), (7.30, 0.10), (7.48, -0.12), (HIT, 2.02, "in"), (HIT + 0.24, 2.92, "out"))
-a_hp = track((0, 0.10), (5.3, 0.10), (5.7, -0.05), (RIP, 0.0), (6.3, -0.25), (GRAB, -0.30), (6.90, 0.10), (7.30, 0.10), (7.48, 0.0), (HIT, PI / 2 - 2.02, "in"), (HIT + 0.24, PI / 2 - 2.92 + 0.10, "out"))
-a_hy = track((0, 0.35), (1.4, 0.30), (1.86, 0.85), (SLAP, 0.0, "in"), (2.7, 0.35), (5.1, 0.38), (6.02, 0.30), (6.3, 0.0))
-GR = track((GRAB, [0, 1.24, -0.22]), (7.45, [0, 1.20, -0.42]), (HIT, [0, 0.82, -0.72], "in"))      # where the noob's hand sits on his head (from his neck)
-a_free = track((0, [-0.45, -1, 0.35]), (1.42, [-0.6, -0.9, 0.3]), (1.62, [-1.0, -0.15, 0.10]), (1.88, [-1.0, 0.42, -0.62]), (SLAP - 0.05, [-0.95, 0.10, 0.62], "in"), (SLAP, [-0.25, -0.05, 1.0], "lin"), (2.16, [0.85, -0.12, 0.62], "out"), (2.42, [0.55, -0.55, 0.62]), (2.85, [-0.45, -1, 0.30]), (6.0, [-0.45, -1, 0.35]), (6.30, [-0.45, 0.25, -0.9], "out"), (GRAB, [-0.35, -0.55, -0.75]))
+# ============================================================ bully A (slaps, gets slammed; beside the noob and a little in front, screen left)
+A0, AY = V(-2.72, 0, 0.95), 1.80
+AF = ry(AY) @ V(0, 0, 1); _l, _r = spots(A, A0, AY)
+a_feet = Steps(_l - AF * 0.12, _r + AF * 0.05, [("r", 1.72, SLAP - 0.02, _r + AF * 0.62)])                       # one step into the slap; after that the feet do not move, however hard he laughs
+a_pos = track((0, A0), (1.5, A0), (1.84, A0 - AF * 0.12), (SLAP, A0 + AF * 0.34, "in"), (2.25, A0 + AF * 0.38, "out"), (2.7, A0 + AF * 0.22), (5.2, A0 + AF * 0.22), (5.75, A0 + AF * 0.05), (6.02, A0 + AF * 0.18), (RIP + 0.14, A0 + AF * 0.30, "out"), (6.45, V(-2.90, 0, 0.98)), (GRAB, V(-2.92, 0, 0.95)))
+a_twist = track((0, 0), (1.45, 0), (1.84, -0.62), (SLAP, 0.72, "in"), (2.20, 0.95, "out"), (2.75, 0.05), (6.02, 0.0))
+a_lean = track((0, 0.08), (1.4, 0.05), (1.86, -0.08), (SLAP, 0.14, "in"), (2.2, 0.18, "out"), (2.7, 0.04), (5.2, 0.05), (5.75, -0.10), (6.02, 0.0), (RIP + 0.14, 0.40, "out"), (6.45, 0.70), (GRAB, 0.90))
+a_hp = track((0, 0.16), (5.3, 0.14), (5.7, 0.02), (RIP, 0.0), (6.3, -0.25), (GRAB, -0.30), (6.95, 0.0), (WIND, 0.0))
+a_hy = track((0, -0.18), (1.4, -0.10), (1.86, 0.55), (SLAP, -0.45, "in"), (2.2, -0.75, "out"), (2.7, -0.20), (5.1, -0.10), (6.02, -0.05), (6.3, 0.0))
+GR = track((GRAB, [0, 1.20, -0.12]), (WIND, [0, 1.18, -0.20]), (HIT, [0, 0.82, -0.72], "in"))      # where the noob's hand sits on his head (from his neck)
+a_free = track((0, [-0.30, -1, 0.35]), (1.42, [-0.5, -0.9, 0.3]), (1.62, [-1.0, -0.15, 0.10]), (1.86, [-1.0, 0.30, -0.45]), (SLAP - 0.05, [-0.85, 0.05, 0.62], "in"), (SLAP, [-0.25, -0.15, 1.0], "lin"), (2.16, [0.65, -0.20, 0.72], "out"), (2.45, [0.30, -0.60, 0.62]), (2.85, [-0.30, -1, 0.45]), (6.0, [-0.35, -1, 0.35]), (6.30, [-0.45, 0.25, -0.9], "out"), (GRAB, [-0.35, -0.55, -0.75]))
 
 
 def head_h(ts, h0):
-    """The path of A's head once the noob has it: up, a beat at the top, down into the floor."""
-    up = np.array([-2.0, 5.15, 0.22]); f = SPOT + [0, 0.60 * A.s, 0]
-    if ts < 7.46:
-        x = (ts - GRAB) / (7.46 - GRAB); w = 0 if x < 0.12 else (x - 0.12) / 0.88; w = w * w * (3 - 2 * w); return h0 + (up - h0) * w + np.array([0, -0.22 * S(PI * min(1, x / 0.24)) if x < 0.24 else 0, 0])
+    """The path of A's head once the noob has it: dragged down, struggling, hauled up a little, then into the floor in 0.12 s."""
+    low, up, f = V(-1.60, 3.05, 1.00), V(-1.60, 3.30, 0.98), SPOT + [0, 0.60 * A.s, 0]
+    if ts < WIND:
+        w, v = smooth((ts - GRAB) / 0.34), smooth((ts - 7.50) / 0.34); fight = clip((ts - GRAB) / 0.3) * clip((WIND - 0.10 - ts) / 0.1); return (h0 * (1 - w) + low * w) * (1 - v) + up * v + V(0.07 * S(ts * 23), 0.08 * S(ts * 19), 0.05 * S(ts * 29)) * fight
     if ts < HIT:
-        x = (ts - 7.46) / (HIT - 7.46); w = x ** 2.6; q = up + (f - up) * w; out = S(PI * w ** 0.8); return q + np.array([-0.45, 0.30, 0.05]) * out
+        w = ((ts - WIND) / (HIT - WIND)) ** 1.5; return up + (f - up) * w
     return f
 
 
-def bully_a(ts, n, st={}):
-    np_, npos, nyaw = n; laugh = 1.0 if ts < 5.0 else max(0, 1 - (ts - 5.0) / 0.3)
-    p = {"lean": a_lean(ts) + 0.035 * S(ts * 17) * laugh * (0.35 + 0.65 * (2.3 < ts < 5.0)), "headPitch": a_hp(ts) + 0.05 * S(ts * 17 + 1) * laugh, "headYaw": a_hy(ts) + 0.05 * S(ts * 2.1), "headRoll": 0.08 * S(ts * 1.7) * laugh, "tilt": 0.03 * S(ts * 2.6), "twist": 0.0}
-    yaw = a_yaw(ts); R6.aim(p, "r", a_free(ts)); wrist = N.point(np_, npos, nyaw, "rsh", [-0.52, -1.28, 0.0])
+def bully_a(ts, n, t=None, st={}):
+    t = ts if t is None else t; np_, npos, nyaw = n; laugh = clip((ts - 2.25) / 0.15) * (1.0 if ts < 5.0 else max(0, 1 - (ts - 5.0) / 0.3)) + 0.35 * (ts < 1.5); yaw = AY
+    if t >= T_J:                                                  # flat on his face
+        p = {"lean": PI / 2, "headPitch": 0.0, "headYaw": 0.12, "twist": 0.0, "tilt": 0.0, "lLegR": 0.16, "rLegR": 0.22}; R6.aim(p, "l", [0.80, 0.55, 0.0]); R6.aim(p, "r", [-0.95, -0.25, 0.0]); H = SPOT + [0, 0.56, 0]; pos = H - A.point(p, [0, 0, 0], yaw, "neck", hc); p["rootY"] = pos[1] / A.s; return p, pos * [1, 0, 1], yaw
+    p = {"lean": a_lean(ts) + 0.055 * S(ts * 17) * laugh, "headPitch": a_hp(ts) + 0.08 * S(ts * 17 + 1) * laugh - 0.10 * laugh, "headYaw": a_hy(ts) + 0.05 * S(ts * 2.1), "headRoll": 0.10 * S(ts * 1.7) * laugh, "tilt": 0.03 * S(ts * 2.6), "twist": a_twist(ts)}
+    R6.aim(p, "r", a_free(ts) + V(0, 0.10, 0.06) * S(ts * 17) * laugh); wrist = N.point(np_, npos, nyaw, "rsh", [-0.50, -1.28, 0.0])
     if ts < GRAB:
-        pos = a_pos(ts); st_ = 0.0
+        pos = a_pos(ts); feet, up = a_feet(ts); pos = stand(A, p, pos, yaw, feet, lift=up)
         if ts > RIP:                                              # stumbling after the arm that slipped out of his hand
-            st_ = min(1, (ts - RIP) / 0.1); ph = (ts - RIP) * 13.5; p.update(lLegP=0.62 * S(ph) * st_ - 0.1, rLegP=-0.62 * S(ph) * st_ - 0.1, rootY=0.0); p["rootY"] = min(0, max(drop(p["lLegP"]), drop(p["rLegP"])) - 2)
-        else:
-            sw = 0.07 * S(ts * 2.4); p.update(lLegR=0.10 + 0.02 * S(ts * 2.4), rLegR=0.10, lLegP=0.05 + sw * 0.4, rLegP=-0.05, rootY=-0.02)
-            if 1.6 < ts < 2.7:
-                k = S(PI * (ts - 1.6) / 1.1); p.update(rLegP=0.42 * k * (1 if ts > 1.9 else 0.5), lLegP=-0.30 * k)
+            k = clip((ts - RIP) / 0.1); ph = (ts - RIP) * 13.5; q = {**p, "rootY": 0.0, **{s + "Leg" + x: 0.0 for s in "lr" for x in "RTXYZ"}, "lLegP": 0.5 * S(ph) + p["lean"] * 0.6, "rLegP": -0.5 * S(ph) + p["lean"] * 0.6}; q["rootY"] = -lowest(A, q, pos, yaw) / A.s
+            for x in q:
+                if "Leg" in x or x == "rootY":
+                    p[x] = p.get(x, 0.0) * (1 - k) + q[x] * k
+            p["rootY"] -= min(0, lowest(A, p, pos, yaw)) / A.s
         if abs(ts - SLAP) < 0.13:                                 # the palm lands on the cheek
             q = 1 - abs(ts - SLAP - 0.005) / 0.125; q = max(0, q) ** 0.8; m = A.reach(p, pos, yaw, "r", N.point(np_, npos, nyaw, "neck", [-0.66, 0.62, 0.34]), q, slack=0.55)
             if abs(ts - SLAP) < 0.02:
                 st["slap"] = m
-        R6.aim(p, "l", [0.5, -0.3, 0.8]); w = 1.0 if ts < RIP else 0.0
-        if w:
-            pos = pos - [0, lowest(A, p, pos, yaw), 0]
-            for _ in range(4):                                    # out of reach: he steps in instead of holding air
-                q = dict(p); m = A.reach(q, pos, yaw, "l", wrist, slack=0.45); g = wrist - A.point(q, pos, yaw, "lsh", [0, -1.65, 0]); pos = pos + g * [1, 0, 1]
-            m = A.reach(p, pos, yaw, "l", wrist, slack=0.45); st["miss"] = max(st.get("miss", 0), m); st.setdefault("log", {})[round(ts, 2)] = round(float(m), 2); st["dir"] = R6.armdir(p, "l"); st["off"] = [p["lArm" + k] for k in "XYZ"]
+        if ts < RIP:
+            m = A.reach(p, pos, yaw, "l", wrist, slack=0.60); st["miss"] = max(st.get("miss", 0), m); st.setdefault("log", {})[round(ts, 2)] = round(float(m), 2); st["dir"] = R6.armdir(p, "l"); st["off"] = [p["lArm" + k] for k in "XYZ"]
         else:                                                     # the hand flies open
-            pos = pos - [0, lowest(A, p, pos, yaw), 0]
-            x = ts - RIP; d = np.array([0.35, 0.75 - 0.4 * x, 0.75]) if x > 0.12 else st["dir"] * (1 - x / 0.12) + np.array([0.35, 0.75, 0.75]) * (x / 0.12); R6.aim(p, "l", d + 0.25 * np.array([S(x * 19), S(x * 23 + 1), 0]))
-            k = max(0, 1 - x / 0.12)
+            x = ts - RIP; d = V(0.35, 0.75 - 0.4 * x, 0.75) if x > 0.12 else st["dir"] * (1 - x / 0.12) + V(0.35, 0.75, 0.75) * (x / 0.12); R6.aim(p, "l", d + 0.25 * V(S(x * 19), S(x * 23 + 1), 0)); k = max(0, 1 - x / 0.12)
             for i, ax in enumerate("XYZ"):
                 p["lArm" + ax] = st["off"][i] * k
         if ts >= GRAB - 0.02:
             st["h0"] = A.point(p, pos, yaw, "neck", hc); st["p0"] = dict(p)
         return p, pos, yaw
-    x = ts - GRAB; dn = min(1, max(0, (ts - 7.46) / (HIT - 7.46))); sl = max(0, ts - HIT)
-    if "h0" not in st:
-        st["h0"] = np.array([-1.4, 4.2, 1.2])
-    q = st.setdefault("p0", {}); k = max(0, 1 - x / 0.15); kick = (1 - dn) * min(1, x / 0.2)
-    p.update(lLegP=q.get("lLegP", 0) * k + 0.55 * S(ts * 21) * kick + 0.15 * kick, rLegP=q.get("rLegP", 0) * k - 0.55 * S(ts * 21) * kick + 0.1 * kick, lLegR=0.10 + 0.10 * dn, rLegR=0.10 + 0.22 * dn, rootY=0.0, tilt=0.06 * S(ts * 11) * kick)
-    lag = track((7.46, 0.0), (7.8, 0.62), (HIT, 0.30), (HIT + 0.24, -0.42, "out"))(ts); p["lLegP"] += lag; p["rLegP"] += lag * 0.55 + 0.18 * dn - 1.1 * sl
-    p["twist"] = 0.10 * dn + 0.5 * sl; p["headYaw"] = 0.0; p["headRoll"] = 0.0
-    H = head_h(ts, st["h0"]); pos = H - A.point(p, [0, 0, 0], yaw, "neck", hc)
-    fore = N.point(np_, npos, nyaw, "rsh", [0, -0.75, 0.3]); T = A.torso(p, pos, yaw)[0]                       # both hands claw at the arm that holds him, then fly
+    x = ts - GRAB; dn = clip((ts - WIND) / (HIT - WIND)); sl = max(0, ts - HIT); H = head_h(ts, st["h0"]); q = st["p0"]; k = 1 - smooth(x / 0.2)
+    bend = math.acos(max(-1, min(1, (H[1] - 2.0) / (2.6 * A.s)))); bend0 = st.setdefault("bend0", None)
+    if ts < WIND:
+        p["lean"] = q["lean"] * k + bend * (1 - k); st["bend0"] = p["lean"]
+    else:
+        p["lean"] = track((WIND, bend0 or 0.8), (HIT, 2.02, "in"), (HIT + 0.24, 2.92, "out"))(ts); p["headPitch"] = track((WIND, 0.0), (HIT, PI / 2 - 2.02, "in"), (HIT + 0.24, PI / 2 - 2.92 + 0.10, "out"))(ts)
+    p.update(tilt=0.07 * S(ts * 11) * (1 - dn), twist=0.10 * dn + 0.5 * sl, headYaw=0.0, headRoll=0.0, rootY=0.0)
+    pos = H - A.point(p, [0, 0, 0], yaw, "neck", hc)
+    lag = track((WIND, 0.0), (WIND + 0.06, 0.5), (HIT, 0.30), (HIT + 0.24, -0.42, "out"))(ts); free = {"lLegP": lag, "rLegP": lag * 0.55 + 0.18 * dn - 1.1 * sl, "lLegR": 0.10 + 0.10 * dn, "rLegR": 0.10 + 0.22 * dn}
+    if dn < 1:                                                    # feet scrabble on the floor under him until he is whipped down
+        T, o = A.torso(p, pos, yaw)
+        for s, sx, ph in (("l", 0.5, 0), ("r", -0.5, PI)):
+            h = o + T @ V(sx, -1, 0) * A.s; plant(A, p, pos, yaw, s, V(h[0], 0, h[2]) + AF * (0.38 * S(ts * 17 + ph) - 0.15) + [0, 0.16 * max(0, S(ts * 17 + ph + PI / 2)), 0], yaw)
+    for s in "lr":
+        for a in "PRTXYZ":
+            key = s + "Leg" + a; p[key] = p.get(key, 0.0) * (1 - dn) + free.get(key, 0.0) * dn
+    fore = N.point(np_, npos, nyaw, "rsh", [0, -0.75, 0.3]); T = A.torso(p, pos, yaw)[0]                       # one hand claws at the arm that holds him, the other thrashes, then both fly
     for s, sd in (("l", 1), ("r", -1)):
-        fl = T.T @ (ry(yaw) @ np.array([0.85 + 1.2 * sl, 0.75 - 2.2 * sl, -0.35 + 0.5 * sl] if s == "l" else [-0.02 - 0.3 * sl, 1.25 - 1.6 * sl, -0.60 - 0.4 * sl])); R6.aim(p, s, fl); free = R6.armdir(p, s); c = min(1, x / 0.22) * (1 - min(1, dn / 0.35))
-        base = R6.armdir(q, s) if q else free; p0 = dict(p); A.reach(p0, pos, yaw, s, fore + np.array([0, 0.25 * sd, 0]), slack=0.3); d = R6.armdir(p0, s); w0 = max(0, 1 - x / 0.22)
-        if s == "r":                                              # the arm on the camera's side thrashes behind him instead, so his face stays visible
-            d = np.array([-0.45, -0.35 + 0.35 * S(ts * 19), -0.85]); c = 0
-        m = (base * w0 + d * (1 - w0)) * (1 - min(1, dn / 0.4)) + free * min(1, dn / 0.4); R6.aim(p, s, m + 0.05 * np.array([S(ts * 27), S(ts * 31 + sd), 0]) * (1 - dn))
+        fl = T.T @ (ry(yaw) @ (V(0.85 + 1.2 * sl, 0.75 - 2.2 * sl, -0.35 + 0.5 * sl) if s == "l" else V(0.30, 1.6 - 1.0 * sl, -0.30 - 0.5 * sl))); R6.aim(p, s, fl); free_ = R6.armdir(p, s); c = min(1, x / 0.22) * (1 - min(1, dn / 0.35))
+        base = R6.armdir(q, s); p0 = dict(p); A.reach(p0, pos, yaw, s, fore + V(0, 0.25 * sd, 0), slack=0.3); d = R6.armdir(p0, s); w0 = max(0, 1 - x / 0.22)
+        if s == "r":                                              # the arm on the camera's side thrashes behind him, so his face stays visible
+            d = V(-0.45, -0.35 + 0.35 * S(ts * 19), -0.85); c = 0
+        m = (base * w0 + d * (1 - w0)) * (1 - min(1, dn / 0.4)) + free_ * min(1, dn / 0.4); R6.aim(p, s, m + 0.05 * V(S(ts * 27), S(ts * 31 + sd), 0) * (1 - dn))
         for ax in "XYZ":
             p[s + "Arm" + ax] = p0[s + "Arm" + ax] * c
-    return p, pos, yaw
+    p["rootY"] = pos[1] / A.s; return p, pos * [1, 0, 1], yaw
 
 
-# ============================================================ bully B (holds the other arm, laughs, then lets go and backs off)
-b_pos = track((0, [2.72, 0, -0.42]), (SLAP, [2.76, 0, -0.46]), (6.18, [2.72, 0, -0.42]), (6.75, [3.35, 0, -2.0], "out"), (7.7, [2.35, 0, -4.3]), (HIT, [2.30, 0, -4.4]), (HIT + 0.2, [2.42, 0, -4.75], "out"))
-b_yaw = track((0, -0.95), (2.0, -1.05), (2.4, -0.85), (6.1, -1.0), (6.7, -0.95), (HIT, -0.62))
-b_lean = track((0, 0.10), (SLAP, 0.06), (2.4, -0.10), (3.0, 0.08), (5.4, 0.02), (6.15, 0.05), (6.45, -0.24, "out"), (7.3, -0.12), (HIT, -0.10), (HIT + 0.06, -0.30, "out"))
-b_l = track((0, [0.10, -0.55, 0.9]), (1.5, [0.25, -0.75, 0.7]), (2.15, [0.15, -0.35, 1.0]), (4.0, [0.35, -0.9, 0.5]), (6.15, [0.35, -0.9, 0.5]), (6.42, [0.75, 0.30, 0.85], "out"), (7.2, [0.50, -0.15, 0.95]), (HIT, [0.50, -0.05, 0.95]), (HIT + 0.08, [0.80, 0.70, 0.70], "out"))
-b_r = track((6.18, [0.0, 0.2, 0.9]), (6.42, [-0.80, 0.35, 0.80], "out"), (7.2, [-0.45, -0.10, 0.95]), (HIT, [-0.45, 0.0, 0.95]), (HIT + 0.08, [-0.85, 0.65, 0.70], "out"))
+# ============================================================ bully B (holds the other arm, laughs, lets go; later backs off, runs, and meets the noob in the hallway)
+B0, BY = V(2.72, 0, 0.95), -1.80
+BF = ry(BY) @ V(0, 0, 1); _bl, _br = spots(B, B0, BY); B1 = V(3.05, 0, 0.55)
+b_feet0 = Steps(_bl + BF * 0.10, _br - BF * 0.10, [("r", 6.24, 6.42, B1 + (_br - B0)), ("l", 6.36, 6.56, B1 + (_bl - B0))])
+b_pos = track((0, B0), (6.2, B0), (6.5, B1, "out"))
+b_lean = track((0, 0.10), (SLAP, 0.06), (2.4, -0.06), (3.0, 0.08), (5.4, 0.02), (6.15, 0.05), (6.45, -0.18, "out"), (7.3, -0.10), (HIT, -0.08), (HIT + 0.06, -0.24, "out"))
+b_l = track((0, [0.10, -0.55, 0.9]), (1.5, [0.25, -0.75, 0.7]), (2.15, [0.40, -0.80, 0.50]), (2.5, [0.40, -0.95, 0.35]), (4.0, [0.35, -0.9, 0.5]), (6.15, [0.35, -0.9, 0.5]), (6.42, [0.65, 0.25, 0.85], "out"), (7.2, [0.45, -0.15, 0.95]), (HIT, [0.45, -0.05, 0.95]), (HIT + 0.08, [0.70, 0.60, 0.70], "out"))
+b_r = track((6.18, [0.0, 0.2, 0.9]), (6.42, [-0.65, 0.30, 0.80], "out"), (7.2, [-0.40, -0.10, 0.95]), (HIT, [-0.40, 0.0, 0.95]), (HIT + 0.08, [-0.75, 0.55, 0.70], "out"))
+# backing off: four steps backwards, eyes on them
+back = [V(2.55, 0, 0.30), V(2.20, 0, -0.75), V(1.75, 0, -1.90), V(1.45, 0, -2.75)]; BK = -0.52
+_k = lambda p: spots(B, p, BK, 0.55)
+b_feet1 = Steps(_k(V(2.75, 0, 0.85))[0], _k(V(2.75, 0, 0.85))[1], [("r", 10.20, 10.46, _k(back[0])[1] + V(-0.10, 0, -0.45)), ("l", 10.46, 10.72, _k(back[1])[0] + V(-0.10, 0, -0.40)), ("r", 10.72, 10.98, _k(back[2])[1] + V(-0.05, 0, -0.35)), ("l", 10.98, 11.22, _k(back[3])[0])])
+b_back = track((10.09, V(2.75, 0, 0.85)), (10.24, V(2.72, 0, 0.75)), (10.46, back[0], "lin"), (10.72, back[1], "lin"), (10.98, back[2], "lin"), (11.24, back[3], "out"), (TURN, back[3]))
+b_run = track((TURN, back[3]), (TURN + 0.12, V(1.38, 0, -3.05), "in"), (11.90, V(0.15, 0, -7.20), "lin"), (SHOVE, V(0.0, 0, -9.35), "lin"), (12.24, V(0.0, 0, -10.6), "lin"), (12.50, V(-1.2, 0, -13.6), "lin"))
+b_ryaw = track((TURN - 0.02, BK), (TURN + 0.20, -PI + 0.22, "io"), (12.2, -PI + 0.02), (12.5, -PI + 0.55))
+RUN_V = 12.4
+bz = lambda t: float(track((T_L - 0.2, -15.8 - 0.2 * RUN_V), (14.62, -15.8 + RUN_V * (14.62 - T_L), "lin"), (15.06, -15.8 + RUN_V * (14.62 - T_L) + 2.9, "out"))(t))
+h_yaw = track((T_L, 0.0), (FACE - 0.06, 0.0), (FACE - 0.02, -0.06), (FACE + 0.20, 2.55, "back"))
 
 
-def bully_b(ts, n, st={}):
-    np_, npos, nyaw = n; laugh = 1.0 if ts < 4.0 else max(0.0, 1 - (ts - 4.0) / 0.4); fear = min(1, max(0, (ts - 6.2) / 0.3)); pos, yaw = b_pos(ts), b_yaw(ts)
-    p = {"lean": b_lean(ts) + 0.05 * S(ts * 15.5) * laugh, "headPitch": 0.06 + 0.07 * S(ts * 15.5 + 1) * laugh - 0.12 * fear, "headYaw": -0.30 + 0.05 * S(ts * 1.9) + 0.10 * fear, "headRoll": -0.10 * laugh + 0.02 * S(ts * 37) * fear, "tilt": 0.03 * S(ts * 2.2 + 1), "lLegR": 0.10, "rLegR": 0.10, "rootY": -0.02}
-    step = min(1, max(0, (ts - 6.18) / 0.1)) * min(1, max(0, (7.8 - ts) / 0.4)); p.update(lLegP=0.5 * S((ts - 6.18) * 12) * step, rLegP=-0.5 * S((ts - 6.18) * 12) * step); p["rootY"] = min(-0.02, max(drop(p["lLegP"]), drop(p["rLegP"])) - 2)
-    R6.aim(p, "l", b_l(ts) + np.array([0, 0.10 * S(ts * 15.5) * laugh + 0.03 * S(ts * 33) * fear, 0])); R6.aim(p, "r", b_r(ts)); pos = pos - [0, lowest(B, p, pos, yaw), 0]; wrist = N.point(np_, npos, nyaw, "lsh", [0.52, -1.28, 0.0]); w = min(1, max(0, 1 - (ts - 6.14) / 0.12))
+def runner(p, dist, k=1.0):
+    ph = dist * PI / 3.3; s = S(ph); p.update(lLegP=0.95 * s * k + p["lean"] * 0.8, rLegP=-0.95 * s * k + p["lean"] * 0.8, lLegR=0.04, rLegR=0.04, twist=p.get("twist", 0) - 0.16 * s * k); return s
+
+
+def bully_b(ts, n, t=None, st={}):
+    t = ts if t is None else t; np_, npos, nyaw = n; laugh = clip((ts - 2.2) / 0.15) * (1.0 if ts < 4.0 else max(0.0, 1 - (ts - 4.0) / 0.4)) + 0.4 * (ts < 1.9); fear = clip((ts - 6.2) / 0.3)
+    if t >= T_J:
+        return bully_b_after(t)
+    pos, yaw = b_pos(ts), BY
+    p = {"lean": b_lean(ts) + 0.06 * S(ts * 15.5) * laugh, "headPitch": 0.10 + 0.09 * S(ts * 15.5 + 1) * laugh - 0.14 * laugh - 0.05 * fear, "headYaw": 0.20 + 0.05 * S(ts * 1.9) - 0.10 * fear, "headRoll": -0.10 * laugh + 0.02 * S(ts * 37) * fear, "tilt": 0.03 * S(ts * 2.2 + 1), "twist": 0.0}
+    feet, up = b_feet0(ts); pos = stand(B, p, pos, yaw, feet, lift=up)
+    R6.aim(p, "l", b_l(ts) + V(0, 0.12 * S(ts * 15.5) * laugh + 0.03 * S(ts * 33) * fear, 0)); R6.aim(p, "r", b_r(ts)); wrist = N.point(np_, npos, nyaw, "lsh", [0.50, -1.28, 0.0]); w = clip(1 - (ts - 6.20) / 0.10)
     if w > 0:
-        for _ in range(4):
-            q = dict(p); B.reach(q, pos, yaw, "r", wrist, slack=0.45); g = wrist - B.point(q, pos, yaw, "rsh", [0, -1.65, 0]); pos = pos + g * [1, 0, 1] * w
-        m = B.reach(p, pos, yaw, "r", wrist, w, slack=0.45); st["miss"] = max(st.get("miss", 0), m * (w == 1)); st.setdefault("log", {})[round(ts, 2)] = round(float(m), 2)
+        m = B.reach(p, pos, yaw, "r", wrist, w, slack=0.60); st["miss"] = max(st.get("miss", 0), m * (w == 1)); st.setdefault("log", {})[round(ts, 2)] = round(float(m), 2)
     return p, pos, yaw
 
 
-# ============================================================ the students at the door: heads stacked at both jambs
-PEEK = {  # x, z, yaw, tilt (towards the opening), lean, legs folded, scale, hand height on the jamb, look
-    "p1": dict(x=-1.95, z=-10.60, yaw=0.20, tilt=-0.50, lean=0.10, leg=1.45, scale=0.86, hand=1.2, ph=0.0),
-    "p2": dict(x=-2.10, z=-11.25, yaw=0.15, tilt=-0.52, lean=0.40, leg=0.0, scale=0.93, hand=None, ph=1.7),
-    "p3": dict(x=-2.30, z=-11.85, yaw=0.12, tilt=-0.46, lean=0.06, leg=0.0, scale=1.14, hand=None, ph=3.1),
-    "p4": dict(x=2.00, z=-10.85, yaw=-0.20, tilt=0.50, lean=0.46, leg=0.0, scale=0.84, hand=1.7, ph=4.4),
-    "p5": dict(x=2.20, z=-11.50, yaw=-0.15, tilt=0.50, lean=0.10, leg=0.0, scale=1.03, hand=None, ph=5.6),
-}
-flinch = lambda t: sum(a * math.exp(-max(0, t - t0) / d) * min(1, max(0, t - t0) / 0.05) for t0, a, d in ((SLAP + 0.05, 1.0, 0.5), (T_PEEK + 0.10, 0.9, 0.45), (RIP + 0.1, 0.8, 0.5), (HIT + 0.01, 1.3, 1.5)))
+def bully_b_after(t):
+    sh = S(t * 34); p = {"lean": -0.10, "headPitch": 0.02 + 0.012 * sh, "headYaw": 0.0, "headRoll": 0.02 * S(t * 41), "tilt": 0.03 * S(t * 5.8), "twist": 0.0}
+    if t < TURN:                                                  # eyes on them, hands up, one step back after another
+        pos = b_back(t); d = V(-0.6, 0, 0.6) - pos; yaw = BK; p["headYaw"] = math.atan2(d[0], d[2]) - yaw; feet, up = b_feet1(t); p["lean"] = -0.10 - 0.05 * S(t * 11); pos = stand(B, p, pos, yaw, feet, lift=up); w = 0.10 * S(t * 12)
+        R6.aim(p, "l", [0.35, 0.05 + w + 0.03 * sh, 0.95]); R6.aim(p, "r", [-0.35, 0.15 - w - 0.03 * sh, 0.95]); return p, pos, yaw
+    if t < T_L:                                                   # turns and bolts through the door, through everybody
+        pos, yaw = b_run(t), float(b_ryaw(t)); u = clip((t - TURN) / 0.25); p["lean"] = -0.10 + 0.50 * u; p["headPitch"] = -0.28 * u; s = runner(p, 12.0 * max(0, t - TURN - 0.04), u)
+        g = smooth((t - 11.76) / 0.12) * (1 - 0.5 * smooth((t - 12.26) / 0.2)); o = EASES["back"](clip((t - SHOVE - 0.045) / 0.15))
+        for a, sg in (("l", 1), ("r", -1)):                       # arms pump, then shoot forward and sweep the crowd aside
+            R6.aim(p, a, V(sg * 0.15, -0.75, -0.75 * s * sg) * (1 - g) + V(sg * (0.05 + 1.05 * o), 0.20, 1.0 - 0.35 * o) * g)
+    else:                                                         # the hallway
+        z = bz(t); pos, yaw = V(HX, 0, z), float(h_yaw(t)); stop = smooth((t - 14.62) / 0.40); look = smooth((t - 13.92) / 0.16) * (1 - smooth((t - 14.34) / 0.16)); p["lean"] = 0.36 * (1 - stop) + stop * 0.04 - 0.22 * S(PI * clip((t - 14.60) / 0.5))
+        k = 1 - stop; p["headPitch"] = -0.26 * k; p["headYaw"] = 0.95 * look; p["twist"] = 0.30 * look; s = runner(p, z + 20, k * 1.02); pant = stop * S(t * 13)
+        p["lean"] += 0.04 * pant; fz = clip((t - TP - 0.02) / 0.06); tr = fz * 0.02 * S(t * 47); p["headYaw"] += track((TP + 0.10, 0.0), (FACE - 0.10, 0.45, "io"), (FACE + 0.10, 0.30), (FACE + 0.3, 0.05))(t); p["headRoll"] += tr
+        rec = smooth((t - FACE - 0.10) / 0.12); p["lean"] -= 0.16 * rec
+        for a, sg in (("l", 1), ("r", -1)):
+            R6.aim(p, a, V(sg * 0.18, -0.72, -0.78 * s * sg) * k + stop * (V(sg * (0.16 + 0.05 * pant), -0.98, 0.10 + 0.10 * fz) * (1 - rec) + V(sg * 0.22, -0.95 + 2 * tr, 0.18) * rec))
+    p["rootY"] = 0.0; hop = 0.0; p["rootY"] = -lowest(B, p, pos, yaw) / B.s + hop; return p, pos, yaw
 
 
-def peeker(id, ts):
-    c = PEEK[id]; r = R6(c["scale"]); sg = 1 if c["x"] < 0 else -1; f = flinch(ts - 0.03 * c["ph"] / 6) if ts > SLAP else 0.0; ph = c["ph"]
-    p = kneel_legs(c["leg"]) if c["leg"] else {"rootY": 0.0, "lLegR": 0.0, "rLegR": 0.0, "lLegP": 0.0, "rLegP": 0.0}
-    out = 0.06 * S(ts * 1.9 + ph) + 0.03 * S(ts * 3.3 + 2 * ph) - 0.16 * f * -1 * 0
-    p.update(tilt=c["tilt"] * (1 + out - 0.30 * f), lean=c["lean"] - 0.10 * f + 0.02 * S(ts * 2.3 + ph), headPitch=-c["lean"] * 0.75 + 0.05 * S(ts * 1.7 + ph) + 0.10 * f, headRoll=-c["tilt"] * 0.45 + 0.05 * S(ts * 1.4 + ph), headYaw=0.06 * S(ts * 1.2 + ph))
-    pos, yaw = np.array([c["x"], 0, c["z"]]), c["yaw"]; near, far = ("l", "r") if sg > 0 else ("r", "l")
-    R6.aim(p, far, [sg * -0.02, -1, -0.25 + 0.35 * f]); R6.aim(p, near, [sg * 0.15, -1, 0.05])
-    if c["hand"]:
-        r.reach(p, pos, yaw, near, [sg * -2.12, c["hand"], -10.12], slack=0.4)
+# ============================================================ three students at the door, each in a pose of their own; the bully goes right through them
+SC = {"p1": 0.86, "p2": 0.90, "p3": 1.06}
+hit = lambda t, t0, d=0.22: EASES["out"](clip((t - t0) / d))
+
+
+def peeker(k, ts, t):
+    c = R6(SC[k]); S1, S2, S3 = S(ts * 1.9), S(ts * 2.7 + 1), S(ts * 1.3 + 2); jump = 0.0 if t < SLAP else sum(a * math.exp(-max(0, ts - t0) / 0.5) * clip((ts - t0) / 0.05) for t0, a in ((SLAP + 0.05, 1.0), (RIP + 0.1, 0.8), (HIT + 0.01, 1.3)))
+    see = smooth((t - 11.62) / 0.16) if t >= T_J else 0.0         # he comes straight at them
+    if k == "p1":                                                 # crouched low at the left jamb, both hands on it, head round the corner
+        h = hit(t, SHOVE + 0.02, 0.30); p = {**kneel_legs(1.45), "lean": 0.16 - 0.10 * jump * 0.5, "twist": 0.0, "tilt": -0.42 * (1 + 0.06 * S1 - 0.25 * jump * 0.4) + 0.25 * see + 1.0 * h, "headPitch": -0.10 + 0.05 * S2 - 0.25 * see, "headYaw": 0.05 * S3, "headRoll": 0.24 + 0.05 * S2}; pos, yaw = V(-1.62 - 1.9 * h, 0, -10.55 - 1.9 * h), 0.22 + 0.9 * h
+        if h < 0.05:
+            c.reach(p, pos, yaw, "r", [-1.92, 2.45, -10.14], slack=0.5); c.reach(p, pos, yaw, "l", [-1.92, 1.35, -10.14], slack=0.5)
+        else:
+            R6.aim(p, "l", [0.7, 0.6, 0.5]); R6.aim(p, "r", [-0.4, 0.5, -0.5])
+    elif k == "p2":                                               # girl on the right, leaning in, both hands clapped over her mouth
+        h = hit(t, SHOVE + 0.03, 0.26); p = {"lean": 0.10 - 0.12 * jump * 0.5 - 0.2 * see, "twist": 0.6 * h, "tilt": 0.30 * (1 + 0.08 * S2) * (1 - h) - 0.55 * h, "headPitch": 0.02 + 0.03 * S1 - 0.05 * jump, "headYaw": -0.05 + 0.05 * S3, "headRoll": -0.20 + 0.04 * S1, "lLegR": 0.0, "rLegR": 0.0}; pos, yaw = V(1.62 + 1.7 * h, 0, -10.75 - 1.7 * h), -0.16 - 1.1 * h
+        for s, sg in (("l", 1), ("r", -1)):
+            c.reach(p, pos, yaw, s, c.point(p, pos, yaw, "neck", [sg * 0.20, 0.30 + 0.02 * S(ts * 9 + sg), 0.86]), slack=0.55); d = R6.armdir(p, s); R6.aim(p, s, d * (1 - h) + V(sg * 0.9, 0.7, 0.5) * h)
+            for a in "XYZ":
+                p[s + "Arm" + a] *= 1 - h
+    else:                                                         # tall one behind them, on his toes, filming it over their heads
+        h = hit(t, SHOVE + 0.03, 0.34); p = {"lean": 0.12 - 0.10 * jump * 0.5 - 0.25 * see - 1.05 * h, "twist": -0.5 * h, "tilt": -0.10 + 0.05 * S1 + 0.25 * h, "headPitch": -0.02 + 0.03 * S2, "headYaw": 0.08 + 0.04 * S3, "headRoll": 0.10 + 0.04 * S1, "lLegR": 0.06, "rLegR": 0.06, "lLegP": 0.9 * h, "rLegP": 0.5 * h}; pos, yaw = V(-0.30 - 1.5 * h, 0, -12.05 - 1.2 * h), 0.05 - 0.5 * h
+        R6.aim(p, "r", V(0.12, 0.42 + 0.03 * S2, 0.9) * (1 - h) + V(-0.7, 0.9, 0.2) * h); p["rArmX"] = 0.55 * (1 - h); R6.aim(p, "l", V(0.35, -0.8, 0.45) * (1 - h) + V(0.9, 0.6, 0.3) * h)
+    p["rootY"] = p.get("rootY", 0.0); q = -lowest(c, p, pos, yaw); T, o = c.torso(p, pos, yaw); low = min((o + T @ V(x, y, z) * c.s)[1] for x in (-1, 1) for y in (-1, 1) for z in (-0.5, 0.5)); p["rootY"] += max(q, -low) / c.s
     return p, pos, yaw
 
 
 # ============================================================ bake: 60 poses a second for everyone
-KEYS = ["rootY", "lean", "twist", "tilt", "headPitch", "headYaw", "headRoll", "lArmP", "lArmR", "rArmP", "rArmR", "lLegP", "lLegR", "rLegP", "rLegR", "lLegY", "lLegZ", "rLegY", "rLegZ", "rArmX", "rArmY", "rArmZ", "lArmX", "lArmY", "lArmZ"]
-tl = {k: [] for k in ("noob", "bullyA", "bullyB", *PEEK)}; miss, info = 0, {}
+KEYS = ["rootY", "lean", "twist", "tilt", "headPitch", "headYaw", "headRoll"] + [s + m + a for m in ("Arm", "Leg") for s in "lr" for a in "PRXYZ"] + ["lLegT", "rLegT"]
+tl = {k: [] for k in ("noob", "bullyA", "bullyB", *SC)}; miss, info = 0, {}
 for i in range(int(DUR * FPS) + 2):
-    t = i / FPS; ts = scene(t); n = noob(ts); a = bully_a(ts, n)
-    if ts >= GRAB - 0.10:                                         # his hand goes to the bully's head and stays there
-        w = min(1, max(0, (ts - (GRAB - 0.10)) / 0.10)); m = N.reach(n[0], n[1], n[2], "r", A.point(a[0], a[1], a[2], "neck", GR(ts)), w * w, slack=0.5)
+    t = i / FPS; ts = scene(t); n = noob(ts, t); a = bully_a(ts, n, t)
+    if GRAB - 0.10 <= t < T_J:                                    # his hand goes to the bully's head and stays there
+        w = clip((ts - (GRAB - 0.10)) / 0.10); m = N.reach(n[0], n[1], n[2], "r", A.point(*a, "neck", GR(ts)), w * w, slack=0.55)
         if w == 1:
             miss = max(miss, m); info[round(t, 2)] = round(m, 2)
         if GRAB <= ts < HIT:                                      # and the head goes where the hand goes
-            a = bully_a(ts, n); g = N.point(*n, "rsh", [0, -1.65, 0]) - A.point(*a, "neck", GR(ts)); a = (a[0], a[1] + g * min(1, (ts - GRAB) / 0.10) * min(1, (HIT - ts) / 0.08), a[2])
-    if GRAB <= ts < HIT:                                          # his feet drag over the floor, not through it
-        for s, o in (("l", "r"), ("r", "l")):
-            for _ in range(3):
-                a[0][s + "LegY"] = a[0].get(s + "LegY", 0.0) + max(0, -lowest(A, {**a[0], **{o + "Leg" + x: a[0].get(s + "Leg" + x, 0.0) for x in "PRYZ"}}, a[1], a[2])) / A.s
-    tl["noob"].append((t, n)); tl["bullyA"].append((t, a)); tl["bullyB"].append((t, bully_b(ts, n)))
-    for k in PEEK:
-        q = peeker(k, ts); q[0]["rootY"] -= lowest(R6(PEEK[k]["scale"]), *q) / PEEK[k]["scale"]; tl[k].append((t, q))
-print(f"hands off target by at most: A on wrist {bully_a.__defaults__[0].get('miss', 0):.2f}, B on wrist {bully_b.__defaults__[0].get('miss', 0):.2f}, slap on cheek {bully_a.__defaults__[0]['slap']:.2f}, noob on head {miss:.2f}", [f'{k}:{v}' for k, v in info.items() if v > 0.02][::6])
+            g = N.point(*n, "rsh", [0, -1.65, 0]) - A.point(*a, "neck", GR(ts)); g = g * clip((ts - GRAB) / 0.10) * clip((HIT - ts) / 0.05); a[0]["rootY"] += g[1] / A.s; a = (a[0], a[1] + g * [1, 0, 1], a[2])
+            for s, o in (("l", "r"), ("r", "l")):                 # his feet drag over the floor, not through it
+                for _ in range(3):
+                    a[0][s + "LegY"] += max(0, -lowest(A, {**a[0], **{o + "Leg" + x: a[0].get(s + "Leg" + x, 0.0) for x in "PRTYZ"}}, a[1], a[2])) / A.s
+    tl["noob"].append((t, n)); tl["bullyA"].append((t, a)); tl["bullyB"].append((t, bully_b(ts, n, t)))
+    for k in SC:
+        tl[k].append((t, peeker(k, ts, t)))
+print(f"hands off target by at most: A on wrist {bully_a.__defaults__[1].get('miss', 0):.2f}, B on wrist {bully_b.__defaults__[1].get('miss', 0):.2f}, slap on cheek {bully_a.__defaults__[1]['slap']:.2f}, noob on head {miss:.2f}", [f'{k}:{v}' for k, v in info.items() if v > 0.02][::6])
 for f in (bully_a, bully_b):
-    print("  wrist misses", f.__name__, [f"{k}:{v}" for k, v in f.__defaults__[0]["log"].items() if v > 0.05][::12])
+    print("  wrist misses", f.__name__, [f"{k}:{v}" for k, v in f.__defaults__[1]["log"].items() if v > 0.05][::12])
+for k, c, a_, b_ in (("bullyA", A, 2.3, 5.9), ("bullyB", B, 0.0, 6.1)):           # while they laugh the soles must not move
+    f = [[c.point(*q, s, [0, -2, 0]) for s in ("lhip", "rhip")] for t, q in tl[k] if a_ <= t <= b_]; print(f"  {k}: feet move {max(np.linalg.norm(np.array(x) - np.array(f[0]), axis=1).max() for x in f):.4f} studs while laughing")
 actions, moves = [], []
 for k, L in tl.items():
-    actions.append({"char": k, "anim": "keys", "start": 0, "end": 99, "fade": 0.001, "breathe": 0, "keys": [{"t": round(t, 5), "ease": "linear", **{q: round(float(p.get(q, 0.0)), 4) for q in KEYS}} for t, (p, _, _) in L]})
-    if k in PEEK:
-        continue
+    ks = [{"t": round(t + 1, 5), "ease": "linear", **{q: round(float(p.get(q, 0.0)), 4) for q in KEYS}} for t, (p, _, _) in L]; actions.append({"char": k, "anim": "keys", "start": -1, "end": 99, "fade": 0.001, "breathe": 0, "keys": [{**ks[0], "t": 0}, *ks]})      # starts a second early: the very first frame is already the pose
     moves += [{"char": k, "t": round(t, 5), "pos": [round(float(v), 4) for v in pos], "yaw": round(float(yaw), 4), "faceDir": False, "ease": "linear"} for t, (_, pos, yaw) in L]
 
 face = lambda c, f, a, b: actions.append({"char": c, "face": f, "start": a, "end": b})
 face("noob", "noob_bruised", -1, SLAP); face("noob", "noob_hurt", SLAP, DARK); face("noob", "noob_dark", DARK, 99)
-face("bullyA", "smug", -1, 1.5); face("bullyA", "evil", 1.5, 2.3); face("bullyA", "laugh", 2.3, 5.0); face("bullyA", "smug", 5.0, 5.42); face("bullyA", "nervous", 5.42, RIP); face("bullyA", "scared", RIP, GRAB); face("bullyA", "shocked", GRAB, 99)
-face("bullyB", "evil", -1, 1.9); face("bullyB", "laugh", 1.9, 4.2); face("bullyB", "smug", 4.2, 6.14); face("bullyB", "ooh", 6.14, 7.4); face("bullyB", "scared", 7.4, HIT); face("bullyB", "shocked", HIT, 99)
-for c, f0, f1 in (("p1", "scared", "shocked"), ("p2", "ooh", "scared"), ("p3", "nervous", "shocked"), ("p4", "scared", "ooh"), ("p5", "nervous", "shocked")):
-    face(c, f0, -1, RIP); face(c, f1, RIP, 99)
+face("bullyA", "smug", -1, 1.5); face("bullyA", "evil", 1.5, 2.3); face("bullyA", "laugh", 2.3, 5.0); face("bullyA", "smug", 5.0, 5.56); face("bullyA", "nervous", 5.56, RIP); face("bullyA", "scared", RIP, GRAB); face("bullyA", "shocked", GRAB, 99)
+face("bullyB", "evil", -1, 1.9); face("bullyB", "laugh", 1.9, 4.2); face("bullyB", "smug", 4.2, 6.14); face("bullyB", "ooh", 6.14, 7.4); face("bullyB", "scared", 7.4, HIT); face("bullyB", "shocked", HIT, TURN - 0.4); face("bullyB", "panic", TURN - 0.4, 14.60); face("bullyB", "nervous", 14.60, TP + 0.06); face("bullyB", "shocked", TP + 0.06, 99)
+for c, f0, f1, f2 in (("p1", "scared", "shocked", "panic"), ("p2", "ooh", "scared", "shocked"), ("p3", "smug", "ooh", "shocked")):
+    face(c, f0, -1, RIP); face(c, f1, RIP, 11.62); face(c, f2, 11.62, 99)
 
 # ============================================================ set, and what the slam does to the floor
-PROPS, SET = toilet(cache=os.path.join(HERE, "build", "set_sizes.json")); rnd = random.Random(9); C = SPOT
-STAGES = 12; when = [HIT + 0.55 * (k / 7) ** 1.6 if k < 7 else HIT + 0.55 + 2.3 * ((k - 6) / 5) for k in range(STAGES)]
+PROPS, SET = toilet(cache=os.path.join(HERE, "build", "set_sizes.json"))
+for q in PROPS:                                                    # the toilet is only drawn until the cut to the hallway
+    q["show"] = [-9, T_L]
+rnd = random.Random(9); C = SPOT
+STAGES = 12; when = [HIT + 0.55 * (k / 7) ** 1.6 if k < 7 else HIT + 0.55 + 1.3 * ((k - 6) / 5) for k in range(STAGES)]
 for k in range(STAGES):
-    PROPS.append({"size": [8.2, 8.2, 0], "pos": [C[0], 0.05, C[2]], "rotX": PI / 2, "decal": f"/assets/props/toilet/floor_crack{k:02d}.png", "show": [round(when[k], 3), round(when[k + 1], 3) if k + 1 < STAGES else 99], "zOffset": -4})
+    PROPS.append({"size": [8.2, 8.2, 0], "pos": [C[0], 0.05, C[2]], "rotX": PI / 2, "decal": f"/assets/props/toilet/floor_crack{k:02d}.png", "show": [round(when[k], 3), round(when[k + 1], 3) if k + 1 < STAGES else T_L], "zOffset": -4})
 quat = lambda ax, a: [*(np.array(ax) / np.linalg.norm(ax) * S(a / 2)), math.cos(a / 2)]
 
 
@@ -236,9 +362,15 @@ def qmul(a, b):
 
 def bake(size, color, f, **kw):
     v = []
-    for i in range(int(round((DUR - HIT) * FPS)) + 2):
+    for i in range(int(round((T_L - HIT) * FPS)) + 2):
         v += [round(float(q), 4) for q in f(scene(HIT + i / FPS) - HIT)]
-    PROPS.append({"size": size, "pos": [round(q, 3) for q in v[:3]], "color": color, "show": [HIT, 99], "bake": {"t0": HIT, "fps": FPS, "v": v}, "noContact": True, "noCollide": True, **kw})
+    PROPS.append({"size": size, "pos": [round(q, 3) for q in v[:3]], "color": color, "show": [HIT, T_L], "bake": {"t0": HIT, "fps": FPS, "v": v}, "noContact": True, "noCollide": True, **kw})
+
+
+def broken(s, n, uneven=0.30):
+    """Outline of a broken tile piece: 3 corners (a splinter), 4 (never quite square) or 5, all different."""
+    a0 = rnd.uniform(0, 2 * PI); q = [a0 + 2 * PI * (i + rnd.uniform(-uneven, uneven) * 0.8) / n for i in range(n)]
+    return [[round(s * 0.62 * rnd.uniform(1 - uneven, 1 + uneven) * math.cos(v), 3), round(s * 0.62 * rnd.uniform(1 - uneven, 1 + uneven) * S(v), 3)] for v in q]
 
 
 for ring, n_, r0, tilt in ((0, 9, 0.98, 0.50), (1, 11, 1.62, 0.24)):                                  # floor tiles heaved up round the head, tipped outward
@@ -248,51 +380,107 @@ for ring, n_, r0, tilt in ((0, 9, 0.98, 0.50), (1, 11, 1.62, 0.24)):            
         def plate(u, an=an, x=x, z=z, tl_=tl_, yw=yw, d=d, s=s):
             w = min(1, max(0, (u - d) / 0.035)); w = 1 - (1 - w) ** 3; w *= 1 + 0.25 * S(min(PI, max(0, u - d) * 40)); ax = [math.sin(an), 0, -math.cos(an)]
             return [x, 0.0 + (S(tl_) * s * 0.42 + 0.02) * w - 0.07 * (1 - w), z, *qmul(quat(ax, -tl_ * w), quat([0, 1, 0], yw))]
-        bake([round(s, 3), 0.13, round(s * rnd.uniform(0.7, 1.0), 3)], "#FFFFFF", plate, tile={**FLOOR, "bump": 0.4})
+        m = rnd.choice([3, 3, 4, 4, 5]); bake([round(s, 3), 0.13, round(s, 3)], "#FFFFFF", plate, shape="shard", poly=broken(s * (1.25 if m == 3 else 1.05), m), tile={**FLOOR, "bump": 0.4})
 for k in range(74):                                              # chips
     an, sp, up = rnd.uniform(0, 2 * PI), rnd.uniform(2.5, 11), rnd.uniform(5, 19); r = rnd.uniform(0.45, 0.95); s = rnd.choice([0.09, 0.12, 0.16, 0.22, 0.32]) * rnd.uniform(0.8, 1.2); ax = [rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1)]; w0 = rnd.uniform(8, 26); a0 = rnd.uniform(0, 6)
 
     def chip(u, an=an, sp=sp, up=up, r=r, ax=ax, w0=w0, a0=a0):
+        u = min(u, (up + math.sqrt(up * up + 84 * 0.02)) / 42)       # lands and stays
         return [C[0] + (r + sp * u) * math.cos(an), max(0.06, 0.08 + up * u - 21 * u * u), C[2] + (r + sp * u) * math.sin(an), *quat(ax, a0 + w0 * u)]
-    bake([round(s, 3), round(s * rnd.uniform(0.35, 0.6), 3), round(s * rnd.uniform(0.6, 1.0), 3)], rnd.choice(["#A9BBBB", "#94AAAD", "#C3CFCC", "#8C8A80", "#6F6A62", "#B2C1BF"]), chip)
+    bake([round(s, 3), round(s * rnd.uniform(0.35, 0.6), 3), round(s, 3)], rnd.choice(["#A9BBBB", "#94AAAD", "#C3CFCC", "#8C8A80", "#6F6A62", "#B2C1BF"]), chip, shape="shard", poly=broken(s * 1.15, rnd.choice([3, 3, 3, 4, 4, 5]), 0.35))
 for k in range(15):                                              # dust rolling outward
     an = 2 * PI * k / 15 + rnd.uniform(-0.2, 0.2); far = rnd.uniform(1.9, 3.3); h = rnd.uniform(0.3, 1.1); s = rnd.uniform(1.7, 2.7); T0 = HIT + 0.01 * (k % 3)
     ks = [(0.0, 0.25, 0.25, 0.0), (0.10, 0.55, 0.60, 0.50), (0.5, 0.75, 0.8, 0.42), (2.0, 0.92, 1.05, 0.24), (3.6, 1.0, 1.25, 0.0)]
-    PROPS.append({"size": [s, s, 0], "pos": [C[0], 0.4, C[2]], "decal": "/assets/props/toilet/dust.png", "billboard": True, "zOffset": 0, "noShadow": True, "show": [T0, 99], "keys": [{"t": round(T0 + a, 3), "pos": [round(C[0] + far * b * math.cos(an), 3), round(0.25 + h * b, 3), round(C[2] + far * b * math.sin(an), 3)], "ease": "out"} for a, b, _, _ in ks],
+    PROPS.append({"size": [s, s, 0], "pos": [C[0], 0.4, C[2]], "decal": "/assets/props/toilet/dust.png", "billboard": True, "zOffset": 0, "noShadow": True, "show": [T0, T_L], "keys": [{"t": round(T0 + a, 3), "pos": [round(C[0] + far * b * math.cos(an), 3), round(0.25 + h * b, 3), round(C[2] + far * b * math.sin(an), 3)], "ease": "out"} for a, b, _, _ in ks],
                   "scaleKeys": [{"t": round(T0 + a, 3), "s": c, "ease": "out"} for a, _, c, _ in ks], "alphaKeys": [{"t": round(T0 + a, 3), "a": d, "ease": "linear"} for a, _, _, d in ks]})
 PROPS.append({"size": [5.4, 5.4, 0], "pos": [C[0], 0.12, C[2]], "rotX": PI / 2, "decal": "/assets/props/toilet/dust_ring.png", "show": [HIT, HIT + 1.3], "zOffset": -5, "scaleKeys": [{"t": HIT, "s": 0.2}, {"t": HIT + 0.35, "s": 1.0, "ease": "out"}, {"t": HIT + 1.3, "s": 1.45, "ease": "out"}], "alphaKeys": [{"t": HIT, "a": 0.9}, {"t": HIT + 0.35, "a": 0.6, "ease": "linear"}, {"t": HIT + 1.3, "a": 0.0, "ease": "linear"}]})
 for id_, x, y in (("slapmark", 0, 0),):                          # a puff off the slapped cheek
     n = noob(SLAP); q = N.point(*n, "neck", [-0.62, 0.62, 0.35]); PROPS.append({"size": [1.5, 1.5, 0], "pos": [round(float(v), 3) for v in q], "decal": "/assets/props/toilet/dust_ring.png", "unlit": True, "billboard": True, "zOffset": -6, "show": [SLAP, SLAP + 0.30], "scaleKeys": [{"t": SLAP, "s": 0.25}, {"t": SLAP + 0.3, "s": 1.25, "ease": "out"}], "alphaKeys": [{"t": SLAP, "a": 0.95}, {"t": SLAP + 0.3, "a": 0.0, "ease": "linear"}]})
 
+
+
+def smoke(c, t0, seed, n=26, size=1.35):
+    """The ninja puff: a burst of smoke that swallows a standing body in 3 frames, swells, and thins out."""
+    r_ = random.Random(seed)
+    for k in range(n):
+        an, h, d = r_.uniform(0, 2 * PI), 4.9 * (k + 0.5) / n, r_.uniform(0.35, 1.0); s = r_.uniform(1.9, 2.9) * size; ks = [(0.0, 0.3, 0.45, 0.85), (0.07, 0.8, 0.95, 1.0), (0.30, 1.25, 1.15, 0.72), (0.95, 1.9, 1.5, 0.0)]
+        PROPS.append({"size": [s, s, 0], "pos": L_(c), "decal": "/assets/props/toilet/smoke.png", "unlit": True, "billboard": True, "soft": True, "zOffset": 0, "noShadow": True, "noContact": True, "show": [t0, t0 + 0.96], "keys": [{"t": round(t0 + a, 3), "pos": L_(V(*c) + [d * q * math.cos(an), h * (0.9 + 0.12 * q) + 0.35 * a, d * q * S(an)]), "ease": "out"} for a, q, _, _ in ks],
+                      "scaleKeys": [{"t": round(t0 + a, 3), "s": q, "ease": "out"} for a, _, q, _ in ks], "alphaKeys": [{"t": round(t0 + a, 3), "a": q, "ease": "linear"} for a, _, _, q in ks]})
+
+
+L_ = lambda v: [round(float(q), 3) for q in v]
+smoke(STANDS, VANISH - 0.03, 3); smoke(noob_after(TP + 0.1)[1] + [0, 0, -0.9], TP - 0.03, 5, n=20, size=1.1)
+
+# ============================================================ the school hallway: same warm lockers as behind the toilet door, and that blue door in its wall
+HALL, HA = hallway(HX)
+WARM = {"#6FB3AA": "#DE8453", "#67AAA1": "#D77A4A", "#78BBB1": "#E8935F", "#4C857E": "#8A4A2C", "#F3E6CB": "#E3D3AE", "#D9A78A": "#2F8F8C", "#B97F62": "#8C6A4A"}
+DOOR = (HX - 7.0, -19.4)
+HALL = [q for q in HALL if not (q["pos"][0] < HX - 4.5 and abs(q["pos"][2] - DOOR[1]) < 3.0 and q["size"][2] < 3 and q["pos"][1] < 7.9)]
+for q in [q for q in HALL if q["size"][2] > 40 and q["size"][0] > 1 and q["size"][1] < 0.3 and q["pos"][0] < HX]:         # the shelf over the lockers stops at the door
+    HALL.remove(q); a, c = q["pos"][2] - q["size"][2] / 2, q["pos"][2] + q["size"][2] / 2
+    HALL += [{**q, "size": [*q["size"][:2], round(z1 - z0, 3)], "pos": [*q["pos"][:2], round((z0 + z1) / 2, 3)]} for z0, z1 in ((a, DOOR[1] - 3.0), (DOOR[1] + 3.0, c))]
+for q in HALL:
+    q["color"] = WARM.get(q.get("color"), q.get("color")) or "#FFFFFF"; q["show"] = [T_L, 99]
+x0, z0 = DOOR
+for size, pos, col, kw in (([0.5, 7.9, 0.45], [x0 + 0.2, 3.95, z0 - 2.3], "#E9E4D4", {}), ([0.5, 7.9, 0.45], [x0 + 0.2, 3.95, z0 + 2.3], "#E9E4D4", {}), ([0.60, 0.45, 5.15], [x0 + 0.24, 8.20, z0], "#E9E4D4", {}), ([0.3, 7.7, 4.14], [x0 + 0.20, 3.93, z0], "#2D6FA3", {}), ([0.30, 1.1, 3.7], [x0 + 0.26, 0.75, z0], "#B9C4C4", {}), ([0.40, 1.5, 0.55], [x0 + 0.21, 3.9, z0 + 1.6], "#B9C4C4", {}), ([1.5, 1.5, 0], [x0 + 0.42, 5.7, z0], None, {"decal": "/assets/props/toilet/sign_boys.png", "letters": True, "rotY": -PI / 2})):
+    HALL.append({"size": size, "pos": L_(pos), "show": [T_L, 99], "noCollide": True, **({"color": col} if col else {}), **kw})
+from zfight import zfight_check  # noqa: E402
+HF = [q for q in HALL if q["size"][2]]; hz = zfight_check(HF); [print('   z-fight', HF[i]["size"], HF[i]["pos"], '|', HF[j]["size"], HF[j]["pos"]) for i, j, *_ in hz]; hz = hz if isinstance(hz, int) else len(hz); PROPS += HALL
+
 # ============================================================ camera
 head = lambda who, t: {"noob": N, "bullyA": A, "bullyB": B}[who].point(*tl[who][int(round(t * FPS))][1], "neck", hc)
-L_ = lambda v: [round(float(q), 3) for q in v]
 h0, hD, hA = head("noob", 0), head("noob", 4.3), head("bullyA", 5.4); hN5 = head("noob", 5.4)
-DIM = {**SET["light"], "ambient": 0.20, "ambientSky": "#9FB4CC", "ambientGround": "#5A6A78", "key": 0.42, "keyColor": "#BFD6FF", "fill": 0.06, "rim": 1.5, "rimDir": [0.5, -0.5, 1], "exposure": 0.80, "vignette": 3.0}
+DIM = {**SET["light"], "ambient": 0.34, "ambientSky": "#9FB4CC", "ambientGround": "#5A6A78", "key": 0.75, "keyColor": "#DCE6FF", "fill": 0.22, "rim": 1.5, "rimDir": [0.5, -0.5, 1], "exposure": 0.96, "vignette": 3.0}
+HALLWAY = {**HA["light"], "ambient": 0.46, "exposure": 0.92}
+HAUNT = {**HA["light"], "ambient": 0.50, "ambientSky": "#AEBBD6", "ambientGround": "#6E7488", "key": 0.65, "keyColor": "#B9CBF2", "fill": 0.30, "rim": 1.5, "rimDir": [0.4, -0.5, 1.0], "exposure": 1.08, "vignette": 3.0}
 MOOD = {**SET["light"], "ambient": 0.46, "ambientSky": "#BFD0DC", "ambientGround": "#93A5A8", "key": 1.0, "fill": 0.26, "rim": 0.9, "exposure": 1.0}
 
 
-def chase(t0, t1, off0, off1, fov0, fov1, lag=0.10, aim=(0, 0, 0), who="noob", keep=1.0, ease="io"):
+def chase(t0, t1, off0, off1, fov0, fov1, lag=0.10, aim=(0, 0, 0), who="noob", keep=1.0, ease="io", roll=(0, 0), look=None):
     """The camera watches a head and goes where it goes, a touch late (like a hand-held camera): off = from the head to the lens."""
-    from r6 import EASES
     c = head(who, t0); mid = c.copy(); out = []; k0 = c.copy()
     for i in range(int(round(t0 * FPS)), int(round(t1 * FPS)) + 8):
         t = i / FPS; h = head(who, min(t, DUR)); c = c + (h - c) * min(1, (1 / FPS) / lag); mid = mid + (c - mid) * min(1, (1 / FPS) / (lag * 0.6)); u = EASES[ease](min(1, max(0, (t - t0) / (t1 - t0)))); o = np.array(off0) * (1 - u) + np.array(off1) * u
-        out.append({"t": round(t, 5), "pos": L_(k0 * (1 - keep) + mid * keep + o), "target": L_(mid + aim), "fov": round(fov0 + (fov1 - fov0) * u, 3)})
+        out.append({"t": round(t, 5), "pos": L_(k0 * (1 - keep) + mid * keep + o), "target": L_(mid + (look(t) if look else aim)), "fov": round(fov0 + (fov1 - fov0) * u, 3), "roll": round(roll[0] + (roll[1] - roll[0]) * u, 4)})
     return {"path": out, "pos": out[0]["pos"], "target": out[0]["target"], "fov": fov0}
 
 
+def dolly(t0, t1, pos, target, fov, roll):
+    """A camera on tracks: every value a track() of time."""
+    out = [{"t": round(i / FPS, 5), "pos": L_(pos(i / FPS)), "target": L_(target(i / FPS)), "fov": round(float(fov(i / FPS)), 3), "roll": round(float(roll(i / FPS)), 4)} for i in range(int(round(t0 * FPS)), int(round(t1 * FPS)) + 8)]
+    return {"path": out, "pos": out[0]["pos"], "target": out[0]["target"], "fov": out[0]["fov"]}
+
+
+def soft(who, lag):
+    """That head's place, followed a touch late."""
+    c = head(who, 0); q = []
+    for i in range(int(DUR * FPS) + 12):
+        h = head(who, min(i / FPS, DUR)); c = h if np.linalg.norm(h - c) > 6 else c + (h - c) * min(1, (1 / FPS) / lag); q.append(c.copy())
+    return lambda t: q[min(len(q) - 1, int(round(t * FPS)))]
+
+
+bB = soft("bullyB", 0.10); bB2 = soft("bullyB", 0.05)
+run_cam = dolly(T_J, T_K, track((T_J, [2.20, 2.9, 8.8]), (TURN - 0.1, [2.35, 2.6, 5.6]), (11.78, [2.0, 2.8, 0.6]), (SHOVE, [1.10, 3.0, -1.7]), (T_K, [0.75, 3.2, -3.6])), lambda t: bB(t) + [-0.25, -0.95, 0], track((T_J, 50), (TURN, 50), (T_K, 54)), track((T_J, 0.10), (TURN, 0.17), (T_K, 0.12)))
+gone_cam = dolly(T_K, T_L, track((T_K, [0.95, 3.6, -7.0]), (T_L, [0.60, 3.3, -6.1])), track((T_K, [-0.85, 2.7, -0.4]), (T_L, [-0.95, 2.35, -0.2])), track((T_K, 57), (T_L, 54)), track((T_K, -0.05), (T_L, 0.02)))
+eA, eN = soft("bullyA", 0.05), soft("noob", 0.07)                  # through the eyes of the bully: the lens sits just in front of his face
+pov = dolly(T_POV, T_E, lambda t: eA(t) + (lambda d: d / np.linalg.norm(d))(eN(t) - eA(t)) * [0.10, 0, 0.10] + [0, 0.20, 0.10], lambda t: eN(t) + [0.02, -0.12, 0.26], track((T_POV, 58), (LOOK, 56), (LOOK + 0.22, 46, "back"), (T_E, 43)), track((T_POV, 0.05), (T_E, -0.03)))
+nz = float(noob_after(TP + 0.1)[1][2]); zs = lambda t: float(bB2(t)[2])
+hall_cam = dolly(T_L, DUR, lambda t: V(HX, 0, zs(t)) + track((T_L, [-1.5, 3.0, 6.9]), (14.6, [-1.2, 3.5, 6.0]), (TP - 0.02, [1.6, 3.8, 6.4]), (TP + 0.35, [2.0, 4.1, 6.7]), (DUR, [2.3, 4.3, 6.2]))(t), lambda t: V(HX, 0, zs(t)) + track((T_L, [0.0, 3.7, 0]), (14.6, [0.05, 3.9, 0]), (TP, [0.80, 3.7, -0.8]), (TP + 0.5, [0.95, 3.7, -1.1]), (DUR, [1.35, 3.85, -1.4]))(t), track((T_L, 52), (TP, 50), (FACE + 0.1, 49), (DUR, 40, "in")), track((T_L, -0.05), (14.4, 0.05), (TP, 0.0), (DUR, -0.06)))
 shots = [
-    {"start": 0, **chase(0, T_B, [0.30, -0.95, 3.7], [0.0, -0.28, 3.2], 42, 38, aim=(0, -0.10, 0)), "focus": "noob", "handheld": 0.5},
-    {"start": T_B, "pos": [0.45, 2.5, 9.9], "endPos": [0.1, 2.4, 9.0], "target": [-0.15, 3.35, 0], "endTarget": [-0.05, 3.2, 0], "fov": 57, "focus": "noob", "follow": False, "handheld": 0.6, "in": "whip", "whipDir": "left"},
-    {"start": T_PEEK, "pos": [0.35, 3.2, -2.0], "endPos": [0.10, 3.2, -3.0], "target": [-0.05, 3.5, -10], "fov": 58, "focus": "p1", "follow": False, "handheld": 0.6, "in": "whip", "whipDir": "right"},
-    {"start": T_D, **chase(T_D, DARK, [0.45, -0.75, 3.3], [0.30, -0.62, 2.95], 42, 40), "focus": "noob", "handheld": 0.5, "in": "whip", "whipDir": "left"},
-    {"start": DARK, **chase(DARK, T_E, [0.10, -0.50, 2.9], [-0.95, -0.25, 2.35], 41, 40, lag=0.06), "focus": "noob", "handheld": 0.3, "light": DIM},
-    {"start": T_E, "pos": L_(hA + [2.45, 1.10, 3.0]), "endPos": L_(hA + [2.25, 1.0, 2.75]), "target": L_(hA + [0.05, -0.12, 0]), "fov": 46, "endFov": 42, "focus": "bullyA", "follow": False, "handheld": 0.5, "light": MOOD, "in": "whip", "whipDir": "left"},
-    {"start": T_F, "pos": [0.5, 2.5, 9.6], "endPos": [-0.5, 2.5, 8.3], "target": [-0.4, 3.1, 0], "endTarget": [-0.9, 3.0, 0.2], "fov": 55, "focus": "noob", "follow": False, "handheld": 0.9, "in": "whip", "whipDir": "right"},
-    {"start": GRAB - 0.06, "pos": [-1.6, 3.4, 6.6], "endPos": [-1.35, 2.9, 6.3], "target": [-0.95, 3.5, 0.2], "endTarget": [-0.8, 4.2, 0.2], "fov": 50, "focus": "noob", "follow": False, "handheld": 0.8},
-    {"start": T_H, "pos": [-1.1, 1.2, 10.2], "endPos": [-2.1, 0.9, 9.3], "target": [-1.0, 3.8, 0.2], "endTarget": [-2.25, 2.7, 0.3], "fov": 57, "focus": "noob", "follow": False, "handheld": 0.5, "moveT": [7.50, HIT + 0.05], "moveEase": "in"},
-    {"start": T_I, "pos": [-4.6, 3.6, 7.0], "endPos": [-3.3, 3.0, 6.9], "target": [-2.10, 2.35, 0.3], "endTarget": [-2.10, 2.45, 0.3], "fov": 57, "focus": "noob", "follow": False, "handheld": 0.35, "moveEase": "linear", "in": "whip", "whipDir": "right"},
+    {"start": 0, **chase(0, T_B, [0.30, -0.95, 3.7], [0.0, -0.28, 3.2], 42, 38, aim=(0, -0.10, 0)), "focus": "noob", "handheld": 0.9},
+    {"start": T_B, "pos": [0.45, 2.6, 10.2], "endPos": [0.1, 2.5, 9.6], "target": [-0.10, 3.25, 0], "endTarget": [-0.05, 3.15, 0], "fov": 62, "focus": "noob", "follow": False, "handheld": 1.1, "in": "whip", "whipDir": "left"},
+    {"start": T_D, **chase(T_D, DARK, [0.35, -0.55, 5.3], [0.20, -0.50, 4.2], 46, 43, aim=(0, 0.05, 0)), "focus": "noob", "handheld": 1.0, "in": "whip", "whipDir": "right"},
+    {"start": DARK, **chase(DARK, T_POV, [0.95, -0.35, 3.0], [0.90, -0.25, 2.75], 41, 40, lag=0.06), "focus": "noob", "handheld": 0.8, "light": DIM},
+    {"start": T_POV, **pov, "pov": "bullyA", "focus": "noob", "handheld": 1.3, "in": "whip", "whipDir": "left"},
+    {"start": T_E, "pos": L_(hA + [2.55, 0.75, 2.45]), "endPos": L_(hA + [2.35, 0.65, 2.2]), "target": L_(hA + [0.05, -0.12, 0]), "fov": 46, "endFov": 42, "focus": "bullyA", "follow": False, "handheld": 0.9, "light": MOOD, "in": "whip", "whipDir": "left"},
+    {"start": T_F, "pos": [0.4, 2.6, 9.8], "endPos": [-0.5, 2.5, 8.6], "target": [-0.35, 3.0, 0], "endTarget": [-0.9, 2.9, 0.2], "fov": 58, "focus": "noob", "follow": False, "handheld": 1.4, "in": "whip", "whipDir": "right"},
+    {"start": GRAB - 0.06, "pos": [-1.0, 3.2, 7.4], "endPos": [-1.15, 2.7, 7.1], "target": [-1.15, 3.2, 0.4], "endTarget": [-1.25, 3.1, 0.4], "fov": 48, "focus": "noob", "follow": False, "handheld": 1.3},
+    {"start": 7.48, "pos": [-1.1, 1.3, 9.6], "endPos": [-2.1, 0.9, 9.2], "target": [-1.35, 2.9, 0.4], "endTarget": [-2.25, 2.6, 0.5], "fov": 55, "focus": "noob", "follow": False, "handheld": 1.0, "moveT": [WIND - 0.04, HIT + 0.05], "moveEase": "in"},
+    {"start": T_I, "pos": [-2.9, 3.5, 7.6], "endPos": [-2.3, 3.0, 7.3], "target": [-2.10, 2.30, 0.5], "endTarget": [-2.10, 2.40, 0.5], "fov": 57, "focus": "noob", "follow": False, "handheld": 0.8, "moveEase": "linear", "in": "whip", "whipDir": "right"},
+    {"start": T_J, **run_cam, "focus": "bullyB", "handheld": 1.5, "in": "whip", "whipDir": "left"},
+    {"start": T_K, **gone_cam, "focus": "noob", "handheld": 1.0, "light": {**MOOD, "ambient": 0.38, "exposure": 0.92}, "in": "whip", "whipDir": "right"},
+    {"start": T_L, **hall_cam, "focus": "bullyB", "handheld": 1.6, "light": HALLWAY, "in": "whip", "whipDir": "left"},
+    {"start": TP, **hall_cam, "focus": "bullyB", "handheld": 1.1, "light": HAUNT},
 ]
 everyone = list(tl)
 shots = [{"type": "medium", "move": "static", "require": everyone, **({"whipLen": 0.12, "whipEase": "inOutBack"} if s.get("in") == "whip" else {}), **s} for s in shots]
@@ -304,23 +492,22 @@ def fpath(name):
 
 skin = lambda c: {"head": c, "arms": c, "legs": c, "skin": c}
 who = lambda k, **kw: {"position": L_(tl[k][0][1][1]), "rotationY": round(float(tl[k][0][1][2]), 4), "autoWalk": False, "bob": False, "talkFace": False, **kw}
-pk = lambda k, sk, hair, fem=False, **kw: who(k, scale=PEEK[k]["scale"], outfit="femaleStudent" if fem else "maleStudent", **({} if fem else {"outfitLift": 1.7}), colors=skin(sk), accessories=[hair], **({"body": "female"} if fem else {}), **kw)
+pk = lambda k, sk, hair, fem=False, **kw: who(k, scale=SC[k], outfit="femaleStudent" if fem else "maleStudent", **({} if fem else {"outfitLift": 1.7}), colors=skin(sk), accessories=[*hair] if isinstance(hair, list) else [hair], **({"body": "female"} if fem else {}), **kw)
 script = {
-    "fps": FPS, "duration": DUR, "lighting": "skit", "lightingOverrides": SET["light"], "lights": SET["lights"], "propSpecular": 0.12, "environment": {"groundY": -1.5, "fog": False}, "captions": False, "autoFrame": False, "transitions": False, "ease": "quad", "motionBlur": 1, "motionBlurOn": "in",
+    "fps": FPS, "duration": DUR, "lighting": "skit", "lightingOverrides": SET["light"], "lights": SET["lights"] + HA["lights"], "shakeFast": 1.0, "shakeBlur": 1.4, "blurAt": [{"t": [WIND + 0.02, HIT + 0.012], "samples": 8, "shutter": 0.022}], "propSpecular": 0.12, "environment": {"groundY": -1.5, "fog": False}, "captions": False, "autoFrame": False, "transitions": False, "ease": "quad", "motionBlur": 1, "motionBlurOn": "in",
     "mainCharacter": "noob", "faces": {k: fpath(k) for k in ("noob_bruised", "noob_hurt", "noob_dark")},
     "characters": {
-        "noob": who("noob", scale=N.s, outfit="maleStudent", outfitLift=1.7, accessories=["scarf"], faceY=0.09, headShade=[{"t": DARK, "s": 1}, {"t": DARK + 0.05, "s": 0.30, "ease": "linear"}, {"t": T_E, "s": 0.30}, {"t": T_E + 0.01, "s": 0.16}], faceGlow=[{"t": DARK - 0.01, "s": 0}, {"t": DARK, "s": 1, "ease": "step"}]),
+        "noob": who("noob", scale=N.s, outfit="maleStudent", outfitLift=1.7, accessories=["scarf"], faceY=0.09, headGradient=[{"t": DARK, "s": 0}, {"t": DARK + 0.06, "s": 1, "ease": "linear"}], headGradientRange=[0.0, 0.90], headGradientEven=True, faceGlow=[{"t": DARK - 0.01, "s": 0}, {"t": DARK, "s": 1, "ease": "step"}]),
         "bullyA": who("bullyA", scale=A.s, outfit="maleStudent", colors=skin("#CC8E69"), accessories=["coolHair"], outfitLift=1.7),
         "bullyB": who("bullyB", scale=B.s, outfit="maleStudent", colors=skin("#EAB892"), accessories=[{"preset": "shortHair", "color": "#7A3E1D"}], outfitLift=1.7),
-        "p1": pk("p1", "#EAB892", "youngHair"), "p2": pk("p2", "#CC8E69", "blackHair", True), "p3": pk("p3", "#D9A27A", {"preset": "shortHair", "color": "#2A2430"}),
-        "p4": pk("p4", "#EAB892", "blondeHair", True), "p5": pk("p5", "#B97A56", "coolHair"),
+        "p1": pk("p1", "#EAB892", "youngHair"), "p2": pk("p2", "#EAB892", "blondeHair", True), "p3": pk("p3", "#B97A56", [{"preset": "shortHair", "color": "#2A2430"}, "phoneHandR"]),
     },
     "dialogue": [], "actions": actions, "moves": moves, "shots": shots, "props": PROPS,
-    "shakes": [{"t": SLAP, "amp": 0.030, "len": 0.40}, {"t": DARK, "amp": 0.016, "len": 0.35}, {"t": RIP, "amp": 0.022, "len": 0.35}, {"t": GRAB, "amp": 0.020, "len": 0.30}, {"t": HIT, "amp": 0.060, "len": 0.75}, {"t": HIT + 0.75, "amp": 0.008, "len": 1.2, "freq": 14}],
+    "shakes": [{"t": a, "amp": c, "len": d} for a, c, d in ((SLAP, 0.030, 0.45), (DARK, 0.018, 0.35), (LOOK + 0.03, 0.022, 0.30), (RIP, 0.030, 0.40), (GRAB, 0.028, 0.35), (HIT, 0.075, 0.80), (SHOVE - 0.03, 0.045, 0.40), (VANISH, 0.018, 0.30), (TP, 0.040, 0.45), (FACE, 0.018, 0.30))] + [{"t": HIT + 0.75, "amp": 0.010, "len": 1.1, "freq": 14}],
 }
 json.dump(script, open(os.path.join(HERE, "script.json"), "w"), separators=(",", ":"))
 json.dump({"duration": DUR, "lines": []}, open(os.path.join(HERE, "build", "timeline.json"), "w"))
-print(len(PROPS), "props, flickering faces in the set:", SET["zfight"], "| cuts", [round(s["start"], 2) for s in shots])
+print(len(PROPS), "props, flickering faces: toilet", SET["zfight"], "hallway", hz, "| cuts", [round(s["start"], 2) for s in shots])
 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", os.path.join(HERE, "song.mp3"), "-t", str(DUR), "-af", f"afade=t=out:st={DUR - 0.12}:d=0.12", "-ar", "48000", "-ac", "2", os.path.join(HERE, "build", "voice.wav")], check=True)
-if SET["zfight"]:
+if SET["zfight"] or hz:
     sys.exit(1)

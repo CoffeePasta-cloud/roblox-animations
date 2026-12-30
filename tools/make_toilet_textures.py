@@ -174,8 +174,14 @@ def crack():
         im = np.zeros((n, n, 4), np.uint8); im[..., :3] = np.clip(col, 0, 255); im[..., 3] = al * 255; save(f"floor_crack{s:02d}.png", Image.fromarray(im))
 
 
+def smoke():
+    """The dust puff, cool white and thicker (the ninja vanish)."""
+    d = np.array(Image.open(os.path.join(OUT, "dust.png")).convert("RGBA")).astype(float); l = d[..., :3].mean(-1, keepdims=True); d[..., :3] = (l - l[d[..., 3] > 8].mean()) * 1.6 + np.array([210, 214, 222]); d[..., 3] *= 1.9
+    Image.fromarray(np.clip(d, 0, 255).astype(np.uint8)).save(os.path.join(OUT, "smoke.png"), optimize=True)
+
+
 if __name__ == "__main__":
     tiles("wall_tile", 4, 1024, ["#EFF4F1", "#E9F0EC", "#F3F6F3", "#E4ECE8"], "#A9B0A8", 6, 0.025, 0.10, 1, 22)
     tiles("floor_tile", 8, 2048, ["#9FB3B5", "#94AAAD", "#A9BBBB", "#8DA2A6", "#B2C1BF"], "#5E6766", 7, 0.05, 0.22, 2, 20)
     tiles("ceiling_tile", 2, 1024, ["#E6E4DA", "#DEDCD1"], "#A8A69C", 9, 0.02, 0.16, 3, 14)
-    grime(); signs(); crack(); print(sorted(os.listdir(OUT)))
+    grime(); signs(); crack(); smoke(); print(sorted(os.listdir(OUT)))

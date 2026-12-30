@@ -245,6 +245,16 @@ function wedgeMesh(name, size, scene) {
   return m;
 }
 
+// "shape": "shard", "poly": [[x, z], ...] (3 or more corners, any order round the middle): a flat broken piece, size[1] thick, its underside a little smaller
+function shardMesh(name, h, poly, scene) {
+  const A = poly.reduce((s, a, i) => { const c = poly[(i + 1) % poly.length]; return s + a[0] * c[1] - c[0] * a[1]; }, 0), Q = A > 0 ? [...poly].reverse() : poly, n = Q.length, pos = [], idx = [], nor = [];
+  const T = Q.map(([x, z]) => [x, h / 2, z]), U = Q.map(([x, z]) => [x * 0.82, -h / 2, z * 0.82]);
+  const face = (vs) => { const a = vs[0], b = vs[1], c = vs[2], u = b.map((v, k) => v - a[k]), w = c.map((v, k) => v - a[k]), N = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...N) || 1, o = pos.length / 3;
+    for (const v of vs) { pos.push(...v); nor.push(...N.map(q => q / l)); } for (let k = 1; k + 1 < vs.length; k++) idx.push(o, o + k, o + k + 1, o, o + k + 1, o + k); };
+  face(T); face([...U].reverse()); for (let i = 0; i < n; i++) { const j = (i + 1) % n; face([T[i], U[i], U[j], T[j]]); }
+  const vd = new B.VertexData(); vd.positions = pos; vd.indices = idx; vd.normals = nor; const m = new B.Mesh(name, scene); vd.applyToMesh(m); return m;
+}
+
 // ---------- Character ----------
 const PIVOT = { root: [0, 3, 0], neck: [0, 4, 0], lsh: [1.5, 3.65, 0], rsh: [-1.5, 3.65, 0], lhip: [0.5, 2, 0], rhip: [-0.5, 2, 0] };
 const FACE_SCALE = 0.9; // face decal size relative to the head front
@@ -348,7 +358,7 @@ class Character {
     this.j.neck = joint('neck', this.j.root, PIVOT.neck, PIVOT.root);
     const head = meshFromSoup(id + 'head', RIG.head.pos, RIG.head.normals, scene);
     head.position = new Vector3(...PIVOT.neck.map(v => -v)); head.parent = this.j.neck;
-    head.material = this.headMat = mat(colors.head); this.headCol = [this.headMat.diffuseColor.clone(), this.headMat.emissiveColor.clone()]; head.receiveShadows = false; shadow.addShadowCaster(head); // a hat must not shade its own face dark
+    this.headMesh = head; head.material = this.headMat = mat(colors.head); this.headCol = [this.headMat.diffuseColor.clone(), this.headMat.emissiveColor.clone()]; head.receiveShadows = false; shadow.addShadowCaster(head); // a hat must not shade its own face dark
     // face decal: front-facing head triangles with planar UVs
     const hp = RIG.head.pos, hn = RIG.head.normals, mn = RIG.head.min, mx = RIG.head.max, fp = [], fnm = [], fu = [];
     for (let i = 0; i < hp.length; i += 9) {
@@ -482,6 +492,7 @@ class Character {
     if (!set && tf && TL.lines.some(ln => ln.char === this.id && t >= ln.start && t < ln.end + 0.1)) tex = tf;
     if (this.faceMat.diffuseTexture !== tex) this.faceMat.diffuseTexture = tex;
     if (this.cfg.headShade) { const k = samplePath(this.cfg.headShade, t, ['s'], quadIO).s; this.headMat.diffuseColor = this.headCol[0].scale(k); this.headMat.emissiveColor = this.headCol[1].scale(k); }   // "headShade": [{ t, s }]: the head falls into shadow (s 1 = its own colour)
+    if (this.cfg.headGradient) this.gradient(samplePath(this.cfg.headGradient, t, ['s'], quadIO).s);   // "headGradient": [{ t, s }]: black from the top of the head, gone by the middle of the face
     if (this.cfg.faceGlow) { const g = samplePath(this.cfg.faceGlow, t, ['s'], quadIO).s; this.faceMat.emissiveTexture = g > 0 ? tex : null; this.faceMat.emissiveColor = Color3.Black(); if (g > 0) tex.level = 1; this.faceMat.diffuseColor = Color3.White().scale(1 - g); }   // "faceGlow": [{ t, s }]: white eyes stay bright in the dark
   }
   setButton(t) {
@@ -491,6 +502,18 @@ class Character {
       const col = Color3.FromHexString(c), red = col.r > col.g * 1.6 && col.r > 0.4;
       this.btnMat.diffuseColor = col; this.btnMat.emissiveColor = red ? col.scale(0.55) : Color3.Black(); this._btnC = c;
     }
+  }
+  gradient(s) { // the head's own colour times a ramp by height, so it goes round the whole head
+    const M = this.headMat; if (this.gradS === s) return; this.gradS = s;
+    if (s <= 0) { M.diffuseTexture = M.emissiveTexture = null; M.emissiveColor = this.headCol[1].clone(); return; }
+    if (!this.gradT) {
+      const P = this.headMesh.getVerticesData('position'), uv = []; let a = 1e9, z = -1e9; for (let k = 1; k < P.length; k += 3) { a = Math.min(a, P[k]); z = Math.max(z, P[k]); }
+      for (let k = 1; k < P.length; k += 3) uv.push(0.5, (P[k] - a) / (z - a)); this.headMesh.setVerticesData('uv', uv);
+      const sc = this.headMesh.getScene(); this.gradT = [0, 1].map(k => { const x = new B.DynamicTexture('headGrad' + k, { width: 4, height: 256 }, sc, false); x.wrapV = 0; return x; });
+    }
+    const [y0, y1] = this.cfg.headGradientRange || [0.12, 0.56], ec = this.headCol[1];
+    this.gradT.forEach((x, k) => { const g = x.getContext(); for (let y = 0; y < 256; y++) { let d = Math.min(1, Math.max(0, (y1 - y / 255) / (y1 - y0))); const even = this.cfg.headGradientEven; d = (even ? d : Math.pow(d * d * (3 - 2 * d), 0.62)) * s; const v = Math.pow(1 - 0.97 * d, even ? 1 : 1.3) * 255, c = k ? [ec.r, ec.g, ec.b] : [1, 1, 1]; g.fillStyle = `rgb(${c.map(q => Math.round(q * v)).join(',')})`; g.fillRect(0, y, 4, 1); } x.update(true); });
+    M.diffuseTexture = this.gradT[0]; M.emissiveTexture = this.gradT[1]; M.emissiveColor = Color3.Black();
   }
   apply(p, x, y, z, yaw) {
     const J = this.j, ax = (axis, a) => Quaternion.RotationAxis(axis, a);
@@ -504,17 +527,17 @@ class Character {
     J.lsh.rotationQuaternion = qz(p.lArmR).multiply(qx(-p.lArmP)).multiply(qy(-(p.lArmT || 0)));   // T: twist about the arm's own length
     J.rsh.position.set(PIVOT.rsh[0] - PIVOT.root[0] + (p.rArmX || 0), PIVOT.rsh[1] - PIVOT.root[1] + (p.rArmY || 0), PIVOT.rsh[2] - PIVOT.root[2] + (p.rArmZ || 0)); // X/Y/Z: shoulder moved (studs), e.g. to bring the arm across the face
     J.rsh.rotationQuaternion = qz(-p.rArmR).multiply(qx(-p.rArmP)).multiply(qy(p.rArmT || 0));
-    J.lhip.rotationQuaternion = qz(p.lLegR).multiply(qx(-p.lLegP));
-    J.rhip.rotationQuaternion = qz(-p.rLegR).multiply(qx(-p.rLegP));
+    J.lhip.rotationQuaternion = qz(p.lLegR).multiply(qx(-p.lLegP)).multiply(qy(-(p.lLegT || 0)));
+    J.rhip.rotationQuaternion = qz(-p.rLegR).multiply(qx(-p.rLegP)).multiply(qy(p.rLegT || 0));
     // legs also move (walk: a lifted leg rises and comes forward, then goes back down to its socket)
     const hb = this.hipBase || (this.hipBase = { l: J.lhip.position.clone(), r: J.rhip.position.clone() });
-    J.lhip.position.set(hb.l.x, hb.l.y + (p.lLegY || 0), hb.l.z + (p.lLegZ || 0));
-    J.rhip.position.set(hb.r.x, hb.r.y + (p.rLegY || 0), hb.r.z + (p.rLegZ || 0));
+    J.lhip.position.set(hb.l.x + (p.lLegX || 0), hb.l.y + (p.lLegY || 0), hb.l.z + (p.lLegZ || 0));
+    J.rhip.position.set(hb.r.x + (p.rLegX || 0), hb.r.y + (p.rLegY || 0), hb.r.z + (p.rLegZ || 0));
   }
 }
 
 // ---------- Animation presets ----------
-const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRoll', 'lArmP', 'lArmR', 'rArmP', 'rArmR', 'lLegP', 'lLegR', 'rLegP', 'rLegR', 'lLegY', 'lLegZ', 'rLegY', 'rLegZ', 'lArmT', 'rArmT', 'rArmX', 'rArmY', 'rArmZ', 'lArmX', 'lArmY', 'lArmZ'];
+const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRoll', 'lArmP', 'lArmR', 'rArmP', 'rArmR', 'lLegP', 'lLegR', 'rLegP', 'rLegR', 'lLegY', 'lLegZ', 'rLegY', 'rLegZ', 'lLegX', 'rLegX', 'lLegT', 'rLegT', 'lArmT', 'rArmT', 'rArmX', 'rArmY', 'rArmZ', 'lArmX', 'lArmY', 'lArmZ'];
 const pose = (o = {}) => Object.fromEntries(KEYS.map(k => [k, o[k] || 0]));
 const S = Math.sin, PI = Math.PI;
 
@@ -1187,6 +1210,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       : sh === 'sphere' ? B.MeshBuilder.CreateSphere('prop' + i, { diameterX: p.size[0], diameterY: p.size[1], diameterZ: p.size[2], segments: p.image ? 32 : 16 }, scene)
       : sh === 'paper' ? paperMesh('prop' + i, p.size, p.curl || [0.1, 0.05, 0.1], scene)
       : sh === 'wedge' ? wedgeMesh('prop' + i, gs, scene)
+      : sh === 'shard' ? shardMesh('prop' + i, p.size[1], p.poly, scene)
       : B.MeshBuilder.CreateBox('prop' + i, { width: gs[0], height: gs[1], depth: gs[2], ...(p.image ? { faceUV: [0, 1, 2, 3, 4, 5].map(k => k === 4 ? new B.Vector4(0, 0, 1, 1) : new B.Vector4(0.002, 0.002, 0.004, 0.004)) } : {}) }, scene);
     // "image": a PNG drawn on the box's top face (+y): paper, book pages, screens; the other faces take its corner pixel
     const mk = [p.color, p.glow, p.alpha, p.flat, p.image, sh === 'paper'].join('|');
@@ -1202,7 +1226,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     }
     // "tile": { image, normal, size, bump, gloss, tint }: a repeating texture laid over every face of a box in world studs ("size" studs per repeat), so
     // floors and walls made of several boxes keep one continuous grid; "normal" gives grout and tile edges real relief, "gloss" a glazed shine
-    if (p.tile && sh === 'box') {
+    if (p.tile && (sh === 'box' || sh === 'shard')) {
       const T = p.tile, tk = 'tile|' + JSON.stringify(T) + '|' + (p.color || ''), P0 = m.getVerticesData('position'), N0 = m.getVerticesData('normal'), uv = [], o = p.parent ? [0, 0, 0] : p.pos;
       for (let k = 0; k < P0.length; k += 3) {
         const w = [P0[k] + o[0], P0[k + 1] + o[1], P0[k + 2] + o[2]], ax = Math.abs(N0[k]) > 0.5 ? [2, 1] : Math.abs(N0[k + 1]) > 0.5 ? [0, 2] : [0, 1];
@@ -1321,6 +1345,9 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   if (!script.draft && B.SSAO2RenderingPipeline.IsSupported) {
     const ssao = new B.SSAO2RenderingPipeline('ssao', scene, { ssaoRatio: 0.5, blurRatio: 1 }, [camera]);
     ssao.radius = 1.2; ssao.totalStrength = L.ao; ssao.samples = 16; ssao.expensiveBlur = true; ssao.maxZ = 60;
+    const soft = PROPS.filter(p => p.soft).map(p => p.m), pp = scene.prePassRenderer, gb = scene.geometryBufferRenderer;   // "soft": true on a decal (smoke): no contact shading, or its square edges show
+    if (pp?.excludedMaterials) pp.excludedMaterials.push(...soft.map(m => m.material));
+    if (gb && soft.length) gb.getGBuffer().renderListPredicate = m => !soft.includes(m);
   }
 
   ACTIONS = (script.actions || []).map(a => ({ ...a, start: parseT(a.start), end: parseT(a.end) }));
@@ -1577,6 +1604,21 @@ function sceneTime(t) {
   }
   return t;
 }
+// the handheld camera's own wobble: slow drift (size hh) plus, with script "shakeFast" (~1), a quicker hand tremble at 3-8 Hz that swells and settles
+function jitterAt(t, hh) {
+  const n = (a, b, c, p) => a * S(t * 0.73 + p) + b * S(t * 1.31 + 2 * p) + c * S(t * 2.17 + 3 * p) + 0.12 * S(t * 5.3 + 4 * p) + 0.07 * S(t * 8.9 + 5 * p);
+  const q = (S_.shakeFast ?? 0) * hh * (0.65 + 0.35 * S(t * 2.9 + 1) * S(t * 1.7)), f = (p) => S(t * 17.3 + p) + 0.7 * S(t * 29.1 + 2.3 * p) + 0.4 * S(t * 46.7 + 3.7 * p);
+  return { yaw: 0.024 * hh * n(0.6, 0.3, 0.1, 0.4) + 0.0050 * q * f(0.3), pitch: 0.018 * hh * n(0.55, 0.35, 0.1, 1.7) + 0.0055 * q * f(2.1), bob: 0.09 * hh * n(0.5, 0.35, 0.15, 2.9), roll: 0.02 * hh * n(0.6, 0.3, 0.1, 5.1) + 0.0035 * q * f(4.4) };
+}
+function shakeAt(t) {
+  let ox = 0, oy = 0, rl = 0;
+  for (const k of S_.shakes || []) {
+    const u = t - parseT(k.t), L = k.len ?? 0.5; if (u < 0 || u > L) continue;
+    const e = k.amp * Math.pow(1 - u / L, 2), f = k.freq ?? 26;
+    ox += e * S(u * f * 6.28 + 1.3); oy += e * 0.8 * S(u * f * 5.1 + 0.4); rl += e * 0.35 * S(u * f * 4.3 + 2.1);
+  }
+  return [ox, oy, rl];
+}
 function poseAt(tv) {
   let t = sceneTime(tv);
   for (const id in chars) charState(id, t);
@@ -1666,16 +1708,15 @@ function poseAt(tv) {
       cam.pos = [cp.x, cp.y, cp.z]; cam.target = [bp.x, bp.y, bp.z]; cam.fov = 26; cam.roll = 0;
     }
   } else cam = samplePath(S_.camera || [{ t: 0, pos: [0, 4.5, 9], target: [0, 3.3, 0], fov: 40 }], t, ['pos', 'target', 'fov', 'shake'], backIO);
+  const jit = jitterAt(t, cam.handheld ?? S_.handheld ?? 1);
   { // handheld: the camera is still but breathes, a slow small drift and roll like a held phone (skill: on by default, "handheld": 0 turns it off)
     const hh = cam.handheld ?? S_.handheld ?? 1;
     if (hh) {
       const d = cam.target.map((v, k) => v - cam.pos[k]), dl = Math.hypot(...d) || 1, f = d.map(v => v / dl);
       const r = [f[2], 0, -f[0]], rl = Math.hypot(...r) || 1, rt = r.map(v => v / rl);
       const up = [f[1] * rt[2] - f[2] * rt[1], f[2] * rt[0] - f[0] * rt[2], f[0] * rt[1] - f[1] * rt[0]];
-      const n = (a, b, c, p) => a * S(t * 0.73 + p) + b * S(t * 1.31 + 2 * p) + c * S(t * 2.17 + 3 * p) + 0.12 * S(t * 5.3 + 4 * p) + 0.07 * S(t * 8.9 + 5 * p);
-      const yawJ = 0.024 * hh * n(0.6, 0.3, 0.1, 0.4), pitJ = 0.018 * hh * n(0.55, 0.35, 0.1, 1.7);
-      const bob = 0.09 * hh * n(0.5, 0.35, 0.15, 2.9);
-      cam = { ...cam, pos: cam.pos.map((v, k) => v + up[k] * bob), target: cam.target.map((v, k) => v + rt[k] * dl * yawJ + up[k] * dl * pitJ), roll: (cam.roll || 0) + 0.02 * hh * n(0.6, 0.3, 0.1, 5.1) };
+      const yawJ = jit.yaw, pitJ = jit.pitch, bob = jit.bob;
+      cam = { ...cam, pos: cam.pos.map((v, k) => v + up[k] * bob), target: cam.target.map((v, k) => v + rt[k] * dl * yawJ + up[k] * dl * pitJ), roll: (cam.roll || 0) + jit.roll };
     }
   }
   { // "sway": slow, layered sway of position, aim and roll in studs (~0.05; shot or script), on top of handheld of position, aim and roll (like a phone held by hand); shot "handheld" or script "handheld" = size in studs (~0.05)
@@ -1686,12 +1727,7 @@ function poseAt(tv) {
     }
   }
   if (S_.shakes) { // "shakes": [{ t, amp, len }]: screen-shake hits (camera aim + roll jolt, dying away over len s); amp ~0.02-0.12
-    let ox = 0, oy = 0, rl = 0;
-    for (const k of S_.shakes) {
-      const u = t - parseT(k.t), L = k.len ?? 0.5; if (u < 0 || u > L) continue;
-      const e = k.amp * Math.pow(1 - u / L, 2), f = k.freq ?? 26;
-      ox += e * S(u * f * 6.28 + 1.3); oy += e * 0.8 * S(u * f * 5.1 + 0.4); rl += e * 0.35 * S(u * f * 4.3 + 2.1);
-    }
+    const [ox, oy, rl] = shakeAt(t);
     if (ox || oy) {
       const d = cam.target.map((v, k) => v - cam.pos[k]), dl = Math.hypot(...d) || 1, f = d.map(v => v / dl), r = [f[2], 0, -f[0]], rlen = Math.hypot(...r) || 1;
       cam = { ...cam, target: cam.target.map((v, k) => v + dl * (ox * r[k] / rlen + (k === 1 ? oy : 0))), roll: (cam.roll || 0) + rl };
@@ -1716,7 +1752,8 @@ function poseAt(tv) {
         const perp = Math.hypot(...w.map((v, k) => v - s * u[k]));
         if (s > -0.8 && s < dl - 1.0 && perp < 1.7 * sc) block = true;
       }
-      c.root.setEnabled(keepSet.has(id) || !block); if (c.windy) c.setWind(t);
+      c.root.setEnabled(keepSet.has(id) || cur?.pov === id || !block); if (c.povHid !== (cur?.pov === id)) c.j.neck.setEnabled(!(c.povHid = cur?.pov === id));   // shot "pov": "<id>": seen through that character's eyes: his own head and hair are left out, his arms stay in view
+      if (c.windy) c.setWind(t);
     }
   }
   camera.fov = (cam.fov || 40) * PI / 180;
@@ -1774,6 +1811,7 @@ let FORCE_SHOT = null;   // set while a dissolve draws the other side of its cut
 const shotIndex = (t) => { if (FORCE_SHOT !== null) return FORCE_SHOT; let i = 0; while (SHOTS && i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++; return i; };
 // motion blur across motion transitions: S_.transitionBlur = { win (s each side of the cut), samples, shutter (s) }
 function blurAt(t) {
+  for (const m of S_.blurAt || []) if (t >= parseT(m.t[0]) && t <= parseT(m.t[1])) return m;   // "blurAt": [{ t: [from, to], samples, shutter }]: true motion blur (sub-frames averaged) on a very fast move
   const tb = S_.transitionBlur; if (!tb || !SHOTS) return null;
   for (const s of SHOTS) if (s.start > 0 && MOVE_TRANS[TRANS_ALIAS[s.in] || s.in] && Math.abs(t - s.start) <= (tb.win ?? 0.15)) return tb;
   return null;
@@ -2031,6 +2069,15 @@ export function renderAt(t) {
       const n = Math.min(64, Math.max(4, Math.ceil(len / 4)));
       for (let k = 1; k < n; k++) { const o = (k / (n - 1) - 0.5) * len; out2d.globalAlpha = 1 / (k + 1); out2d.drawImage(BLUR_CANVAS, hz ? o : 0, hz ? 0 : o); }
       out2d.globalAlpha = 1;
+    }
+  }
+  if (S_.shakeBlur && !cam?.whip) { // "shakeBlur": shutter in frames (~1.5): the handheld wobble and the shake hits smear the picture along their own motion
+    const fps = S_.fps || 30, h = S_.shakeBlur / fps / 2, hh = cam.handheld ?? S_.handheld ?? 1, fpx = (H / 2) / Math.tan(cam.fov * PI / 360), a = jitterAt(t - h, hh), c = jitterAt(t + h, hh), sa = shakeAt(t - h), sc = shakeAt(t + h);
+    const dx = (c.yaw - a.yaw + sc[0] - sa[0]) * fpx, dy = (c.pitch - a.pitch + sc[1] - sa[1]) * fpx, dr = c.roll - a.roll + sc[2] - sa[2], L0 = Math.hypot(dx, dy) + Math.abs(dr) * H / 2, q = Math.min(1, 64 / (L0 || 1)), len = L0 * q;
+    if (len > 1.5) {
+      if (!BLUR_CANVAS) { BLUR_CANVAS = document.createElement('canvas'); BLUR_CANVAS.width = W; BLUR_CANVAS.height = H; }
+      const bc = BLUR_CANVAS.getContext('2d'); bc.clearRect(0, 0, W, H); bc.drawImage(outCanvas, 0, 0); const n = Math.min(32, Math.max(3, Math.ceil(len / 3)));
+      for (let k = 1; k <= n; k++) { const o = (k / n - 0.5) * q; out2d.save(); out2d.globalAlpha = 1 / (k + 1); out2d.translate(W / 2 + dx * o, H / 2 + dy * o); out2d.rotate(dr * o); out2d.drawImage(BLUR_CANVAS, -W / 2, -H / 2); out2d.restore(); }
     }
   }
   if (SHOTS) { // white flash transition
