@@ -1671,42 +1671,33 @@ function updateTrails(t, eye) {
     q.m.setEnabled(on);
   }
 }
-// script "swooshes": [{ t, in, len, from, to, r, turns, phase, spin, split, width, alpha, look }]: anime wind. A torn, see-through white line that spirals round the way from -> to (radius r at its
-// tail, 0 at the end), splits in two at "split" (0..1) and closes on "to" at time t, "in" s after it starts; then the tail runs up after it, all still turning ("spin", rad/s), gone "len" s later.
-const SW_N = 44, SW_M = 9; let SWOOSH = [], SWOOSH_T = [];
-function swooshTexture(i) {
-  const W = 1024, H = 256, tx = new B.DynamicTexture('swooshT' + i, { width: W, height: H }, scene, true), g = tx.getContext(); let sd = 91 + i * 37; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  g.clearRect(0, 0, W, H); const a = g.createLinearGradient(0, 0, 0, H); a.addColorStop(0, 'rgba(255,255,255,1)'); a.addColorStop(0.42, 'rgba(255,255,255,0.86)'); a.addColorStop(1, 'rgba(255,255,255,0.40)'); g.fillStyle = a; g.fillRect(0, 5, W, H - 10);
-  g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000';
-  const slit = (x0, x1, y0, y1, h) => { g.beginPath(); g.moveTo(x0, y0 - h); g.bezierCurveTo(x0 + (x1 - x0) * 0.45, y0 - h * 0.9, x0 + (x1 - x0) * 0.7, y1 - h * 0.25, x1, y1); g.bezierCurveTo(x0 + (x1 - x0) * 0.6, y1 + h * 0.35, x0 + (x1 - x0) * 0.4, y0 + h, x0, y0 + h); g.fill(); };
-  for (let k = 0; k < 3; k++) { const y = H * (0.24 + 0.27 * k + 0.06 * (rnd() - 0.5)); slit(-20, W * (0.16 + 0.22 * rnd()), y, y + H * 0.08 * (rnd() - 0.5), H * (0.05 + 0.04 * rnd())); }   // the torn tail: long gaps open to the back
-  for (let k = 0; k < 4; k++) { const x = W * (0.12 + 0.5 * rnd()), y = H * (0.3 + 0.65 * rnd()); slit(x, x + W * (0.16 + 0.2 * rnd()), y, y, H * (0.008 + 0.014 * rnd())); }
-  g.globalCompositeOperation = 'source-over'; tx.hasAlpha = true; tx.update(false); tx.level = 1.5;   // brighter than a material can be, so it is still white after the tone mapping
-  return tx;
-}
+// script "swooshes": [{ t, out, len, from, to, r, turns, phase, split, gap, width, alpha }]: anime wind. At time t one large, clean, see-through line bursts out of the point "from" (where a fist lands)
+// and runs outwards round the way to "to", up to "r" from it, with a gentle curl ("turns"). Halfway ("split", 0..1) it opens into two, "gap" apart. Its front is out after "out" s, its end follows, gone at "len" s.
+// The line is two halves that share their middle edge until they part, so nothing overlaps.
+const SW_N = 52, SW_M = 7; let SWOOSH = [];
 function buildSwooshes(list) {
   if (!(list || []).length) { SWOOSH = []; return; }
-  SWOOSH_T = [0, 1, 2, 3].map(swooshTexture);
-  SWOOSH = list.flatMap(q => [{ ...q, arm: 0 }, { ...q, arm: 1 }]).map((q, i) => {
+  const H = 128, tx = new B.DynamicTexture('swooshT', { width: 4, height: H }, scene, true), g = tx.getContext(), a = g.createLinearGradient(0, 0, 0, H);
+  for (const [k, v] of [[0, 0], [0.05, 0.9], [0.12, 1], [0.45, 0.72], [1, 0.50]]) a.addColorStop(k, `rgba(255,255,255,${v})`);   // a bright rim outside, thinner air toward the middle
+  g.clearRect(0, 0, 4, H); g.fillStyle = a; g.fillRect(0, 0, 4, H); tx.hasAlpha = true; tx.update(false); tx.wrapU = tx.wrapV = B.Texture.CLAMP_ADDRESSMODE; tx.level = 1.5;   // brighter than a material can be, so it is still white after the tone mapping
+  SWOOSH = list.flatMap(q => [{ ...q, side: 1 }, { ...q, side: -1 }]).map((q, i) => {
     const m = new B.Mesh('swoosh' + i, scene), pos = new Float32Array(SW_N * SW_M * 3), col = new Float32Array(SW_N * SW_M * 4).fill(1), uv = [], idx = [];
-    for (let k = 0; k < SW_N; k++) for (let c = 0; c < SW_M; c++) { const v = c / (SW_M - 1); uv.push(k / (SW_N - 1), q.flip ? v : 1 - v); if (k && c) { const a = (k - 1) * SW_M + c - 1, d = a + SW_M; idx.push(a, a + 1, d, a + 1, d + 1, d); } }
-    const vd = new B.VertexData(); vd.positions = pos; vd.colors = col; vd.uvs = uv; vd.indices = idx; vd.applyToMesh(m, true); const tx = SWOOSH_T[((q.look ?? 0) + q.arm) % 4];
+    for (let k = 0; k < SW_N; k++) for (let c = 0; c < SW_M; c++) { uv.push(0.5, c / (SW_M - 1)); if (k && c) { const a = (k - 1) * SW_M + c - 1, d = a + SW_M; idx.push(a, a + 1, d, a + 1, d + 1, d); } }   // v 1 (top of the drawing) = outer rim
+    const vd = new B.VertexData(); vd.positions = pos; vd.colors = col; vd.uvs = uv; vd.indices = idx; vd.applyToMesh(m, true);
     const mt = new B.StandardMaterial('swooshM' + i, scene); mt.diffuseTexture = tx; mt.useAlphaFromDiffuseTexture = true; mt.diffuseColor = Color3.Black(); mt.emissiveColor = Color3.FromHexString(q.color || '#FFFFFF'); mt.specularColor = Color3.Black(); mt.disableLighting = true; mt.backFaceCulling = false; mt.disableDepthWrite = true; mt.fogEnabled = false;
     m.material = mt; m.hasVertexAlpha = true; m.alwaysSelectAsActiveMesh = true; m.alphaIndex = 5000; m.setEnabled(false); if (GLOW) GLOW.addExcludedMesh(m); return { ...q, m, pos, col };
   });
 }
 function updateSwooshes(t, eye) {
   for (const q of SWOOSH) {
-    const i = q.in ?? 0.07, L = q.len ?? 0.16, x = t - q.t, sp = q.split ?? 0.5; let on = x > -i && x < L;
-    const hd = Math.min(1, 1 - Math.pow(Math.max(0, -x) / i, 1.6)), z = Math.max(0, x) / L, tl0 = 0.72 * z * z * (3 - 2 * z), tl = q.arm ? Math.max(tl0, sp - 0.12) : tl0; on = on && hd > tl + 0.02; q.m.setEnabled(on); if (!on) continue;
-    const ax = q.to.map((v, j) => v - q.from[j]), al_ = Math.hypot(...ax), d = ax.map(v => v / al_), e1 = (() => { const l = Math.hypot(d[0], d[2]); return [-d[2] / l, 0, d[0] / l]; })(), e2 = [e1[1] * d[2] - e1[2] * d[1], e1[2] * d[0] - e1[0] * d[2], e1[0] * d[1] - e1[1] * d[0]];
-    const at = u => { const g = Math.max(0, (u - sp) / (1 - sp)), h = Math.min(1, g / 0.75), dl = 1.45 * h * h * (3 - 2 * h), an = q.phase + q.turns * 6.2832 * u + (q.spin ?? 0) * x + (q.arm ? dl : -dl) * Math.sign(q.turns), rr = q.r * Math.pow(Math.max(0, 1 - u), 0.8) * (1 + (q.arm ? 0.45 : -0.12) * Math.pow(Math.sin(Math.PI * Math.pow(g, 0.7)), 1.6)), C = Math.cos(an) * rr, S = Math.sin(an) * rr; return [0, 1, 2].map(j => q.from[j] + ax[j] * u + e1[j] * C + e2[j] * S); };
-    let last = null;
+    const x = t - q.t, L = q.len ?? 0.26, O = q.out ?? 0.12, on = x > 0 && x < L; q.m.setEnabled(on); if (!on) continue;
+    const z = x / L, sm = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, hd = 1 - Math.pow(1 - Math.min(1, x / O), 2.2), tl = 0.80 * sm((z - 0.22) / 0.78), sp = q.split ?? 0.5;
+    const ax = q.to.map((v, j) => v - q.from[j]), l0 = Math.hypot(...ax), d = ax.map(v => v / l0), l1 = Math.hypot(d[0], d[2]), e1 = [d[2] / l1, 0, -d[0] / l1], e2 = [d[1] * e1[2] - d[2] * e1[1], d[2] * e1[0] - d[0] * e1[2], d[0] * e1[1] - d[1] * e1[0]];
+    const at = u => { const an = q.phase + q.turns * 6.2832 * u, r = q.r * Math.pow(Math.max(0, u), 0.9), C = Math.cos(an) * r, S = Math.sin(an) * r; return [0, 1, 2].map(j => q.from[j] + ax[j] * u + e1[j] * C + e2[j] * S); }; let last = null;
     for (let k = 0; k < SW_N; k++) {
-      const s = k / (SW_N - 1), u = tl + (hd - tl) * s, p = at(u), p0 = at(Math.max(0, u - 0.01)), p1 = at(Math.min(1, u + 0.01)), dr = p1.map((v, j) => v - p0[j]), e = eye.map((v, j) => v - p[j]); let n = [dr[1] * e[2] - dr[2] * e[1], dr[2] * e[0] - dr[0] * e[2], dr[0] * e[1] - dr[1] * e[0]]; const l = Math.hypot(...n) || 1; n = n.map(v => v / l); if (last && n[0] * last[0] + n[1] * last[1] + n[2] * last[2] < 0) n = n.map(v => -v); last = n;
-      const w = q.width / 2 * Math.pow(Math.min(1, s / 0.30), 0.55) * Math.pow(1 - s, 0.85) * (1 - 0.35 * z) * Math.min(1, ((hd - tl) / (q.arm ? 0.4 : 0.6)) ** 1.5) * (q.arm ? 0.62 : 1 - 0.30 * Math.min(1, Math.max(0, (u - sp + 0.1) / 0.3))), al = (q.alpha ?? 0.9) * Math.min(1, s / 0.10) * Math.pow(1 - z, 1.3) * (0.55 + 0.45 * s) * (1 - 0.55 * Math.max(0, (u - 0.7) / 0.3));   // thinner air round the face
-     
-      for (let c2 = 0; c2 < SW_M; c2++) { const o = k * SW_M + c2, f = (c2 / (SW_M - 1) * 2 - 1) * w; for (let j = 0; j < 3; j++) q.pos[o * 3 + j] = p[j] + n[j] * f; q.col[o * 4 + 3] = al; }
+      const s = k / (SW_N - 1), u = tl + (hd - tl) * s, p = at(u), p0 = at(Math.max(0, u - 0.01)), p1 = at(u + 0.01), dr = p1.map((v, j) => v - p0[j]), e = eye.map((v, j) => v - p[j]); let n = [dr[1] * e[2] - dr[2] * e[1], dr[2] * e[0] - dr[0] * e[2], dr[0] * e[1] - dr[1] * e[0]]; const l = Math.hypot(...n) || 1; n = n.map(v => v / l); if (last && n[0] * last[0] + n[1] * last[1] + n[2] * last[2] < 0) n = n.map(v => -v); last = n;
+      const w = q.width / 2 * (0.22 + 0.78 * sm(u / 0.55)) * 3.24 * Math.pow(s, 0.8) * Math.pow(1 - s, 0.9) * sm((hd - tl) / 0.5), gp = (q.gap ?? 0.6) * Math.pow(Math.max(0, (u - sp) / (1 - sp)), 1.5), al = (q.alpha ?? 0.5) * sm(s / 0.25) * sm((u - 0.04) / 0.22) * Math.pow(1 - z, 0.8);
+      for (let c = 0; c < SW_M; c++) { const o = k * SW_M + c, f = q.side * (gp + c / (SW_M - 1) * w); for (let j = 0; j < 3; j++) q.pos[o * 3 + j] = p[j] + n[j] * f; q.col[o * 4 + 3] = al; }
     }
     q.m.updateVerticesData('position', q.pos); q.m.updateVerticesData('color', q.col);
   }

@@ -690,11 +690,11 @@ shots = [
 everyone = list(tl)
 # the red neon line behind the glowing eye
 def wind():
-    """Anime wind for the last scene: with every blow a see-through white line spirals round the way of the fist, splits in two halfway and closes on the point where it lands (bigger on the heavy ones)."""
-    W_, rw = [], random.Random(21); C0 = AN + V(-0.42, 5.30, 2.92); fw = AN + V(-0.26, 5.03, 0) - C0; fw = fw / np.linalg.norm(fw)
+    """Anime wind for the last scene: every blow bursts into one wide see-through line that runs out from the fist with a gentle curl and opens into two halfway (bigger on the heavy ones)."""
+    W_, rw = [], random.Random(21); fw = AN + V(-0.26, 5.03, 0) - (AN + V(-0.42, 5.30, 2.92)); fw = fw / np.linalg.norm(fw); aim = [1.05, 1.95, 0.70, 2.45]      # which way out, as the lens sees it (0 = right, PI/2 = up). It starts behind his head, so his face is never washed out
     for k, q in enumerate(AURA):
-        tip = fist_at(AURA, k) + V(-0.10, 0, 0.1); f = tip - fw * 1.9 + V(0.75, 0.55, 0); hv = q["heavy"]; way = 1 if hv or k % 4 == 2 else -1; an = (1.45 if way > 0 else 2.15) + rw.uniform(-0.30, 0.30)      # it splits up here, over the bully, where nothing hides it
-        W_.append({"t": round(q["h"], 4), "in": 0.09, "len": 0.24 if hv else 0.15, "from": [round(float(v), 3) for v in f], "to": [round(float(v), 3) for v in tip], "r": round((2.3 if hv else 1.9) * rw.uniform(0.92, 1.08), 3), "turns": 0.95 * way, "phase": round(an - 0.95 * way * 2 * PI * 0.40, 3), "spin": 6.0 * way, "split": 0.40, "width": 1.35 if hv else 1.0, "alpha": 0.46, "look": rw.randrange(4)})
+        hv = q["heavy"]; c = fist_at(AURA, k) + V(-0.05, 0.05, 0) + fw * 0.95; way = 1 if k % 2 == 0 else -1; an = aim[k % 4] + rw.uniform(-0.2, 0.2); tn = 0.30 * way
+        W_.append({"t": round(q["h"], 4), "out": 0.13 if hv else 0.11, "len": 0.34 if hv else 0.25, "from": [round(float(v), 3) for v in c], "to": [round(float(v), 3) for v in c - fw * 2.1], "r": round((2.9 if hv else 2.3) * rw.uniform(0.93, 1.07), 3), "turns": tn, "phase": round(an - tn * 2 * PI * 0.55, 3), "split": 0.45, "gap": 0.75 if hv else 0.55, "width": 2.6 if hv else 1.8, "alpha": 0.5})
     return W_
 
 
