@@ -690,15 +690,11 @@ shots = [
 everyone = list(tl)
 # the red neon line behind the glowing eye
 def wind():
-    """Anime wind for the last scene: torn white arcs that sweep in from round the noob and run to a point where the fist lands, one per blow and two on the heavy ones.
-    Drawn as seen by the lens: (across -1..1, up -1..1, studs away; the noob is at 3, the bully at 5)."""
-    W_, rw = [], random.Random(21); C0 = AN + V(-0.42, 5.30, 2.92); fw = AN + V(-0.26, 5.03, 0) - C0; fw = fw / np.linalg.norm(fw); rt = np.cross(fw, V(0, 1, 0)); rt = rt / np.linalg.norm(rt); up = np.cross(rt, fw); th = math.tan(math.radians(42))
-    at = lambda x, y, d: C0 + d * (fw + rt * x * th * 9 / 16 + up * y * th)
-    way = {"over": ([1.25, 0.62, 4.3], [0.75, 1.10, 4.3], [-0.25, 0.92, 4.6]), "side": ([0.10, 1.12, 3.4], [-0.75, 1.10, 3.4], [-1.12, 0.62, 4.2]), "upper": ([-0.30, -1.12, 3.3], [-1.00, -1.00, 3.0], [-1.20, -0.30, 3.5])}
+    """Anime wind for the last scene: with every blow a see-through white line spirals round the way of the fist, splits in two halfway and closes on the point where it lands (bigger on the heavy ones)."""
+    W_, rw = [], random.Random(21); C0 = AN + V(-0.42, 5.30, 2.92); fw = AN + V(-0.26, 5.03, 0) - C0; fw = fw / np.linalg.norm(fw)
     for k, q in enumerate(AURA):
-        for kd in [q["kind"], {"over": "upper", "side": "upper", "upper": "over"}[q["kind"]]][:2 if q["heavy"] else 1]:
-            j = [V(rw.uniform(-0.12, 0.12), rw.uniform(-0.10, 0.10), rw.uniform(-0.2, 0.2)) for _ in range(3)]; P = [at(*(V(*a) + b)) for a, b in zip(way[kd], j)] + [fist_at(AURA, k) + V(-0.15, 0, 0.1)]
-            W_.append({"t": round(q["h"], 4), "in": 0.07, "len": 0.21 if q["heavy"] else 0.17, "p": [[round(float(v), 3) for v in x] for x in P], "width": round((2.0 if q["heavy"] else 1.5) * rw.uniform(0.88, 1.12), 3), "alpha": 0.95, "look": rw.randrange(4), "flip": kd == "upper"})
+        tip = fist_at(AURA, k) + V(-0.10, 0, 0.1); f = tip - fw * 1.9 + V(0.75, 0.55, 0); hv = q["heavy"]; way = 1 if hv or k % 4 == 2 else -1; an = (1.45 if way > 0 else 2.15) + rw.uniform(-0.30, 0.30)      # it splits up here, over the bully, where nothing hides it
+        W_.append({"t": round(q["h"], 4), "in": 0.09, "len": 0.24 if hv else 0.15, "from": [round(float(v), 3) for v in f], "to": [round(float(v), 3) for v in tip], "r": round((2.3 if hv else 1.9) * rw.uniform(0.92, 1.08), 3), "turns": 0.95 * way, "phase": round(an - 0.95 * way * 2 * PI * 0.40, 3), "spin": 6.0 * way, "split": 0.40, "width": 1.35 if hv else 1.0, "alpha": 0.46, "look": rw.randrange(4)})
     return W_
 
 
