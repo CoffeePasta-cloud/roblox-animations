@@ -243,8 +243,16 @@ def noob_after(t):
     return p, pos, NYAW
 
 
-# ---- his left hand (as in v4, the user's pick): from under the chin over the side of his face, up, and it stays on his head while he tips it back. Where it goes, from the neck
-a_hand = track((0, [1.00, -0.50, 1.30]), (0.13, [0.92, -0.25, 1.30]), (0.22, [0.74, 0.50, 1.14], "io"), (0.28, [0.70, 0.58, 1.12]), (0.38, [0.42, 0.95, 1.16], "io"), (0.56, [0.42, 1.15, 1.08]), (0.70, [0.44, 1.66, 0.62], "io"), (1.0, [0.44, 1.80, 0.28]))
+# ---- his left hand (the way of v4, the user's pick), all in one smooth move without a stop: from under the chin over the side of his face and onto his head, where it stays. From the neck
+H_WAY = V([1.15, -0.55, 1.72], [0.92, 0.45, 1.85], [0.44, 1.50, 1.42], [0.44, 1.80, 0.30]); H_LEN = 1.70
+
+
+def h_go(x):
+    q = clip(x / H_LEN); return q * q * q * (q * (6 * q - 15) + 10)
+
+
+def a_hand(x):
+    q = h_go(x); return H_WAY[0] * (1 - q) ** 3 + H_WAY[1] * 3 * q * (1 - q) ** 2 + H_WAY[2] * 3 * q * q * (1 - q) + H_WAY[3] * q ** 3
 
 
 def _head():
@@ -264,38 +272,40 @@ def head_gap(p, pos, yaw, s="l"):
     A, o = N.joint(p, pos, yaw, "neck"); M, m = N.joint(p, pos, yaw, s + "sh"); L = (m + ARM_P @ M.T * N.s - o) @ A / N.s; d = (L @ HEAD_D.T - HEAD_H).max(1); k = d.argmin(); return d[k], L[k], ARM_P[k]
 
 
-def touch(p, pos, yaw, u):
-    """The left hand along its way, never through his chest or the scarf on it; once it is at his head the arm is shifted in or out, just enough to rest on it at every moment."""
-    N.reach(p, pos, yaw, "l", N.point(p, pos, yaw, "neck", a_hand(u)), slack=0.6); w = smooth((u - 0.17) / 0.07); fr = 0.22 * (1 - smooth((u - 0.30) / 0.10)); o = V(*(p["lArm" + k] for k in "XYZ")); T, to = N.torso(p, pos, yaw); A, _ = N.joint(p, pos, yaw, "neck"); d = np.array(a_hand(u), float) - [0, 0.6, 0]; d = T.T @ A @ (d / np.linalg.norm(d)); P = ARM_P[ARM_P[:, 1] < -1.0]
+def touch(p, pos, yaw, x):
+    """How far the arm has to be shifted for the left hand to rest on his head (nothing before it gets there) and to stay clear of his chest and scarf."""
+    limb(N, p, pos, yaw, "l", N.point(p, pos, yaw, "neck", a_hand(x)), slack=0.6); w = smooth((h_go(x) - 0.22) / 0.33); o = V(*(p["lArm" + k] for k in "XYZ")); T, to = N.torso(p, pos, yaw); A, _ = N.joint(p, pos, yaw, "neck"); d = a_hand(x) - [0, 0.6, 0]; d = T.T @ A @ (d / np.linalg.norm(d)); lo, hi = -0.9, 0.9
+    for _ in range(12):
+        k = (lo + hi) / 2; p["lArmX"], p["lArmY"], p["lArmZ"] = (float(v) for v in o + d * k)
+        lo, hi = (k, hi) if head_gap(p, pos, yaw)[0] < -0.10 else (lo, k)
+    return d * k * w
 
-    def put(o):
-        p["lArmX"], p["lArmY"], p["lArmZ"] = (float(v) for v in o)
 
-    def chest(o):
-        put(o); M, m = N.joint(p, pos, yaw, "lsh"); return (np.abs((m + P @ M.T * N.s - to) @ T / N.s) - [1, 1, 0.5]).max(1).min()
-    for _ in range(3):
-        if chest(o) < fr:                                         # further out in front of him
-            lo, hi = 0.0, 1.0
-            for _ in range(10):
-                k = (lo + hi) / 2; lo, hi = (k, hi) if chest(o + [0, 0, k]) < fr else (lo, k)
-            o = o + [0, 0, hi]
-        if w > 0:
-            lo, hi = -0.9, 0.9
-            for _ in range(11):
-                k = (lo + hi) / 2; put(o + d * k); lo, hi = (k, hi) if head_gap(p, pos, yaw)[0] < -0.012 else (lo, k)
-            o = o + d * k * w
-    put(o)
+@functools.lru_cache(None)
+def _shift():
+    """Those shifts for the whole scene, smoothed over time: the corners of the head must not make the hand jerk."""
+    n = int((DUR + 0.2 - T_AU) * 60) + 1; Q = np.array([touch(*_body(T_AU + i / 60), i / 60) for i in range(n)]); g = np.exp(-0.5 * (np.arange(-27, 28) / 9.0) ** 2); g = g / g.sum(); P = np.pad(Q, ((27, 27), (0, 0)), mode="edge"); return np.array([np.convolve(P[:, j], g, "valid") for j in range(3)]).T
+
+
+def left_hand(p, pos, yaw, x):
+    limb(N, p, pos, yaw, "l", N.point(p, pos, yaw, "neck", a_hand(x)), slack=0.6); Q = _shift(); i = np.arange(len(Q)) / 60
+    for j, k in enumerate("XYZ"):
+        p["lArm" + k] += float(np.interp(x, i, Q[:, j]))
 
 
 a_pitch, a_roll = track((0, 0.08), (0.27, 0.12), (0.45, 0.02), (0.70, -0.16), (1.0, -0.30)), track((0, 0.0), (0.27, -0.03), (0.60, -0.08), (1.0, -0.20))
 
 
-@functools.lru_cache(None)
-def _aura(t):
+def _body(t):
     """Facing the camera, eyes shut, left hand going up his face and onto his head, while the right fist keeps hitting the other one without a look."""
     u = min(1.0, (t - T_AU) / 2.8); q_ = S(t * 1.7) * smooth((t - T_AU - 2.2) / 0.8)
     p = dict(lean=-0.03 - 0.04 * u, tilt=-0.02 - 0.02 * u, twist=-0.34 + 0.015 * S(t * 2.1), headPitch=float(a_pitch(u)) + 0.035 * q_, headYaw=0.30, headRoll=float(a_roll(u)) + 0.03 * S(t * 1.1) * smooth((t - T_AU - 2.2) / 0.8), lLegR=0.05, rLegR=0.05); pos = AN      # his body stays calm: only the arm works
-    pos = stand(N, p, pos, 0.0, spots(N, pos, 0.0, 0.6)); punch(N, p, pos, 0.0, "r", t, AURA); touch(p, pos, 0.0, u); return p, pos, 0.0
+    pos = stand(N, p, pos, 0.0, spots(N, pos, 0.0, 0.6)); return p, pos, 0.0
+
+
+@functools.lru_cache(None)
+def _aura(t):
+    p, pos, yaw = _body(t); punch(N, p, pos, yaw, "r", t, AURA); left_hand(p, pos, yaw, t - T_AU); return p, pos, yaw
 
 
 def noob_aura(t):
