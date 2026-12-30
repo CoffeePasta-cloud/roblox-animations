@@ -658,17 +658,22 @@ soft_n = soft("noob", 0.08); smile_cam = dolly(T_SM, T_P, lambda t: HB + _d * tr
 
 
 def fist_blur():
-    """True motion blur while fists fly: as many sub-frames as the faster hand needs in that frame, so that it is a smear and not a row of ghosts."""
-    out = []; sh = 0.013; F = lambda t: [N.point(*noob_after(t), s + "sh", [0, -1.65, 0]) for s in "lr"]
+    """True motion blur while fists fly: as many sub-frames as the faster hand needs on the screen in that frame (one per 12-14 px), so that it is a smear and not a row of ghosts. The camera holds still inside a frame."""
+    out = []; sh = 0.011; at = lambda t: [N.point(*noob_after(t), s + "sh", [x, -1.65, z]) for s in "lr" for x in (-0.5, 0.5) for z in (-0.5, 0.5)]
     for i in range(int(math.ceil((T_P + 0.02) * FPS)), int(DUR * FPS) + 1):
-        t = i / FPS; a, m, z = F(t - sh / 2), F(t), F(t + sh / 2); d = max(np.linalg.norm(m[k] - a[k]) + np.linalg.norm(z[k] - m[k]) for k in (0, 1))
-        out.append({"t": [round(t - 0.004, 4), round(t + 0.004, 4)], "samples": int(max(2, min(14, math.ceil(d / 0.08)))), "shutter": sh})
+        t = i / FPS; e, l, fov = (jab_eye(t), jab_look(t), 84) if t < T_AU else (aura_eye(t), aura_look(t), 85); e, l = np.array(e, float), np.array(l, float); f = (l - e) / np.linalg.norm(l - e); r = np.cross(f, V(0, 1, 0)); r = r / np.linalg.norm(r); u = np.cross(r, f)
+        def px(q): d = max(0.4, float((q - e) @ f)); k = 960 / math.tan(math.radians(fov / 2)) / d; return np.array([(q - e) @ r * k, (q - e) @ u * k])
+        P = [[px(q) for q in at(t + sh * w)] for w in (-0.5, 0, 0.5)]; vis = lambda k: any(abs(P[w][k][0]) < 640 and abs(P[w][k][1]) < 1060 for w in range(3))
+        d = max([np.linalg.norm(P[1][k] - P[0][k]) + np.linalg.norm(P[2][k] - P[1][k]) for k in range(8) if vis(k)] or [0]); n = int(min(28, math.ceil(d / (12 if t < T_AU else 14))))
+        if n > 1: out.append({"t": [round(t - 0.004, 4), round(t + 0.004, 4)], "samples": max(4, n), "shutter": sh, "holdCam": True})
     return out
 
 
 along = lambda f: (lambda t: np.array(f(t), float) + go(t))
-jab_cam = dolly(T_P, T_AU, along(track((T_P, [HX - 5.0, 4.8, ZE - 2.45]), (T_AU, [HX - 4.75, 4.7, ZE - 2.15]))), along(track((T_P, [HX + 0.35, 3.95, ZE - 0.60]), (T_AU, [HX + 0.30, 4.1, ZE - 0.58]))), track((T_P, 85), (T_AU, 82)), track((T_P, 0.05), (T_AU, -0.05)))      # all the punches in one shot, walking along with them
-aura_cam = dolly(T_AU, DUR + 0.1, track((T_AU, AN + [-0.45, 5.35, 3.05]), (DUR, AN + [-0.40, 5.25, 2.80])), track((T_AU, AN + [-0.30, 5.05, 0]), (DUR, AN + [-0.22, 5.00, 0])), track((T_AU, 84), (DUR, 86)), track((T_AU, 0.0), (DUR, 0.05)))      # about head height, close and very wide: everything stretches
+jab_eye = along(track((T_P, [HX - 5.0, 4.8, ZE - 2.45]), (T_AU, [HX - 4.75, 4.7, ZE - 2.15]))); jab_look = along(track((T_P, [HX + 0.35, 3.95, ZE - 0.60]), (T_AU, [HX + 0.30, 4.1, ZE - 0.58])))
+jab_cam = dolly(T_P, T_AU, jab_eye, jab_look, track((T_P, 85), (T_AU, 82)), track((T_P, 0.05), (T_AU, -0.05)))      # all the punches in one shot, walking along with them
+aura_eye = track((T_AU, AN + [-0.45, 5.35, 3.05]), (DUR, AN + [-0.40, 5.25, 2.80])); aura_look = track((T_AU, AN + [-0.30, 5.05, 0]), (DUR, AN + [-0.22, 5.00, 0]))
+aura_cam = dolly(T_AU, DUR + 0.1, aura_eye, aura_look, track((T_AU, 84), (DUR, 86)), track((T_AU, 0.0), (DUR, 0.05)))      # about head height, close and very wide: everything stretches
 shots = [
     {"start": 0, **chase(0, T_B, [0.30, -0.95, 3.7], [0.0, -0.28, 3.2], 42, 38, aim=(0, -0.10, 0)), "focus": "noob"},
     {"start": T_B, "pos": [0.45, 2.6, 10.2], "endPos": [0.1, 2.5, 9.6], "target": [-0.10, 3.25, 0], "endTarget": [-0.05, 3.15, 0], "fov": 62, "focus": "noob", "follow": False, "in": "whip", "whipDir": "left"},

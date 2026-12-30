@@ -1690,18 +1690,23 @@ async function buildBursts(q) {
   for (const x of mats) { m.material = x; for (let i = 0; !rt.isReadyForRendering(); i++) { if (i > 600) throw new Error('burst shaders not ready'); await new Promise(r => setTimeout(r, 50)); } }
   m.setEnabled(false); BURSTS = { alpha: q.alpha ?? 1, hold: q.hold ?? 1 / 30, n: mats.length, list: q.list, mats, m, rt, buf: new Uint8Array(W * H * 4), quad: [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => [x - px, py - y]) };
 }
-function drawBursts(tv) {
-  if (!BURSTS) return; const q = BURSTS, t = sceneTime(tv);
+// Takes the scene as it was just drawn. A motion-blurred frame calls it once per sub-frame: a blurred arm then covers the drawing just as softly, while the drawing itself holds still. tv: the time of the frame. Returns the sum of the masks so far.
+function maskBursts(tv, sum) {
+  if (!BURSTS) return null; const q = BURSTS, t = sceneTime(tv); let ax = null;
   for (const h of q.list) {
     const k = Math.floor((t - h.t) / q.hold + 1e-3); if (k < 0 || k >= q.n || t >= h.end - 1e-4) continue;
-    camera.computeWorldMatrix(true); const [R, U, F] = [B.Axis.X, B.Axis.Y].map(v => camera.getDirection(v).normalize().asArray()).concat([camera.getForwardRay().direction.asArray()]), E = camera.position.asArray();
-    const d = h.pos.reduce((a, v, j) => a + (v - E[j]) * F[j], 0), f = Math.max(0.2, 1 - (h.near || 0) / d), c = h.pos.map((v, j) => E[j] + (v - E[j]) * f), C = Math.cos(h.rot), S = Math.sin(h.rot), pos = [];
+    ax ||= (camera.computeWorldMatrix(true), [...[B.Axis.X, B.Axis.Y].map(v => camera.getDirection(v).normalize().asArray()), camera.getForwardRay().direction.asArray(), camera.position.asArray()]); sum ||= new Float32Array(W * H);
+    const [R, U, F, E] = ax, d = h.pos.reduce((a, v, j) => a + (v - E[j]) * F[j], 0), f = Math.max(0.2, 1 - (h.near || 0) / d), c = h.pos.map((v, j) => E[j] + (v - E[j]) * f), C = Math.cos(h.rot), S = Math.sin(h.rot), pos = [];
     for (const [x, y] of q.quad) { const X = (x * C - y * S) * h.size * f, Y = (x * S + y * C) * h.size * f; for (let j = 0; j < 3; j++) pos.push(c[j] + R[j] * X + U[j] * Y); }
     q.m.updateVerticesData('position', pos); q.m.material = q.mats[k]; q.m.setEnabled(true); q.rt.render(); q.m.setEnabled(false);
-    const px = q.rt._readPixelsSync(0, 0, q.buf), g = layer('burst').getContext('2d'), id = g.createImageData(W, H), o = id.data;
-    for (let y = 0; y < H; y++) for (let x = 0, a = y * W * 4, b = (H - 1 - y) * W * 4; x < W; x++, a += 4, b += 4) if (px[a]) { o[b] = o[b + 1] = o[b + 2] = 255; o[b + 3] = px[a]; }   // the target is stored upside down
-    g.putImageData(id, 0, 0); out2d.save(); out2d.globalAlpha = q.alpha; out2d.drawImage(layer('burst'), 0, 0); out2d.restore();
+    const px = q.rt._readPixelsSync(0, 0, q.buf); for (let i = 0; i < sum.length; i++) sum[i] += px[i * 4];
   }
+  return sum;
+}
+function layBursts(sum, n) {
+  if (!sum) return; const g = layer('burst').getContext('2d'), id = g.createImageData(W, H), o = id.data;
+  for (let y = 0; y < H; y++) for (let x = 0, a = y * W, b = (H - 1 - y) * W * 4; x < W; x++, a++, b += 4) if (sum[a]) { o[b] = o[b + 1] = o[b + 2] = 255; o[b + 3] = Math.round(sum[a] / n); }   // the target is stored upside down
+  g.putImageData(id, 0, 0); out2d.save(); out2d.globalAlpha = BURSTS.alpha; out2d.drawImage(layer('burst'), 0, 0); out2d.restore();
 }
 function poseAt(tv) {
   let t = sceneTime(tv);
@@ -1896,14 +1901,21 @@ let FORCE_SHOT = null;   // set while a dissolve draws the other side of its cut
 const shotIndex = (t) => { if (FORCE_SHOT !== null) return FORCE_SHOT; let i = 0; while (SHOTS && i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++; return i; };
 // motion blur across motion transitions: S_.transitionBlur = { win (s each side of the cut), samples, shutter (s) }
 function blurAt(t) {
-  for (const m of S_.blurAt || []) if (t >= parseT(m.t[0]) && t <= parseT(m.t[1])) return m;   // "blurAt": [{ t: [from, to], samples, shutter }]: true motion blur (sub-frames averaged) on a very fast move
+  for (const m of S_.blurAt || []) if (t >= parseT(m.t[0]) && t <= parseT(m.t[1])) return m;   // "blurAt": [{ t: [from, to], samples, shutter, holdCam }]: true motion blur (sub-frames averaged) on a very fast move
   const tb = S_.transitionBlur; if (!tb || !SHOTS) return null;
   for (const s of SHOTS) if (s.start > 0 && MOVE_TRANS[TRANS_ALIAS[s.in] || s.in] && Math.abs(t - s.start) <= (tb.win ?? 0.15)) return tb;
   return null;
 }
 let LAST_CAM = null;
-function draw3d(t) {
-  const cam = poseAt(t); LAST_CAM = cam;
+// hold: the camera (and what follows it) stays as it is at that moment while everything else is at t ("blurAt" with "holdCam")
+let HELD = null;
+function poseHeld(t, hold) {
+  if (hold === undefined) return poseAt(t);
+  if (HELD?.t !== hold) { const cam = poseAt(hold); HELD = { t: hold, cam, p: camera.position.clone(), r: camera.rotation.clone(), f: camera.fov }; }
+  poseAt(t); camera.position.copyFrom(HELD.p); camera.rotation.copyFrom(HELD.r); camera.fov = HELD.f; return HELD.cam;
+}
+function draw3d(t, hold) {
+  const cam = poseHeld(t, hold); LAST_CAM = cam;
   if (SHOTS && SHOTS.some(s => s.light)) { // per-shot "light": overrides that hold from that shot on (sun, ambient, exposure) - a different room after a cut
     let lo = null; for (const s of SHOTS.slice(0, shotIndex(t) + 1)) if (s.light) lo = s.light;
     if (lo !== LCUR) {
@@ -2148,13 +2160,14 @@ export function renderAt(t) {
   const tb = blurAt(t), n = tb ? (tb.samples ?? 8) : 1, sh = tb ? (tb.shutter ?? 1 / 30) : 0;
   out2d.clearRect(0, 0, W, H);
   if (drawDissolve(t)) { drawEmotes(out2d, t); drawSkitText(out2d, t); return outCanvas.toDataURL('image/jpeg', 0.93); }
+  let burst = null; const hold = tb?.holdCam ? t : undefined;   // only what moves in the scene is blurred, not the shake of the camera
   for (let k = 0; k < n; k++) { // running average of sub-frames over the shutter
-    draw3d(n > 1 ? t + sh * (k / (n - 1) - 0.5) : t);
-    out2d.globalAlpha = 1 / (k + 1); out2d.drawImage(glCanvas, 0, 0, W, H);
+    draw3d(n > 1 ? t + sh * (k / (n - 1) - 0.5) : t, hold);
+    out2d.globalAlpha = 1 / (k + 1); out2d.drawImage(glCanvas, 0, 0, W, H); burst = maskBursts(t, burst);
   }
   out2d.globalAlpha = 1;
   const cam = LAST_CAM;
-  if (cam?.whip) drawBursts(t);   // smeared along with a whip turn, else laid over the finished picture (below)
+  if (cam?.whip) layBursts(burst, n);   // smeared along with a whip turn, else laid over the finished picture (below)
   if (cam?.whip && S_.motionBlur !== false && (!S_.motionBlurOn || S_.motionBlurOn === cam.whip.side)) { // motionBlurOn: 'in' = only as the camera lands in the new shot // camera motion blur: a turning camera smears the image along the turn
     const fps = S_.fps || 30, fpx = (H / 2) / Math.tan(cam.fov * PI / 360), len = Math.min(260, cam.whip.v / fps * fpx * (S_.motionBlur ?? 1)), hz = cam.whip.dir === 'right' || cam.whip.dir === 'left';
     if (len > 2) {
@@ -2174,7 +2187,7 @@ export function renderAt(t) {
       for (let k = 1; k <= n; k++) { const o = (k / n - 0.5) * q; out2d.save(); out2d.globalAlpha = 1 / (k + 1); out2d.translate(W / 2 + dx * o, H / 2 + dy * o); out2d.rotate(dr * o); out2d.drawImage(BLUR_CANVAS, -W / 2, -H / 2); out2d.restore(); }
     }
   }
-  if (!cam?.whip) drawBursts(t);
+  if (!cam?.whip) layBursts(burst, n);
   if (SHOTS) { // white flash transition
     let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++;
     const sh = SHOTS[i], nx = SHOTS[i + 1], [a, b] = TRANS_LEN.white; let wh = 0;
