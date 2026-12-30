@@ -149,10 +149,9 @@ NO, BYAW, NYAW = V(HX + 0.80, 0, ZE - 2.75), math.atan2(0.80, -2.75), math.atan2
 kick_ = lambda x, up, d: 0.0 if x <= 0 else min(1.0, x / up) * math.exp(-max(0.0, x - up) / d)
 rj = random.Random(5); RV = [V(rj.uniform(-1, 1), rj.uniform(-0.6, 1.2), rj.uniform(-1, 1)) for _ in range(400)]
 HB = V(HX, 4.6 * B.s, ZE); _d = (NO - V(HX, 0, ZE)) / 2.864; _e = ry(NYAW) @ V(1, 0, 0)                               # his head's place, the way to the noob, the noob's left
-# both fists: a heavy one on every kick, in between a flurry; no two gaps the same, no two blows alike
-_fl = [[0, .13, .21, .36], [0, .085, .17, .255, .34, .425], [0, .17, .26, .33, .41], [0, .10, .28, .37], [0, .075, .15, .23, .39], [0, .19, .27, .35, .43], [0, .09, .175, .30, .37, .44], [0, .12, .20, .27, .34, .41]]
+# both fists: five blows a kick, the gap between them always the same (the user), the first of each five a heavy one; the kinds of punches vary
 _kd = ["jab", "hook", "jab", "upper", "over", "jab", "hook", "over", "jab", "hook", "upper", "jab", "over"]
-JABS = [{"h": T_P + BEAT * i + o, "s": "rl"[k % 2], "kind": _kd[k % len(_kd)], "heavy": o == 0, "dur": 0.045 + 0.035 * abs(RV[k][0]) + 0.03 * (o == 0)} for k, (i, o) in enumerate((i, o) for i, L in enumerate(_fl) for o in L) if T_P + BEAT * i + o < T_AU - 0.04]
+JABS = [{"h": T_P + BEAT / 5 * k, "s": "rl"[k % 2], "kind": _kd[k % len(_kd)], "heavy": k % 5 == 0, "dur": 0.055 + 0.025 * abs(RV[k][0]) + 0.02 * (k % 5 == 0)} for k in range(int(round((T_AU - T_P) / BEAT * 5)))]
 # while the fists fly the noob walks at him and he staggers backwards, always a step out of reach of a short arm
 GAP, WD, WV, WP = 0.36, V(-0.10, 0, 0.995), 1.45, 0.337            # how much further apart they are than at the grab, the way down the hallway, studs/s, a step every WP s
 go = lambda t: WD * WV * (t - T_P)
@@ -166,9 +165,9 @@ def strides(c, p0, yaw, t0, w, first):
 
 
 n_walk, b_walk = strides(N, NO, NYAW, T_P - 0.10, 0.62, "l"), strides(B, HB2, BYAW, T_P - 0.02, 0.62, "r")
-# the last scene: the right fist alone, quick and uneven
-_g = [.12, .10, .19, .11, .14, .23, .10, .12, .16, .11, .21, .13, .10, .17, .12, .26, .11, .13, .10, .18, .14, .11, .20, .12, .15, .11, .22]; _ak = ["over", "side", "upper", "over", "side", "over", "upper", "side"]
-AURA = [{"h": h, "s": "r", "kind": _ak[k % 8], "heavy": k % 4 == 0, "dur": 0.05 + 0.03 * abs(RV[k + 60][0])} for k, h in enumerate(np.cumsum([T_AU + 0.06] + _g)) if h < DUR + 0.3]
+# the last scene: the right fist alone, four blows a kick, again evenly spaced
+_ak = ["over", "side", "upper", "over", "side", "over", "upper", "side"]
+AURA = [{"h": T_AU + BEAT / 4 * k, "s": "r", "kind": _ak[k % 8], "heavy": k % 4 == 0, "dur": 0.05 + 0.02 * abs(RV[k + 60][0])} for k in range(int((DUR + 0.3 - T_AU) / BEAT * 4) + 1)]
 AN, AB = V(HX + 0.55, 0, ZE - 2.4), V(HX - 1.05, 0, ZE - 4.75); ABYAW = 0.06                                                    # the last scene, same hallway: the bully behind his right shoulder
 COCK = {"jab": ([1.40, 0.45, 0.45], None), "hook": ([2.55, 0.75, 0.30], [2.45, 1.0, 1.7]), "upper": ([1.45, -0.95, 0.75], [1.05, -0.5, 1.9]), "over": ([2.10, 2.0, 0.25], [1.5, 2.3, 1.6]),
         "a_over": ([2.05, 2.25, 0.35], [2.1, 2.2, -1.2]), "a_side": ([3.15, 0.75, 0.15], [3.0, 1.1, -1.2]), "a_upper": ([2.25, -1.0, 0.10], [2.2, -0.6, -1.5])}      # where a fist winds up, and the bend in its way in (torso frame, mirrored for the right)
@@ -196,7 +195,7 @@ def fist_at(H, k):
     """Where blow k lands: on the bully's face where it really is at that moment."""
     q = H[k]; key = (q["h"], q["s"])
     if key not in _ft:
-        c = B.point(*bully_b_end(max(T_P, q["h"] - 1e-4)), "neck", [0, 0.6, 0]); sg = 1 if q["s"] == "l" else -1; j = RV[k + 150]
+        c = B.point(*bully_b_end(max(T_AU if H is AURA else T_P, q["h"] - 1e-4)), "neck", [0, 0.6, 0]); sg = 1 if q["s"] == "l" else -1; j = RV[k + 150]
         if H is AURA:
             m = AN + V(-1.55, 0, 0) - c; m[1] = 0; m = m / np.linalg.norm(m); f = c + m * 0.62 + {"over": V(0.05, 0.30, 0), "side": V(-0.32, 0.0, -0.02), "upper": V(0.0, -0.40, 0)}[q["kind"]]
         else:
