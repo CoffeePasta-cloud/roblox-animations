@@ -651,7 +651,7 @@ def fist_blur():
 
 along = lambda f: (lambda t: np.array(f(t), float) + go(t))
 jab_cam = dolly(T_P, T_AU, along(track((T_P, [HX - 5.0, 4.8, ZE - 2.45]), (T_AU, [HX - 4.75, 4.7, ZE - 2.15]))), along(track((T_P, [HX + 0.35, 3.95, ZE - 0.60]), (T_AU, [HX + 0.30, 4.1, ZE - 0.58]))), track((T_P, 85), (T_AU, 82)), track((T_P, 0.05), (T_AU, -0.05)))      # all the punches in one shot, walking along with them
-aura_cam = dolly(T_AU, DUR + 0.1, track((T_AU, AN + [-0.45, 6.75, 2.75]), (DUR, AN + [-0.40, 6.65, 2.50])), track((T_AU, AN + [-0.30, 5.35, 0]), (DUR, AN + [-0.22, 5.30, 0])), track((T_AU, 84), (DUR, 86)), track((T_AU, 0.0), (DUR, 0.05)))      # high, close and very wide: everything stretches
+aura_cam = dolly(T_AU, DUR + 0.1, track((T_AU, AN + [-0.45, 5.35, 3.05]), (DUR, AN + [-0.40, 5.25, 2.80])), track((T_AU, AN + [-0.30, 5.05, 0]), (DUR, AN + [-0.22, 5.00, 0])), track((T_AU, 84), (DUR, 86)), track((T_AU, 0.0), (DUR, 0.05)))      # about head height, close and very wide: everything stretches
 shots = [
     {"start": 0, **chase(0, T_B, [0.30, -0.95, 3.7], [0.0, -0.28, 3.2], 42, 38, aim=(0, -0.10, 0)), "focus": "noob"},
     {"start": T_B, "pos": [0.45, 2.6, 10.2], "endPos": [0.1, 2.5, 9.6], "target": [-0.10, 3.25, 0], "endTarget": [-0.05, 3.15, 0], "fov": 62, "focus": "noob", "follow": False, "in": "whip", "whipDir": "left"},
