@@ -690,11 +690,13 @@ shots = [
 everyone = list(tl)
 # the red neon line behind the glowing eye
 def wind():
-    """Anime wind for the last scene: every blow bursts into one wide see-through line that runs out from the fist with a gentle curl and opens into two halfway (bigger on the heavy ones)."""
-    W_, rw = [], random.Random(21); fw = AN + V(-0.26, 5.03, 0) - (AN + V(-0.42, 5.30, 2.92)); fw = fw / np.linalg.norm(fw); aim = [1.05, 1.95, 0.70, 2.45]      # which way out, as the lens sees it (0 = right, PI/2 = up). It starts behind his head, so his face is never washed out
+    """Anime wind for the last scene: every blow sends one see-through cone from behind the bully's head at the lens: thin where it starts, widest at the camera, where it fades. It opens into two halfway.
+    It starts well behind his head and never goes through it. Bigger on the heavy blows."""
+    W_, rw = [], random.Random(21); C0 = AN + V(-0.42, 5.30, 2.92); fw = AN + V(-0.26, 5.03, 0) - C0; fw = fw / np.linalg.norm(fw); rt = np.cross(fw, V(0, 1, 0)); rt = rt / np.linalg.norm(rt); up = np.cross(rt, fw); aim = [0.95, 1.75, 1.25, 2.20]      # which way out, as the lens sees it (0 = right, PI/2 = up)
+    r_ = lambda v: [round(float(x), 4) for x in v]
     for k, q in enumerate(AURA):
-        hv = q["heavy"]; c = fist_at(AURA, k) + V(-0.05, 0.05, 0) + fw * 0.95; way = 1 if k % 2 == 0 else -1; an = aim[k % 4] + rw.uniform(-0.2, 0.2); tn = 0.30 * way
-        W_.append({"t": round(q["h"], 4), "out": 0.13 if hv else 0.11, "len": 0.34 if hv else 0.25, "from": [round(float(v), 3) for v in c], "to": [round(float(v), 3) for v in c - fw * 2.1], "r": round((2.9 if hv else 2.3) * rw.uniform(0.93, 1.07), 3), "turns": tn, "phase": round(an - tn * 2 * PI * 0.55, 3), "split": 0.45, "gap": 0.75 if hv else 0.55, "width": 2.6 if hv else 1.8, "alpha": 0.5})
+        hv = q["heavy"]; h = B.point(*bully_b_end(q["h"]), "neck", [0, 0.6, 0]) - C0; d = h @ fw; way = 1 if k % 2 == 0 else -1; an = aim[k % 4] + rw.uniform(-0.12, 0.12); tn = 0.17 * way
+        W_.append({"t": round(q["h"], 4), "out": 0.17 if hv else 0.14, "len": 0.36 if hv else 0.27, "lens": [r_(C0), r_(fw), r_(rt), r_(up)], "c": r_([h @ rt / d, h @ up / d]), "d": [round(float(d + 1.35), 3), 0.9], "r": round((1.10 if hv else 0.92) * rw.uniform(0.95, 1.05), 3), "turns": tn, "phase": round(an - tn * 2 * PI * 0.55, 3), "split": 0.42, "gap": 0.15 if hv else 0.11, "width": 1.25 if hv else 0.92, "alpha": 0.62})
     return W_
 
 

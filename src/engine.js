@@ -1671,9 +1671,10 @@ function updateTrails(t, eye) {
     q.m.setEnabled(on);
   }
 }
-// script "swooshes": [{ t, out, len, from, to, r, turns, phase, split, gap, width, alpha }]: anime wind. At time t one large, clean, see-through line bursts out of the point "from" (where a fist lands)
-// and runs outwards round the way to "to", up to "r" from it, with a gentle curl ("turns"). Halfway ("split", 0..1) it opens into two, "gap" apart. Its front is out after "out" s, its end follows, gone at "len" s.
-// The line is two halves that share their middle edge until they part, so nothing overlaps.
+// script "swooshes": [{ t, out, len, lens: [place, forward, right, up], c: [x, y], d: [far, near], r, turns, phase, split, gap, width, alpha }]: anime wind that rushes at the camera. At time t one large, clean,
+// see-through line starts thin behind something (c = its place as the lens sees it, 1 = one stud aside at one stud away; far = studs away), curves outwards with a gentle curl ("turns") up to "r" from there and comes
+// near all the while, swelling like a cone to "width" and melting away at the lens. Halfway ("split", 0..1) it opens into two, "gap" apart: two halves that share their middle edge until they part.
+// It is laid out flat to the lens, so it never twists, but every part of it stands at its real distance: it passes behind and in front of things. Its front is out after "out" s, its end follows, gone at "len" s.
 const SW_N = 52, SW_M = 7; let SWOOSH = [];
 function buildSwooshes(list) {
   if (!(list || []).length) { SWOOSH = []; return; }
@@ -1688,16 +1689,16 @@ function buildSwooshes(list) {
     m.material = mt; m.hasVertexAlpha = true; m.alwaysSelectAsActiveMesh = true; m.alphaIndex = 5000; m.setEnabled(false); if (GLOW) GLOW.addExcludedMesh(m); return { ...q, m, pos, col };
   });
 }
-function updateSwooshes(t, eye) {
+function updateSwooshes(t) {
+  const sm = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
   for (const q of SWOOSH) {
-    const x = t - q.t, L = q.len ?? 0.26, O = q.out ?? 0.12, on = x > 0 && x < L; q.m.setEnabled(on); if (!on) continue;
-    const z = x / L, sm = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, hd = 1 - Math.pow(1 - Math.min(1, x / O), 2.2), tl = 0.80 * sm((z - 0.22) / 0.78), sp = q.split ?? 0.5;
-    const ax = q.to.map((v, j) => v - q.from[j]), l0 = Math.hypot(...ax), d = ax.map(v => v / l0), l1 = Math.hypot(d[0], d[2]), e1 = [d[2] / l1, 0, -d[0] / l1], e2 = [d[1] * e1[2] - d[2] * e1[1], d[2] * e1[0] - d[0] * e1[2], d[0] * e1[1] - d[1] * e1[0]];
-    const at = u => { const an = q.phase + q.turns * 6.2832 * u, r = q.r * Math.pow(Math.max(0, u), 0.9), C = Math.cos(an) * r, S = Math.sin(an) * r; return [0, 1, 2].map(j => q.from[j] + ax[j] * u + e1[j] * C + e2[j] * S); }; let last = null;
+    const x = t - q.t, L = q.len, on = x > 0 && x < L; q.m.setEnabled(on); if (!on) continue;
+    const z = x / L, hd = Math.pow(Math.min(1, x / q.out), 0.8), tl = 0.85 * sm((z - 0.30) / 0.70), [o, F, R, U] = q.lens;
+    const at = u => { const an = q.phase + q.turns * 6.2832 * u, r = q.r * u; return [q.c[0] + Math.cos(an) * r, q.c[1] + Math.sin(an) * r]; };
     for (let k = 0; k < SW_N; k++) {
-      const s = k / (SW_N - 1), u = tl + (hd - tl) * s, p = at(u), p0 = at(Math.max(0, u - 0.01)), p1 = at(u + 0.01), dr = p1.map((v, j) => v - p0[j]), e = eye.map((v, j) => v - p[j]); let n = [dr[1] * e[2] - dr[2] * e[1], dr[2] * e[0] - dr[0] * e[2], dr[0] * e[1] - dr[1] * e[0]]; const l = Math.hypot(...n) || 1; n = n.map(v => v / l); if (last && n[0] * last[0] + n[1] * last[1] + n[2] * last[2] < 0) n = n.map(v => -v); last = n;
-      const w = q.width / 2 * (0.22 + 0.78 * sm(u / 0.55)) * 3.24 * Math.pow(s, 0.8) * Math.pow(1 - s, 0.9) * sm((hd - tl) / 0.5), gp = (q.gap ?? 0.6) * Math.pow(Math.max(0, (u - sp) / (1 - sp)), 1.5), al = (q.alpha ?? 0.5) * sm(s / 0.25) * sm((u - 0.04) / 0.22) * Math.pow(1 - z, 0.8);
-      for (let c = 0; c < SW_M; c++) { const o = k * SW_M + c, f = q.side * (gp + c / (SW_M - 1) * w); for (let j = 0; j < 3; j++) q.pos[o * 3 + j] = p[j] + n[j] * f; q.col[o * 4 + 3] = al; }
+      const s = k / (SW_N - 1), u = tl + (hd - tl) * s, p = at(u), a = at(u - 0.01), b = at(u + 0.01), l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [(a[1] - b[1]) / l, (b[0] - a[0]) / l], D = 1 / (1 / q.d[0] + (1 / q.d[1] - 1 / q.d[0]) * Math.pow(sm((u - 0.26) / 0.90), 1.2));
+      const w = q.width / 2 * (0.05 + 0.95 * Math.pow(u, 1.5)) * sm(0.12 + s / 0.40) * Math.pow(Math.min(1, (1 - s) / 0.30 + 0.25), 0.7), gp = q.gap * Math.pow(Math.max(0, (u - q.split) / (1 - q.split)), 1.4), al = q.alpha * sm(s / 0.2) * sm((1 - s) / 0.35) * (1 - sm((u - 0.62) / 0.40)) * Math.pow(1 - z, 0.6);
+      for (let c = 0; c < SW_M; c++) { const i = k * SW_M + c, f = q.side * (gp + c / (SW_M - 1) * w), X = p[0] + n[0] * f, Y = p[1] + n[1] * f; for (let j = 0; j < 3; j++) q.pos[i * 3 + j] = o[j] + D * (F[j] + R[j] * X + U[j] * Y); q.col[i * 4 + 3] = al; }
     }
     q.m.updateVerticesData('position', q.pos); q.m.updateVerticesData('color', q.col);
   }
@@ -1843,7 +1844,7 @@ function poseAt(tv) {
   camera.setTarget(new Vector3(...cam.target));
   if (cam.roll) camera.rotation.z += cam.roll;
   if (cam.shake) camera.rotation.z += 0.01 * cam.shake * S(t * 37);
-  updateTrails(t, cam.pos); updateSwooshes(t, cam.pos);
+  updateTrails(t, cam.pos); updateSwooshes(t);
   return cam;
 }
 
