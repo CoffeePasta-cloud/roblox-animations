@@ -690,15 +690,16 @@ shots = [
 everyone = list(tl)
 # the red neon line behind the glowing eye
 def bursts():
-    """The user's hand-drawn hit effect (fx/punch1-3.png), one per punch: three drawings of two video frames each, on the spot the fist hits, each turned its own way and up to 10 % bigger or smaller."""
-    rb = random.Random(412); L = []
+    """The user's hand-drawn hit effect (fx/punch1-3.png), one per punch: three drawings of two video frames each, on the spot the fist hits, each turned its own way and up to 30 % bigger or smaller, never nearly the size of the one before."""
+    rb = random.Random(412); L = []; z = 1.0
     for H, end in ((JABS, T_AU), (AURA, DUR)):
         for k, q in enumerate(H):
-            L.append({"t": round(math.ceil(q["h"] * FPS - 0.1) / FPS, 5), "end": round(end, 4), "pos": [round(float(v), 3) for v in fist_at(H, k)], "size": round(FX * rb.uniform(0.9, 1.1), 3), "rot": round(rb.uniform(0, 2 * PI), 3), "near": 0.7})
+            z = next(v for v in iter(lambda: rb.uniform(0.7, 1.3), None) if abs(v - z) > 0.15)
+            L.append({"t": round(math.ceil(q["h"] * FPS - 0.1) / FPS, 5), "end": round(end, 4), "pos": [round(float(v), 3) for v in fist_at(H, k)], "size": round(FX * z, 3), "rot": round(rb.uniform(0, 2 * PI), 3), "near": 0.7})
     return {"images": [f"/shorts/toilet-bully/fx/punch{i}.png" for i in (1, 2, 3)], "hold": round(2 / FPS, 5), "pivot": [0.503, 0.532], "over": "bullyB", "list": L}
 
 
-FX = 5.0      # studs across a whole drawing (the ring of the first one is a third of that)
+FX = 4.1      # studs across a whole drawing (the ring of the first one is a third of that)
 
 
 EYE = {"l": [0.167, 0.81, 0.70], "r": [-0.215, 0.80, 0.64]}; trails = []                  # from the neck, on the front of the face
