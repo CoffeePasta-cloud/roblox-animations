@@ -696,7 +696,7 @@ def bursts():
         for k, q in enumerate(H):
             z = next(v for v in iter(lambda: rb.uniform(0.7, 1.3), None) if abs(v - z) > 0.15)
             L.append({"t": round(math.ceil(q["h"] * FPS - 0.1) / FPS, 5), "end": round(end, 4), "pos": [round(float(v), 3) for v in fist_at(H, k)], "size": round(FX * z, 3), "rot": round(rb.uniform(0, 2 * PI), 3), "near": 0.7})
-    return {"images": [f"/shorts/toilet-bully/fx/punch{i}.png" for i in (1, 2, 3)], "hold": round(2 / FPS, 5), "pivot": [0.503, 0.532], "over": "bullyB", "list": L}
+    return {"images": [f"/shorts/toilet-bully/fx/punch{i}.png" for i in (1, 2, 3)], "hold": round(2 / FPS, 5), "pivot": [0.503, 0.532], "over": "bullyB", "alpha": 0.75, "list": L}
 
 
 FX = 4.1      # studs across a whole drawing (the ring of the first one is a third of that)

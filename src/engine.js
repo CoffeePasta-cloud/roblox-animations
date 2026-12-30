@@ -1672,9 +1672,9 @@ function updateTrails(t, eye) {
     q.m.setEnabled(on);
   }
 }
-// script "bursts": { images: [drawing, drawing, ...], hold, pivot: [x, y], over, list: [{ t, pos, size, rot, near, end }] }: a hand-drawn hit effect, played drawing by drawing. From time t each drawing (white on transparent) stands
+// script "bursts": { images: [drawing, drawing, ...], hold, alpha, pivot: [x, y], over, list: [{ t, pos, size, rot, near, end }] }: a hand-drawn hit effect, played drawing by drawing. From time t each drawing (white on transparent) stands
 // for "hold" s at "pos", flat to the lens, "size" studs wide, turned by "rot" (rad) round its "pivot" (0..1 from the top left), pulled "near" studs toward the lens without changing its size on screen.
-// It is laid over the finished picture, so no light, shadow, glow, blur or colour grade touches it: the drawing's own white. Characters nearer to the lens still cover it (drawn on its own, with the characters as black cut-outs), but never the head of "over", the one being hit.
+// It is laid over the finished picture, so no light, shadow, glow, blur or colour grade touches it: the drawing's own white, see-through by "alpha" (1 = solid). Characters nearer to the lens still cover it (drawn on its own, with the characters as black cut-outs), but never the head of "over", the one being hit.
 let BURSTS = null;
 async function buildBursts(q) {
   BURSTS = null; if (!q?.list?.length) return;
@@ -1688,7 +1688,7 @@ async function buildBursts(q) {
   const cut = Object.entries(chars).flatMap(([id, c]) => { const head = q.over === id ? new Set(c.j.neck.getChildMeshes(false)) : new Set(); return c.root.getChildMeshes(false).filter(x => x.getTotalVertices() && x !== c.faceMesh && !head.has(x)); }), rt = new B.RenderTargetTexture('burstRT', { width: W, height: H }, scene, false, true);
   rt.samples = 4; rt.noPrePassRenderer = true; rt.clearColor = new B.Color4(0, 0, 0, 1); rt.activeCamera = camera; rt.renderList = [...cut, m]; rt.setMaterialForRendering(cut, black);
   for (const x of mats) { m.material = x; for (let i = 0; !rt.isReadyForRendering(); i++) { if (i > 600) throw new Error('burst shaders not ready'); await new Promise(r => setTimeout(r, 50)); } }
-  m.setEnabled(false); BURSTS = { hold: q.hold ?? 1 / 30, n: mats.length, list: q.list, mats, m, rt, buf: new Uint8Array(W * H * 4), quad: [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => [x - px, py - y]) };
+  m.setEnabled(false); BURSTS = { alpha: q.alpha ?? 1, hold: q.hold ?? 1 / 30, n: mats.length, list: q.list, mats, m, rt, buf: new Uint8Array(W * H * 4), quad: [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => [x - px, py - y]) };
 }
 function drawBursts(tv) {
   if (!BURSTS) return; const q = BURSTS, t = sceneTime(tv);
@@ -1700,7 +1700,7 @@ function drawBursts(tv) {
     q.m.updateVerticesData('position', pos); q.m.material = q.mats[k]; q.m.setEnabled(true); q.rt.render(); q.m.setEnabled(false);
     const px = q.rt._readPixelsSync(0, 0, q.buf), g = layer('burst').getContext('2d'), id = g.createImageData(W, H), o = id.data;
     for (let y = 0; y < H; y++) for (let x = 0, a = y * W * 4, b = (H - 1 - y) * W * 4; x < W; x++, a += 4, b += 4) if (px[a]) { o[b] = o[b + 1] = o[b + 2] = 255; o[b + 3] = px[a]; }   // the target is stored upside down
-    g.putImageData(id, 0, 0); out2d.drawImage(layer('burst'), 0, 0);
+    g.putImageData(id, 0, 0); out2d.save(); out2d.globalAlpha = q.alpha; out2d.drawImage(layer('burst'), 0, 0); out2d.restore();
   }
 }
 function poseAt(tv) {
