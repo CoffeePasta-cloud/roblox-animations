@@ -167,8 +167,9 @@ def strides(c, p0, yaw, t0, w, first):
 n_walk, b_walk = strides(N, NO, NYAW, T_P - 0.10, 0.62, "l"), strides(B, HB2, BYAW, T_P - 0.02, 0.62, "r")
 # the last scene: the right fist alone, four blows a kick, again evenly spaced
 _ak = ["over", "side", "upper", "over", "side", "over", "upper", "side"]
-AURA = [{"h": T_AU + BEAT / 4 * k, "s": "r", "kind": _ak[k % 8], "heavy": k % 4 == 0, "dur": 0.05 + 0.02 * abs(RV[k + 60][0])} for k in range(int((DUR + 0.3 - T_AU) / BEAT * 4) + 1)]
+AURA = [{"h": T_AU + BEAT / 4 * k, "s": "r", "kind": _ak[k % 8], "heavy": k % 4 == 0, "dur": 0.05 + 0.02 * abs(RV[k + 60][0])} for k in range(int((DUR - 0.05 - T_AU) / BEAT * 4) + 1)]
 AN, AB = V(HX + 0.55, 0, ZE - 2.4), V(HX - 1.05, 0, ZE - 4.75); ABYAW = 0.06                                                    # the last scene, same hallway: the bully behind his right shoulder
+TIP, SIDE = 0.42, 0.95; T_FALL = DUR - 1.05                                              # from here he goes down
 COCK = {"jab": ([1.40, 0.45, 0.45], None), "hook": ([2.55, 0.75, 0.30], [2.45, 1.0, 1.7]), "upper": ([1.45, -0.95, 0.75], [1.05, -0.5, 1.9]), "over": ([2.10, 2.0, 0.25], [1.5, 2.3, 1.6]),
         "a_over": ([2.05, 2.25, 0.35], [2.1, 2.2, -1.2]), "a_side": ([3.15, 0.75, 0.15], [3.0, 1.1, -1.2]), "a_upper": ([2.25, -1.0, 0.10], [2.2, -0.6, -1.5])}      # where a fist winds up, and the bend in its way in (torso frame, mirrored for the right)
 STICK = 0.022
@@ -207,6 +208,8 @@ def fist_at(H, k):
 def punch(c, p, pos, yaw, s, t, H):
     """The fist of side s: stays on the face for a blink, snaps back, winds up its own way, and comes in along its own curve."""
     sg = 1 if s == "l" else -1; I = [k for k, q in enumerate(H) if q["s"] == s]; a = [k for k in I if H[k]["h"] <= t]; z = [k for k in I if H[k]["h"] > t]; W_ = lambda v: c.point(p, pos, yaw, "root", V(sg * v[0], v[1], v[2]))
+    if H is AURA and s == "r" and not z and t >= H[a[-1]]["h"] + STICK:                 # the last blow: the arm swings on through and down, so the falling bully stays in view
+        w_ = EASES["out"](clip((t - H[a[-1]]["h"] - STICK) / 0.12)); return limb(c, p, pos, yaw, s, fist_at(H, a[-1]) + V(0.10, -1.15, 0.25) * w_)
     pre = "a_" if H is AURA else ""; zk = H[z[0]] if z else None; ck, ct = COCK[pre + (zk["kind"] if zk else "over" if pre else "jab")]
     if a and t < H[a[-1]]["h"] + STICK:
         return limb(c, p, pos, yaw, s, fist_at(H, a[-1]))
@@ -244,7 +247,7 @@ def noob_after(t):
 
 
 # ---- his left hand (the way of v4, the user's pick), all in one smooth move without a stop: from under the chin over the side of his face and onto his head, where it stays. From the neck
-H_WAY = V([1.15, -0.55, 1.72], [0.92, 0.45, 1.85], [0.44, 1.50, 1.42], [0.44, 1.80, 0.30]); H_LEN = 1.70
+H_WAY = V([1.15, -0.55, 1.72], [0.92, 0.45, 1.85], [0.70, 1.36, 1.35], [0.70, 1.38, 0.12]); H_LEN = 1.70
 
 
 def h_go(x):
@@ -264,12 +267,12 @@ def _head():
     return D, (P @ D.T).max(0), np.array(arm, float)
 
 
-HEAD_D, HEAD_H, ARM_P = _head()
+HEAD_D, HEAD_H, ARM_P = _head(); HAND_P = ARM_P[ARM_P[:, 1] < -1.25]                 # the hand: the yellow end of the arm
 
 
-def head_gap(p, pos, yaw, s="l"):
+def head_gap(p, pos, yaw, s="l", Q=None):
     """Distance (studs, < 0 = inside) from an arm to his own head; also where on the head and where on the arm."""
-    A, o = N.joint(p, pos, yaw, "neck"); M, m = N.joint(p, pos, yaw, s + "sh"); L = (m + ARM_P @ M.T * N.s - o) @ A / N.s; d = (L @ HEAD_D.T - HEAD_H).max(1); k = d.argmin(); return d[k], L[k], ARM_P[k]
+    A, o = N.joint(p, pos, yaw, "neck"); M, m = N.joint(p, pos, yaw, s + "sh"); Q = ARM_P if Q is None else Q; L = (m + Q @ M.T * N.s - o) @ A / N.s; d = (L @ HEAD_D.T - HEAD_H).max(1); k = d.argmin(); return d[k], L[k], Q[k]
 
 
 def touch(p, pos, yaw, x):
@@ -277,7 +280,7 @@ def touch(p, pos, yaw, x):
     limb(N, p, pos, yaw, "l", N.point(p, pos, yaw, "neck", a_hand(x)), slack=0.6); w = smooth((h_go(x) - 0.22) / 0.33); o = V(*(p["lArm" + k] for k in "XYZ")); T, to = N.torso(p, pos, yaw); A, _ = N.joint(p, pos, yaw, "neck"); d = a_hand(x) - [0, 0.6, 0]; d = T.T @ A @ (d / np.linalg.norm(d)); lo, hi = -0.9, 0.9
     for _ in range(12):
         k = (lo + hi) / 2; p["lArmX"], p["lArmY"], p["lArmZ"] = (float(v) for v in o + d * k)
-        lo, hi = (k, hi) if head_gap(p, pos, yaw)[0] < -0.10 else (lo, k)
+        lo, hi = (k, hi) if head_gap(p, pos, yaw, Q=HAND_P)[0] < -0.18 else (lo, k)      # pressed in a little (the user: better inside a bit than a gap)
     return d * k * w
 
 
@@ -450,7 +453,11 @@ def bully_b_end(t):
                 m = (1.0 if q["heavy"] else 0.6); w, z, kd = m * kick_(x, 0.03, 0.09), RV[k + 60], q["kind"]
                 p["headYaw"] += w * {"over": 0.35, "side": 0.75, "upper": -0.20}[kd]; p["headPitch"] += w * {"over": 0.30, "side": -0.15, "upper": -0.60}[kd]; p["headRoll"] += w * 0.35 * z[2]; p["lean"] -= 0.12 * w; p["twist"] += w * 0.22 * z[0]
                 w = m * kick_(x, 0.05, 0.20); al = al + 0.8 * w * z * [1, 1, 0.7]; ar = ar + 0.8 * w * RV[k + 200] * [1, 1, 0.7]
-        pos = stand(B, p, AB, ABYAW, spots(B, AB, ABYAW, 0.6)); turn(p, "l", al); turn(p, "r", ar); return p, pos, ABYAW
+        g = smooth((t - T_AU - 0.9) / 1.0); u = clip((t - T_FALL) / (DUR - T_FALL)) ; f = 0.62 * u ** 1.7; bk = ry(ABYAW) @ V(0, 0, -1); w = S((t - T_AU) * 5.2)          # legs go soft, he sways, then he tips over backwards: at the last frame he is past saving
+        p["tilt"] += 0.10 * g * w * (1 - u) + TIP * u ** 1.3; p["headRoll"] += 0.45 * TIP * u; p["lean"] -= 0.06 * g + f; p["headPitch"] += 0.75 * f; ph = (t - T_FALL) * 11.0
+        v = smooth(u / 0.45); al = al * (1 - v) + v * V(0.62 + 0.22 * S(ph), 1.0, 0.45 * math.cos(ph)); ar = ar * (1 - v) + v * V(-0.62 - 0.22 * S(ph + 2.2), 1.0, 0.45 * math.cos(ph + 2.2))      # arms thrown up, grabbing at the air
+        fl, fr = spots(B, AB - bk * 1.15 * u, ABYAW, 0.6); hips = AB - bk * 0.35 * u + V(0.12 * g * w * (1 - u) + SIDE * u ** 1.3, 0, 0)
+        pos = stand(B, p, hips, ABYAW, (fl, fr - bk * 0.35 * u ** 2)); p["rootY"] += 0.95 * u ** 1.6; turn(p, "l", al); turn(p, "r", ar); return p, pos, ABYAW      # his feet leave the floor
     yaw = float(h_yaw(t)); a0 = V(HX, 0, float(bz(t))); fz = smooth((t - FACE - 0.42) / 0.12); tr = 0.02 * S(t * 47) * fz
     p = {"lean": -0.12 * fz, "headPitch": -0.12 * (1 - fz) - 0.03 * fz, "headYaw": 0.55 * (1 - smooth((t - FACE - 0.15) / 0.25)) + tr, "headRoll": 0.02 * S(t * 41) * fz, "tilt": 0.02 * S(t * 3), "twist": 0.0}
     al, ar = V(0.30, -0.9, 0.35) * (1 - fz) + V(0.32, -0.72 + 2 * tr, 0.45) * fz, V(-0.30, -0.9, 0.35) * (1 - fz) + V(-0.32, -0.72 - 2 * tr, 0.45) * fz; off = V(0, 0, 0); g = smooth((t - T_P) / 0.25)
@@ -530,6 +537,7 @@ face("bullyA", "smug", -1, 1.5); face("bullyA", "evil", 1.5, 2.3); face("bullyA"
 face("bullyB", "evil", -1, 1.9); face("bullyB", "laugh", 1.9, 4.2); face("bullyB", "smug", 4.2, 6.14); face("bullyB", "ooh", 6.14, 7.4); face("bullyB", "scared", 7.4, HIT); face("bullyB", "shocked", HIT, TURN - 0.4); face("bullyB", "panic", TURN - 0.4, TP + 0.02); face("bullyB", "shocked", TP + 0.02, FACE + 0.30); face("bullyB", "scared", FACE + 0.30, T_P)
 for k in range(0, int((DUR + 0.5 - T_P) / BEAT) + 1):                  # punched: eyes squeezed, then wide, never a bruise
     face("bullyB", ("bully_hurt", "bully_hurt", "shocked")[k % 3], T_P + k * BEAT, T_P + (k + 1) * BEAT)
+face("bullyB", "panic", T_FALL + 0.35, 99)
 for c, f0, f1, f2 in (("p1", "scared", "shocked", "panic"), ("p2", "ooh", "scared", "shocked"), ("p3", "smug", "ooh", "shocked")):
     face(c, f0, -1, RIP); face(c, f1, RIP, 11.62); face(c, f2, 11.62, 99)
 
@@ -681,6 +689,19 @@ shots = [
 ]
 everyone = list(tl)
 # the red neon line behind the glowing eye
+def wind():
+    """Anime wind for the last scene: torn white arcs that sweep in from round the noob and run to a point where the fist lands, one per blow and two on the heavy ones.
+    Drawn as seen by the lens: (across -1..1, up -1..1, studs away; the noob is at 3, the bully at 5)."""
+    W_, rw = [], random.Random(21); C0 = AN + V(-0.42, 5.30, 2.92); fw = AN + V(-0.26, 5.03, 0) - C0; fw = fw / np.linalg.norm(fw); rt = np.cross(fw, V(0, 1, 0)); rt = rt / np.linalg.norm(rt); up = np.cross(rt, fw); th = math.tan(math.radians(42))
+    at = lambda x, y, d: C0 + d * (fw + rt * x * th * 9 / 16 + up * y * th)
+    way = {"over": ([1.25, 0.62, 4.3], [0.75, 1.10, 4.3], [-0.25, 0.92, 4.6]), "side": ([0.10, 1.12, 3.4], [-0.75, 1.10, 3.4], [-1.12, 0.62, 4.2]), "upper": ([-0.30, -1.12, 3.3], [-1.00, -1.00, 3.0], [-1.20, -0.30, 3.5])}
+    for k, q in enumerate(AURA):
+        for kd in [q["kind"], {"over": "upper", "side": "upper", "upper": "over"}[q["kind"]]][:2 if q["heavy"] else 1]:
+            j = [V(rw.uniform(-0.12, 0.12), rw.uniform(-0.10, 0.10), rw.uniform(-0.2, 0.2)) for _ in range(3)]; P = [at(*(V(*a) + b)) for a, b in zip(way[kd], j)] + [fist_at(AURA, k) + V(-0.15, 0, 0.1)]
+            W_.append({"t": round(q["h"], 4), "in": 0.07, "len": 0.21 if q["heavy"] else 0.17, "p": [[round(float(v), 3) for v in x] for x in P], "width": round((2.0 if q["heavy"] else 1.5) * rw.uniform(0.88, 1.12), 3), "alpha": 0.95, "look": rw.randrange(4), "flip": kd == "upper"})
+    return W_
+
+
 EYE = {"l": [0.167, 0.81, 0.70], "r": [-0.215, 0.80, 0.64]}; trails = []                  # from the neck, on the front of the face
 for s, spans in (("r", ((T_POV, T_E),)),):
     for t0, t1 in spans:
@@ -700,7 +721,7 @@ skin = lambda c: {"head": c, "arms": c, "legs": c, "skin": c}
 who = lambda k, **kw: {"position": L_(tl[k][0][1][1]), "rotationY": round(float(tl[k][0][1][2]), 4), "autoWalk": False, "bob": False, "talkFace": False, **kw}
 pk = lambda k, sk, hair, fem=False, **kw: who(k, scale=SC[k], outfit="femaleStudent" if fem else "maleStudent", **({} if fem else {"outfitLift": 1.7}), colors=skin(sk), accessories=[*hair] if isinstance(hair, list) else [hair], **({"body": "female"} if fem else {}), **kw)
 script = {
-    "fps": FPS, "duration": DUR, "lighting": "skit", "lightingOverrides": SET["light"], "lights": SET["lights"] + HA["lights"], "handheld": 1.5, "sway": 0.06, "trails": trails, "echoes": [{"t": LOOK + 0.12, "len": 0.40, "scale": 1.45, "alpha": 0.6}], "blurAt": [{"t": [WIND + 0.02, HIT + 0.012], "samples": 8, "shutter": 0.022}, *(fist_blur() if FINAL else [])], "propSpecular": 0.12, "environment": {"groundY": -1.5, "fog": False}, "captions": False, "autoFrame": False, "transitions": False, "ease": "quad", "motionBlur": 1, "motionBlurOn": "in",
+    "fps": FPS, "duration": DUR, "lighting": "skit", "lightingOverrides": SET["light"], "lights": SET["lights"] + HA["lights"], "handheld": 1.5, "sway": 0.06, "trails": trails, "swooshes": wind(), "echoes": [{"t": LOOK + 0.12, "len": 0.40, "scale": 1.45, "alpha": 0.6}], "blurAt": [{"t": [WIND + 0.02, HIT + 0.012], "samples": 8, "shutter": 0.022}, *(fist_blur() if FINAL else [])], "propSpecular": 0.12, "environment": {"groundY": -1.5, "fog": False}, "captions": False, "autoFrame": False, "transitions": False, "ease": "quad", "motionBlur": 1, "motionBlurOn": "in",
     "mainCharacter": "noob", "faces": {**{k: fpath(k) for k in ("noob_bruised", "noob_hurt", "noob_smile", "noob_closed", "noob_closed_open", "bully_hurt")}, "noob_dark_right": W + "build/noob_dark_right.png", "none": W + "build/none.png"},
     "characters": {
         "noob": who("noob", scale=N.s, outfit="maleStudent", outfitLift=1.7, accessories=["scarf"], faceY=0.09, headGradient=[{"t": FADE, "s": 0}, {"t": DARK, "s": DARK1}, {"t": T_L, "s": 0, "ease": "step"}, {"t": T_DK, "s": 0}, {"t": T_P - 0.10, "s": DARK2}, {"t": T_P, "s": DARK3, "ease": "step"}, {"t": T_AU, "s": 0, "ease": "step"}], headGradientRange=[0.40, 0.50], headGradientEven=True, faceFadeRange=[0.36, 0.44], faceFade=[{"t": T_DK, "s": 0}, {"t": T_P - 0.10, "s": 1}, {"t": T_AU, "s": 0, "ease": "step"}],
