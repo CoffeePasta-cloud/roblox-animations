@@ -1,5 +1,5 @@
 """Stand-in faces until the user sends the real ones. Run: .venv/bin/python shorts/toilet-bully/make_faces.py
-noob_bruised (start), noob_hurt (after the slap), noob_dark (the eyes in the bully's view), noob_smile (in the hallway),
+noob_bruised (start, mouth open), noob_hurt (after the slap, squiggle mouth), noob_dark (the eyes in the bully's view), noob_smile (in the hallway),
 noob_closed and noob_closed_open (eyes shut, the last scene), bully_hurt (the bully being punched). To use the user's faces, put them in faces/ under the same names
 (noob_bruised.png, noob_hurt.png, noob_dark.png); build_script.py takes those first. Eyes and mouths come from the user's own face files."""
 import os
@@ -31,8 +31,8 @@ def bruises(more=False):
 
 
 cut = lambda f, a, b: Image.fromarray(np.where((np.arange(N) / N >= a)[:, None, None] & (np.arange(N) / N < b)[:, None, None], np.array(f), 0).astype("uint8"))
-up = lambda im: ImageChops.offset(im, 0, -85)                      # on the noob the mouth sits higher, clear of the scarf
-b = bruises(); b.alpha_composite(cut(load("scared"), 0, 0.55)); b.alpha_composite(up(load("squiggle_mouth"))); b.save(os.path.join(O, "noob_bruised.png"))
+up = lambda im: ImageChops.offset(im, 0, -50)                      # on the noob the mouth sits higher, clear of the scarf
+b = bruises(); b.alpha_composite(load("scared")); b.save(os.path.join(O, "noob_bruised.png"))
 a = np.array(load("shy")); a[..., 3] = np.where(a[..., :3].max(-1) > 90, 0, a[..., 3]); e = cut(Image.fromarray(a), 0, 0.60); h = e.copy(); h.alpha_composite(load("squiggle_mouth"))        # squeezed eyes without the blush, the user's squiggle mouth
 h.save(os.path.join(O, "bully_hurt.png")); b = bruises(True); b.alpha_composite(e); b.alpha_composite(up(load("squiggle_mouth"))); b.save(os.path.join(O, "noob_hurt.png"))           # the bully who gets hit has no bruises
 load("flat_frown").save(os.path.join(O, "noob_closed.png"))

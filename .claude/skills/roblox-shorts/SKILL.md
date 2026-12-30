@@ -381,7 +381,8 @@ Everything below was tuned with the user shot by shot; start every new hand-stag
 - `tools/fbx-to-glb.mjs`: one-time FBX→GLB conversion, the only place three.js is used (dev dependency).
 - `scripts/tts.py`: Chatterbox lines and Whisper word alignment. Writes `build/timeline.json` and `build/voice.wav`.
 - `scripts/render.mjs`: headless Chromium (SwiftShader) to ffmpeg.
-- `scripts/render-parallel.sh shorts/<name> [N]`: the full render in N parallel chunks (default one per core; `render.mjs --from A --to B` each) joined with the audio. A single render keeps only one core busy, so this is about N times faster. Use it for every full render.
+- `scripts/render-parallel.sh shorts/<name> [N]`: the full render in N parallel chunks (default one per core; `render.mjs --from A --to B` each) joined with the audio. A single render keeps only one core busy, so this is about N times faster. Use it for every full render. Chunks are cut by work, not length: frames with `blurAt` count once per sample.
+- **Previews without fist blur**: per-frame true motion blur on fast fists costs up to 14x per frame. In `toilet-bully` it is off by default and only on with `FINAL=1 .venv/bin/python shorts/toilet-bully/build_script.py`; use it once the user says the video is finished.
 - `scripts/make.mjs`: runs both steps.
 - `sets/bedroom.py`: the bedroom set as a module (`from sets.bedroom import *`: `PROPS`, `P()`, `box()`, every measurement, `VIEWS`).
 - `sets/tv_room.py`: a living room with sofa and TV as a module (`tv_room(ox, oz, lamp, tv)`; `tv` = image on the screen).
