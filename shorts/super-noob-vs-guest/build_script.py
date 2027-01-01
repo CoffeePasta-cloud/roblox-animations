@@ -94,21 +94,21 @@ KID = (1.0, 0, 5.0)
 KID0 = (-.6, PV, 14.2)
 STALL = street.STALL
 MOM = (STALL[0] - 3.6, PV, STALL[2] + .1)
-SHOT("open", 3.8, [(0, T - 12.8), (3.8, T - 9.0)], [(0, (13.6, 7.4, -3.4), (.6, 3.4, 13.0), 42), (.3, (13.2, 7.2, -3.0), (.6, 3.4, 13.0), 42), (3.8, (2.4, 3.3, 5.2), (1.5, 2.7, 15.0), 40)], ease="quad")
-SHOT("play", 2.6, [(0, T - 9.0), (2.6, T - 6.4)], [(0, (-3.5, 2.3, 7.8), (.75, 2.35, 14.4), 42), (2.6, (-2.9, 2.2, 8.4), (.55, 2.25, 14.4), 40)])
-SHOT("lose", 2.3, [(0, T - 6.4), (2.3, T - 4.1)], [(0, (-4.6, 1.8, 8.9), (-.5, 2.25, 14.0), 43), (.60, (-4.6, 1.8, 8.9), (-.4, 2.1, 13.2), 43), (1.5, (-4.2, 1.6, 9.6), (.6, .9, 8.4), 44), (2.3, (-4.0, 1.5, 9.9), (.9, .7, 6.0), 42)])
+F12 = 1 / 12                                                   # the characters move in steps of this (charFps): shots that carry a beat on a step are a whole number of steps long
+SHOT("open", 3.75, [(0, T - 12.75), (3.75, T - 9.0)], [(0, (13.6, 7.4, -3.4), (.6, 3.4, 13.0), 42), (.3, (13.2, 7.2, -3.0), (.6, 3.4, 13.0), 42), (3.75, (2.4, 3.3, 5.2), (1.5, 2.7, 15.0), 40)], ease="quad")
+SHOT("play", 31 * F12, [(0, T - 9.0), (31 * F12, T - 77 * F12)], [(0, (-3.5, 2.3, 7.8), (.75, 2.35, 14.4), 42), (31 * F12, (-2.9, 2.2, 8.4), (.55, 2.25, 14.4), 40)])
+SHOT("lose", 2.3, [(0, T - 77 * F12), (2.3, T - 77 * F12 + 2.3)], [(0, (-4.6, 1.8, 8.9), (-.5, 2.25, 14.0), 43), (.60, (-4.6, 1.8, 8.9), (-.4, 2.1, 13.2), 43), (1.5, (-4.2, 1.6, 9.6), (.6, .9, 8.4), 44), (2.3, (-4.0, 1.5, 9.9), (.9, .7, 6.0), 42)])
 SHOT("run", 1.75, [(0, T - 4.0), (1.75, T - 2.25)], [(0, (2.4, .95, .6), (.2, 1.9, 12.0), 46), (1.75, (2.1, .9, 1.3), (.6, 1.7, 9.0), 46)])
 SHOT("truck", 1.5, [(0, T - 2.75), (1.5, T - 1.25)], [(0, (-98, 1.25, 10.3), (-122, 4.2, 5.5), 50), (.50, (-98, 1.25, 10.3), (-116, 4.4, 5.5), 50), (.95, (-98, 1.3, 10.3), (-93, 4.8, 4.5), 54), (1.5, (-97.6, 1.4, 10.0), (-74, 4.4, 5.3), 50)], ease="quad", hh=.6)
 SHOT("grab", 2.3, [(0, T - 1.75), (1.35, T - .55), (1.75, T - .38), (2.3, T - .345)], [(0, (11.6, 2.5, 4.3), (0, 2.15, 5.2), 21), (1.1, (11.4, 2.5, 4.3), (0, 2.3, 5.25), 21), (2.3, (10.6, 2.3, 4.4), (0, 2.7, 5.35), 24)], hide=["hero"])
 SHOT("loom", 2.7, [(0, T - .345), (2.7, T - .150)], [(0, (-7.0, 1.7, -4.4), (-7.0, 3.5, 6), 53, 0), (2.7, (-3.2, 1.4, -2.3), (-3.6, 3.3, 6), 53, -4)], ease="linear", hide=["hero"])
 SHOT("mom", 1.6, [(0, T - .150), (1.6, T - .125)], [(0, (1.6, 3.6, 8.6), (2.9, 4.0, 15.2), 32, 0), (1.6, (1.8, 3.7, 9.6), (2.9, 4.1, 15.2), 30, 3)], ease="linear", hide=["hero"])
 SHOT("close", 2.0, [(0, T - .125), (2.0, T - .030)], [(0, (-1.5, 2.1, 10.9), (.0, 2.5, 5.2), 46, 0), (2.0, (-1.3, 2.0, 10.1), (.1, 2.45, 5.2), 43, 5)], ease="linear", hide=["hero"])
-SHOT("dive", .6, [(0, T - .74), (.6, T - .14)], [(0, (-4.2, 2.5, 7.2), (21.5, 29.5, 15.2), 27), (.30, (-4.2, 2.5, 7.2), (11.8, 17.0, 13.6), 34), (.6, (-4.2, 2.5, 7.2), (2.6, 7.2, 11.8), 50)], ease="linear", hh=.8)
 FAR_SUN = {"keyDir": [.62, -1, -.5]}; NEAR_SUN = {"keyDir": [.62, -1, .5]}   # the sun comes over the camera's shoulder on either side of the road
-SHOT("kick", 2.1, [(0, T - .14), (.15, T + .008), (.9, T + .018), (2.1, T + .040)], [(0, (7.4, 2.5, 7.6), (-2.0, 4.9, 9.9), 48, 0), (.18, (7.2, 2.5, 7.6), (-2.0, 4.9, 9.9), 48, 0), (2.1, (5.6, 2.1, 7.0), (-2.0, 5.0, 10.0), 46, -3)], ease="out")
-SHOT("dent", 1.5, [(0, T + .030), (1.5, T + .066)], [(0, (4.2, 7.0, 5.6), (-3.2, 3.6, 8.0), 42, 4), (1.5, (3.4, 6.6, 5.3), (-3.8, 3.5, 7.1), 42, -3)], ease="linear")
+SHOT("kick", 2.1, [(0, T - .0035), (.10, T), (.17, T + .008), (.9, T + .018), (2.1, T + .040)], [(0, (7.2, 2.5, 7.6), (-2.0, 4.9, 9.9), 48, 0), (2.1, (5.6, 2.1, 7.0), (-2.0, 5.0, 10.0), 46, -3)], ease="out", smoothMove=True)
+SHOT("dent", 1.5, [(0, T + .030), (1.5, T + .066)], [(0, (4.2, 7.0, 5.6), (-3.2, 3.6, 8.0), 42, 4), (1.5, (3.4, 6.6, 5.3), (-3.8, 3.5, 7.1), 42, -3)], ease="linear", smoothMove=True)
 SHOT("awe", 3.1, [(0, T + .030), (3.1, T + .112)], [(0, (-1.6, 3.5, 9.9), (.95, 2.75, 5.1), 30, 0), (.75, (-1.45, 3.4, 9.6), (.95, 2.75, 5.1), 29, 0), (1.45, (.2, 2.3, 10.7), (.80, 1.62, 5.2), 41, 0), (3.1, (.2, 2.0, 10.5), (.75, 1.55, 5.2), 39, 2)], ease="quad", hide=["hero"], hideProps=["bumper", "door", "mirror", "lamp"])
-SHOT("wink", 3.0, [(0, T + .108), (3.0, T + .158)], [(0, (2.2, 3.3, 3.6), (-1.9, 5.0, 11.4), 47, 0), (1.0, (1.7, 4.0, 5.2), (-1.65, 5.6, 11.6), 44, 0), (3.0, (1.5, 4.2, 5.6), (-1.75, 5.75, 11.6), 42, 2)], ease="quad", hide=["kid"])
+SHOT("wink", 3.0, [(0, T + .108), (3.0, T + .158)], [(0, (2.2, 3.3, 3.6), (-1.9, 5.0, 11.4), 47, 0), (1.0, (1.7, 4.0, 5.2), (-1.65, 5.6, 11.6), 44, 0), (3.0, (1.75, 4.25, 4.5), (-1.95, 5.95, 11.2), 43, 2)], ease="quad", hide=["kid"], smoothMove=True)
 SHOT("fly", 1.15, [(0, T + .158), (1.15, T + 1.308)], [(0, (-4.4, 4.1, 20.1), (-7.0, 5.2, -8), 56), (.35, (-4.5, 4.1, 20.1), (-9.0, 5.8, -12), 54), (1.15, (-4.7, 4.2, 19.6), (-11, 7.0, -17), 50)], ease="quad", hh=.9, hide=["mom"], light=FAR_SUN)
 SHOT("smash", 1.35, [(0, T + .24), (1.35, T + 1.59)], [(0, (-33, 2.4, -7.0), (-15, 8.0, -14), 58), (.5, (-33.3, 2.4, -6.6), (-16.6, 7.4, -19), 58), (1.35, (-34.0, 2.6, -5.8), (-17, 7.6, -20), 56)], ease="quad", hh=1.2)
 SHOT("inside", 1.05, [(0, T + .27), (1.05, T + 1.32)], [(0, (-27.6, 5.0, -32.6), (-14.0, 5.6, -19), 62), (1.05, (-28.4, 5.2, -33.0), (-15.5, 5.4, -21), 62)], ease="quad", hh=1.2)
@@ -116,12 +116,14 @@ SHOT("after", 3.2, [(0, T + 2.0), (3.2, T + 5.2)], [(0, (-1.5, 4.6, 19.4), (-15.
 SHOT("proud", 3.3, [(0, T + 5.2), (3.3, T + 8.5)], [(0, (1.3, 3.1, 5.2), (-1.0, 3.9, 12.8), 44), (3.3, (.7, 3.3, 6.4), (-.95, 4.1, 12.8), 40)], ease="quad", light=NEAR_SUN)
 SHOT("float", 1.7, [(0, T + 8.5), (1.7, T + 10.2)], [(0, (-2.5, 4.6, 17.6), (3.4, 13.0, 1.0), 50), (1.7, (-2.3, 4.5, 17.0), (3.7, 13.6, .6), 45)], ease="quad", hide=["mom", "kid"], light=FAR_SUN)
 SHOT("shame", 3.5, [(0, T + 10.2), (3.5, T + 13.7)], [(0, (2.2, 15.8, 8.4), (5.0, 17.5, -1.6), 42), (3.5, (2.7, 16.1, 6.3), (5.0, 18.0, -1.6), 37)], ease="quad", hide=["hero", "kid", "mom"])
-SHOT("leave", 1.6, [(0, T + 13.7), (1.6, T + 15.3)], [(0, (-1.5, 11.5, 13.0), (4.9, 16.8, -1.6), 44), (.45, (-1.5, 11.5, 13.0), (5.0, 17.0, -1.8), 44), (1.0, (-1.5, 11.6, 13.0), (26, 31, -19), 50), (1.6, (-1.5, 11.6, 13.0), (52, 49, -41), 46)], ease="quad", hh=.6, hide=["hero", "kid", "mom"])
+GP, AWAY = np.array([5.0, 14.4, -1.6]), np.array([78, 47, 1.5])   # where the guest hangs, and the way he leaves: up along the street, over the roofs, through nothing
+away = lambda t: GP + AWAY * max(0, min(1, (t - T - 14.2) / 1.1)) ** 2.2
+SHOT("leave", 1.6, [(0, T + 13.7), (1.6, T + 15.3)], [(u, (-3.5, 11.5, 11.0), away(T + 13.7 + max(0, u - .03)) + [0, 2.6, 0], float(np.interp(u, [0, .5, 1.6], [44, 44, 30]))) for u in (0, .45, *np.arange(.5, 1.601, .05))], ease="linear", hh=.6, hide=["hero", "kid", "mom"], smoothMove=True)
 SHOT("glare", 1.9, [(0, T + 15.3), (1.9, T + 17.2)], [(0, (19, 20.5, -6.5), (.4, 4.3, 13.4), 23), (1.9, (17.6, 19.2, -5.2), (.1, 4.3, 13.2), 19)], ease="linear", light=NEAR_SUN, hide=["guest"])
 SHOT("anger", 1.7, [(0, T + 17.2), (1.7, T + 18.9)], [(0, (1.6, 4.9, 8.3), (-.6, 5.35, 12.8), 34), (1.7, (1.1, 5.0, 9.3), (-.6, 5.45, 12.8), 28)], ease="quad", hide=["guest", "kid", "mom"])
 SHOT("shock", 2.1, [(0, T + 18.9), (2.1, T + 21.0)], [(0, (2.5, 3.4, 5.9), (2.2, 3.55, 14.6), 38), (2.1, (2.4, 3.4, 6.9), (2.2, 3.5, 14.6), 35)], ease="quad", hide=["guest", "hero"])
 SHOT("owner", 2.3, [(0, T + 21.0), (2.3, T + 23.3)], [(0, (-18.6, 7.9, 5.6), (-12.6, 4.2, -9), 52), (2.3, (-18.6, 7.0, 4.4), (-14.2, 4.2, -9), 47)], ease="quad", hide=["guest", "hero", "kid", "mom"], light=FAR_SUN)
-SHOT("myshop", 4.6, [(0, T + 23.3), (4.6, T + 27.9)], [(0, (-10.2, 2.9, -11.6), (-13.9, 4.0, -5.4), 47), (.9, (-10.3, 2.5, -11.4), (-13.9, 3.3, -5.4), 45), (4.6, (-11.0, 2.3, -10.5), (-13.9, 2.9, -5.4), 40)], ease="quad", hide=["guest", "hero", "kid", "mom"], light=NEAR_SUN)
+SHOT("myshop", 5.1, [(0, T + 23.3), (5.1, T + 28.4)], [(0, (-10.2, 2.9, -11.6), (-13.9, 4.0, -5.4), 47), (.9, (-10.3, 2.5, -11.4), (-13.9, 3.3, -5.4), 45), (5.1, (-11.0, 2.3, -10.5), (-13.9, 2.9, -5.4), 40)], ease="quad", hide=["guest", "hero", "kid", "mom"], light=NEAR_SUN)
 END = NOW
 
 # ------------------------------------------------------------------ the set
@@ -207,7 +209,7 @@ HOLD.update(lArmR=round(rr, 4), rArmR=round(rr, 4))
 OPEN = {"lArmP": 1.05, "rArmP": 1.05, "lArmX": 0, "rArmX": 0, "lArmR": .12, "rArmR": .12}
 
 # dribbling: one turn = P seconds; u 0 = the hand at the top with the ball under it, .5 = the ball on the ground. The hand rides the ball for |u| < UC, in between the ball flies on its own
-DROP, P, UC = T - 11.35, .56, .20
+P, UC = 7 * F12, .20                                          # seven steps a bounce, so the ball is seen on the ground each time
 DRIB = {"lean": .10, "plant": 1, "rArmX": .30, "rArmR": -.06}
 PM, PA = 1.12, .27
 hand = lambda u: PM + PA * math.cos(2 * PI * u)
@@ -228,13 +230,13 @@ def bounce_y(u):
     u = min(u % 1, 1 - u % 1)
     if u < UC: return under(hand(u))
     d = (u - UC) * P; return YR - VR * d - G * d * d / 2
-b0 = world({**HOLD}, KID0, PI, (0, BY, BZ)); TG = DROP + (2 * (b0[1] - GY) / G) ** .5                     # let go, first touch of the ground
+b0 = world({**HOLD}, KID0, PI, (0, BY, BZ)); TG = T - 11.0; DROP = TG - (2 * (b0[1] - GY) / G) ** .5            # first touch of the ground, let go
 N = math.floor((T - 5.95 - TG) / P - .5)
 TL = TG + (N + .5 + UC) * P                                      # the last push, too hard
 GR = {"lean": 1.0, "plant": 1, **HOLD, "headPitch": .1}
 ry = solve(lambda y: world({**GR, "rootY": y}, (0, 0, 0), 0, (0, BY, BZ))[1] - BR, -1.6, .2)
 GR.update(rootY=round(ry, 4), lLegY=round(-ry, 4), rLegY=round(-ry, 4))                                  # down to the ball: he squats as far as his arms need
-GOT = T - 1.42                                                 # he has it in both hands
+GOT = T - 1.75 + 4 * F12 - .002                                                 # he has it in both hands
 GOAL = world(GR, KID, PI / 2, (0, BY, BZ))
 def ball_path():
     """rows (t, x, y, z): held, dropped, dribbled, then it gets away and rolls to where he will pick it up"""
@@ -259,15 +261,15 @@ def rolling(rows):
         v += [round(float(x), 3) for x in a[1:]] + [round(float(x), 4) for x in q.as_quat()]
         d = np.subtract(b[1:], a[1:]); q = Rot.from_rotvec([d[2] / BR + .01, 0, -d[0] / BR]) * q
     return v
-model("ball", BALL[0][1:], scale=BR / .62, bake={"t0": BALL[0][0], "fps": 60, "v": rolling(BALL)}, show=[DROP, GOT], id="ball")
+model("ball", BALL[0][1:], scale=BR / .62, bake={"t0": BALL[0][0], "fps": 60, "v": rolling(BALL)}, show=[DROP, GOT], id="ball", charStep=[T - 13, TL])
 
 # ------------------------------------------------------------------ people
 skin = lambda c: {"head": c, "arms": c, "legs": c, "skin": c}
-LETGO = S("awe", 1.35)                                        # his hands open: the ball falls in slow motion
-CHARS["hero"] = {"position": [0, -40, 0], "outfit": False, "face": "chuckles", "faceY": .17, "bob": False, "autoWalk": False, "accessories": [
-    "scarf", {"file": "/assets/city/cape_clasp.glb", "joint": "root", "at": [0, 0, 0]},
+LETGO = S("awe", 16 * F12 - .003)                                        # his hands open: the ball falls in slow motion
+CHARS["hero"] = {"position": [0, -40, 0], "outfit": False, "face": "bigbusiness", "faceY": .10, "show": [VT["kick"][0], 999], "bob": False, "autoWalk": False, "accessories": [
+    {"file": "/assets/city/cape_clasp.glb", "joint": "root", "at": [0, 0, 0]},
     {"file": "/assets/city/cape.glb", "joint": "root", "at": [0, 0, 0], "wind": {"top": TOP, "len": LEN, "back": BACK, "rate": 1.5, "cape": [
-        [T - .8, .25, .30, .1], [T - .14, .30, .30, .0], [T - .03, 2.2, .24, 0], [T + .03, 1.9, .26, .15], [T + .12, 1.35, .30, .35], [T + .16, 1.25, .30, .35], [T + .30, 2.0, .30, .1], [T + .62, 2.5, .2, 0], [T + .95, .5, .2, .1], [T + 1.5, .30, .14, .12], [T + 3.0, .26, .10, .12], [T + 9, .24, .10, .12]]}}]}
+        [T - .03, 2.2, .24, 0], [T + .03, 1.9, .26, .15], [T + .12, 1.35, .30, .35], [T + .16, 1.25, .30, .35], [T + .30, 2.0, .30, .1], [T + .62, 2.5, .2, 0], [T + .95, .5, .2, .1], [T + 1.5, .30, .14, .12], [T + 3.0, .26, .10, .12], [T + 9, .24, .10, .12]]}}]}
 CHARS["kid"] = {"position": list(KID0), "rotationY": PI, "scale": KS, "headScale": 1.3, "outfit": "/assets/clothing/city_kid.png", "face": "decal_72", "colors": skin("#D9A077"), "bob": False, "accessories": [
     {"preset": "shortHair", "color": "#5B3A24"}, {"file": "/assets/city/ball.glb", "joint": "root", "scale": BR / .62 / KS, "at": [0, BY, BZ], "show": [[-99, DROP], [GOT, LETGO]]}]}
 CHARS["mom"] = {**cast.mom(extra=[{"file": "/assets/city/bag.glb", "joint": "lsh", "at": [0, -2.02, .1], "show": [-99, T - .19]}]), "face": "chuckles", "position": list(MOM), "rotationY": PI / 2, "bob": False}
@@ -367,49 +369,48 @@ KP = np.array([-2.35, 3.95, 9.05])
 YH = yK(NB, KID)
 KICK = {"lean": -.30, "twist": .10, "tilt": .22, "rLegY": 1.02, "rLegZ": .98, "rLegP": -.22, "rLegR": -.04, "lArmP": .45, "lArmR": .95, "rArmP": -.50, "rArmR": .42, "headPitch": .42, "headYaw": -.10, "headRoll": 0}
 p_, r_ = leg(KICK, YH, (-.40, -.10, -.92)); KICK.update(lLegP=round(p_, 4), lLegR=round(r_, 4))
-H0 = left_foot(KICK, YH, KP); FAR = H0 + np.array([24, 28.5, 4.2])
-YD = math.atan2(-24, -4.2); DIVE = {"lean": PI / 2 + math.atan2(28.5, 24.4), "twist": 0, "tilt": 0, "rLegP": .06, "lLegP": -.10, "rLegR": .04, "lLegR": .05, "rArmP": 3.02, "rArmR": -.06, "lArmP": -.10, "lArmR": .22, "headPitch": -.95, "headYaw": 0, "headRoll": .1}
-at("hero", T - .78, FAR, YD); at("hero", T - .15, FAR + (H0 - FAR) * (.63 / .78) + [0, .9, .2], YD, "linear"); at("hero", T, H0, YH + (2 * PI if YH < YD - PI else 0) - (2 * PI if YH > YD + PI else 0), "linear")
-YH2 = MOVES[-1]["yaw"]
-at("hero", T + .030, H0 + np.array([-.28, -.02, -.60]), YH2, "out")
-at("hero", s_("wink", 3.0), H0 + np.array([-.30, .30, -.50]), YH2, "linear")
+H0 = left_foot(KICK, YH, KP)
+PUSH = np.array([-.40, .06, -.92]) * 15.0                       # studs a (scene) second: all through the slow motion he keeps sliding on behind his boot
+YH2 = YH
+at("hero", T - .02, H0 - PUSH * .02, YH)
+at("hero", T + .158, H0 + PUSH * .158, YH, "linear")
 YL = PI if abs(YH2 - PI) < PI else -PI
 at("hero", T + .62, STAND_H, YL + .2, "in")
 lk = min((LOOK + 2 * PI * n for n in (-1, 0, 1)), key=lambda a: abs(a - YL)); at("hero", T + 1.9, STAND_H, lk, "quad"); at("hero", T + 5.15, STAND_H, lk, "linear"); at("hero", T + 5.2, STAND_H, YL - .10, "step")
-GP = np.array([5.0, 14.4, -1.6]); yg = yK(STAND_H, GP); yg = min((yg + 2 * PI * n for n in (-1, 0, 1)), key=lambda a: abs(a - YL))
+yg = yK(STAND_H, GP); yg = min((yg + 2 * PI * n for n in (-1, 0, 1)), key=lambda a: abs(a - YL))
 at("hero", T + 8.45, STAND_H, YL - .10, "linear"); at("hero", T + 8.5, STAND_H, yg, "step"); at("hero", T + 13.0, STAND_H, yg, "linear"); at("hero", T + 15.3, STAND_H, yg - .05, "linear")
 STAND = {"lean": 0, "plant": 0, "tilt": 0, "twist": 0, "headPitch": 0, "headYaw": 0, "headRoll": 0, "lArmR": .16, "rArmR": .16, "lArmP": .06, "rArmP": .06, "rLegR": .1, "lLegR": .1, "lArmX": 0, "rArmX": 0, "lArmZ": 0, "rArmZ": 0}
 # dusting his hands off: the arms meet in front of the chest and brush past each other, left over right, right over left
-DUST, t0 = [], T + 5.55
+DUST, t0, DU = [], T + 5.2 + 4 * F12, 3 * F12
 def meet(p, x=.66):
     """the roll that brings the hand to the middle of the chest at arm pitch p"""
     f = lambda r: min(arm({"lArmP": p, "lArmR": r, "lArmX": -x}, 1)[0].apply([a, -1.65, b])[0] for a in (-.5, .5) for b in (-.5, .5)) + 1.5 - x + .09
     return round(solve(f, 0, -1.5), 4)
-for i in range(6):
+for i in range(7):                                            # only the arms move, the rest of him stands still
     q = 1 if i % 2 else -1
-    DUST += [(t0 + .27 * i, {"lArmP": 1.0 + .17 * q, "rArmP": 1.0 - .17 * q, "lArmR": meet(1.0 + .17 * q), "rArmR": meet(1.0 - .17 * q), "lArmX": -.66, "rArmX": .66, "headPitch": .26, "headRoll": .05 * q, "tilt": .02 * q}, "quad")]
-t1 = t0 + .27 * 5
-track("hero", (T - .8, DIVE), (T - .15, {**DIVE, "headRoll": -.05}), (T - .07, {**KICK, "lean": .4, "lLegP": .5, "lLegR": .2, "rLegY": .5, "rLegZ": .5}, "linear"), (T - .008, KICK, "out"), (T + .03, {"lArmR": 1.10, "rArmR": .55, "lean": -.36}), (s_("dent", 1.5), {}),
-      (s_("wink", .9), {"headPitch": .36}, "linear"), (s_("wink", 1.30), {"headRoll": 0}), (s_("wink", 1.62), {"headRoll": -.46, "headPitch": .30}, "outBack"), (s_("wink", 2.55), {"headRoll": -.42}, "linear"), (s_("wink", 3.0), {"headRoll": -.20}, "quad"),
+    DUST += [(t0 + DU * i, {"lArmP": 1.0 + .17 * q, "rArmP": 1.0 - .17 * q, "lArmR": meet(1.0 + .17 * q), "rArmR": meet(1.0 - .17 * q), "lArmX": -.66, "rArmX": .66}, "quad")]
+t1 = t0 + DU * 6
+track("hero", (T - .03, KICK), (T, {}, "linear"), (T + .040, {"lArmR": 1.08, "rArmR": .52, "lArmP": .38, "lean": -.34, "headYaw": -.15}, "linear"), (s_("dent", 1.5), {"lArmR": 1.15, "rArmR": .58, "headYaw": -.20}, "linear"),
+      (s_("wink", .9), {"lArmR": 1.22, "headPitch": .36, "headYaw": -.27}, "linear"), (s_("wink", 1.30), {"headRoll": 0}), (s_("wink", 1.62), {"headRoll": -.46, "headPitch": .30}, "outBack"), (s_("wink", 2.55), {"headRoll": -.42, "lArmR": 1.30, "rArmR": .66}, "linear"), (s_("wink", 3.0), {"headRoll": -.20}, "quad"),
       (T + .34, {"headRoll": 0, "headYaw": 0, "headPitch": .1, "lLegP": .15, "lLegR": .1, "rLegY": 0, "rLegZ": 0, "rLegP": -.1, "rLegR": .1, "lArmR": .9, "rArmR": .9, "lArmP": .2, "rArmP": .2, "twist": 0, "tilt": 0, "lean": 0}), (T + .62, {"rLegP": 0, "lLegP": 0, "rLegR": .12, "lLegR": .12}, "in"), (T + .74, {"lean": .42, "plant": .8, "lArmR": .5, "rArmR": .5, "headPitch": -.2}, "out"), (T + 1.3, STAND, "quad"),
-      (T + 3.3, {"headPitch": -.20}, "quad"), (T + 4.38, {"headPitch": -.10}), (T + 4.54, {"headPitch": .02, "lean": -.08, "lArmR": .4, "rArmR": .4}, "out"), (T + 5.0, {"lean": 0, "lArmR": .16, "rArmR": .16}, "quad"), (T + 5.2, {"headPitch": .1}),
+      (T + 3.3, {"headPitch": -.20}, "quad"), (T + 4.38, {"headPitch": -.10}), (T + 4.54, {"headPitch": .02, "lean": -.08, "lArmR": .4, "rArmR": .4}, "out"), (T + 5.0, {"lean": 0, "lArmR": .16, "rArmR": .16}, "quad"), (T + 5.19, {"headPitch": .26}), (T + 5.2, {"headPitch": .26, "headYaw": 0, "headRoll": 0}),
       *DUST, (t1 + .30, {"lArmP": .9, "rArmP": .9, "lArmR": -.1, "rArmR": -.1}, "quad"), (t1 + .62, {"lArmP": -.30, "rArmP": -.30, "lArmR": .62, "rArmR": .62, "lArmX": 0, "rArmX": 0, "lean": -.12, "plant": .8, "headPitch": -.20, "headRoll": 0, "tilt": 0}, "outBack"), (T + 7.9, {"headYaw": .14, "headPitch": -.22}, "quad"), (T + 8.45, {"headYaw": .18}),
-      (T + 8.5, {**STAND, "headPitch": -.10}), (T + 9.1, {"headPitch": -.42, "lArmR": .3, "rArmR": .3}, "outBack"), (T + 10.2, {"headPitch": -.44}), (T + 15.3, {**STAND, "headPitch": -.34, "lArmP": .1, "rArmP": .1, "lArmR": .34, "rArmR": .34, "lean": .05, "plant": 1}), (T + 16.3, {"lean": .09}, "quad"), (T + 17.2, {"headPitch": -.30, "lean": .05}), (T + 17.9, {"headPitch": .02, "headYaw": .10, "lean": .12}, "quad"), (T + 18.9, {"headPitch": .05, "headRoll": .05}, "linear"), fade=.001, a=T - .8)
-faces("hero", (-99, "chuckles"), (s_("wink", 1.50), "hero_wink"), (s_("wink", 2.60), "chuckles"), (T + 3.25, "mindblown"), (T + 5.2, "chuckles"), (t1 + .45, "bigbusiness"), (T + 8.5, "mindblown"), (T + 15.2, "decal_84"), (T + 17.55, "decal_87"))
+      (T + 8.5, {**STAND, "headPitch": -.10}), (T + 9.1, {"headPitch": -.42, "lArmR": .3, "rArmR": .3}, "outBack"), (T + 10.2, {"headPitch": -.44}), (T + 15.3, {**STAND, "headPitch": -.34, "lArmP": .1, "rArmP": .1, "lArmR": .34, "rArmR": .34, "lean": .05, "plant": 1}), (T + 16.3, {"lean": .09}, "quad"), (T + 17.2, {"headPitch": -.30, "lean": .05}), (T + 17.9, {"headPitch": .02, "headYaw": .10, "lean": .12}, "quad"), (T + 18.9, {"headPitch": .05, "headRoll": .05}, "linear"), fade=.001, a=T - .03, breathe=0)
+faces("hero", (-99, "bigbusiness"), (s_("wink", 1.50), "bigbusiness_wink"), (s_("wink", 2.60), "bigbusiness"), (T + 3.25, "mindblown"), (T + 5.2, "bigbusiness"), (T + 8.5, "mindblown"), (T + 15.2, "decal_84"))
 
 # ------------------------------------------------------------------ super guest: hangs in the sky, face in his hand, shakes his head, leaves. One face only: the smile
 WH = {k: "#FFFFFF" for k in ("head", "arms", "torso", "legs", "skin")}
-CHARS["guest"] = {"position": [0, -60, 0], "outfit": "/assets/clothing/guest_male.png", "body": "male", "colors": WH, "face": "robloxsmile", "bob": False, "autoWalk": False, "accessories": [
+CHARS["guest"] = {"position": [0, -60, 0], "outfit": "/assets/clothing/guest_male.png", "body": "male", "colors": WH, "face": "old_smile", "bob": False, "autoWalk": False, "accessories": [
     {"file": "/assets/accessories/guest_cap.glb", "joint": "neck", "top": 5.38, "offset": [0, 0, .165], "rotY": PI / 2}, {"file": "/assets/city/cape_blue_clasp.glb", "joint": "root", "at": [0, 0, 0]},
     {"file": "/assets/city/cape_blue.glb", "joint": "root", "at": [0, 0, 0], "wind": {"top": TOP, "len": LEN, "back": BACK, "rate": 1.2, "cape": [[T + 8, .75, .30, .35], [T + 11, .62, .32, .30], [T + 13.9, .80, .30, .2], [T + 14.2, .55, .30, .1], [T + 14.5, .42, .30, 0], [T + 16, .42, .30, 0]]}}]}
 YG = yK(GP, STAND_H)
 at("guest", T + 8.3, GP + [0, 1.2, 0], YG)
 for i in range(1, 12): at("guest", T + 8.3 + .5 * i, GP + [0, 1.2 * max(0, 1 - i / 4) ** 2 + .22 * math.sin(i * .5 * 2.2), 0], YG, "linear")
-AWAY = np.array([62, 42, -48]); YA = math.atan2(AWAY[0], AWAY[2]); YA = min((YA + 2 * PI * n for n in (-1, 0, 1)), key=lambda a: abs(a - YG))
+YA = math.atan2(AWAY[0], AWAY[2]); YA = min((YA + 2 * PI * n for n in (-1, 0, 1)), key=lambda a: abs(a - YG))
 at("guest", T + 14.1, GP + [0, -.35, 0], YA, "quad"); at("guest", T + 14.2, GP + [0, -.3, 0], YA, "linear")
-for i in range(1, 11): at("guest", T + 14.2 + .11 * i, GP + AWAY * (i / 10) ** 2.2, YA, "linear")
+for i in range(1, 11): at("guest", T + 14.2 + .11 * i, away(T + 14.2 + .11 * i), YA, "linear")
 PALM = {"rArmP": 2.81, "rArmR": 1.12, "rArmX": .35, "rArmZ": .75, "rArmY": .70, "lArmP": .10, "lArmR": .26, "lLegP": .12, "rLegP": -.18, "lLegR": .05, "rLegR": .05, "headPitch": .16, "lean": .06}
-sh = [(T + 10.95 + .30 * i, {"headYaw": .30 * (1 if i % 2 else -1) * (.9 if i < 7 else .5), "twist": .05 * (1 if i % 2 else -1)}, "quad") for i in range(8)]
+sh = [(T + 10.2 + 9 * F12 + 4 * F12 * i, {"headYaw": .30 * (1 if i % 2 else -1) * (.9 if i < 7 else .5), "twist": .05 * (1 if i % 2 else -1)}, "quad") for i in range(7)]
 track("guest", (T + 8, {"lArmP": .12, "rArmP": .12, "lArmR": .30, "rArmR": .30, "lLegP": .12, "rLegP": -.18, "lLegR": .05, "rLegR": .05, "headPitch": .14, "lean": .06}), (T + 10.35, {}), (T + 10.85, PALM, "quad"), *sh, (T + 13.45, {"headYaw": 0, "twist": 0}, "quad"), (T + 13.75, {"rArmP": .3, "rArmR": .3, "rArmX": 0, "rArmY": 0, "rArmZ": 0, "headPitch": .05}, "quad"), (T + 14.1, {"lean": .30, "lArmP": -.3, "rArmP": .5, "headPitch": -.1, "lLegP": .5, "rLegP": .1}, "quad"),
       (T + 14.28, {"lean": 1.02, "rArmP": 3.05, "rArmR": -.05, "lArmP": -.1, "lArmR": .15, "lLegP": .04, "rLegP": -.06, "headPitch": -.75}, "out"), (T + 16, {}), fade=.01, a=T + 8)
 CHARS["guest"]["show"] = [VT["float"][0], VT["glare"][0]]     # (video time)
@@ -453,13 +454,13 @@ dust += burst(26, (-16, 1.5, -17), (-1, 3, 11), 13, (3.0, 5.5), c0 + .02, life=(
 BITS += [{"kind": "box", "colors": ["#9C4636", "#B5563F", "#7F382C", "#B9AFA0", "#CFC6B6"], "list": crumbs, "floor": PV + .02, "g": 34, "bounce": .3},
          {"kind": "shard", "colors": ["#E8F6FF", "#CFEAF5", "#FFFFFF"], "glass": True, "list": glass, "floor": PV + .02, "g": 34},
          {"kind": "puff", "colors": ["#D8CCBC", "#C9BCAA", "#E6DCCD", "#BFB2A2"], "alpha": .62, "grow": 2.6, "drag": 2.2, "rise": .5, "inRate": 14, "list": dust}]
-GLINT = (-1.55, 7.05, 10.35)
+GLINT = r3(H0 + PUSH * (s_("wink", 1.95) - T) + [-.12, 4.62, -.80])
 BONK = T + 4.42                                                 # the giant cup lands on the lorry
 # the lorry steams where it lies; tyre smoke and road dust as it is thrown
 BITS.append({"kind": "puff", "colors": ["#F4F4F2", "#E4E6E8"], "alpha": .42, "grow": 3.4, "rise": 3.2, "drag": .6, "inRate": 6, "list": [[round(T + 1.6 + .16 * i, 3), *r3((-18.5 + R.uniform(-1, 1), 5.5, -27 + R.uniform(-1, 1))), .4, .6, 1.6, round(R.uniform(1.2, 1.9), 2), .2, 2.6, i] for i in range(40)]})
 BITS.append({"kind": "puff", "colors": ["#CFCAC0", "#DAD5CC"], "alpha": .5, "grow": 3, "drag": 3, "list": [[round(T + .15 + .01 * (i % 6), 3), *r3((XH + R.uniform(-9, 8), .5, ZT + R.uniform(-3, 3))), round(R.uniform(-6, 6), 1), 2, round(R.uniform(-9, 9), 1), round(R.uniform(1, 2), 2), .4, round(R.uniform(.5, 1.0), 2), i] for i in range(26)]})
 BITS.append({"kind": "puff", "image": "/assets/fx/glint.png", "color": "#FFFFFF", "add": True, "alpha": 1, "grow": 1.3, "inRate": 5, "list": [[round(s_("wink", 1.62), 5), *GLINT, 0, 0, 0, 1.3, 2, round(s_("wink", 2.35) - s_("wink", 1.62), 5), .3]]})   # the wink's glint
-BITS.append({"kind": "puff", "colors": ["#E6DFD2", "#D6CEBF"], "alpha": .34, "grow": 2.4, "drag": 3, "rise": .3, "inRate": 12, "list": [[round(t0 + .27 * i + .10, 3), STAND_H[0] + R.uniform(-.2, .2), PV + 3.35, STAND_H[2] - 1.95, round(R.uniform(-1.6, 1.6), 2), round(R.uniform(-.2, 1.0), 2), round(R.uniform(-1.4, -.2), 2), round(R.uniform(.22, .42), 2), .5, round(R.uniform(.4, .7), 2), i * 3 + j] for i in range(6) for j in range(4)]})   # dust off his hands
+BITS.append({"kind": "puff", "colors": ["#E6DFD2", "#D6CEBF"], "alpha": .34, "grow": 2.4, "drag": 3, "rise": .3, "inRate": 12, "list": [[round(t0 + DU * i + DU / 2, 3), STAND_H[0] + R.uniform(-.2, .2), PV + 3.35, STAND_H[2] - 1.95, round(R.uniform(-1.6, 1.6), 2), round(R.uniform(-.2, 1.0), 2), round(R.uniform(-1.4, -.2), 2), round(R.uniform(.22, .42), 2), .5, round(R.uniform(.4, .7), 2), i * 3 + j] for i in range(6) for j in range(4)]})   # dust off his hands
 BITS.append({"kind": "puff", "colors": ["#CFCAC0", "#DAD5CC"], "alpha": .5, "grow": 2.6, "drag": 3.5, "inRate": 12, "list": [[round(KN, 3), OW[0] + R.uniform(-.8, .8), .15, OW[2] + R.uniform(-.8, .8), round(R.uniform(-4, 4), 2), .7, round(R.uniform(-4, 4), 2), round(R.uniform(.4, .8), 2), .4, round(R.uniform(.5, .9), 2), j] for j in range(16)]})
 BITS = [b for b in BITS if b["list"]]
 # no piece hangs between the lens and a face while the camera looks at the kid, then at the hero
@@ -479,18 +480,18 @@ for b in BITS:
     if (b["kind"] == "shard" or b.get("glow")) and b["list"][0][0] < T + .1:
         b["list"] = [q for q in b["list"] if clear(q)]
 
-SHAKES += [{"t": VT["kick"][0] + .13, "amp": .05, "len": .55, "freq": 13}, {"t": V(c0, "fly"), "amp": .035, "len": .6, "freq": 11}, {"t": V(c0, "smash") + .02, "amp": .055, "len": .8, "freq": 12}, {"t": V(c0, "inside") + .02, "amp": .06, "len": .8, "freq": 13}, {"t": V(BONK, "after"), "amp": .03, "len": .35, "freq": 10}, {"t": V(KN, "myshop"), "amp": .016, "len": .3, "freq": 10},
+SHAKES += [{"t": VT["kick"][0] + .10, "amp": .05, "len": .55, "freq": 13}, {"t": V(c0, "fly"), "amp": .035, "len": .6, "freq": 11}, {"t": V(c0, "smash") + .02, "amp": .055, "len": .8, "freq": 12}, {"t": V(c0, "inside") + .02, "amp": .06, "len": .8, "freq": 13}, {"t": V(BONK, "after"), "amp": .03, "len": .35, "freq": 10}, {"t": V(KN, "myshop"), "amp": .016, "len": .3, "freq": 10},
            {"t": VT["truck"][0] + .80, "amp": .02, "len": .5, "freq": 12}]
-for n, a, b, sm, sh in (("truck", .45, 1.15, 18, .010), ("dive", 0, .58, 10, .011), ("kick", 0, .13, 10, .010), ("fly", 0, 1.15, 7, .009), ("smash", 0, .9, 7, .009), ("inside", 0, .8, 7, .009), ("leave", .48, 1.3, 7, .009)):
+for n, a, b, sm, sh in (("truck", .45, 1.15, 18, .010), ("fly", 0, 1.15, 7, .009), ("smash", 0, .9, 7, .009), ("inside", 0, .8, 7, .009), ("leave", .48, 1.3, 7, .009)):
     BLURS.append({"start": round(VT[n][0] + a, 4), "end": round(VT[n][0] + b, 4), "samples": sm, "shutter": sh})
 
-DIMK = [[round(v, 3), k] for v, k in ((VT["grab"][0] + 1.25, 0), (VT["grab"][1] - .1, .55), (VT["loom"][0] + .9, 1), (VT["dive"][0] - .002, 1), (VT["dive"][0], .5), (VT["kick"][0] + .135, .5), (VT["kick"][0] + .16, 0))]                      # the world goes dark round the headlamps
-# what he says (voice/my_shop.wav, placed by make_sound.py)
-SAY = V(KN + .95, "myshop"); WORDS = [("My...", .04, .44), ("my", .58, .84), ("shop...", .86, 1.6)]
-LINES = [{"char": "owner", "text": "My... my shop...", "start": round(SAY, 3), "end": round(SAY + 1.6, 3), "words": [{"w": w, "start": round(SAY + a, 3), "end": round(SAY + b, 3)} for w, a, b in WORDS]}]
+DIMK = [[round(v, 3), k] for v, k in ((VT["grab"][0] + 1.25, 0), (VT["grab"][1] - .1, .55), (VT["loom"][0] + .9, 1), (VT["kick"][0], 1), (VT["kick"][0] + .095, 1), (VT["kick"][0] + .125, 0))]                      # the world goes dark round the headlamps
+# what he says (sounds/my_shop.ogg, placed by make_sound.py)
+SAY = V(KN + .95, "myshop"); WORDS = [("My...", .04, .80), ("my", 1.12, 1.40), ("shop...", 1.42, 2.2)]
+LINES = [{"char": "owner", "text": "My... my shop...", "start": round(SAY, 3), "end": round(SAY + 2.3, 3), "words": [{"w": w, "start": round(SAY + a, 3), "end": round(SAY + b, 3)} for w, a, b in WORDS]}]
 MOVES.sort(key=lambda m: m["t"])
 script = {
-    "size": [1920, 1080], "fps": 60, "duration": END, "captions": True, "captionStyle": "wide", "lighting": "skit", "mainCharacter": "hero", "autoFrame": False, "transitions": False, "ease": "quad", "propSpecular": 0, "talkFace": False, "shadowBox": 46,
+    "size": [1920, 1080], "fps": 60, "duration": END, "captions": True, "captionStyle": "wide", "lighting": "skit", "mainCharacter": "hero", "autoFrame": False, "transitions": False, "ease": "quad", "propSpecular": 0, "talkFace": False, "charFps": 12, "faces": {"old_smile": "/assets/face.png"}, "shadowBox": 46,
     "environment": {"ground": "#9AA08C", "groundY": -1.5, "skyImage": "/assets/backgrounds/sky_day.jpg", "sky": ["#4E93E0", "#DCEBF7"]},
     "lightingOverrides": {"fog": [150, 460], "key": 2.05, "keyDir": [.62, -1, .5], "ambient": .72, "vignette": 1.0, "bloom": {"threshold": .82, "weight": .28}, "glow": .22, "shadowDarkness": .26, "grain": 2, "dof": None},
     "pbr": {"env": "/assets/env/city_day.env", "envIntensity": 1.3, "toneMapping": "aces", "exposure": 1.1, "contrast": 1.12, "key": 3.6, "hemi": 0, "fill": 0, "rim": 0, "shadow": {"type": "pcf", "normalBias": .06, "bias": .002, "darkness": 0}, "mats": MATS, "dim": DIMK},

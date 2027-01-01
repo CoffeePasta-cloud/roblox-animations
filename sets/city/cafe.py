@@ -17,11 +17,13 @@ UW = [(x - 1.65, x + 1.65, 12.9, 17.7) for x in UPX]
 LOOSE = []
 
 
-def piece(m, kind, mass=1.0, hull=None):
-    lo, hi = m.bounds(); c = (lo + hi) / 2
+def piece(m, kind, mass=1.0, hull=None, at=None):
+    """at: (centre, half size) for the physics in place of the mesh's own"""
+    lo, hi = m.bounds(); c = (lo + hi) / 2; h = (hi - lo) / 2
+    if at: c, h = np.array(at[0]), np.array(at[1])
     f = f"cafe_bits/{kind}_{sum(1 for p in LOOSE if p['k'] == kind):02d}"
     m.save(f"assets/city/{f}.glb", pivot=c)
-    LOOSE.append(dict(f=f, c=[round(float(v), 4) for v in c], h=[round(float(v), 4) for v in (hi - lo) / 2], m=mass, k=kind,
+    LOOSE.append(dict(f=f, c=[round(float(v), 4) for v in c], h=[round(float(v), 4) for v in h], m=mass, k=kind,
                       **({"hull": [[round(float(a - b), 3) for a, b in zip(p, c)] for p in hull]} if hull is not None else {})))
 
 
@@ -105,10 +107,9 @@ def shopfront(st):
             e = a if k == 0 else a + 6
             block(m, "gold", e - .09, e + .09, 9.38, 12.26, .0, .47, .03)
         piece(m, "sign", 2.5)
-    ws = [glyph(c, 1.9, .42, .05) for c in "CAFE"]
-    tot = sum(a for _, a in ws) * 1.14; p = -tot / 2
-    for (g, a) in ws:
-        m = Model(); m.add(g.move(p + a * .57, 9.88, .58), "gold"); piece(m, "letter", .5); p += a * 1.14
+    for c, x, y, hx, hy in (("C", -3.2507, 10.83, .9554, .9934), ("A", -.8973, 10.83, 1.1454, .95), ("F", 1.3989, 10.83, .7722, .95), ("E", 3.4148, 10.83, .7899, .95)):   # the sizes the crash was worked out with
+        g, a = glyph(c, 1.9, .42, .04, ("abril-fatface", 400)); lo, hi = g.V.min(0), g.V.max(0)
+        m = Model(); m.add(g.move(x - (lo[0] + hi[0]) / 2, 9.88, .58), "gold"); piece(m, "letter", .5, at=((x, y, .58), (hx, hy, .21)))
     for x in (-7.6, 7.6):
         m = Model(); m.merge(mug(.85), (x - .25, 10.05, .36)); m.V = None; piece(m, "cup", .6)
     for x in (-8, -4, 0, 4, 8):

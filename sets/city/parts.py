@@ -62,17 +62,17 @@ def awning(w, a="cloth_red", b="cloth_white", d=2.6, h=1.6, n=None, drop=.55):
 
 
 @functools.lru_cache(None)
-def _font():
+def _font(name="montserrat", w=900):
     from fontTools.ttLib import TTFont
     import os
     r = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    return TTFont(f"{r}/node_modules/@fontsource/montserrat/files/montserrat-latin-900-normal.woff2")
+    return TTFont(f"{r}/node_modules/@fontsource/{name}/files/{name}-latin-{w}-normal.woff2")
 
 
-def glyph(ch, h=1.0, d=.3, bevel=.03):
+def glyph(ch, h=1.0, d=.3, bevel=.03, font=("montserrat", 900)):
     """a solid letter, h = height of a capital, standing at y 0, x centred; returns (Mesh, advance)"""
     from fontTools.pens.recordingPen import DecomposingRecordingPen
-    f = _font(); gs = f.getGlyphSet(); g = gs[f.getBestCmap()[ord(ch)]]
+    f = _font(*font); gs = f.getGlyphSet(); g = gs[f.getBestCmap()[ord(ch)]]
     pen = DecomposingRecordingPen(gs); g.draw(pen)
     k = h / f["OS/2"].sCapHeight
     C, cur = [], []

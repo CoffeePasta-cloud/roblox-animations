@@ -82,6 +82,17 @@ def mont(px, w=900):
     return ImageFont.truetype(b, px)
 
 
+def shop(name, px, w=400):
+    """a shop's own lettering, from node_modules/@fontsource (all under the Open Font License)"""
+    from fontTools.ttLib import TTFont
+    f = TTFont(f"{ROOT}/node_modules/@fontsource/{name}/files/{name}-latin-{w}-normal.woff2")
+    f.flavor = None
+    b = io.BytesIO()
+    f.save(b)
+    b.seek(0)
+    return ImageFont.truetype(b, px)
+
+
 def hand(px):
     return ImageFont.truetype(f"{ROOT}/assets/fonts/PatrickHand.ttf", px)
 
@@ -125,22 +136,22 @@ def signs():
     text(d, (256, 128), "CLOSED", mont(92), "#FFFFFF")
     put(im, "closed")
     im, d = board(1600, 256, "#2F7A4D")
-    text(d, (800, 124), "FRESH  MARKET", mont(150), "#FFF6DC")
+    text(d, (800, 124), "Fresh Market", shop("permanent-marker", 176), "#FFF6DC")
     put(im, "market")
     im, d = board(1600, 256, "#F3E3B8")
-    text(d, (800, 124), "BOOKS & TOYS", mont(150), "#34456B")
+    text(d, (800, 124), "Books & Toys", shop("fredoka", 190, 700), "#34456B")
     put(im, "books")
     im, d = board(1600, 256, "#3C2F55")
-    text(d, (800, 124), "ARCADE", mont(170), "#FFD75E")
+    text(d, (800, 124), "ARCADE", shop("press-start-2p", 150), "#FFD75E")
     put(im, "arcade")
     im, d = board(1600, 256, "#E98FA0")
-    text(d, (800, 124), "FLOWER SHOP", mont(150), "#FFFFFF")
+    text(d, (800, 116), "Flower Shop", shop("pacifico", 136), "#FFFFFF")
     put(im, "flowers")
     im, d = board(1600, 256, "#2D5E86")
-    text(d, (800, 124), "LAUNDRY", mont(160), "#FFFFFF")
+    text(d, (800, 124), "LAUNDRY", shop("righteous", 176), "#FFFFFF")
     put(im, "laundry")
     im, d = board(1600, 256, "#F1EFE8")
-    text(d, (800, 124), "PIZZA", mont(190), "#C8322F")
+    text(d, (800, 124), "Pizza", shop("lobster", 215), "#C8322F")
     put(im, "pizza")
     # the lorry's side
     im, d = board(2048, 800, "#F3F1EA")

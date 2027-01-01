@@ -1592,9 +1592,9 @@ function armDragAt(id, t) {
   for (let u = t - 1.2; u < t; u += h) { const a = (y(u + h) - 2 * y(u) + y(u - h)) / (h * h); const acc = -om * om * x - 2 * ze * om * v - 2.0 * g * Math.max(-80, Math.min(80, a)); v += acc * h; x += v * h; }
   return Math.max(-0.9, Math.min(1.3, x));
 }
-function charState(id, t) {
+function charState(id, t, tm = t) {   // t: the pose's time, tm: the place's time
   const c = chars[id], cfg = c.cfg;
-  const { x, y, z, yaw } = charPos(id, t);
+  const { x, y, z, yaw } = charPos(id, tm);
   const p = ANIMS.idle(t);
   { // walk cycle whenever the character moves (no "walk" action needed), stride matched to speed; blends in and out
     const { v, ph } = gait(id, t), hasLeg = ACTIONS.some(a => a.char === id && (a.anim === 'walk' || a.anim === 'run' || a.anim === 'sit' || a.anim === 'sitLook' || a.anim === 'sitWave' || a.anim === 'lieBack' || a.anim === 'lie' || a.anim === 'swim') && t >= a.start && t < a.end);
@@ -1741,16 +1741,21 @@ function sceneTime(t) {
 let HIDEP = null;   // shot "hideProps": [prop ids] not drawn in this shot
 let LAMPS = [], LIGHT_KIDS = [], DIM = null;
 const keyed = (k, t) => { let i = 0; while (i + 1 < k.length && k[i + 1][0] <= t) i++; const a = k[i], b = k[i + 1] || a; return a[1] + (b[1] - a[1]) * (b === a ? 0 : Math.min(1, Math.max(0, (t - a[0]) / Math.max(1e-9, b[0] - a[0])))); };
+// "charFps": 12: the characters (pose, place, cape, held things) move in steps, 12 drawings a second of video time counted from the start of each shot, while
+// the camera and everything else stay smooth. Shot "smoothMove": true keeps their place smooth and steps only the pose. Prop "charStep": [t0, t1]: a loose prop steps with them (a dribbled ball)
+function stepVideo(tv) { const f = S_.charFps; if (!f) return tv; const a = SHOTS ? SHOTS[shotIndex(tv)].start : 0; return a + Math.floor((tv - a) * f + 1e-4) / f; }
 function poseAt(tv) {
-  let t = sceneTime(tv);
+  let t = sceneTime(tv); const tc = S_.charFps ? sceneTime(stepVideo(tv)) : t, tm = S_.charFps && SHOTS?.[shotIndex(tv)].smoothMove ? t : tc;
   for (const l of LAMPS) {
     const on = !l.show || l.show.some(r => t >= r[0] && t < r[1]); l.pl.setEnabled(on); if (!on) continue;
     let v = l.base; if (l.keys) { const k = l.keys; let i = 0; while (i + 1 < k.length && k[i + 1][0] <= t) i++; const a = k[i], b = k[i + 1] || a; v = a[1] + (b[1] - a[1]) * (b === a ? 0 : Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0])))); }
     l.pl.intensity = v * (1 + l.flicker * (0.5 * S(t * 9.1 + l.ph) + 0.3 * S(t * 17.3 + l.ph * 2) + 0.2 * S(t * 31 + l.ph * 3)));
   }
-  for (const id in chars) charState(id, t);
-  for (const id in chars) for (const m of chars[id].root.getChildMeshes(false)) { const sw = m.metadata?.show; if (sw) m.setEnabled(sw.some(r => t >= r[0] && t < r[1])); } // accessories with "show": [t0, t1]
+  for (const id in chars) charState(id, tc, tm);
+  for (const id in chars) for (const m of chars[id].root.getChildMeshes(false)) { const sw = m.metadata?.show; if (sw) m.setEnabled(sw.some(r => tc >= r[0] && tc < r[1])); } // accessories with "show": [t0, t1]
+  const tReal = t;
   for (const p of PROPS) {
+    const t = p.charStep && tc >= p.charStep[0] && tc < p.charStep[1] ? tc : tReal;
     const vis = HIDEP?.includes(p.id) ? false : p.shows ? p.shows.some(w => t >= w[0] && t < w[1]) : !p.show || (t >= p.show[0] && t < p.show[1]);
     p.m.setEnabled(vis);
     if (p.cloth) { if (vis) animateCurtain(p, t); continue; }
@@ -1886,7 +1891,7 @@ function poseAt(tv) {
         if (s > -0.8 && s < dl - 1.0 && perp < 1.7 * sc) block = true;
       }
       const sw = c.cfg.show; if (sw && !(Array.isArray(sw[0]) ? sw : [sw]).some(w => t >= parseT(w[0]) && t < parseT(w[1]))) { c.root.setEnabled(false); continue; }   // character "show": [t0, t1] or a list
-      c.root.setEnabled(!cur?.hide?.includes(id) && (cur?.noHide || keepSet.has(id) || !block));   /* shot "hide": [ids]: not in this shot */ if (c.windy || c.pulses) c.setWind(S_.timeMap ? timeRow(t)[2] : t, S_.timeMap ? timeRow(t)[1] : t);
+      c.root.setEnabled(!cur?.hide?.includes(id) && (cur?.noHide || keepSet.has(id) || !block));   /* shot "hide": [ids]: not in this shot */ if (c.windy || c.pulses) { const q = stepVideo(t); c.setWind(S_.timeMap ? timeRow(q)[2] : q, S_.timeMap ? timeRow(q)[1] : q); };
     }
   }
   camera.fov = (cam.fov || 40) * PI / 180;
