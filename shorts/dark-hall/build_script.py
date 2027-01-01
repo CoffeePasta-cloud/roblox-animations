@@ -1,6 +1,6 @@
 """dark-hall: "when you playing horror games in a group". Hook: in the torch beam a friend leaps out with a monster grin, the noob screams. They walk on down a dark
 corridor, chatting. Out of shot the friends quit the game: he looks back and finds only dashed white outlines blinking on and off. Seriously? Then the dark behind him
-turns bright red and Ao Oni stands there, and comes running with flailing arms. The noob just accepts it; the video ends before he is reached.
+turns bright red and Ao Oni stands there, and comes running with flailing arms. The noob just accepts it; everything drops into very slow motion with Ao Oni right behind him, and the video ends before he is reached.
     python3 shorts/dark-hall/build_script.py      writes script.json, build/timeline.json, build/voice.wav (silent: the user adds the sound)"""
 import json
 import math
@@ -31,7 +31,10 @@ T_RED = T_G + 0.9                                 # bright red: Ao Oni stands th
 T_M = T_RED + 1.15                                # cut: Ao Oni
 T_RUN = T_M + 0.55                                # starts flailing and running
 T_S = T_RUN + 0.85                                # cut: the noob's face, Ao Oni coming up behind him
-DUR = T_S + 2.2
+T_END = T_S + 2.2                                 # scene time of the last frame: one more step and he is there
+T_SLOW, SLOW, RAMP, LEN = T_S + 1.66, .11, .30, 3.0   # Ao Oni right behind him: everything but the camera drops into very slow motion for LEN s
+DUR = T_SLOW + LEN
+RATES = [[T_SLOW, 1]] + [[round(T_SLOW + RAMP * k / 6, 3), round(1 + (SLOW - 1) * (k / 6) ** 2 * (3 - 2 * k / 6), 3)] for k in range(1, 7)] + [[DUR + 1, SLOW]]
 V, Z0 = 2.6, -1.0                                 # walking speed (studs/s), where the noob stands at the start
 zn = lambda t: Z0 + V * max(0, min(t, T_STOP) - T_A)
 ZS = zn(99)                                       # where he stops
@@ -117,11 +120,11 @@ mon = [{"t": T_RED - .1, "pos": [0, 0, ZM], "rot": [0, PI, 0], "lit": 1, "lArmP"
 ZB = ZS + 18.5; ZE = ZS + 5.0                     # his place at the cut to the noob's face, and at the last frame
 def run(t):                                       # a running pose at time t: legs scissor, arms whip round in big uneven circles, head rattles
     w = 2 * PI * 3.6 * t; a = 2 * PI * 4.6 * t; u = min(1, (t - T_RUN) / .18)
-    z = ZM - 8.5 * max(0, t - T_RUN) if t < T_S else ZB + (ZE - ZB) * (t - T_S) / (DUR - T_S)
+    z = ZM - 8.5 * max(0, t - T_RUN) if t < T_S else ZB + (ZE - ZB) * (t - T_S) / (T_END - T_S)
     return {"t": round(t, 4), "ease": "linear", "pos": [round(.35 * math.sin(w / 2), 3), round(.32 * abs(math.sin(w)), 3), round(z, 3)], "rot": [0, round(PI + .07 * math.sin(w / 2), 3), 0], "lLegP": round(u * 1.0 * math.sin(w), 3), "rLegP": round(-u * 1.0 * math.sin(w), 3),
             "lArmP": round(u * (2.1 + 1.15 * math.sin(a)), 3), "rArmP": round(u * (2.1 + 1.15 * math.sin(a + 2.5)), 3), "lArmR": round(u * (.55 + .5 * math.cos(a)), 3), "rArmR": round(u * (.55 + .5 * math.cos(a + 2.5)), 3),
             "headR": round(.20 * math.sin(a * .8), 3), "headY": round(.16 * math.sin(a * .55 + 1), 3), "headP": round(-.05 + .10 * math.sin(w), 3), "lean": .20 * u, "twist": round(.28 * math.sin(w), 3), "roll": round(.10 * math.sin(w / 2 + .6), 3)}
-k0 = math.ceil(T_RUN * 60); KT = [k / 60 for k in range(k0, int(DUR * 60) + 2)]; KT = sorted(set(KT + [T_S - .002, T_S]))
+k0 = math.ceil(T_RUN * 60); KT = [k / 60 for k in range(k0, int(T_END * 60) + 30)]; KT = sorted(set([k for k in KT if k < T_SLOW] + [T_SLOW + k / 360 for k in range(int((T_END - T_SLOW) * 360))] + [T_S - .002, T_S]))   # finer where it is seen in slow motion
 mon += [run(t) for t in KT]
 CREATURES = [{"id": "oni", "file": "/assets/creatures/ao_oni.json", "scale": SC, "keys": mon, "show": [T_RED, 99], "tremble": 0, "env": .25}]
 # the red light: where he stands the corridor is suddenly bright red; it stays on him as he runs
@@ -155,18 +158,18 @@ SHOTS = [S(0, pos=[NX - .15, 5.0, Z0 - .6], target=[NX, 4.5, Z0 + 4], endPos=[NX
          S(T_F, "right", pos=[XS + .5, 4.75, ZS - 7.0], target=[XS, 4.5, ZS], endPos=[XS + .35, 4.7, ZS - 6.1], endTarget=[XS, 4.6, ZS], fov=44, moveT=[T_F, T_G], moveEase="quad"),
          S(T_G, "up", pos=[-.6, 6.6, ZS - 12.5], target=[0, 5.3, ZS], endPos=[-.5, 6.7, ZS - 11.5], endTarget=[0, 5.5, ZS], fov=54, moveT=[T_G, T_M], moveEase="quad"),
          S(T_M, "left", pos=[1.3, 2.9, ZS + 5.0], target=[0, 6.3, ZM], endPos=[1.0, 2.7, ZS + 2.6], endTarget=[0, 6.3, ZM - 4], fov=52, moveT=[T_M, T_S], moveEase="quad", focus="red", handheld=1.4),
-         S(T_S, "right", pos=[XS + .8, 5.2, ZS - 7.6], target=[XS, 5.3, ZS], endPos=[XS + .6, 5.1, ZS - 7.0], endTarget=[XS - .05, 5.4, ZS], fov=50, moveT=[T_S, DUR], moveEase="linear")]
+         S(T_S, "right", pos=[XS + .8, 5.2, ZS - 7.6], target=[XS, 5.3, ZS], endPos=[XS + .45, 4.8, ZS - 6.3], endTarget=[XS - .05, 5.75, ZS], fov=50, moveT=[T_S, DUR], moveEase="linear")]
 
 chars = {"noob": {**cast.noob(), "position": [NX, 0, zn(0)], "rotationY": 0, "bob": False}}
 for c, fn in (("red", cast.friend_red), ("mia", cast.friend_mia), ("max", cast.friend_max)): chars[c] = {**fn(), "position": [NX + OFF[c][0], 0, zn(0) + OFF[c][1]], "rotationY": 0, "bob": False}
 
-script = {"fps": FPS, "duration": round(DUR, 3), "pbr": True, "lighting": "darkhall", "motionBlur": 1, "motionBlurOn": "in", "lightingOverrides": {"fog": [17, 36]}, "fogKeys": [[0, [17, 36]], [T_RED, [24, 52]]], "title": "when you playing horror games\nin a group", "captions": False, "transitions": False, "autoFrame": False, "ease": "quad", "mainCharacter": "noob", "environment": {"groundY": -1.5, "sky": ["#000000", "#000000"]},
+script = {"fps": FPS, "duration": round(DUR, 3), "pbr": True, "lighting": "darkhall", "motionBlur": 1, "motionBlurOn": "in", "lightingOverrides": {"fog": [17, 36]}, "fogKeys": [[0, [17, 36]], [T_RED, [24, 52]]], "title": "when you playing horror games\nin a group", "captions": False, "slowmo": [{"start": T_S, "end": round(DUR + 1, 3), "rates": RATES}], "transitions": False, "autoFrame": False, "ease": "quad", "mainCharacter": "noob", "environment": {"groundY": -1.5, "sky": ["#000000", "#000000"]},
           "characters": chars, "actions": act, "moves": mv, "props": PROPS, "shafts": SHAFTS, "shots": SHOTS, "flashlight": FLASH, "creatures": CREATURES, "lights": LIGHTS,
           "ghosts": [{"chars": ["red", "mia", "max"], "t0": round(T_D - .001, 3), "dash": [30, 20], "width": 6, "flicker": [[round(T_GH0 + i * BLINK, 3), 1 - i % 2, "step"] for i in range(2 * NB)], "front": ["noob"]}],
-          "shakes": [{"t": T_POP + .12, "amp": .07, "len": .6}, {"t": T_SCR + .15, "amp": .035, "len": .9}, {"t": T_RED, "amp": .045, "len": .7}] + [{"t": round(T_RUN + i * .28, 3), "amp": round(.016 + .004 * i, 3), "len": .3} for i in range(int((DUR - T_RUN) / .28))]}
+          "shakes": [{"t": T_POP + .12, "amp": .07, "len": .6}, {"t": T_SCR + .15, "amp": .035, "len": .9}, {"t": T_RED, "amp": .045, "len": .7}] + [{"t": round(T_RUN + i * .28, 3), "amp": round(.016 + .004 * i, 3), "len": .3} for i in range(int((T_SLOW - T_RUN) / .28))]}
 ZP = [p for p in PROPS if not p.get("flat")]; bad = zfight_check(ZP); print("z-fight pairs:", len(bad)); [print("  ", ZP[b[0]]["pos"], ZP[b[0]]["size"], ZP[b[1]]["pos"], ZP[b[1]]["size"], b[2:]) for b in bad]
 json.dump(script, open(os.path.join(HERE, "script.json"), "w"), indent=1); json.dump({"duration": round(DUR, 3), "lines": []}, open(os.path.join(BUILD, "timeline.json"), "w"))
-print({k: round(v, 2) for k, v in dict(T_A=T_A, T_B=T_B, T_C=T_C, T_D=T_D, T_STOP=T_STOP, T_E=T_E, T_GH0=T_GH0, T_F=T_F, T_G=T_G, T_RED=T_RED, T_M=T_M, T_RUN=T_RUN, T_S=T_S, DUR=DUR).items()})
+print({k: round(v, 2) for k, v in dict(T_A=T_A, T_B=T_B, T_C=T_C, T_D=T_D, T_STOP=T_STOP, T_E=T_E, T_GH0=T_GH0, T_F=T_F, T_G=T_G, T_RED=T_RED, T_M=T_M, T_RUN=T_RUN, T_S=T_S, T_SLOW=T_SLOW, DUR=DUR).items()})
 
 # ---- no sound effects (the user's choice): a silent track, so the sound can go on in the editor
 subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=mono", "-t", str(round(DUR, 3)), os.path.join(BUILD, "voice.wav")], check=True)
