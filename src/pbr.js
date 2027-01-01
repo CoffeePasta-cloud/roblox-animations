@@ -215,8 +215,10 @@ export class Ghosts {
     sc.render(); [sc.activeCamera, sc.renderTargetsEnabled, sc.postProcessesEnabled, sc.clearColor] = st; if (this.glow) this.glow.isEnabled = st[4]; for (const [m, a, l] of saved) { m.material = a; m.layerMask = l; } for (const [r, e] of roots) r.setEnabled(e);
     const cv = this.cv ??= Object.assign(document.createElement('canvas'), { width: W, height: H }), x = cv.getContext('2d', { willReadFrequently: true }); x.globalCompositeOperation = 'copy'; x.drawImage(glCanvas, 0, 0); x.globalCompositeOperation = 'source-over'; return x.getImageData(0, 0, W, H);
   }
-  // Dashed white outlines: the borders between the parts are traced into lines, smoothed and stroked as even dashes ("- - -")
-  dashed(g2, glCanvas, main, ghosts, front, o) {
+  // Dashed white outlines: the borders between the parts are traced ONCE (through a slightly wider lens, so nothing is missing at the frame's edge) into lines, smoothed, cut into even dashes ("- - -")
+  // and hung in the scene at the depth of the character they belong to. Every frame only projects them again: tracing per frame makes the dashes jump about.
+  trace(glCanvas, main, ghosts, o) {
+    const WIDE = 1.15, real = main.fov, zoom = Math.tan(real * WIDE / 2) / Math.tan(real / 2); main = { position: main.position, rotation: main.rotation, fov: real * WIDE, minZ: main.minZ, maxZ: main.maxZ };
     const W = glCanvas.width, H = glCanvas.height, w = W >> 1, h = H >> 1, im = this.ids(glCanvas, main, ghosts.map((c, i) => [c, i + 1])), d = new Uint32Array(im.data.buffer), L = new Int16Array(w * h), code = (v) => { const r = v & 255, g = (v >> 8) & 255; if (!r && !g) return 0; return (r - 60) % 50 || g % 12 || r < 60 || g < 12 ? -1 : ((r - 60) / 50) * 32 + g / 12; };
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) L[y * w + x] = code(d[y * 2 * W + x * 2]);
     for (let n = 0; n < 2; n++) { const Q = L.slice(); for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, c = {}; let b = Q[i], m = 0; for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) { const q = Q[i + v * w + u]; if (q < 0) continue; c[q] = (c[q] || 0) + 1; if (c[q] > m || (c[q] === m && q === Q[i])) { m = c[q]; b = q; } } L[i] = b; } }   // blended rim pixels take the commonest neighbour
@@ -224,10 +226,26 @@ export class Ghosts {
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (L[i] !== L[i + 1]) { const a = y * N + x + 1; E[a] |= 2; E[a + N] |= 8; } if (L[i] !== L[i + w]) { const a = (y + 1) * N + x; E[a] |= 1; E[a + 1] |= 4; } }
     const deg = (v) => (v & 1) + (v >> 1 & 1) + (v >> 2 & 1) + (v >> 3 & 1), lines = [], walk = (s, k) => { const P = [s]; let a = s; for (;;) { const b = a + D[k]; E[a] &= ~(1 << k); E[b] &= ~(1 << ((k + 2) & 3)); P.push(b); a = b; if (J[a] || a === s) break; const e = E[a]; if (!e) break; k = e & 1 ? 0 : e & 2 ? 1 : e & 4 ? 2 : 3; } return P; }, J = new Uint8Array(E.length);
     for (let i = 0; i < E.length; i++) J[i] = deg(E[i]) > 2 ? 1 : 0; for (let i = 0; i < E.length; i++) if (J[i]) for (let k = 0; k < 4; k++) if (E[i] >> k & 1) lines.push(walk(i, k)); for (let i = 0; i < E.length; i++) while (E[i]) lines.push(walk(i, E[i] & 1 ? 0 : E[i] & 2 ? 1 : E[i] & 4 ? 2 : 3));
-    const cv = this.cv2 ??= Object.assign(document.createElement('canvas'), { width: W, height: H }), g = cv.getContext('2d'), [on, off] = o.dash || [30, 20]; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.strokeStyle = '#FFFFFF'; g.lineWidth = o.width ?? 6; g.lineCap = 'butt'; g.lineJoin = 'round';
+    const [on, off] = (o.dash || [30, 20]).map(v => v / zoom), MIN = (o.min ?? 44) / zoom, out = [], inv = this.vp().clone().invert(), eye = this.cam.position.clone(), fwd = this.cam.getForwardRay().direction.normalize(), dep = ghosts.map(c => Vector3.Dot(c.j.neck.getAbsolutePosition().subtract(eye), fwd));
+    const world = (px, py, z) => { const q = Vector3.TransformCoordinates(new Vector3(px / W * 2 - 1, 1 - py / H * 2, .5), inv).subtract(eye); return eye.add(q.scale(z / Vector3.Dot(q, fwd))); };
     for (const l of lines) { let X = l.map(i => 2 * (i % N)), Y = l.map(i => 2 * Math.floor(i / N)); const n = X.length, loop = l[0] === l[n - 1], sm = (A) => A.map((v, i) => { if (!loop && (i === 0 || i === n - 1)) return v; let s = 0, c = 0; const r = loop ? 5 : Math.min(5, i, n - 1 - i); for (let u = -r; u <= r; u++) { s += A[loop ? (i + u + n - 1) % (n - 1) : i + u]; c++; } return s / c; }); for (let k = 0; k < 2; k++) { X = sm(X); Y = sm(Y); }
-      let len = 0; for (let i = 1; i < n; i++) len += Math.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]); if (len < (o.min ?? 44)) continue; const p = (on + off), m = Math.max(1, Math.round((len + (loop ? 0 : off)) / p)), f = (len + (loop ? 0 : off)) / (m * p);   // a whole number of dashes per line, so every line ends on a dash
-      g.setLineDash([on * f, off * f]); g.beginPath(); X.forEach((v, i) => i ? g.lineTo(v, Y[i]) : g.moveTo(v, Y[i])); g.stroke(); }
+      let len = 0; for (let i = 1; i < n; i++) len += Math.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]); if (len < MIN) continue; const p = (on + off), m = Math.max(1, Math.round((len + (loop ? 0 : off)) / p)), f = (len + (loop ? 0 : off)) / (m * p);   // a whole number of dashes per line, so every line ends on a dash
+      const hits = ghosts.map(() => 0); for (const v of l) { const x = v % N, y = Math.floor(v / N); for (const q of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) { const c = L[Math.min(h - 1, y + q[1] < 0 ? 0 : y + q[1]) * w + Math.min(w - 1, x + q[0] < 0 ? 0 : x + q[0])]; if (c > 0 && hits[(c >> 5) - 1] !== undefined) hits[(c >> 5) - 1]++; } }
+      let z = Infinity; hits.forEach((c, i) => { if (c > .3 * n && dep[i] < z) z = dep[i]; }); if (!isFinite(z)) z = dep[hits.indexOf(Math.max(...hits))];   // a border between two people belongs to the nearer one
+      let dash = true, left = on * f, cur = [world(X[0], Y[0], z)];   // walk along the line, cutting it where a dash or a gap is used up
+      for (let i = 1; i < n; i++) {
+        let x0 = X[i - 1], y0 = Y[i - 1], d = Math.hypot(X[i] - x0, Y[i] - y0);
+        while (d > left) { const k = left / d; x0 += (X[i] - x0) * k; y0 += (Y[i] - y0) * k; d -= left; const q = world(x0, y0, z); if (dash) { cur.push(q); out.push(cur); cur = []; } else cur = [q]; dash = !dash; left = (dash ? on : off) * f; }
+        left -= d; if (dash) cur.push(world(X[i], Y[i], z));
+      }
+      if (cur.length > 1) out.push(cur); }
+    return out;
+  }
+  vp() { const c = this.cam; return c.getViewMatrix(true).multiply(c.getProjectionMatrix(true)); }
+  dashed(g2, glCanvas, main, dashes, front, o) {
+    const W = glCanvas.width, H = glCanvas.height, c = this.cam, cv = this.cv2 ??= Object.assign(document.createElement('canvas'), { width: W, height: H }), g = cv.getContext('2d'); c.position.copyFrom(main.position); c.rotation.copyFrom(main.rotation); c.fov = main.fov; c.minZ = main.minZ; c.maxZ = main.maxZ;
+    const M = this.vp().m; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.strokeStyle = '#FFFFFF'; g.lineWidth = o.width ?? 6; g.lineCap = 'butt'; g.lineJoin = 'round'; g.beginPath();
+    for (const d of dashes) d.forEach((v, i) => { const k = v.x * M[3] + v.y * M[7] + v.z * M[11] + M[15], x = ((v.x * M[0] + v.y * M[4] + v.z * M[8] + M[12]) / k + 1) * W / 2, y = (1 - (v.x * M[1] + v.y * M[5] + v.z * M[9] + M[13]) / k) * H / 2; if (k > 0) i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
     if (front.length) { const q = this.ids(glCanvas, main, front.map(c => [c, 1])), e = new Uint32Array(q.data.buffer); for (let i = 0; i < e.length; i++) e[i] = (e[i] & 0xFFFFFF) ? 0xFFFFFFFF : 0; const c3 = this.cv3 ??= Object.assign(document.createElement('canvas'), { width: W, height: H }); c3.getContext('2d').putImageData(q, 0, 0); g.globalCompositeOperation = 'destination-out'; g.drawImage(c3, 0, 0); }
     g2.save(); g2.globalCompositeOperation = 'lighter'; g2.filter = 'blur(10px)'; g2.globalAlpha = .45; g2.drawImage(cv, 0, 0); g2.restore(); g2.drawImage(cv, 0, 0, W, H);
   }

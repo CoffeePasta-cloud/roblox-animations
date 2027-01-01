@@ -1759,7 +1759,7 @@ function pbrPose(tv, t) {
   camera.computeWorldMatrix(true); if (TORCH) TORCH.update(t, camera, EASE); if (VOL) VOL.update(t);
 }
 function drawGhosts(t) {
-  const u = sceneTime(t); for (const g of GHOST_LIST) { const a = u >= g.flicker[0][0] && u <= g.flicker.at(-1)[0] ? stepKeys(g.flicker, u) : 0; if (a > 0.01 && g.dash) GHOSTS.dashed(out2d, glCanvas, camera, g.chars.map(id => chars[id]), (g.front || []).map(id => chars[id]), g); else if (a > 0.01) GHOSTS.draw(out2d, glCanvas, camera, g.chars.map(id => chars[id]), (g.front || []).map(id => chars[id]), a, t); }
+  const u = sceneTime(t); for (const g of GHOST_LIST) { const a = u >= g.flicker[0][0] && u <= g.flicker.at(-1)[0] ? stepKeys(g.flicker, u) : 0; if (a > 0.01 && g.dash) { if (!g.lines) { draw3d((g.flicker[0][0] + g.flicker.at(-1)[0]) / 2); g.lines = GHOSTS.trace(glCanvas, camera, g.chars.map(id => chars[id]), g); draw3d(t); } GHOSTS.dashed(out2d, glCanvas, camera, g.lines, (g.front || []).map(id => chars[id]), g); } else if (a > 0.01) GHOSTS.draw(out2d, glCanvas, camera, g.chars.map(id => chars[id]), (g.front || []).map(id => chars[id]), a, t); }
 }
 // every light setting worth turning by hand, for the debug panel (src/preview.html): [{ k, label, min, max, step, get, set }]
 export function lightControls() {
