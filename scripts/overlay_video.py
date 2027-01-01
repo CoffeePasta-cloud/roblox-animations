@@ -25,6 +25,7 @@ if not O:
 vid = os.path.join(d, name + ".mp4")
 clip = os.path.join(d, O["file"])
 fps = S.get("fps", 30)
+W, H = 1080, 1920
 start = float(O["start"])
 if O.get("insert"):                                                # a cutaway: the short up to "start", the whole clip, the rest of the short
     nf = round(start * fps); snd = os.path.join(d, O["sound"]); out = vid + ".tmp.mp4"
@@ -37,7 +38,6 @@ if O.get("insert"):                                                # a cutaway: 
     print(f"[overlay] {O['file']} inserted at {start:g}s -> {vid}"); sys.exit(0)
 a, b = float(O.get("from", 0)), float(O["to"])
 L = b - a
-W, H = 1080, 1920
 key = O.get("key", "#00FF00").lstrip("#")
 sim, blend = O.get("similarity", 0.08), O.get("blend", 0.04)   # higher eats bright yellow fire
 fit = ("scale=-2:%d,crop=%d:%d" % (H, W, H)) if O.get("fit", "cover") == "cover" else \
