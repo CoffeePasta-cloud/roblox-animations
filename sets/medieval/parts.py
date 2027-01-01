@@ -184,7 +184,7 @@ def crystal_egg():
     rng = random.Random(3)
     g = fnormals(q.V[q.F])
     g /= np.linalg.norm(g, axis=1)[:, None]
-    li = .42 + .5 * np.clip(g @ np.array([.45, .75, .48]), 0, 1) + np.array([rng.uniform(-.13, .13) for _ in F])
+    li = .40 + .80 * np.clip(g @ np.array([.45, .75, .48]), 0, 1) + np.array([rng.uniform(-.2, .2) for _ in F])
     col = np.ones((len(F), 3, 3)) * li[:, None, None]
     col[..., 0] *= .8 + .5 * np.clip(g @ np.array([-.5, .6, .6]), 0, 1)[:, None]
     q.col = col

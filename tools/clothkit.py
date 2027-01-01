@@ -157,7 +157,7 @@ def boot(side, h=1.05, toe=.16, t=.07, sole=.14, cuff=.0, cufft=.07, x=LEGX):
     c = (x * side, 0)
     body = rlathe(**LIMB, prof=[(t, sole - .02), (t, .3), (t * .95, .5), (t * .8, h * .8), (t * .9, h), (-.03, h)], c=c, shape=lambda a, b, y: sh(a, b, y))
     # a sole: closed underneath
-    s = rlathe(**LIMB, prof=[(-.3, -.012), (t + .02, -.012), (t + .05, .02), (t + .05, sole - .03), (t + .02, sole), (-.05, sole)], c=c, shape=lambda a, b, y: sh(a, b, 0))
+    s = rlathe(**LIMB, prof=[(-.499, -.012), (-.25, -.012), (t + .02, -.012), (t + .05, .02), (t + .05, sole - .03), (t + .02, sole), (-.05, sole)], c=c, shape=lambda a, b, y: sh(a, b, 0)).uvbox()
     out = [(body, "body"), (s, "sole")]
     if cuff:
         cf = rlathe(**LIMB, prof=[(t * .9 + .01, h - cuff), (t + cufft, h - cuff + .03), (t + cufft + .02, h - .03), (t + cufft, h + .02), (-.03, h + .035)], c=c)
@@ -167,7 +167,7 @@ def boot(side, h=1.05, toe=.16, t=.07, sole=.14, cuff=.0, cufft=.07, x=LEGX):
 
 def glove(side, h=.55, t=.055, cuff=.2, flare=.06):
     c = (ARMX * side, 0)
-    g = rlathe(**LIMB, prof=[(-.42, 2 - t), (-.02, 2 - t), (t, 2 + .05), (t, 2 + h), (-.03, 2 + h)], c=c)
+    g = rlathe(**LIMB, prof=[(-.499, 2 - t), (-.25, 2 - t), (-.02, 2 - t), (t, 2 + .05), (t, 2 + h), (-.03, 2 + h)], c=c).uvbox()     # closed underneath, no stretched leather
     out = [(g, "body")]
     if cuff:
         out.append((rlathe(**LIMB, prof=[(t - .02, 2 + h - .06), (t + .045, 2 + h - .04), (t + .05 + flare, 2 + h + cuff), (t + flare, 2 + h + cuff + .02), (-.03, 2 + h + cuff - .02)], c=c), "cuff"))

@@ -560,7 +560,7 @@ def eye_slit():
     return m
 
 
-mat("amber", "#FFB321", unlit=True, glow=True, noShadow=True)
+mat("amber", "#FFB321", unlit=True, noShadow=True)
 
 
 def droplet():
@@ -578,7 +578,113 @@ def brow():
     return m
 
 
-PARTS = {"dungeon": dungeon, "cell_door": cell_door, "paw": paw, "critter": critter, "dummy": dummy, "yard": yard, "infirmary": infirmary, "circle": circle, "magic_circle": magic_circle, "fox": fox,
+def bandage():
+    """a bandage round the head (neck joint: head centre at y .6), crossed over the brow, with a knot and a plaster"""
+    m = Model()
+    for a, y, t in ((9, .93, .0), (-8, .96, .012), (3, 1.03, .024)):
+        R = .615 + t
+        k = lathe([(R - .03, -.085), (R + .035, -.085), (R + .035, .085), (R - .03, .085)], 36)
+        m.add(k.rot(a * .5, 0, a).scale(1.0, 1, 1.0).move(0, y - .0, 0), "linen_white")
+    for s in (1, -1):
+        m.add(sphere(.10, .05, .14, 10, 8).rot(0, 40 * s, 25 * s).move(.64, .95, -.12 * s), "linen_white")
+    return m
+
+
+def armband():
+    """bandage round an arm (shoulder joint: arm hangs down -y)"""
+    m = Model()
+    for i in range(5):
+        y = -.55 - .17 * i
+        q = box([1.16 + .02 * (i % 2), .20, 1.16 + .02 * (i % 2)], .06).rot(3 * (-1) ** i, 0, 4 * (-1) ** i)
+        m.add(q.move(0, y, 0), "linen_white")
+    return m
+
+
+def puff():
+    """a slimy sneeze: a burst of green drops, centre at the origin, mostly toward +z"""
+    m = Model()
+    rng = random.Random(4)
+    for i in range(46):
+        d = np.array([rng.gauss(0, .55), rng.gauss(.12, .4), abs(rng.gauss(.7, .4))])
+        d = d / np.linalg.norm(d) * rng.uniform(.6, 2.3)
+        r = rng.uniform(.035, .11)
+        m.add(sphere(r, r, r * 1.5, 10, 8).rot(math.degrees(-math.asin(d[1] / np.linalg.norm(d))), math.degrees(math.atan2(d[0], d[2])), 0).move(*d), "slime")
+    return m
+
+
+def drips():
+    """slime on a face (neck joint)"""
+    m = Model()
+    for x, y, r in ((-.22, .82, .09), (.20, .62, .11), (.02, .98, .07), (-.06, .40, .08), (.33, .88, .06)):
+        z = math.sqrt(max(.01, .60 ** 2 - x * x))
+        m.add(sphere(r, r * .9, .05, 12, 8).rot(0, math.degrees(math.asin(x / .62)), 0).move(x, y, z), "slime")
+        m.add(tube([(x, y, z), (x, y - r * 1.5, z + .015), (x, y - r * 2.6, z + .01)], r * .45, 8, taper=[1, .7, .95]), "slime")
+    return m
+
+
+def blaze(h=5.5):
+    """a big fire, base at y 0"""
+    m = Model()
+    rng = random.Random(3)
+    for i in range(15):
+        a, d = rng.uniform(0, 6.28), rng.uniform(0, 1.15)
+        k = rng.uniform(.5, 1) * (1.25 - d * .5)
+        flame(m, d * math.sin(a), rng.uniform(0, .25), d * math.cos(a) * .8, h * k * 1.1, i)
+    return m
+
+
+def fireball():
+    """flies toward +x: a round hot head with tongues of fire streaming back"""
+    m = Model()
+    m.add(sphere(.50, seg=22, rings=16), "flame")
+    m.add(sphere(.34, seg=18, rings=12).move(.26, 0, 0), "flame_core")
+    rng = random.Random(6)
+    for i in range(14):
+        q = Model()
+        h = rng.uniform(1.0, 2.1)
+        flame(q, 0, 0, 0, h, i)
+        R = rotm(0, 0, 90 + rng.uniform(-16, 16))          # up -> back
+        a = rng.uniform(0, 6.28)
+        r = rng.uniform(.05, .34)
+        for k, L in q.parts.items():
+            for T, N, uv, C in L:
+                m.parts.setdefault(k, []).append((T @ R.T + [.15, r * math.sin(a), r * math.cos(a)], N @ R.T, uv, C))
+    return m
+
+
+def smoke(seed=1):
+    m = Model()
+    for i in range(6):
+        a = i * 1.1
+        m.add(blob(.34 + .12 * (i % 3), seed + i, .9, 12, 8).move(.42 * math.sin(a), .25 * (i % 3), .42 * math.cos(a)), "smoke")
+    return m
+
+
+def eyes_dark(slot=True):
+    """an Assassin: nothing but two white eyes"""
+    m = Model()
+    for s in (1, -1):
+        m.add(sphere(.15, .17, .05, 18, 12).move(s * .24, 0, 0), "eye_lit")
+        m.add(sphere(.07, .09, .03, 12, 8).move(s * .24, -.01, .04), "black_flat")
+        m.add(box([.36, .13, .07], .02).rot(0, 0, s * 14).move(s * .25, .17, .03), "black_flat")
+    return m
+
+
+def dusk_dome():
+    m = Model()
+    d = sphere(165, seg=48, rings=32).flip()
+    def c(T):
+        h = np.clip(T[..., 1] / 165, 0, 1)
+        stops = ((0, (1.0, .62, .32)), (.12, (1.0, .46, .38)), (.35, (.52, .30, .55)), (1, (.13, .14, .38)))
+        return np.stack([np.interp(h, [s[0] for s in stops], [s[1][k] for s in stops]) for k in range(3)], -1)
+    d.col = c(d.V[d.F])
+    m.add(d, "white_flat")
+    return m
+
+
+mat("eye_lit", "#FFFFFF", unlit=True, noShadow=True)
+mat("smoke", "#8C8682", flat=.3, noShadow=True)
+PARTS = {"critter_free": lambda: critter(False), "bandage": bandage, "armband": armband, "puff": puff, "drips": drips, "blaze": blaze, "fireball": fireball, "smoke": smoke, "eyes_dark": eyes_dark, "dusk_dome": dusk_dome, "dungeon": dungeon, "cell_door": cell_door, "paw": paw, "critter": critter, "dummy": dummy, "yard": yard, "infirmary": infirmary, "circle": circle, "magic_circle": magic_circle, "fox": fox,
          "boot": boot_prop, "eye_slit": eye_slit, "droplet": droplet, "brow": brow, **{"icon_" + k: (lambda k=k: icons()["icon_" + k]) for k in ("sword", "flame", "cross", "paw")}}
 BIG = ("dungeon", "yard", "infirmary", "circle")
 

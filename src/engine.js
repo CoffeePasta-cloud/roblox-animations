@@ -71,6 +71,8 @@ function kitMaterial(pr, charFlat = null) {
   if (pr.emissive) mt.emissiveColor = new Color3(...pr.emissive);
   if (x.unlit) { mt.disableLighting = true; mt.diffuseColor = Color3.Black(); mt.emissiveColor = col.scale(x.level ?? 1); }
   if (pr.blend) { mt.alpha = (pr.color || [1, 1, 1, 1])[3]; mt.needDepthPrePass = !!x.prepass; if (pr.img) { mt.diffuseTexture.hasAlpha = true; mt.useAlphaFromDiffuseTexture = true; } if (x.add) mt.alphaMode = B.Engine.ALPHA_ADD; }
+  if (typeof x.glow === 'number') mt.glowK = x.glow;   // "glow": 0-1 = how strong this material's halo is
+  mt.noGlow = !x.glow && !x.unlit;   // soft self-light ("flat") is not a lamp: no halo round white clothes and fur
   mt.backFaceCulling = !pr.doubleSided; if (pr.doubleSided) mt.twoSidedLighting = true;
   return mt;
 }
@@ -449,8 +451,9 @@ class Character {
         else if (Nn && (ry || a.mirrorX)) { Nn = new Float32Array(pr.N); for (let i = 0; i < Nn.length; i += 3) { const x = pr.N[i] * (a.mirrorX ? -1 : 1), z = pr.N[i + 2]; Nn[i] = cs * x + sn * z; Nn[i + 2] = -sn * x + cs * z; } }
         if (pr.x) { // a meshkit part: its own materials
           const m = kitMesh(id + 'acc' + ai + (k ? '.' + k : ''), pr, P, Nn, scene, !!a.wind); m.material = kitMaterial(pr, S_.charFlat ?? 0.3); m.parent = this.j[a.joint || 'root']; m.receiveShadows = !pr.x.unlit && a.joint !== 'neck';
+          if (a.pulse) (this.pulses ??= []).push({ m, c: a.pulse.about || [0, 0, 0], keys: a.pulse.keys.map(k => [parseT(k[0]), ...k.slice(1)]) });
           if (a.wind && (!a.windMats || a.windMats.includes(pr.x.name))) (this.windy ??= []).push({ m, P0: Float32Array.from(P), ...a.wind });
-          m.metadata = { faceWear: !!a.faceWear, show: a.show ? a.show.map(parseT) : null }; if (!pr.blend && !pr.x.noShadow) shadow.addShadowCaster(m); if (pr.x.unlit && !pr.x.glow && GLOW) GLOW.addExcludedMesh(m); return;
+          m.metadata = { faceWear: !!a.faceWear, show: a.show ? (Array.isArray(a.show[0]) ? a.show : [a.show]).map(r => r.map(parseT)) : null }; if (!pr.blend && !pr.x.noShadow) shadow.addShadowCaster(m); if (pr.x.unlit && !pr.x.glow && GLOW) GLOW.addExcludedMesh(m); return;
         }
         const m = new B.Mesh(id + 'acc' + ai + (k ? '.' + k : ''), scene), vd = new B.VertexData();
         vd.positions = P; if (Nn) vd.normals = Nn; if (pr.UV) vd.uvs = pr.UV; vd.indices = pr.I || [...Array(P.length / 3).keys()];
@@ -463,7 +466,7 @@ class Character {
         if (a.color) mt.diffuseColor = Color3.FromHexString(a.color);
         if (a.normal) mt.bumpTexture = new B.Texture(a.normal, scene, false, false);
         mt.specularColor = new Color3(0.08, 0.08, 0.08); mt.backFaceCulling = !pr.doubleSided; // OBJ accessories are rewound outward by tools/obj-to-glb.py, so culling hides only inner faces
-        m.material = mt; m.parent = this.j[a.joint || 'root']; m.receiveShadows = true; m.metadata = { faceWear: !!a.faceWear, show: a.show ? a.show.map(parseT) : null }; shadow.addShadowCaster(m);
+        m.material = mt; m.parent = this.j[a.joint || 'root']; m.receiveShadows = true; m.metadata = { faceWear: !!a.faceWear, show: a.show ? (Array.isArray(a.show[0]) ? a.show : [a.show]).map(r => r.map(parseT)) : null }; shadow.addShadowCaster(m);
       });
     }
     if (cfg.scale) this.root.scaling.setAll(cfg.scale);
@@ -475,12 +478,19 @@ class Character {
   }
   // accessory "wind": { amp (studs at the tips, 0.12), rate (0.9 waves/s), from (joint-local y where the hair starts to move, 0.35), len (studs down to full amp, 2.4), push: [x, z] steady lean, t: [t0, t1] }
   setWind(t) {
+    for (const q of this.pulses || []) { // accessory "pulse": { about: [x, y, z] (joint-local), keys: [[t, sx, sy, sz], ...] }: squash and stretch (a scarf that puffs out)
+      const k = q.keys; let i = 0; while (i + 1 < k.length && k[i + 1][0] <= t) i++; const a = k[i], b = k[i + 1] || a, u = b === a ? 0 : quadIO(Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))));
+      const sc = [1, 2, 3].map(n => a[n] + (b[n] - a[n]) * u); q.m.scaling.set(...sc); q.m.position.set(...q.c.map((v, n) => v * (1 - sc[n])));
+    }
     for (const w of this.windy || []) {
       if (!this.root.isEnabled() || !w.m.isEnabled() || (w.t && (t < parseT(w.t[0]) || t >= parseT(w.t[1])))) continue;
+      const bl = (w.bulge || []).find(b => t >= parseT(b.t[0]) && t < parseT(b.t[1]));   // wind "bulge": [{ t: [t0, t1], a: [angle from, to] (rad round the neck, 0 = front), y: [from, to], r, amp }]: something moving about under the cloth
+      const bu = bl ? (t - parseT(bl.t[0])) / (parseT(bl.t[1]) - parseT(bl.t[0])) : 0, ba = bl ? bl.a[0] + (bl.a[1] - bl.a[0]) * bu : 0, by = bl ? bl.y[0] + (bl.y[1] - bl.y[0]) * bu : 0, bA = bl ? bl.amp * Math.sin(PI * Math.min(1, bu * 1.0)) ** 0.5 * (1 + 0.25 * S(t * 19)) : 0;
       const P0 = w.P0, P = w.buf ??= new Float32Array(P0.length), A = w.amp ?? 0.12, f = (w.rate ?? 0.9) * 2 * PI, y0 = w.from ?? 0.35, L = w.len ?? 2.4, [px, pz] = w.push || [0, 0];
       for (let i = 0; i < P0.length; i += 3) {
         const x = P0[i], y = P0[i + 1], z = P0[i + 2], d = Math.min(1.3, Math.max(0, (y0 - y) / L)), k = d * d * (3 - 1.2 * d) / 1.8, ph = f * t - y * -1.5 + x * 0.9;
         P[i] = x + k * (px + A * (S(ph) + 0.35 * S(2.1 * ph + z * 2))); P[i + 1] = y + k * A * 0.25 * S(ph + 1); P[i + 2] = z + k * (pz + A * 0.6 * S(ph * 0.8 + 2 + x));
+        if (bl) { const an = Math.atan2(x, z), h = Math.hypot(x, z) || 1; let da = an - ba; da = Math.atan2(S(da), Math.cos(da)); const g = bA * Math.exp(-((da * h) ** 2 + (y - by) ** 2) / (bl.r ?? 0.35) ** 2); P[i] += x / h * g; P[i + 2] += z / h * g; P[i + 1] += g * 0.25; }
       }
       w.m.updateVerticesData(B.VertexBuffer.PositionKind, P);
     }
@@ -1154,10 +1164,13 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   const mkPoint = (pos, l, i) => {
     const pl = new B.PointLight('practical' + i, new Vector3(...pos), scene);
     pl.diffuse = Color3.FromHexString(l.color); pl.specular = pl.diffuse.scale(0.5); pl.intensity = l.intensity; pl.range = l.range || 12;
+    if (l.show || l.flicker || l.keys) LAMPS.push({ pl, show: l.show ? (Array.isArray(l.show[0]) ? l.show : [l.show]).map(r => r.map(parseT)) : null, base: l.intensity, flicker: l.flicker || 0, ph: LAMPS.length * 2.3, keys: l.keys?.map(k => [parseT(k[0]), k[1]]) });   // "show": [t0, t1] (or a list), "flicker": 0-1 (fire), "keys": [[t, intensity], ...]
   };
   (L.practical || []).forEach((l, i) => mkPoint(l.offset.map((v, k) => v + (c0[k] || 0)), l, i));
   (script.lights || []).forEach((l, i) => mkPoint(l.pos, l, 'x' + i));
-  GLOW = null; if (L.glow) { const gl = GLOW = new B.GlowLayer('glow', scene, { mainTextureSamples: 2 }); gl.intensity = L.glow; gl.addExcludedMesh(sky); }
+  GLOW = null; if (L.glow) { const gl = GLOW = new B.GlowLayer('glow', scene, { mainTextureSamples: 2 }); gl.intensity = L.glow; gl.addExcludedMesh(sky);
+    gl.customEmissiveColorSelector = (mesh, sub, mat, out) => { const e = mat?.emissiveColor; if (mat?.noGlow || !e) out.set(0, 0, 0, 1); else { const k = mat.glowK ?? 1; out.set(e.r * k, e.g * k, e.b * k, mat.alpha); } };   // vertex-coloured models have a white base: their self-light is not a lamp
+    }
   MOTES = [];
   if (L.particles?.count) {
     const pc = L.particles, mm = new B.StandardMaterial('mote', scene);
@@ -1218,7 +1231,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     if (p.model || p.decal) {
       if (p.rotZ) m.rotation.z = p.rotZ; if (p.rotX) m.rotation.x = p.rotX;
       const keys = p.keys ? [{ t: -1e9, pos: p.pos, rotY: p.rotY || 0, rotX: p.rotX || 0, rotZ: p.rotZ || 0 }, ...p.keys.map(k => ({ ...k, t: parseT(k.t) }))] : null;
-      if (keys) for (let k = 1; k < keys.length; k++) for (const f of ['pos', 'rotY', 'rotX', 'rotZ']) keys[k][f] ??= keys[k - 1][f];
+      if (keys) for (let k = 1; k < keys.length; k++) { if (keys[k].scl) keys[0].scl ??= [1, 1, 1]; } if (keys) for (let k = 1; k < keys.length; k++) for (const f of ['pos', 'rotY', 'rotX', 'rotZ', 'scl']) keys[k][f] ??= keys[k - 1][f];
       PROPS.push({ ...p, m, keys, rotKeys: !!keys, noCollide: true, shows: Array.isArray(p.show?.[0]) ? p.show.map(w => w.map(parseT)) : null, show: p.show && !Array.isArray(p.show[0]) ? p.show.map(parseT) : null, fall: null });
       continue;
     }
@@ -1357,7 +1370,8 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
 
 function propState(p, t) {
   let pos = p.pos, rotY = p.rotY || 0, rx = 0, rz = 0;
-  if (p.keys) { const s = samplePath(p.keys, t, ['pos', 'rotY', 'rotX', 'rotZ']); pos = s.pos; rotY = s.rotY; if (p.rotKeys) { rx = s.rotX - (p.rotX || 0); rz = s.rotZ - (p.rotZ || 0); } }
+  if (p.keys) { const s = samplePath(p.keys, t, ['pos', 'rotY', 'rotX', 'rotZ', 'scl']); pos = s.pos; if (s.scl && !p.pop) p.m.scaling.set(...s.scl);   // key "scl": [x, y, z] stretches a model prop
+    rotY = s.rotY; if (p.rotKeys) { rx = s.rotX - (p.rotX || 0); rz = s.rotZ - (p.rotZ || 0); } }
   if (p.fall && t > p.fall.t) {
     const d = t - p.fall.t, g = p.fall.g ?? 30, sp = p.fall.spin ?? 1.5;
     pos = [pos[0] + (p.fall.dx || 0) * d, pos[1] - 0.5 * g * d * d, pos[2] + (p.fall.dz || 0) * d]; rx = sp * d; rz = sp * 0.6 * d;
@@ -1591,10 +1605,16 @@ function sceneTime(t) {
   }
   return t;
 }
+let LAMPS = [];
 function poseAt(tv) {
   let t = sceneTime(tv);
+  for (const l of LAMPS) {
+    const on = !l.show || l.show.some(r => t >= r[0] && t < r[1]); l.pl.setEnabled(on); if (!on) continue;
+    let v = l.base; if (l.keys) { const k = l.keys; let i = 0; while (i + 1 < k.length && k[i + 1][0] <= t) i++; const a = k[i], b = k[i + 1] || a; v = a[1] + (b[1] - a[1]) * (b === a ? 0 : Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0])))); }
+    l.pl.intensity = v * (1 + l.flicker * (0.5 * S(t * 9.1 + l.ph) + 0.3 * S(t * 17.3 + l.ph * 2) + 0.2 * S(t * 31 + l.ph * 3)));
+  }
   for (const id in chars) charState(id, t);
-  for (const id in chars) for (const m of chars[id].root.getChildMeshes(false)) { const sw = m.metadata?.show; if (sw) m.setEnabled(t >= sw[0] && t < sw[1]); } // accessories with "show": [t0, t1]
+  for (const id in chars) for (const m of chars[id].root.getChildMeshes(false)) { const sw = m.metadata?.show; if (sw) m.setEnabled(sw.some(r => t >= r[0] && t < r[1])); } // accessories with "show": [t0, t1]
   for (const p of PROPS) {
     const vis = p.shows ? p.shows.some(w => t >= w[0] && t < w[1]) : !p.show || (t >= p.show[0] && t < p.show[1]);
     p.m.setEnabled(vis);
@@ -1728,7 +1748,7 @@ function poseAt(tv) {
         if (s > -0.8 && s < dl - 1.0 && perp < 1.7 * sc) block = true;
       }
       const sw = c.cfg.show; if (sw && !(Array.isArray(sw[0]) ? sw : [sw]).some(w => t >= parseT(w[0]) && t < parseT(w[1]))) { c.root.setEnabled(false); continue; }   // character "show": [t0, t1] or a list
-      c.root.setEnabled(cur?.noHide || keepSet.has(id) || !block); if (c.windy) c.setWind(t);
+      c.root.setEnabled(cur?.noHide || keepSet.has(id) || !block); if (c.windy || c.pulses) c.setWind(t);
     }
   }
   camera.fov = (cam.fov || 40) * PI / 180;

@@ -10,7 +10,7 @@ Estimated length: about 14:43 (2346 spoken words, 3.7 words a second, plus the h
 - **Mira**: his best friend. Summoner, with a glowing blue owl. Black hair, female torso.
 - **Darius**: rich, handsome, golden armour. Warrior, Hero rank.
 - **The King**: crown, big cape, too many rings.
-- **Pudding**: small blue slime. **Chester**: treasure chest with teeth. **Gary**: very polite stone golem. **Biscuit**: wolf the size of a cart. **The Steves**: 37 identical mushrooms.
+- **Pudding**: small blue slime. His eyes are always closed, calm as a pond, whatever happens. **Chester**: treasure chest with teeth. **Gary**: very polite stone golem. **Biscuit**: wolf the size of a cart. **The Steves**: 37 identical mushrooms.
 - **The Goose**: a goose.
 - **Ashmaw**: the dragon under the castle.
 
