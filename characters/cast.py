@@ -82,10 +82,10 @@ def friend_red(extra=()):
 
 
 def friend_mia(extra=()):
-    """The noob's friend Mia: long ginger hair, lilac heart sweater, dark skirt and boots (female torso)."""
+    """The noob's friend Mia: long black hair, lilac heart sweater, dark skirt and boots (female torso)."""
     c = "#F0C3A0"
     return {"outfit": "/assets/clothing/friend_mia.png", "body": "female", "face": "lashes_joy_pink", "colors": skin(c),
-            "accessories": [{"preset": "blondeHair2", "color": "#C4562A", "wind": {"amp": 0.05, "rate": 0.9}}, *extra]}
+            "accessories": [{"preset": "blackHair", "wind": {"amp": 0.05, "rate": 0.9}}, *extra]}
 
 
 def friend_max(extra=()):
