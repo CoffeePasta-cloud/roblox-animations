@@ -1,0 +1,50 @@
+{
+ "outfit": "/assets/medieval/chars/farmer/outfit.png",
+ "body": "male",
+ "colors": {
+  "head": "#C58A5E",
+  "arms": "#C58A5E",
+  "torso": "#C58A5E",
+  "legs": "#C58A5E",
+  "skin": "#C58A5E"
+ },
+ "accessories": [
+  {
+   "file": "/assets/medieval/chars/farmer/root.glb",
+   "joint": "root",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/farmer/neck.glb",
+   "joint": "neck",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/farmer/lhip.glb",
+   "joint": "lhip",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/farmer/rhip.glb",
+   "joint": "rhip",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "extra": {}
+}

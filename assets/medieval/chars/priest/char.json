@@ -1,0 +1,68 @@
+{
+ "outfit": "/assets/medieval/chars/priest/outfit.png",
+ "body": "male",
+ "colors": {
+  "head": "#EBC0A0",
+  "arms": "#EBC0A0",
+  "torso": "#EBC0A0",
+  "legs": "#EBC0A0",
+  "skin": "#EBC0A0"
+ },
+ "accessories": [
+  {
+   "file": "/assets/medieval/chars/priest/root.glb",
+   "joint": "root",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/priest/neck.glb",
+   "joint": "neck",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/priest/lsh.glb",
+   "joint": "lsh",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/priest/rsh.glb",
+   "joint": "rsh",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/priest/lhip.glb",
+   "joint": "lhip",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/priest/rhip.glb",
+   "joint": "rhip",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "extra": {}
+}

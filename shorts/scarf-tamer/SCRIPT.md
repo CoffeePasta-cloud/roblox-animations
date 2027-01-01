@@ -6,7 +6,7 @@ Lines starting with `>` are what we see. `[3s]` is time held for action with no 
 Estimated length: about 14:43 (2346 spoken words, 3.7 words a second, plus the held action).
 
 **Cast**
-- **Rook**: the noob, 16, red scarf with the R. Beast Tamer.
+- **Rook** (16): royal stable boy. Messy sandy hair with straw in it, patched moss tunic, rope belt, satchel, worn boots, and a huge hand-knitted red scarf (all modelled from scratch).
 - **Mira**: his best friend. Summoner, with a glowing blue owl. Black hair, female torso.
 - **Darius**: rich, handsome, golden armour. Warrior, Hero rank.
 - **The King**: crown, big cape, too many rings.

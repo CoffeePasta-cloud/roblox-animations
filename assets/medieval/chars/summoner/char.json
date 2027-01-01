@@ -1,0 +1,68 @@
+{
+ "outfit": "/assets/medieval/chars/summoner/outfit.png",
+ "body": "female",
+ "colors": {
+  "head": "#F1CBB0",
+  "arms": "#F1CBB0",
+  "torso": "#F1CBB0",
+  "legs": "#F1CBB0",
+  "skin": "#F1CBB0"
+ },
+ "accessories": [
+  {
+   "file": "/assets/medieval/chars/summoner/root.glb",
+   "joint": "root",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/summoner/neck.glb",
+   "joint": "neck",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/summoner/lsh.glb",
+   "joint": "lsh",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/summoner/rsh.glb",
+   "joint": "rsh",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/summoner/lhip.glb",
+   "joint": "lhip",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/summoner/rhip.glb",
+   "joint": "rhip",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "extra": {}
+}

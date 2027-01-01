@@ -1,0 +1,68 @@
+{
+ "outfit": "/assets/medieval/chars/girl/outfit.png",
+ "body": "female",
+ "colors": {
+  "head": "#F0C39C",
+  "arms": "#F0C39C",
+  "torso": "#F0C39C",
+  "legs": "#F0C39C",
+  "skin": "#F0C39C"
+ },
+ "accessories": [
+  {
+   "file": "/assets/medieval/chars/girl/root.glb",
+   "joint": "root",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/girl/neck.glb",
+   "joint": "neck",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/girl/lsh.glb",
+   "joint": "lsh",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/girl/rsh.glb",
+   "joint": "rsh",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/girl/lhip.glb",
+   "joint": "lhip",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/girl/rhip.glb",
+   "joint": "rhip",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "extra": {}
+}

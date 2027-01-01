@@ -1,0 +1,68 @@
+{
+ "outfit": "/assets/medieval/chars/prisoner/outfit.png",
+ "body": "male",
+ "colors": {
+  "head": "#DDA983",
+  "arms": "#DDA983",
+  "torso": "#DDA983",
+  "legs": "#DDA983",
+  "skin": "#DDA983"
+ },
+ "accessories": [
+  {
+   "file": "/assets/medieval/chars/prisoner/root.glb",
+   "joint": "root",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/prisoner/neck.glb",
+   "joint": "neck",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/prisoner/lsh.glb",
+   "joint": "lsh",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/prisoner/rsh.glb",
+   "joint": "rsh",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/prisoner/lhip.glb",
+   "joint": "lhip",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/prisoner/rhip.glb",
+   "joint": "rhip",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "extra": {}
+}

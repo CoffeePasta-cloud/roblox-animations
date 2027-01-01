@@ -1,0 +1,78 @@
+{
+ "outfit": "/assets/medieval/chars/healer/outfit.png",
+ "body": "male",
+ "colors": {
+  "head": "#9A6647",
+  "arms": "#9A6647",
+  "torso": "#9A6647",
+  "legs": "#9A6647",
+  "skin": "#9A6647"
+ },
+ "accessories": [
+  {
+   "file": "/assets/medieval/chars/healer/root.glb",
+   "joint": "root",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/healer/neck.glb",
+   "joint": "neck",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/healer/lsh.glb",
+   "joint": "lsh",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/healer/rsh.glb",
+   "joint": "rsh",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/healer/lhip.glb",
+   "joint": "lhip",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/healer/rhip.glb",
+   "joint": "rhip",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "extra": {
+  "glasses": {
+   "file": "/assets/medieval/chars/healer/glasses.glb",
+   "joint": "neck",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  }
+ }
+}

@@ -1,0 +1,68 @@
+{
+ "outfit": "/assets/medieval/chars/baker/outfit.png",
+ "body": "male",
+ "colors": {
+  "head": "#EDB48D",
+  "arms": "#EDB48D",
+  "torso": "#EDB48D",
+  "legs": "#EDB48D",
+  "skin": "#EDB48D"
+ },
+ "accessories": [
+  {
+   "file": "/assets/medieval/chars/baker/root.glb",
+   "joint": "root",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/baker/neck.glb",
+   "joint": "neck",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/baker/lsh.glb",
+   "joint": "lsh",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/baker/rsh.glb",
+   "joint": "rsh",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/baker/lhip.glb",
+   "joint": "lhip",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/baker/rhip.glb",
+   "joint": "rhip",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "extra": {}
+}

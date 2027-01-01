@@ -1,0 +1,87 @@
+{
+ "outfit": "/assets/medieval/chars/mage/outfit.png",
+ "body": "male",
+ "colors": {
+  "head": "#EBB994",
+  "arms": "#EBB994",
+  "torso": "#EBB994",
+  "legs": "#EBB994",
+  "skin": "#EBB994"
+ },
+ "accessories": [
+  {
+   "file": "/assets/medieval/chars/mage/root.glb",
+   "joint": "root",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/mage/neck.glb",
+   "joint": "neck",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/mage/lsh.glb",
+   "joint": "lsh",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/mage/rsh.glb",
+   "joint": "rsh",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/mage/lhip.glb",
+   "joint": "lhip",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/mage/rhip.glb",
+   "joint": "rhip",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "extra": {
+  "brows": {
+   "file": "/assets/medieval/chars/mage/brows.glb",
+   "joint": "neck",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  "hat": {
+   "file": "/assets/medieval/chars/mage/hat.glb",
+   "joint": "neck",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  }
+ }
+}

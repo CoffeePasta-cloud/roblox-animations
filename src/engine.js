@@ -1,7 +1,7 @@
 // Roblox R6 shorts engine (Babylon.js). Builds the scene from script.json + timeline.json and
 // renders any time t deterministically: window.renderAt(t) -> JPEG data URL.
 const B = window.BABYLON;
-const W = 1080, H = 1920;
+let W = 1080, H = 1920;   // script "size": [1920, 1080] for a wide (long-form) video
 const { Vector3, Color3, Color4, Quaternion } = B;
 
 // ---------- Noob palette (Roblox BrickColors) ----------
@@ -42,12 +42,13 @@ async function loadAccessory(url) {
       }
       const mat = json.materials?.[pr.material] || {}, pbr = mat.pbrMetallicRoughness || {};
       let img = null;
-      if (pbr.baseColorTexture) {
-        const im = json.images[json.textures[pbr.baseColorTexture.index].source], bv = json.bufferViews[im.bufferView];
-        img = URL.createObjectURL(new Blob([new Uint8Array(bin, bv.byteOffset || 0, bv.byteLength)], { type: im.mimeType }));
-      }
+      const imgUrl = (tx) => { const im = json.images[json.textures[tx.index].source]; if (im.uri) return im.uri; // shared texture files are named by uri (tools/meshkit.py)
+        const bv = json.bufferViews[im.bufferView]; return URL.createObjectURL(new Blob([new Uint8Array(bin, bv.byteOffset || 0, bv.byteLength)], { type: im.mimeType })); };
+      if (pbr.baseColorTexture) img = imgUrl(pbr.baseColorTexture);
       prims.push({ P, N, UV: pr.attributes.TEXCOORD_0 !== undefined ? Float32Array.from(acc(pr.attributes.TEXCOORD_0)) : null,
-        I: pr.indices !== undefined ? Uint32Array.from(acc(pr.indices)) : null, img, color: pbr.baseColorFactor, blend: mat.alphaMode === 'BLEND', doubleSided: !!mat.doubleSided });
+        I: pr.indices !== undefined ? Uint32Array.from(acc(pr.indices)) : null, img, color: pbr.baseColorFactor, blend: mat.alphaMode === 'BLEND', doubleSided: !!mat.doubleSided,
+        C: pr.attributes.COLOR_0 !== undefined ? Float32Array.from(acc(pr.attributes.COLOR_0)) : null, normal: mat.normalTexture ? imgUrl(mat.normalTexture) : null, bump: mat.normalTexture?.scale ?? 1,
+        emissive: mat.emissiveFactor || null, x: mat.extras || null });
     }
   }
   const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
@@ -56,6 +57,27 @@ async function loadAccessory(url) {
 }
 // Built-in accessories. joint: root (torso) / neck (head) / lsh / rsh / lhip / rhip. Positions are in character studs.
 // fit: centre x/z on the joint, put the model's top at "top" (y) and offset by "offset".
+// material for a meshkit GLB primitive (materials with extras): textures shared by url; extras: { spec, power, flat (own light, 0-1), unlit, glow }
+const KIT_TEX = {}, KIT_MAT = {};
+const kitTex = (url) => KIT_TEX[url] ??= (() => { const t = new B.Texture(url, scene, false, false); t.anisotropicFilteringLevel = 8; return t; })();
+function kitMaterial(pr, charFlat = null) {
+  const x = pr.x, key = JSON.stringify([pr.img, pr.color, pr.normal, pr.bump, pr.emissive, x, pr.blend, pr.doubleSided, !!pr.C, charFlat]);
+  if (KIT_MAT[key]) return KIT_MAT[key];
+  const mt = KIT_MAT[key] = new B.StandardMaterial('kit' + Object.keys(KIT_MAT).length, scene), col = new Color3(...(pr.color || [1, 1, 1]).slice(0, 3).map(v => v ** 1.15)), fl = x.flat ?? charFlat ?? 0;
+  mt.diffuseColor = col.scale(1 - fl); if (fl) mt.emissiveColor = col.scale(fl * 0.75);
+  if (pr.img) { mt.diffuseTexture = kitTex(pr.img); } // the own light is multiplied by the texture too
+  if (pr.normal) { const n = kitTex(pr.normal).clone(); n.level = pr.bump; mt.bumpTexture = n; mt.invertNormalMapX = false; }
+  const sp = x.spec ?? 0.04; mt.specularColor = new Color3(sp, sp, sp); mt.specularPower = x.power ?? 24;
+  if (pr.emissive) mt.emissiveColor = new Color3(...pr.emissive);
+  if (x.unlit) { mt.disableLighting = true; mt.diffuseColor = Color3.Black(); mt.emissiveColor = col; }
+  if (pr.blend) { mt.alpha = (pr.color || [1, 1, 1, 1])[3]; mt.needDepthPrePass = !!x.prepass; if (pr.img) { mt.diffuseTexture.hasAlpha = true; mt.useAlphaFromDiffuseTexture = true; } if (x.add) mt.alphaMode = B.Engine.ALPHA_ADD; }
+  mt.backFaceCulling = !pr.doubleSided; if (pr.doubleSided) mt.twoSidedLighting = true;
+  return mt;
+}
+function kitMesh(name, pr, P, N, scene, upd) {
+  const mm = new B.Mesh(name, scene), vd = new B.VertexData(); vd.positions = P; vd.normals = N; const ix = Array.from(pr.I || Array(P.length / 3).keys()); for (let i = 0; i < ix.length; i += 3) { const q = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = q; } vd.indices = ix; /* Babylon culls the other way round from glTF */ if (pr.UV) vd.uvs = pr.UV;
+  if (pr.C) vd.colors = pr.C; vd.applyToMesh(mm, upd); mm.hasVertexAlpha = !!(pr.C && pr.blend); return mm;
+}
 const ACCESSORIES = {
   redCap: { file: '/assets/accessories/red_cap.glb', joint: 'neck', top: 5.52, offset: [0, 0, -0.25], rotY: Math.PI },
   coolHair: { file: '/assets/accessories/cool_hair.glb', joint: 'neck', top: 5.51, offset: [0, 0, -0.025], scale: 1.1, rotY: Math.PI },   // black spiky hair (the brother): 1.1x round the head centre, lowered 0.08, 0.025 forward of the original fit
@@ -318,8 +340,8 @@ class Character {
       // colour), so the fill is pre-brightened to come out the same colour as the head
       const sk0 = Color3.FromHexString(colors.skin || colors.head), skin = new Color3(...[sk0.r, sk0.g, sk0.b].map(v => Math.pow(v, 1 / 2.2))).toHexString();
       const draw = (name) => {
-        const dt = new B.DynamicTexture(id + name, { width: 864, height: 720 }, scene, true), cx = dt.getContext();
-        cx.fillStyle = skin; cx.fillRect(0, 0, 864, 720); cx.drawImage(outfitImg, 0, 0); dt.update(false);
+        const dt = new B.DynamicTexture(id + name, { width: outfitImg.width, height: outfitImg.height }, scene, true), cx = dt.getContext();   // atlases may be 864x720 or a whole multiple of it
+        cx.fillStyle = skin; cx.fillRect(0, 0, outfitImg.width, outfitImg.height); cx.drawImage(outfitImg, 0, 0); dt.update(false);
         dt.wrapU = dt.wrapV = B.Texture.CLAMP_ADDRESSMODE; dt.anisotropicFilteringLevel = 8; return dt;
       };
       const flat = S_.charFlat ?? (LIGHTING[S_.lighting || 'skit'] || {}).charFlat ?? 0.55; // same flat Roblox shading as plain parts
@@ -425,6 +447,11 @@ class Character {
         }
         let Nn = pr.N; if (Nn && sq) { Nn = new Float32Array(pr.N); for (let i = 0; i < Nn.length; i += 3) { const v = rotV([pr.N[i], pr.N[i + 1], pr.N[i + 2]], sq); Nn[i] = v.x; Nn[i + 1] = v.y; Nn[i + 2] = v.z; } }
         else if (Nn && (ry || a.mirrorX)) { Nn = new Float32Array(pr.N); for (let i = 0; i < Nn.length; i += 3) { const x = pr.N[i] * (a.mirrorX ? -1 : 1), z = pr.N[i + 2]; Nn[i] = cs * x + sn * z; Nn[i + 2] = -sn * x + cs * z; } }
+        if (pr.x) { // a meshkit part: its own materials
+          const m = kitMesh(id + 'acc' + ai + (k ? '.' + k : ''), pr, P, Nn, scene, !!a.wind); m.material = kitMaterial(pr, S_.charFlat ?? 0.3); m.parent = this.j[a.joint || 'root']; m.receiveShadows = !pr.x.unlit && a.joint !== 'neck';
+          if (a.wind && (!a.windMats || a.windMats.includes(pr.x.name))) (this.windy ??= []).push({ m, P0: Float32Array.from(P), ...a.wind });
+          m.metadata = { faceWear: !!a.faceWear, show: a.show ? a.show.map(parseT) : null }; if (!pr.blend && !pr.x.noShadow) shadow.addShadowCaster(m); if (pr.x.unlit && !pr.x.glow && GLOW) GLOW.addExcludedMesh(m); return;
+        }
         const m = new B.Mesh(id + 'acc' + ai + (k ? '.' + k : ''), scene), vd = new B.VertexData();
         vd.positions = P; if (Nn) vd.normals = Nn; if (pr.UV) vd.uvs = pr.UV; vd.indices = pr.I || [...Array(P.length / 3).keys()];
         if (!Nn) { const nn = []; B.VertexData.ComputeNormals(P, vd.indices, nn); vd.normals = nn; }
@@ -782,7 +809,19 @@ const CAPTION_STYLES = {
   gneef: { y: 0.68, size: 86, weight: 800, maxW: 860, stroke: 5, upper: false, pop: [0.94, 1.0, 0.08], tilt: 0, shadow: { blur: 10, y: 3, color: 'rgba(0,0,0,0.75)' }, strip: /[.,;:!?"“”]+$|^["“”]+/g },
   bold: { y: 0.62, size: 118, weight: 900, maxW: 820, stroke: 18, upper: true, pop: [0.75, 1.1, 0.14], tilt: 0.02, shadow: { blur: 0, y: 8, color: 'rgba(0,0,0,0.55)' }, strip: /[.,;:]+$/g },
 };
+// wide: for 16:9 videos, smaller and near the bottom
+CAPTION_STYLES.wide = { ...CAPTION_STYLES.gneef, y: 0.885, size: 66, maxW: 1200 };
 let SUB = CAPTION_STYLES.gneef;
+// "overlays": [{ image, start, end, keys: [{ t, x, y (frame units, centre), w (fraction of the width), rot, alpha, ease }] }]: pictures drawn over the finished frame (title card, wipes)
+const OVER_IMG = {};
+function drawOverlays(g, t) {
+  for (const o of S_.overlays || []) {
+    if (t < parseT(o.start) || t >= parseT(o.end)) continue; const im = OVER_IMG[o.image]; if (!im) continue;
+    const ks = o._k ??= o.keys.reduce((l, k) => { l.push({ rot: 0, alpha: 1, ...(l.at(-1) || {}), ...k, t: parseT(k.t) }); return l; }, []);
+    const q = samplePath(ks, t, ['x', 'y', 'w', 'rot', 'alpha'], quadIO), w = q.w * W, h = w * im.height / im.width;
+    g.save(); g.globalAlpha = Math.min(1, Math.max(0, q.alpha)); g.translate(q.x * W, q.y * H); g.rotate(q.rot); g.drawImage(im, -w / 2, -h / 2, w, h); g.restore();
+  }
+}
 
 function activeWord(lines, t) {
   for (const ln of lines) {
@@ -1060,9 +1099,10 @@ function studTexture(hex) {
 }
 
 export async function setup(script, timeline, rigUrl, faceUrl) {
-  S_ = script; TL = timeline;
+  S_ = script; TL = timeline; if (script.size) [W, H] = script.size;
   await loadRig(rigUrl);
   if (script.star?.img) { const im = new Image(); im.src = script.star.img; await im.decode(); STAR_IMG = im; }
+  for (const o of script.overlays || []) { const im = new Image(); im.src = o.image; await im.decode(); OVER_IMG[o.image] = im; }
   await document.fonts.load('900 100px Montserrat'); await document.fonts.load('60px "Patrick Hand"'); await document.fonts.load('800 100px Montserrat');
 
   glCanvas = document.createElement('canvas'); glCanvas.width = W; glCanvas.height = H;
@@ -1149,8 +1189,13 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       const A = await loadAccessory(p.model), sc = p.scale ?? 1;
       m = new B.TransformNode('prop' + i, scene);
       A.prims.forEach((pr, k) => {
+        if (pr.x) { // meshkit model: shared materials, vertex colours, "instances": [[x, y, z, rotY, scale], ...]
+          const mm = kitMesh('prop' + i + '.' + k, pr, pr.P.map(v => v * sc), pr.N, scene, false); mm.material = kitMaterial(pr); mm.parent = m; mm.receiveShadows = !pr.x.unlit;
+          if (p.instances) { const f = new Float32Array(p.instances.length * 16); p.instances.forEach((q, n) => B.Matrix.Compose(new Vector3(q[4] ?? 1, q[5] ?? q[4] ?? 1, q[4] ?? 1), Quaternion.RotationAxis(B.Axis.Y, q[3] || 0), new Vector3(q[0], q[1], q[2])).copyToArray(f, n * 16)); mm.thinInstanceSetBuffer('matrix', f, 16, true); mm.alwaysSelectAsActiveMesh = true; }
+          if (!p.noShadow && !pr.blend && !pr.x.noShadow) shadow.addShadowCaster(mm); if (GLOW && ((pr.x.unlit && !pr.x.glow) || pr.blend && !pr.x.glow)) GLOW.addExcludedMesh(mm); return;
+        }
         const mm = new B.Mesh('prop' + i + '.' + k, scene), vd = new B.VertexData(), P = pr.P.map(v => v * sc);
-        vd.positions = P; vd.indices = pr.I || [...Array(P.length / 3).keys()]; if (pr.UV) vd.uvs = pr.UV;
+        vd.positions = P; const ix = Array.from(pr.I || Array(P.length / 3).keys()); for (let i = 0; i < ix.length; i += 3) { const q = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = q; } vd.indices = ix; /* Babylon culls the other way round from glTF */ if (pr.UV) vd.uvs = pr.UV;
         if (pr.N) vd.normals = pr.N; else { const nn = []; B.VertexData.ComputeNormals(P, vd.indices, nn); vd.normals = nn; }
         vd.applyToMesh(mm);
         const mt = new B.StandardMaterial('propModel' + i + '.' + k, scene);
@@ -1174,7 +1219,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       if (p.rotZ) m.rotation.z = p.rotZ; if (p.rotX) m.rotation.x = p.rotX;
       const keys = p.keys ? [{ t: -1e9, pos: p.pos, rotY: p.rotY || 0, rotX: p.rotX || 0, rotZ: p.rotZ || 0 }, ...p.keys.map(k => ({ ...k, t: parseT(k.t) }))] : null;
       if (keys) for (let k = 1; k < keys.length; k++) for (const f of ['pos', 'rotY', 'rotX', 'rotZ']) keys[k][f] ??= keys[k - 1][f];
-      PROPS.push({ ...p, m, keys, rotKeys: !!keys, noCollide: true, show: p.show ? p.show.map(parseT) : null, fall: null });
+      PROPS.push({ ...p, m, keys, rotKeys: !!keys, noCollide: true, shows: Array.isArray(p.show?.[0]) ? p.show.map(w => w.map(parseT)) : null, show: p.show && !Array.isArray(p.show[0]) ? p.show.map(parseT) : null, fall: null });
       continue;
     }
     if (sh === 'curtain') {
@@ -1551,7 +1596,7 @@ function poseAt(tv) {
   for (const id in chars) charState(id, t);
   for (const id in chars) for (const m of chars[id].root.getChildMeshes(false)) { const sw = m.metadata?.show; if (sw) m.setEnabled(t >= sw[0] && t < sw[1]); } // accessories with "show": [t0, t1]
   for (const p of PROPS) {
-    const vis = !p.show || (t >= p.show[0] && t < p.show[1]);
+    const vis = p.shows ? p.shows.some(w => t >= w[0] && t < w[1]) : !p.show || (t >= p.show[0] && t < p.show[1]);
     p.m.setEnabled(vis);
     if (p.cloth) { if (vis) animateCurtain(p, t); continue; }
     if (vis && p.carry) { placeCarried(p, t); continue; }
@@ -1682,7 +1727,8 @@ function poseAt(tv) {
         const perp = Math.hypot(...w.map((v, k) => v - s * u[k]));
         if (s > -0.8 && s < dl - 1.0 && perp < 1.7 * sc) block = true;
       }
-      c.root.setEnabled(keepSet.has(id) || !block); if (c.windy) c.setWind(t);
+      const sw = c.cfg.show; if (sw && !(Array.isArray(sw[0]) ? sw : [sw]).some(w => t >= parseT(w[0]) && t < parseT(w[1]))) { c.root.setEnabled(false); continue; }   // character "show": [t0, t1] or a list
+      c.root.setEnabled(cur?.noHide || keepSet.has(id) || !block); if (c.windy) c.setWind(t);
     }
   }
   camera.fov = (cam.fov || 40) * PI / 180;
@@ -1760,6 +1806,7 @@ function draw3d(t) {
     }
   }
   spaceBg(t);
+  if (SUN) { const R = SHOTS?.[shotIndex(t)]?.shadowBox ?? S_.shadowBox ?? 30; if (SUN.orthoRight !== R) Object.assign(SUN, { orthoLeft: -R, orthoRight: R, orthoTop: R, orthoBottom: -R, shadowMaxZ: Math.max(160, 80 + 2.5 * R) }); }   // shot "shadowBox": half-size (studs) of the area with shadows
   if (SUN) SUN.position = new Vector3(...cam.target).subtract(SUN.direction.scale(80));
   if (FILL && S_.cameraFill !== false) { // fill from the camera: faces toward the lens never sit in deep shadow; stronger and warmer when the shot looks into the sun
     const fwd = new Vector3(...cam.target).subtract(camera.position).normalize();
@@ -2010,6 +2057,7 @@ export function renderAt(t) {
   if (curShot(t)?.memory) memoryLook(out2d, t, curShot(t).memory, 1);
   floatMath(out2d, t);
   drawEmotes(out2d, t);
+  drawOverlays(out2d, t);
   drawSkitText(out2d, t);
   const aw = activeWord(TL.lines, t);
   if (S_.captions !== false) drawSubtitle(out2d, aw, t, aw ? (S_.characters?.[aw.char]?.subtitleColor || '#FFFFFF') : '#fff');

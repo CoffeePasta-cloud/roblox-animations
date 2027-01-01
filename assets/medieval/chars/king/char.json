@@ -1,0 +1,68 @@
+{
+ "outfit": "/assets/medieval/chars/king/outfit.png",
+ "body": "male",
+ "colors": {
+  "head": "#E8AE8A",
+  "arms": "#E8AE8A",
+  "torso": "#E8AE8A",
+  "legs": "#E8AE8A",
+  "skin": "#E8AE8A"
+ },
+ "accessories": [
+  {
+   "file": "/assets/medieval/chars/king/root.glb",
+   "joint": "root",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/king/neck.glb",
+   "joint": "neck",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/king/lsh.glb",
+   "joint": "lsh",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/king/rsh.glb",
+   "joint": "rsh",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/king/lhip.glb",
+   "joint": "lhip",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/king/rhip.glb",
+   "joint": "rhip",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "extra": {}
+}

@@ -1,0 +1,78 @@
+{
+ "outfit": "/assets/medieval/chars/rook/outfit.png",
+ "body": "male",
+ "colors": {
+  "head": "#EDBB90",
+  "arms": "#EDBB90",
+  "torso": "#EDBB90",
+  "legs": "#EDBB90",
+  "skin": "#EDBB90"
+ },
+ "accessories": [
+  {
+   "file": "/assets/medieval/chars/rook/root.glb",
+   "joint": "root",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/rook/neck.glb",
+   "joint": "neck",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/rook/lsh.glb",
+   "joint": "lsh",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/rook/rsh.glb",
+   "joint": "rsh",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/rook/lhip.glb",
+   "joint": "lhip",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "/assets/medieval/chars/rook/rhip.glb",
+   "joint": "rhip",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "extra": {
+  "scarf": {
+   "file": "/assets/medieval/chars/rook/scarf.glb",
+   "joint": "root",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  }
+ }
+}
