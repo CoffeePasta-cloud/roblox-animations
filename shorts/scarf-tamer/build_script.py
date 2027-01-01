@@ -548,7 +548,7 @@ OVER = [{"image": "/shorts/scarf-tamer/title.png", "start": T_CARD, "end": T_CAR
     {"t": T_CARD, "x": -.62, "y": .5, "w": .98, "rot": -.10}, {"t": T_CARD + .42, "x": .5, "y": .5, "w": .98, "rot": .012, "ease": "outBack"}, {"t": T_CARD1 - .28, "x": .5, "y": .5, "w": 1.01, "rot": -.008, "ease": "linear"}, {"t": T_CARD1 + .1, "x": 1.65, "y": .5, "w": 1.01, "rot": .10, "ease": "inBack"}]}]
 
 # a place, its people and its props appear and go exactly on the cut
-SCENE = (T_CELL, T_HALL, T_CARD1, T_WALK, T_WAR, T_HEAL, T_SUM, T_ASS)
+SCENE = (T_CELL, T_HALL, T_CARD1, T_WALK, T_WAR, T_MAGE, T_HEAL, T_SUM, T_ASS)
 CUTS = sorted({s["start"] for s in SHOTS})
 def snap(w, cuts):
     a, b = w

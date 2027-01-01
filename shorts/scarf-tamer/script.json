@@ -4353,10 +4353,10 @@
    "faceDir": false
   },
   {
-   "char": "guard2",
+   "char": "guard",
    "t": 1.98,
    "pos": [
-    72.0,
+    64.0,
     -60.0,
     0.0
    ],
@@ -4365,10 +4365,10 @@
    "faceDir": false
   },
   {
-   "char": "guard",
+   "char": "guard2",
    "t": 1.98,
    "pos": [
-    64.0,
+    72.0,
     -60.0,
     0.0
    ],
@@ -4773,30 +4773,6 @@
    "faceDir": false
   },
   {
-   "char": "guard4",
-   "t": 34.96,
-   "pos": [
-    88.0,
-    -60.0,
-    0.0
-   ],
-   "yaw": 0.0,
-   "ease": "step",
-   "faceDir": false
-  },
-  {
-   "char": "king",
-   "t": 34.96,
-   "pos": [
-    104.0,
-    -60.0,
-    0.0
-   ],
-   "yaw": 0.0,
-   "ease": "step",
-   "faceDir": false
-  },
-  {
    "char": "guard2",
    "t": 34.96,
    "pos": [
@@ -4825,6 +4801,30 @@
    "t": 34.96,
    "pos": [
     80.0,
+    -60.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "ease": "step",
+   "faceDir": false
+  },
+  {
+   "char": "king",
+   "t": 34.96,
+   "pos": [
+    104.0,
+    -60.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "ease": "step",
+   "faceDir": false
+  },
+  {
+   "char": "guard4",
+   "t": 34.96,
+   "pos": [
+    88.0,
     -60.0,
     0.0
    ],
@@ -5037,10 +5037,10 @@
    "faceDir": false
   },
   {
-   "char": "warrior",
+   "char": "mage",
    "t": 52.34,
    "pos": [
-    152.0,
+    112.0,
     -60.0,
     0.0
    ],
@@ -5049,10 +5049,10 @@
    "faceDir": false
   },
   {
-   "char": "mage",
+   "char": "warrior",
    "t": 52.34,
    "pos": [
-    112.0,
+    152.0,
     -60.0,
     0.0
    ],
@@ -15193,7 +15193,7 @@
    "noCollide": true,
    "show": [
     46.88,
-    47.77
+    47.52
    ],
    "pop": 0.35,
    "scale": 0.9,
@@ -15234,7 +15234,7 @@
    "noCollide": true,
    "show": [
     46.88,
-    47.77
+    47.52
    ],
    "pop": 0.35,
    "scale": 0.9,
@@ -15275,7 +15275,7 @@
    "noCollide": true,
    "show": [
     46.88,
-    47.77
+    47.52
    ],
    "pop": 0.35,
    "scale": 0.9,
@@ -15316,7 +15316,7 @@
    "noCollide": true,
    "show": [
     46.88,
-    47.77
+    47.52
    ],
    "pop": 0.35,
    "scale": 0.9,
@@ -15357,7 +15357,7 @@
    "noCollide": true,
    "show": [
     46.88,
-    47.77
+    47.52
    ],
    "pop": 0.35,
    "scale": 0.9,
@@ -15398,7 +15398,7 @@
    "noCollide": true,
    "show": [
     46.88,
-    47.77
+    47.52
    ],
    "pop": 0.35,
    "scale": 0.9,
@@ -15439,7 +15439,7 @@
    "noCollide": true,
    "show": [
     46.88,
-    47.77
+    47.52
    ],
    "pop": 0.35,
    "scale": 0.9,
@@ -15480,7 +15480,7 @@
    "noCollide": true,
    "rotY": -0.9,
    "show": [
-    47.27,
+    47.52,
     49.72
    ]
   },
