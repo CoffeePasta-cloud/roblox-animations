@@ -69,7 +69,7 @@ function kitMaterial(pr, charFlat = null) {
   if (pr.normal) { const n = kitTex(pr.normal).clone(); n.level = pr.bump; mt.bumpTexture = n; mt.invertNormalMapX = false; }
   const sp = x.spec ?? 0.04; mt.specularColor = new Color3(sp, sp, sp); mt.specularPower = x.power ?? 24;
   if (pr.emissive) mt.emissiveColor = new Color3(...pr.emissive);
-  if (x.unlit) { mt.disableLighting = true; mt.diffuseColor = Color3.Black(); mt.emissiveColor = col; }
+  if (x.unlit) { mt.disableLighting = true; mt.diffuseColor = Color3.Black(); mt.emissiveColor = col.scale(x.level ?? 1); }
   if (pr.blend) { mt.alpha = (pr.color || [1, 1, 1, 1])[3]; mt.needDepthPrePass = !!x.prepass; if (pr.img) { mt.diffuseTexture.hasAlpha = true; mt.useAlphaFromDiffuseTexture = true; } if (x.add) mt.alphaMode = B.Engine.ALPHA_ADD; }
   mt.backFaceCulling = !pr.doubleSided; if (pr.doubleSided) mt.twoSidedLighting = true;
   return mt;

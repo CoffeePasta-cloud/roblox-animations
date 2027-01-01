@@ -24,9 +24,9 @@ MATS = {}
 
 
 def mat(name, color="#FFFFFF", tex=None, normal=None, tile=4.0, spec=.04, power=24, double=False, bump=1.0, emissive=None, unlit=False, glow=False,
-        blend=False, alpha=1.0, flat=None, add=False, noShadow=False, prepass=False):
+        blend=False, alpha=1.0, flat=None, add=False, noShadow=False, prepass=False, level=None):
     MATS[name] = dict(color=color, tex=tex, normal=normal, tile=tile, spec=spec, power=power, double=double, bump=bump, emissive=emissive, unlit=unlit,
-                      glow=glow, blend=blend, alpha=alpha, flat=flat, add=add, noShadow=noShadow, prepass=prepass)
+                      glow=glow, blend=blend, alpha=alpha, flat=flat, add=add, noShadow=noShadow, prepass=prepass, level=level)
 
 
 def hexrgb(h):
@@ -531,7 +531,7 @@ def frame_arch(w, h, t, d, pointed=True, n=10, bevel=.06):
     """a moulding round an arched opening: t wide, d deep"""
     o = [(x * (w + 2 * t) / w if y == 0 else x, y) for x, y in arch(w, h, n, pointed)]
     outer = arch(w + 2 * t, h + t, n, pointed)
-    inner = arch(w, h, n, pointed)
+    inner = arch(w - .14, h - .07, n, pointed)      # a little inside the opening, never flush with it
     return extrude(outer + inner[::-1], d, bevel)
 
 
@@ -623,7 +623,7 @@ class Model:
             J["meshes"][0]["primitives"].append(pr)
             m = {"name": k, "pbrMetallicRoughness": {"baseColorFactor": [*hexrgb(M["color"]).tolist(), M["alpha"]]}, "doubleSided": M["double"],
                  "extras": {kk: v for kk, v in dict(name=k, spec=M["spec"], power=M["power"], flat=M["flat"], unlit=M["unlit"] or None, glow=M["glow"] or None, add=M["add"] or None,
-                                                    noShadow=M["noShadow"] or None, prepass=M["prepass"] or None).items() if v is not None}}
+                                                    noShadow=M["noShadow"] or None, level=M["level"], prepass=M["prepass"] or None).items() if v is not None}}
             if M["tex"]:
                 m["pbrMetallicRoughness"]["baseColorTexture"] = {"index": texture(TEX + M["tex"] if not M["tex"].startswith("/") else M["tex"])}
             if M["normal"]:
@@ -668,14 +668,14 @@ def _clip(P, Q):
     return abs(A), np.mean(out, 0)
 
 
-def zfight(model, gap=.012, area=.002, limit=12, hidden=True, verbose=True, name=""):
+def zfight(model, gap=.012, area=.002, limit=12, hidden=True, verbose=True, name="", floor=0.05):
     """Faces of different pieces closer than gap, facing the same way, overlapping by more than area (studs^2), and not both buried in other pieces."""
     T = np.concatenate([t for t, *_ in model.src])
     tag = np.concatenate([np.full(len(t), g) for t, _, g in model.src])
     mt = np.concatenate([np.full(len(t), m, dtype=object) for t, m, _ in model.src])
     n = fnormals(T)
     l = np.linalg.norm(n, axis=1)
-    ok = l > 2 * area * .5
+    ok = (l > 2 * area) & ~((n[:, 1] < -.99 * l) & (T[:, :, 1].max(1) < floor))      # undersides resting on the floor are never seen
     T, tag, mt, n = T[ok], tag[ok], mt[ok], n[ok] / l[ok][:, None]
     d = (n * T[:, 0]).sum(1)
     cells = {}
@@ -684,42 +684,48 @@ def zfight(model, gap=.012, area=.002, limit=12, hidden=True, verbose=True, name
     kd = np.floor(d / .05).astype(int)
     for i in range(len(T)):
         cells.setdefault((*kn[i], kd[i]), []).append(i)
-    found, seen = [], set()
+    found, cand = [], {}
     mn, mx = T.min(1), T.max(1)
-    def pairs():
-        for (a, b, c, e), I in cells.items():
-            for dx in (-1, 0, 1):
-                for dy in (-1, 0, 1):
-                    for dz in (-1, 0, 1):
-                        for de in (-1, 0, 1):
-                            J = cells.get((a + dx, b + dy, c + dz, e + de))
-                            if J:
-                                yield I, J
-    for I, J in pairs():
-        I, J = np.array(I), np.array(J)
-        for i in I:
-            c = J[(J > i) & (tag[J] != tag[i])]
-            if not len(c):
+    nb = [(a, b, c, e) for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1) for e in (-1, 0, 1) if (a, b, c, e) >= (0, 0, 0, 0)]
+    cells = {k: np.array(v) for k, v in cells.items()}
+    ctr_ = T.mean(1)
+    for key, I0 in cells.items():
+        for o in nb:
+            J = cells.get((key[0] + o[0], key[1] + o[1], key[2] + o[2], key[3] + o[3]))
+            if J is None:
                 continue
-            c = c[(mn[c] <= mx[i] + 1e-3).all(1) & (mx[c] >= mn[i] - 1e-3).all(1)]
-            if not len(c):
-                continue
-            c = c[((n[c] * n[i]).sum(1) > .9995) & (np.abs(((T[c].mean(1) - T[i].mean(0)) * n[i]).sum(1)) < gap)]
-            for j in c:
-                if (i, j) in seen:
+            for s0 in range(0, len(I0), 400):
+                I = I0[s0:s0 + 400]
+                ok = tag[I][:, None] != tag[J][None]
+                if o == (0, 0, 0, 0):
+                    ok &= I[:, None] < J[None]
+                if not ok.any():
                     continue
-                seen.add((i, j))
-                u = np.cross(n[i], (0, 1, 0) if abs(n[i][1]) < .9 else (1, 0, 0))
-                u /= np.linalg.norm(u)
-                v = np.cross(n[i], u)
-                P = [(float(p @ u), float(p @ v)) for p in T[i]]
-                Q = [(float(p @ u), float(p @ v)) for p in T[j]]
-                A, ctr = _clip(P, Q)
-                if A > area:
-                    w = ctr[0] * u + ctr[1] * v + n[i] * (T[i][0] @ n[i])
-                    if hidden and inside_any(T, n, w + n[i] * .02, n[i]):
-                        continue
-                    found.append((A, mt[i], mt[j], [round(float(x), 2) for x in w], [round(float(x), 2) for x in n[i]], int(tag[i]), int(tag[j])))
+                for ax in range(3):
+                    ok &= (mn[J][None, :, ax] <= mx[I][:, None, ax] + 1e-3) & (mx[J][None, :, ax] >= mn[I][:, None, ax] - 1e-3)
+                ii, jj = np.nonzero(ok)
+                if not len(ii):
+                    continue
+                ii, jj = I[ii], J[jj]
+                k = ((n[ii] * n[jj]).sum(1) > .9995) & (np.abs(((ctr_[jj] - ctr_[ii]) * n[ii]).sum(1)) < gap)
+                for i, j in zip(ii[k], jj[k]):
+                    u = np.cross(n[i], (0, 1, 0) if abs(n[i][1]) < .9 else (1, 0, 0))
+                    u /= np.linalg.norm(u)
+                    v = np.cross(n[i], u)
+                    P = [(float(p @ u), float(p @ v)) for p in T[i]]
+                    Q = [(float(p @ u), float(p @ v)) for p in T[j]]
+                    A, ctr = _clip(P, Q)
+                    if A > area:
+                        w = ctr[0] * u + ctr[1] * v + n[i] * (T[i][0] @ n[i])
+                        cand.setdefault((min(tag[i], tag[j]), max(tag[i], tag[j]), *np.round(n[i], 1)), []).append((A, w, n[i]))
+                        found.append((A, mt[i], mt[j], [round(float(x), 2) for x in w], [round(float(x), 2) for x in n[i]], int(tag[i]), int(tag[j]), n[i]))
+    if hidden:       # drop overlaps buried inside other solids (test the biggest few of every pair of pieces)
+        show = {}
+        for k, L in cand.items():
+            L.sort(key=lambda c: -c[0])
+            show[k] = any(not inside_any(T, n, w + d * .02, d) for _, w, d in L[:3])
+        found = [f for f in found if show[(min(f[5], f[6]), max(f[5], f[6]), *np.round(f[7], 1))]]
+    found = [f[:7] for f in found]
     found.sort(key=lambda x: -x[0])
     if verbose:
         print(f"[zfight] {name}: {len(found)} overlapping pair(s), {len(T)} faces")
