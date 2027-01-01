@@ -283,6 +283,19 @@ Colour check on a finished video: `python3 tools/color-check.py shorts/<name>/<n
 - The fill light follows the camera, and grows stronger and warmer when the shot faces into the sun. Character materials have a small self-light floor (`"charGlow"`, default 0.1). Heads don't receive shadows, so a hat never shades its own face. Together these keep skin the same colour in every shot.
 - `"water": true` on a box prop turns it into animated water: a wave surface with lighter crests and gloss, and the box below darkened as depth. Characters, and props marked `"wake": true`, floating in it get expanding ripple rings. Build animals and vehicles from parented parts (see the shark in `the-button`): a dark back, a light belly, wedge fins, eyes.
 
+## PBR lighting (`"pbr"` in script.json; see `shorts/super-noob-vs-guest/build_script.py`)
+
+Opt-in: without `"pbr"` a short keeps the old look. With it, `src/pbr.js` turns every lit material into a `PBRMaterial`, and the picture is lit by an environment map plus one sun. On the software renderer it costs the same per frame as the old lighting (about 1.6 s at 1920x1080).
+
+- Settings that worked for a sunny street: `{"env": "/assets/env/city_day.env", "envIntensity": 1.3, "toneMapping": "aces", "exposure": 1.1, "contrast": 1.12, "key": 3.6, "hemi": 0, "fill": 0, "rim": 0, "shadow": {"type": "pcf", "normalBias": 0.06, "bias": 0.002, "darkness": 0}, "mats": MATS}`. `toneMapping` is `aces`, `neutral` or `none`; the shadow type is `pcf` or `esm`. The env carries the bounce light, so leave `hemi` and `fill` at 0 and use `rim` only for a silhouette that gets lost.
+- **Environment from your own set**: `node scripts/make-env.mjs shorts/<name> x,y,z assets/env/<set>.env` (a prefiltered `.env` seen from that point, no download).
+- **Surface table**: `mats` maps a material name of the set to roughness, metallic, clear coat and so on (`sets/city/pbr.py`). `tools/make_orm.py` packs AO (red), roughness (green) and metallic (blue) into `<texture>_orm.jpg`, which is wired by name.
+- **Shadows**: the depth range follows the camera's target every frame, and only casters near the picture are drawn into the map.
+- **Darkness before a hit**: `"dim": [[video t, 0..1], ...]` lowers the sun, sky and environment and lifts the lamps. Keep it at 0.5 or less on a shot whose subject has no lamp on it. Lamp flares are decals with `"add"`, `"fade"` and `"grow"` keys; spotlights are `lights[]` with `dir`, `angle`, `parent`.
+- **Per shot**: `light` turns the sun (`keyDir`) so a face is never on the shaded side.
+- **Light panel**: `node scripts/view.mjs shorts/<name>`, then open the address it prints. Sliders for time, exposure, contrast, tone curve, environment, sun, fill, rim and shadow bias, and a button that copies the `"pbr"` settings.
+- A shot can hide props by id with `"hideProps": [...]` (wreckage that crosses the lens).
+
 ## Rules that are already handled (don't re-implement)
 
 - **Character**: `assets/RobloxRig.fbx` is the user's R6 rig, one unskinned mesh. Babylon has no FBX loader, so it was converted once to `assets/RobloxRig.glb` with `node tools/fbx-to-glb.mjs assets/RobloxRig.fbx assets/RobloxRig.glb`. Re-run that if the FBX changes. At load the mesh is split into head, torso, two arms and two legs.
