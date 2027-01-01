@@ -173,7 +173,7 @@ print({k: round(v, 2) for k, v in dict(T_A=T_A, T_B=T_B, T_C=T_C, T_D=T_D, T_STO
 
 # ---- no sound effects (the user's choice): a silent track, so the sound can go on in the editor
 # sound: the friend's deep distorted scream, the noob's girly shriek, Ao Oni's distorted scream while he runs (cut dead when the slow motion starts); the rest is silent
-SND = [("friend_raah", T_POP - .03, T_SCR + .12, -10, .03), ("noob_scream", T_SCR, T_A + .22, 9, .07), ("monster_scream", T_RUN, T_SLOW + .04, -11, 0)]   # file, from, to, gain dB, skipped at the start of the file
+SND = [("friend_raah", T_POP - .03, T_SCR + .12, -10, .03), ("noob_scream", T_SCR, T_A + .22, 9, .07), ("monster_scream", T_RUN, T_SLOW + .04, -14, 0)]   # file, from, to, gain dB, skipped at the start of the file
 fl = [f"[{i}]aresample=48000,aformat=channel_layouts=mono,atrim={p}:{p + b - a:.3f},asetpts=N/SR/TB,volume={g}dB,afade=t=in:d=0.005,afade=t=out:st={b - a - (.04 if n == 'monster_scream' else .15):.3f}:d={.04 if n == 'monster_scream' else .15},adelay={round(a * 1000)}[s{i}]" for i, (n, a, b, g, p) in enumerate(SND)]
 fl.append("".join(f"[s{i}]" for i in range(len(SND))) + f"amix={len(SND)}:normalize=0,alimiter=limit=0.84:level=0,apad,atrim=0:{DUR:.3f}[o]")
 subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *sum((["-i", os.path.join(HERE, "sounds", n + ".mp3")] for n, *_ in SND), []), "-filter_complex", ";".join(fl), "-map", "[o]", "-ar", "48000", os.path.join(BUILD, "voice.wav")], check=True)

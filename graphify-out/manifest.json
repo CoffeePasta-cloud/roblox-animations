@@ -156,15 +156,15 @@
     "semantic_hash": ""
   },
   "shorts/dark-hall/build_script.py": {
-    "mtime": 1798769179.5705175,
-    "seen": 1798769790.3486235,
-    "ast_hash": "fe4730374833a1672975fe059c357b5b",
+    "mtime": 1798771856.1776056,
+    "seen": 1798771863.1925275,
+    "ast_hash": "b5a019d8da549b4fc9710aeefd280103",
     "semantic_hash": ""
   },
   "shorts/dark-hall/script.json": {
-    "mtime": 1798769204.4567273,
-    "seen": 1798769790.348626,
-    "ast_hash": "95f2b6880ea62d2b5c384d4840a9e17f",
+    "mtime": 1798771856.7168221,
+    "seen": 1798771863.1925294,
+    "ast_hash": "9f2339be5726ebe62a73a9a020f533a4",
     "semantic_hash": ""
   },
   "shorts/dining-room/build_script.py": {
@@ -492,9 +492,9 @@
     "semantic_hash": ""
   },
   ".claude/skills/roblox-shorts/SKILL.md": {
-    "mtime": 1798768467.770496,
-    "seen": 1798768480.7192,
-    "ast_hash": "cb7cc8662b4b71f383b703b4e2c03ddd",
+    "mtime": 1798770189.9644606,
+    "seen": 1798771863.19259,
+    "ast_hash": "9d72880e0726cfa98294aea8154956b0",
     "semantic_hash": ""
   },
   ".claude/skills/ultracave/README.md": {
@@ -2076,9 +2076,9 @@
     "semantic_hash": ""
   },
   "shorts/dark-hall/dark-hall.mp4": {
-    "mtime": 1798769775.5967479,
-    "seen": 1798769790.3489342,
-    "ast_hash": "897c31790ac85c730185b0b1f4a35fbe",
+    "mtime": 1798771857.1528223,
+    "seen": 1798771863.1928291,
+    "ast_hash": "0c1fcb0aebb31e9c7e63dfcb19b3d8b7",
     "semantic_hash": ""
   },
   "shorts/dining-room/dining-room.mp4": {
@@ -2205,6 +2205,48 @@
     "mtime": 1798759945.7773862,
     "seen": 1798768480.719657,
     "ast_hash": "090083ddda2334756ab7425a98968b90",
+    "semantic_hash": ""
+  },
+  "assets/sounds/parrot_scream_LOUD_1.mp3": {
+    "mtime": 1798771359.0463908,
+    "seen": 1798771863.1928241,
+    "ast_hash": "a8f5b58f4f895ecabcf5383117353658",
+    "semantic_hash": ""
+  },
+  "assets/sounds/parrot_scream_LOUD_2.mp3": {
+    "mtime": 1798771359.0465567,
+    "seen": 1798771863.1928256,
+    "ast_hash": "6fe885454180e095493c46e6cd96f520",
+    "semantic_hash": ""
+  },
+  "assets/sounds/parrot_scream_clean_1.mp3": {
+    "mtime": 1798771359.0522628,
+    "seen": 1798771863.1928263,
+    "ast_hash": "a0f64852f1b124ba5eebeaa9fd9aaf7a",
+    "semantic_hash": ""
+  },
+  "assets/sounds/parrot_scream_clean_2.mp3": {
+    "mtime": 1798771359.0592468,
+    "seen": 1798771863.1928275,
+    "ast_hash": "a3f075313a839a5fe41c63b2004897bb",
+    "semantic_hash": ""
+  },
+  "shorts/dark-hall/sounds/friend_raah.mp3": {
+    "mtime": 1798771737.616818,
+    "seen": 1798771863.1928303,
+    "ast_hash": "d9aabee2e04e8194ba0a8ddeb9e5a838",
+    "semantic_hash": ""
+  },
+  "shorts/dark-hall/sounds/monster_scream.mp3": {
+    "mtime": 1798771578.215216,
+    "seen": 1798771863.1928315,
+    "ast_hash": "a8f5b58f4f895ecabcf5383117353658",
+    "semantic_hash": ""
+  },
+  "shorts/dark-hall/sounds/noob_scream.mp3": {
+    "mtime": 1798771611.4978101,
+    "seen": 1798771863.1928322,
+    "ast_hash": "44104b737adf79140474d3a35f6eeca4",
     "semantic_hash": ""
   },
   "package-lock.json": {

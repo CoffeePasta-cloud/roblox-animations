@@ -1,18 +1,18 @@
 # Graph Report - roblox-animations  (2027-01-01)
 
 ## Corpus Check
-- 88 files · ~336,487 words
+- 88 files · ~343,574 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 103 file(s) not represented in the graph (top: .glb 42, .obj 27, .mtl 23)
-- WARNING: 103 of 471 files seen (22%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- WARNING: 103 of 478 files seen (22%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 829 nodes · 1594 edges · 54 communities (40 shown, 14 thin omitted)
+- 829 nodes · 1593 edges · 54 communities (40 shown, 14 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 82 edges (avg confidence: 0.9)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `7431c3c8`
+- Built from commit: `3e620017`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -85,14 +85,14 @@
 ## Surprising Connections (you probably didn't know these)
 - `Files` --references--> `at()`  [INFERRED]
   .claude/skills/roblox-shorts/SKILL.md → tools/make_crack.py
-- `Dark corridor, PBR lighting and creatures (`shorts/dark-hall/build_script.py`, a 21 s silent horror skit)` --references--> `hand()`  [INFERRED]
-  .claude/skills/roblox-shorts/SKILL.md → tools/make_monster.py
-- `Files` --references--> `side()`  [INFERRED]
-  .claude/skills/roblox-shorts/SKILL.md → tools/make_slipper.py
+- `Flashback and love-story kit (from `shorts/grandma-photo/build_script.py`, a 17 s music skit)` --references--> `needle()`  [INFERRED]
+  .claude/skills/roblox-shorts/SKILL.md → shorts/grandma-photo/build_script.py
+- `Flashback and love-story kit (from `shorts/grandma-photo/build_script.py`, a 17 s music skit)` --references--> `heap()`  [INFERRED]
+  .claude/skills/roblox-shorts/SKILL.md → shorts/grandma-photo/letters_sim.py
+- `Flashback and love-story kit (from `shorts/grandma-photo/build_script.py`, a 17 s music skit)` --references--> `simulate()`  [INFERRED]
+  .claude/skills/roblox-shorts/SKILL.md → shorts/grandma-photo/letters_sim.py
 - `Flashback and love-story kit (from `shorts/grandma-photo/build_script.py`, a 17 s music skit)` --references--> `gift_bow()`  [INFERRED]
   .claude/skills/roblox-shorts/SKILL.md → tools/make_home_props.py
-- `Files` --references--> `framed()`  [INFERRED]
-  .claude/skills/roblox-shorts/SKILL.md → shorts/handsome-grandpa/build_script.py
 
 ## Import Cycles
 - None detected.
@@ -213,7 +213,7 @@ Nodes (12): assignShows(), autoFrame(), checkView(), debugFrame(), fogged(), fra
 
 ### Community 28 - "dark-hall/build_script.py"
 Cohesion: 0.25
-Nodes (7): A(), chat(), F(), K(), run(), talk_noob(), talkfaces()
+Nodes (6): A(), chat(), F(), K(), talk_noob(), talkfaces()
 
 ### Community 31 - "make.mjs"
 Cohesion: 0.22
