@@ -1,7 +1,7 @@
 """dark-hall: "when you playing horror games in a group". Hook: in the torch beam a friend leaps out with a monster grin, the noob screams. They walk on down a dark
 corridor, chatting. Out of shot the friends quit the game: he looks back and finds only dashed white outlines blinking on and off. Seriously? Then the dark behind him
 turns bright red and Ao Oni stands there, and comes running with flailing arms. The noob just accepts it; everything drops into very slow motion with Ao Oni right behind him, and the video ends before he is reached.
-    python3 shorts/dark-hall/build_script.py      writes script.json, build/timeline.json, build/voice.wav (silent: the user adds the sound)"""
+    python3 shorts/dark-hall/build_script.py      writes script.json, build/timeline.json, build/voice.wav (three screams from sounds/, else silent)"""
 import json
 import math
 import os
@@ -172,4 +172,8 @@ json.dump(script, open(os.path.join(HERE, "script.json"), "w"), indent=1); json.
 print({k: round(v, 2) for k, v in dict(T_A=T_A, T_B=T_B, T_C=T_C, T_D=T_D, T_STOP=T_STOP, T_E=T_E, T_GH0=T_GH0, T_F=T_F, T_G=T_G, T_RED=T_RED, T_M=T_M, T_RUN=T_RUN, T_S=T_S, T_SLOW=T_SLOW, DUR=DUR).items()})
 
 # ---- no sound effects (the user's choice): a silent track, so the sound can go on in the editor
-subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=mono", "-t", str(round(DUR, 3)), os.path.join(BUILD, "voice.wav")], check=True)
+# sound: the friend's shout, the noob's girly shriek, Ao Oni's distorted scream while he runs (cut dead when the slow motion starts); the rest is silent
+SND = [("friend_raah", T_POP - .12, T_SCR + .12, -2, 1.0), ("noob_scream", T_SCR, T_A + .22, 8, 1.12), ("monster_scream", T_RUN, T_SLOW + .04, -11, 1.0)]   # file, from, to, gain dB, pitch
+fl = [f"[{i}]aresample=48000,asetrate={round(48000 * p)},aresample=48000,aformat=channel_layouts=mono,atrim=0:{b - a:.3f},volume={g}dB,afade=t=in:d=0.005,afade=t=out:st={b - a - (.04 if n == 'monster_scream' else .15):.3f}:d={.04 if n == 'monster_scream' else .15},adelay={round(a * 1000)}[s{i}]" for i, (n, a, b, g, p) in enumerate(SND)]
+fl.append("".join(f"[s{i}]" for i in range(len(SND))) + f"amix={len(SND)}:normalize=0,alimiter=limit=0.84:level=0,apad,atrim=0:{DUR:.3f}[o]")
+subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *sum((["-i", os.path.join(HERE, "sounds", n + ".mp3")] for n, *_ in SND), []), "-filter_complex", ";".join(fl), "-map", "[o]", "-ar", "48000", os.path.join(BUILD, "voice.wav")], check=True)
