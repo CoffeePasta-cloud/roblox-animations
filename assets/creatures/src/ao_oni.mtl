@@ -1,0 +1,10 @@
+newmtl left_armMtl
+Ka 0.464741 0.21952 1
+Kd 0.464741 0.21952 1
+Ks 0.0291602 0.0137738 0.0627451
+Ns 0
+d 1
+map_Ka left_arm_diff.png
+map_Kd left_arm_diff.png
+map_d left_arm_diff.png
+

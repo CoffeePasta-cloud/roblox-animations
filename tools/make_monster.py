@@ -5,6 +5,7 @@ Writes assets/creatures/{face,hand}.{json,bin}; src/pbr.js (Creature) loads them
 import json
 import os
 
+import sys
 import numpy as np
 from scipy import ndimage as nd
 from skimage import measure
@@ -166,6 +167,7 @@ def hand():
     W[:, 1:] *= (f[None, 1:] == near[:, None]); pal = np.clip(.5 - (palm_d := np.maximum(np.abs(V[:, 1]) - 1.9, np.abs(V[:, 2] + 1.3) - 1.55)) / .5, 0, 1); W[:, 0] += pal * 2 * (near != 5) + pal * .25 * (near == 5)
     WB = np.zeros((len(V), len(bones)));
     for k, (b, _, _) in enumerate(segs): WB[:, b] += W[:, k]
+    arm = bone("arm", 0, (0, 0, .3)); WB = np.pad(WB, ((0, 0), (0, 1))); s = np.clip((V[:, 2] + .5) / 2.2, 0, 1); s = s * s * (3 - 2 * s); WB[:, arm] = WB[:, 0] * s; WB[:, 0] *= 1 - s; chan["wrist"] = [[arm, "x", 1]]   # the forearm bends at the wrist
     tip = np.min([np.linalg.norm(V - np.array(t[1]), axis=1) for t in tips], 0); dk = np.exp(-(tip / 1.3) ** 2)[:, None] * .75
     c = hexc("#9A948A")[None] * (1 + .12 * n[:, None]); c = c * (1 - dk) + hexc("#1C1718") * dk; c = c * np.clip(1.1 - .05 * np.clip(V[:, 2], 0, 9), .5, 1.1)[:, None]
     parts = [{"name": "skin", "v": V, "n": N, "f": Fc, "c": np.clip(c, 0, 1), "w": WB, "rough": .52}]
@@ -178,4 +180,5 @@ def hand():
     write("hand", parts, bones, chan)
 
 
-face(); hand()
+if "hand" not in sys.argv[1:]: face()
+if "face" not in sys.argv[1:]: hand()

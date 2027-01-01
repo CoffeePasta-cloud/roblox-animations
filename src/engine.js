@@ -830,7 +830,7 @@ function drawSkitText(g, t) {
     const words = S_.title.split(' '), rows = []; let cur = '';
     for (const w of words) { const n = cur ? cur + ' ' + w : w; if (g.measureText(n).width > 640 && cur) { rows.push(cur); cur = w; } else cur = n; }
     rows.push(cur); if (S_.title.includes('\n')) rows.splice(0, rows.length, ...S_.title.split('\n'));   // your own line breaks
-    rows.forEach((r, k) => sh(() => g.fillText(r, W / 2, H * 0.085 + k * 56)));
+    rows.forEach((r, k) => sh(() => g.fillText(r, W / 2, H * 0.125 + k * 56)));
   }
   for (const l of LABELS) if (t >= l.start && t < l.end) { g.textAlign = 'left'; g.font = '800 54px Montserrat'; sh(() => g.fillText(l.text, W * 0.075, H * 0.19)); }
   if (S_.watermark) { g.textAlign = 'right'; g.font = '800 26px Montserrat'; g.globalAlpha = 0.85; sh(() => g.fillText(S_.watermark, W * 0.95, H * 0.94)); }
@@ -1131,8 +1131,8 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     const pl = new B.PointLight('practical' + i, new Vector3(...pos), scene);
     pl.diffuse = Color3.FromHexString(l.color); pl.specular = pl.diffuse.scale(0.5); pl.intensity = l.intensity; pl.range = l.range || 12;
     if (script.pbr) { pl.falloffType = B.Light.FALLOFF_STANDARD; pl.diffuse = pl.diffuse.toLinearSpace(); pl.specular = pl.diffuse.scale(l.spec ?? 0.5); }
-    if (l.keys) LIGHT_KEYS.push({ pl, keys: l.keys.map(([t, v, e]) => [parseT(t), v, e]) });   // "keys": [[t, intensity, "step"?], ...]
-    if (l.only) LIGHT_ONLY.push({ pl, only: l.only });   // "only": [creature or character ids] lit by it
+    if (l.keys) LIGHT_KEYS.push({ pl, follow: l.follow, at: pos, keys: l.keys.map(([t, v, e]) => [parseT(t), v, e]) });   // "keys": [[t, intensity, "step"?], ...]
+    if (l.only || l.except) LIGHT_ONLY.push({ pl, only: l.only, except: l.except });   // "only": [creature or character ids] lit by it
   };
   LIGHT_KEYS = []; LIGHT_ONLY = [];
   (L.practical || []).forEach((l, i) => mkPoint(l.offset.map((v, k) => v + (c0[k] || 0)), l, i));
@@ -1326,7 +1326,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
 
   ACTIONS = (script.actions || []).map(a => ({ ...a, start: parseT(a.start), end: parseT(a.end) }));
   buildMoves();
-  for (const m of scene.materials) m.maxSimultaneousLights = script.pbr ? 6 : 8;
+  for (const m of scene.materials) m.maxSimultaneousLights = script.pbr ? 6 + Math.min(4, (script.lights || []).length) : 8;
   if (TORCH) TORCH.prepare((t) => charState(script.flashlight.char, t), parseT);
   if (VOL) VOL.opaque();
   SUB = CAPTION_STYLES[script.captionStyle || 'gneef'];
@@ -1730,8 +1730,9 @@ function poseAt(tv) {
 // ---------- "pbr" scenes: torch, moon shafts, creatures, ghosts (src/pbr.js) ----------
 // script "ghosts": [{ chars: [ids], t0 (they vanish; their pose freezes), flicker: [[t, alpha, "step"?], ...], front: [ids standing before them] }]
 function ghostOf(id) { return GHOST_LIST.find(g => g.chars.includes(id)); }
-let GHOST_LIST = [];
+let GHOST_LIST = [], SHAFT_KEYS = [], FOG_KEYS = null;
 async function pbrExtras(script, L, shadow) {
+  SHAFT_KEYS = []; FOG_KEYS = script.fogKeys?.map(([t, v]) => [parseT(t), v]) || null;   // "fogKeys": [[t, [start, end]], ...] steps
   GHOST_LIST = (script.ghosts || []).map(g => ({ ...g, t0: parseT(g.t0), flicker: g.flicker.map(([t, a, e]) => [parseT(t), a, e]) }));
   if (GHOST_LIST.length) GHOSTS = new Ghosts(scene, GLOW);
   for (const o of script.creatures || []) { const c = await new (o.image ? Picture : Creature)(scene, o).load(); if (c.mesh && GLOW) GLOW.addExcludedMesh(c.mesh); c.keys = o.keys.map(k => ({ ...k, t: parseT(k.t) })); c.show = o.show?.map(parseT);
@@ -1745,18 +1746,20 @@ async function pbrExtras(script, L, shadow) {
     const list = [...Object.values(chars).flatMap(c => c.root.getChildMeshes(false).filter(m => m !== c.faceMesh && m.getTotalVertices())), ...CREATURES.flatMap(c => c.meshes), ...PROPS.filter(p => p.torchShadow).flatMap(p => p.m.getTotalVertices?.() ? [p.m] : p.m.getChildMeshes(false))];
     sg.getShadowMap().renderList = list; TORCH.meshes.forEach(m => { m.receiveShadows = true; }); if (GLOW) { GLOW.addExcludedMesh(TORCH.flare); GLOW.addExcludedMesh(TORCH.motes); GLOW.addExcludedMesh(TORCH.beam.mesh); }
   }
-  for (const s of script.shafts || []) { const v = VOL.shaft(new Vector3(...s.o), new Vector3(...s.a), new Vector3(...s.b), new Vector3(...L.keyDir).normalize().scale(s.len ?? 20), Color3.FromHexString(L.keyColor).toLinearSpace(), s.k ?? 0.05); if (GLOW) GLOW.addExcludedMesh(v.mesh); }
-  for (const { pl, only } of LIGHT_ONLY) pl.includedOnlyMeshes = only.flatMap(id => CREATURES.find(c => c.o.id === id)?.meshes || chars[id]?.root.getChildMeshes(false) || []);
+  for (const s of script.shafts || []) { const v = VOL.shaft(new Vector3(...s.o), new Vector3(...s.a), new Vector3(...s.b), new Vector3(...(s.dir || L.keyDir)).normalize().scale(s.len ?? 20), Color3.FromHexString(s.color || L.keyColor).toLinearSpace(), s.k ?? 0.05); if (s.keys) { const ks = s.keys.map(([t, v, e]) => [parseT(t), v, e]); SHAFT_KEYS.push({ v, k0: s.k ?? 0.05, ks }); } if (GLOW) GLOW.addExcludedMesh(v.mesh); }
+  const meshesOf = (ids) => ids.flatMap(id => CREATURES.find(c => c.o.id === id)?.meshes || chars[id]?.root.getChildMeshes(false) || []);
+  for (const { pl, only, except } of LIGHT_ONLY) { if (only) pl.includedOnlyMeshes = meshesOf(only); if (except) pl.excludedMeshes = meshesOf(except); }   // "except": ids it skips
   for (const c of CREATURES) for (const l of [SUN, RIM, FILL]) l.excludedMeshes.push(...c.meshes);   // the moon never reaches the far end
 }
 function pbrPose(tv, t) {
+  for (const s of SHAFT_KEYS) s.v.k = s.k0 * stepKeys(s.ks, t); if (FOG_KEYS) { let f = FOG_KEYS[0][1]; for (const [a, v] of FOG_KEYS) if (t >= a) f = v; [scene.fogStart, scene.fogEnd] = f; }
   for (const c of CREATURES) { const s = samplePath(c.keys, t, c.fields, quadIO); c.update(t, { ...s, on: !c.show || (t >= c.show[0] && t < c.show[1]) }); }
   for (const id in chars) { const d = S_.characters[id].dim; if (!d) continue; const k = stepKeys(d, t); for (const m of chars[id].root.getChildMeshes(false)) if (m.material) m.material.directIntensity = m.material.environmentIntensity = k; }   // character "dim": [[t, 0..1]] sinks into the dark
-  for (const l of LIGHT_KEYS) l.pl.intensity = stepKeys(l.keys, t) * (l.k ?? 1);
+  for (const l of LIGHT_KEYS) { l.pl.intensity = stepKeys(l.keys, t) * (l.k ?? 1); const c = l.follow && CREATURES.find(q => q.o.id === l.follow); if (c) l.pl.position.copyFrom(c.node.position).addInPlaceFromFloats(...l.at); }   // light "follow": a creature, "pos" = offset from it
   camera.computeWorldMatrix(true); if (TORCH) TORCH.update(t, camera, EASE); if (VOL) VOL.update(t);
 }
 function drawGhosts(t) {
-  const u = sceneTime(t); for (const g of GHOST_LIST) { const a = u >= g.flicker[0][0] && u <= g.flicker.at(-1)[0] ? stepKeys(g.flicker, u) : 0; if (a > 0.01) GHOSTS.draw(out2d, glCanvas, camera, g.chars.map(id => chars[id]), (g.front || []).map(id => chars[id]), a, t); }
+  const u = sceneTime(t); for (const g of GHOST_LIST) { const a = u >= g.flicker[0][0] && u <= g.flicker.at(-1)[0] ? stepKeys(g.flicker, u) : 0; if (a > 0.01 && g.dash) GHOSTS.dashed(out2d, glCanvas, camera, g.chars.map(id => chars[id]), (g.front || []).map(id => chars[id]), g); else if (a > 0.01) GHOSTS.draw(out2d, glCanvas, camera, g.chars.map(id => chars[id]), (g.front || []).map(id => chars[id]), a, t); }
 }
 // every light setting worth turning by hand, for the debug panel (src/preview.html): [{ k, label, min, max, step, get, set }]
 export function lightControls() {

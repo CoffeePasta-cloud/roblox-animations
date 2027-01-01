@@ -47,7 +47,8 @@ export function worldUV(mesh, size, pos, tile) { // box faces textured at a fixe
 }
 
 // ---------- Volumetrics ----------
-const COMMON = `precision highp float; varying vec3 vW; uniform vec3 camPos, camFwd, colour; uniform vec2 screen; uniform sampler2D depthS; uniform float time, k;
+const COMMON = `precision highp float; varying vec3 vW; uniform vec3 camPos, camFwd, colour; uniform vec2 screen; uniform sampler2D depthS; uniform float time, k; uniform vec2 fogE;
+float fogK(float d){ return clamp((fogE.y - d) / (fogE.y - fogE.x), 0., 1.); }
 float h3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
 float haze(vec3 p){ return .45 + .75 * vn(p * .55 + vec3(.0,-.12,.2) * time) * (.6 + .8 * vn(p * 1.7 + vec3(.1,.07,-.15) * time)); }
@@ -64,17 +65,17 @@ void main(){ vec3 rd = normalize(vW - camPos); vec3 co = camPos - apex; float dv
   s = max(s, 0.); e = min(e, sceneT(rd)); if (e <= s) discard;
   float sum = 0., n = 20., dt = (e - s) / n, j = h3(vec3(gl_FragCoord.xy, 3.1)); 
   for (float i = 0.; i < 20.; i++) { vec3 p = camPos + rd * (s + (i + j) * dt), q = p - apex; float r = length(q), ca = dot(q, dir) / r;
-    float sp = smoothstep(cosA, cosI, ca); sum += sp * (.25 + .75 * sp * sp) / (1.2 + r * r * .22) * haze(p) * exp(-.05 * r) * smoothstep(len, len * .6, r); }
+    float sp = smoothstep(cosA, cosI, ca); sum += sp * (.25 + .75 * sp * sp) / (1.2 + r * r * .22) * haze(p) * exp(-.05 * r) * smoothstep(len, len * .6, r) * fogK(s + (i + j) * dt); }
   float ph = .55 + 1.6 * pow(max(0., -dv), 6.);
   gl_FragColor = vec4(colour * sum * dt * ph * k, 1.); }`;
 // light shaft: a slanted box of lit air behind a window; the ray's path length inside it
 B.Effect.ShadersStore.shaftFragmentShader = COMMON + `uniform mat4 inv; 
 void main(){ vec3 rd = normalize(vW - camPos); vec3 o = (inv * vec4(camPos, 1.)).xyz, d = (inv * vec4(rd, 0.)).xyz; vec3 a = (vec3(0.) - o) / d, b = (vec3(1.) - o) / d, mn = min(a, b), mx = max(a, b);
   float s = max(max(mn.x, max(mn.y, mn.z)), 0.), e = min(min(mx.x, min(mx.y, mx.z)), sceneT(rd)); if (e <= s) discard;
-  float sum = 0., dt = (e - s) / 6., j = h3(vec3(gl_FragCoord.xy, 1.7)); for (float i = 0.; i < 6.; i++) { float t = s + (i + j) * dt; vec3 q = o + d * t; vec2 ed = smoothstep(vec2(0.), vec2(.14), q.xy) * smoothstep(vec2(0.), vec2(.14), 1. - q.xy); sum += ed.x * ed.y * (1. - .75 * q.z) * haze(camPos + rd * t); }
+  float sum = 0., dt = (e - s) / 6., j = h3(vec3(gl_FragCoord.xy, 1.7)); for (float i = 0.; i < 6.; i++) { float t = s + (i + j) * dt; vec3 q = o + d * t; vec2 ed = smoothstep(vec2(0.), vec2(.14), q.xy) * smoothstep(vec2(0.), vec2(.14), 1. - q.xy); sum += ed.x * ed.y * (1. - .75 * q.z) * haze(camPos + rd * t) * fogK(t); }
   gl_FragColor = vec4(colour * sum * dt * k, 1.); }`;
 function volMat(scene, frag, uniforms) {
-  const m = new B.ShaderMaterial(frag, scene, { vertex: 'vol', fragment: frag }, { attributes: ['position'], uniforms: ['world', 'viewProjection', 'camPos', 'camFwd', 'colour', 'screen', 'time', 'k', ...uniforms], samplers: ['depthS'], needAlphaBlending: true });
+  const m = new B.ShaderMaterial(frag, scene, { vertex: 'vol', fragment: frag }, { attributes: ['position'], uniforms: ['world', 'viewProjection', 'camPos', 'camFwd', 'colour', 'screen', 'time', 'k', 'fogE', ...uniforms], samplers: ['depthS'], needAlphaBlending: true });
   m.alphaMode = B.Constants.ALPHA_ONEONE; m.disableDepthWrite = true; m.depthFunction = B.Constants.ALWAYS; m.backFaceCulling = true; m.cullBackFaces = false; return m;
 }
 export class Volumes {
@@ -93,7 +94,7 @@ export class Volumes {
     const out = []; for (let i = 0; i < I.length; i += 3) { const V = [0, 1, 2].map(k => new Vector3(...P.slice(I[i + k] * 3, I[i + k] * 3 + 3))), n = Vector3.Cross(V[1].subtract(V[0]), V[2].subtract(V[0])); out.push(...(Vector3.Dot(n, V[0].subtract(new Vector3(...c))) > 0 ? [I[i], I[i + 1], I[i + 2]] : [I[i], I[i + 2], I[i + 1]])); }
     v.mesh.setIndices(out); v.mat.backFaceCulling = true; v.mat.cullBackFaces = false; v.mat.sideOrientation = B.Material.ClockWiseSideOrientation; }
   kShaft = 1;
-  update(t) { const f = this.cam.getForwardRay(1).direction; for (const v of this.list) { v.mat.setVector3('camPos', this.cam.globalPosition); v.mat.setVector3('camFwd', f); v.mat.setFloat('time', t); v.update?.(t); } }
+  update(t) { const f = this.cam.getForwardRay(1).direction; for (const v of this.list) { v.mat.setVector3('camPos', this.cam.globalPosition); v.mat.setVector3('camFwd', f); v.mat.setFloat('time', t); v.mat.setVector2('fogE', new B.Vector2(this.scene.fogStart, this.scene.fogEnd)); v.update?.(t); } }
 }
 
 // ---------- Hand torch ----------
@@ -169,8 +170,8 @@ export class Creature {
     const P = A('pos'), N = A('nor'), C = A('col'), W = A('weight'), Jn = A('joint'), I = A('index', Uint32Array); this.meshes = [];
     for (const s of J.sub) { // one mesh per material part
       const ix = I.subarray(s.start, s.start + s.count); let lo = 1e9, hi = -1; for (const i of ix) { if (i < lo) lo = i; if (i > hi) hi = i; } const nv = hi - lo + 1, cut = (a, k) => a.subarray(lo * k, (hi + 1) * k), c4 = new Float32Array(nv * 4).fill(1); for (let i = 0; i < nv; i++) for (let k = 0; k < 3; k++) c4[i * 4 + k] = C[(lo + i) * 3 + k];
-      const m = new B.Mesh(this.o.id + '.' + s.name, sc), vd = new B.VertexData(); vd.positions = cut(P, 3); vd.normals = cut(N, 3); vd.colors = c4; vd.matricesIndices = cut(Jn, 4); vd.matricesWeights = cut(W, 4); vd.indices = ix.map(i => i - lo); vd.applyToMesh(m);
-      const pm = new B.PBRMaterial(this.o.id + s.name, sc); pm.albedoColor = Color3.White(); pm.metallic = 0; pm.roughness = s.rough; pm.backFaceCulling = false; pm.twoSidedLighting = true; if (s.emissive) { m.useVertexColors = false; pm.albedoColor = Color3.Black(); pm.unlit = false; this.eye = [...(this.eye || []), [pm, new Color3(...s.emissive)]]; } else pm.subSurface.isTranslucencyEnabled = false;
+      const m = new B.Mesh(this.o.id + '.' + s.name, sc), vd = new B.VertexData(); vd.positions = cut(P, 3); vd.normals = cut(N, 3); vd.colors = c4; vd.matricesIndices = cut(Jn, 4); vd.matricesWeights = cut(W, 4); vd.indices = ix.map(i => i - lo); if (J.acc.uv) vd.uvs = cut(A('uv'), 2); vd.applyToMesh(m);
+      const pm = new B.PBRMaterial(this.o.id + s.name, sc); pm.albedoColor = Color3.White(); pm.metallic = 0; pm.roughness = s.rough; pm.maxSimultaneousLights = 8; if (J.tex) pm.albedoTexture = new B.Texture(base + J.tex, sc); pm.backFaceCulling = false; pm.twoSidedLighting = false; if (s.emissive) { m.useVertexColors = false; pm.albedoColor = Color3.Black(); pm.unlit = false; this.eye = [...(this.eye || []), [pm, new Color3(...s.emissive)]]; } else pm.subSurface.isTranslucencyEnabled = false;
       m.hasVertexAlpha = false; m.material = pm; m.parent = n; m.skeleton = sk; m.alwaysSelectAsActiveMesh = true; m.receiveShadows = true; this.meshes.push(m);
     }
     return this;
@@ -207,6 +208,29 @@ B.Effect.ShadersStore.idFragmentShader = 'precision highp float; uniform vec3 id
 export class Ghosts {
   constructor(scene, glow) { this.scene = scene; this.glow = glow; const c = this.cam = new B.FreeCamera('ghostCam', Vector3.Zero(), scene); c.layerMask = 0x40000000; this.mats = new Map(); }
   mat(r, g, b) { const k = r + ',' + g + ',' + b; if (!this.mats.has(k)) { const m = new B.ShaderMaterial('id' + k, this.scene, { vertex: 'id', fragment: 'id' }, { attributes: ['position'], uniforms: ['world', 'viewProjection', 'id'] }); m.backFaceCulling = false; m.setVector3('id', new Vector3(r / 255, g / 255, b / 255)); this.mats.set(k, m); } return this.mats.get(k); }
+  ids(glCanvas, main, list) { // flat id picture of some characters ([character, number]) seen by the main camera, as RGBA words; 0xFF000000 = nothing
+    const sc = this.scene, W = glCanvas.width, H = glCanvas.height, saved = [], roots = [], c = this.cam; c.position.copyFrom(main.position); c.rotation.copyFrom(main.rotation); c.fov = main.fov; c.minZ = main.minZ; c.maxZ = main.maxZ;
+    for (const [ch, id] of list) { roots.push([ch.root, ch.root.isEnabled()]); ch.root.setEnabled(true); let k = 0; for (const m of ch.root.getChildMeshes(false)) { if (!m.getTotalVertices() || m === ch.faceMesh || !m.isEnabled()) continue; saved.push([m, m.material, m.layerMask]); m.layerMask = 0x40000000; m.material = this.mat(60 + id * 50, 12 + (k++) * 12, 0); } }
+    const st = [sc.activeCamera, sc.renderTargetsEnabled, sc.postProcessesEnabled, sc.clearColor, this.glow?.isEnabled]; sc.activeCamera = c; sc.renderTargetsEnabled = false; sc.postProcessesEnabled = false; sc.clearColor = new B.Color4(0, 0, 0, 1); if (this.glow) this.glow.isEnabled = false;
+    sc.render(); [sc.activeCamera, sc.renderTargetsEnabled, sc.postProcessesEnabled, sc.clearColor] = st; if (this.glow) this.glow.isEnabled = st[4]; for (const [m, a, l] of saved) { m.material = a; m.layerMask = l; } for (const [r, e] of roots) r.setEnabled(e);
+    const cv = this.cv ??= Object.assign(document.createElement('canvas'), { width: W, height: H }), x = cv.getContext('2d', { willReadFrequently: true }); x.globalCompositeOperation = 'copy'; x.drawImage(glCanvas, 0, 0); x.globalCompositeOperation = 'source-over'; return x.getImageData(0, 0, W, H);
+  }
+  // Dashed white outlines: the borders between the parts are traced into lines, smoothed and stroked as even dashes ("- - -")
+  dashed(g2, glCanvas, main, ghosts, front, o) {
+    const W = glCanvas.width, H = glCanvas.height, w = W >> 1, h = H >> 1, im = this.ids(glCanvas, main, ghosts.map((c, i) => [c, i + 1])), d = new Uint32Array(im.data.buffer), L = new Int16Array(w * h), code = (v) => { const r = v & 255, g = (v >> 8) & 255; if (!r && !g) return 0; return (r - 60) % 50 || g % 12 || r < 60 || g < 12 ? -1 : ((r - 60) / 50) * 32 + g / 12; };
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) L[y * w + x] = code(d[y * 2 * W + x * 2]);
+    for (let n = 0; n < 2; n++) { const Q = L.slice(); for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, c = {}; let b = Q[i], m = 0; for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) { const q = Q[i + v * w + u]; if (q < 0) continue; c[q] = (c[q] || 0) + 1; if (c[q] > m || (c[q] === m && q === Q[i])) { m = c[q]; b = q; } } L[i] = b; } }   // blended rim pixels take the commonest neighbour
+    const N = w + 1, E = new Uint8Array(N * (h + 1)), D = [1, N, -1, -N];
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (L[i] !== L[i + 1]) { const a = y * N + x + 1; E[a] |= 2; E[a + N] |= 8; } if (L[i] !== L[i + w]) { const a = (y + 1) * N + x; E[a] |= 1; E[a + 1] |= 4; } }
+    const deg = (v) => (v & 1) + (v >> 1 & 1) + (v >> 2 & 1) + (v >> 3 & 1), lines = [], walk = (s, k) => { const P = [s]; let a = s; for (;;) { const b = a + D[k]; E[a] &= ~(1 << k); E[b] &= ~(1 << ((k + 2) & 3)); P.push(b); a = b; if (J[a] || a === s) break; const e = E[a]; if (!e) break; k = e & 1 ? 0 : e & 2 ? 1 : e & 4 ? 2 : 3; } return P; }, J = new Uint8Array(E.length);
+    for (let i = 0; i < E.length; i++) J[i] = deg(E[i]) > 2 ? 1 : 0; for (let i = 0; i < E.length; i++) if (J[i]) for (let k = 0; k < 4; k++) if (E[i] >> k & 1) lines.push(walk(i, k)); for (let i = 0; i < E.length; i++) while (E[i]) lines.push(walk(i, E[i] & 1 ? 0 : E[i] & 2 ? 1 : E[i] & 4 ? 2 : 3));
+    const cv = this.cv2 ??= Object.assign(document.createElement('canvas'), { width: W, height: H }), g = cv.getContext('2d'), [on, off] = o.dash || [30, 20]; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.strokeStyle = '#FFFFFF'; g.lineWidth = o.width ?? 6; g.lineCap = 'butt'; g.lineJoin = 'round';
+    for (const l of lines) { let X = l.map(i => 2 * (i % N)), Y = l.map(i => 2 * Math.floor(i / N)); const n = X.length, loop = l[0] === l[n - 1], sm = (A) => A.map((v, i) => { if (!loop && (i === 0 || i === n - 1)) return v; let s = 0, c = 0; const r = loop ? 5 : Math.min(5, i, n - 1 - i); for (let u = -r; u <= r; u++) { s += A[loop ? (i + u + n - 1) % (n - 1) : i + u]; c++; } return s / c; }); for (let k = 0; k < 2; k++) { X = sm(X); Y = sm(Y); }
+      let len = 0; for (let i = 1; i < n; i++) len += Math.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]); if (len < (o.min ?? 44)) continue; const p = (on + off), m = Math.max(1, Math.round((len + (loop ? 0 : off)) / p)), f = (len + (loop ? 0 : off)) / (m * p);   // a whole number of dashes per line, so every line ends on a dash
+      g.setLineDash([on * f, off * f]); g.beginPath(); X.forEach((v, i) => i ? g.lineTo(v, Y[i]) : g.moveTo(v, Y[i])); g.stroke(); }
+    if (front.length) { const q = this.ids(glCanvas, main, front.map(c => [c, 1])), e = new Uint32Array(q.data.buffer); for (let i = 0; i < e.length; i++) e[i] = (e[i] & 0xFFFFFF) ? 0xFFFFFFFF : 0; const c3 = this.cv3 ??= Object.assign(document.createElement('canvas'), { width: W, height: H }); c3.getContext('2d').putImageData(q, 0, 0); g.globalCompositeOperation = 'destination-out'; g.drawImage(c3, 0, 0); }
+    g2.save(); g2.globalCompositeOperation = 'lighter'; g2.filter = 'blur(10px)'; g2.globalAlpha = .45; g2.drawImage(cv, 0, 0); g2.restore(); g2.drawImage(cv, 0, 0, W, H);
+  }
   draw(g2, glCanvas, main, ghosts, front, alpha, t) {
     const sc = this.scene, W = glCanvas.width, H = glCanvas.height, saved = [], roots = []; const c = this.cam; c.position.copyFrom(main.position); c.rotation.copyFrom(main.rotation); c.fov = main.fov; c.minZ = main.minZ; c.maxZ = main.maxZ;
     const put = (ch, id) => { roots.push([ch.root, ch.root.isEnabled()]); ch.root.setEnabled(true); let k = 0; for (const m of ch.root.getChildMeshes(false)) { if (!m.getTotalVertices() || m === ch.faceMesh || !m.isEnabled()) continue; saved.push([m, m.material, m.layerMask]); m.layerMask = 0x40000000; m.material = id === 0 ? this.mat(0, 0, 255) : this.mat(40 + id * 60, 10 + (k++) * 20, 0); } };

@@ -1,0 +1,2216 @@
+{
+  ".claude/settings.json": {
+    "mtime": 1798759945.4162493,
+    "seen": 1798768480.7190294,
+    "ast_hash": "0a0ef578e59e2bb38c69f1dcb49a0e1a",
+    "semantic_hash": ""
+  },
+  "assets/creatures/ao_oni.json": {
+    "mtime": 1798768134.0395432,
+    "seen": 1798768480.7190459,
+    "ast_hash": "9e6d55df94ff6c3615c81fdffc48a40d",
+    "semantic_hash": ""
+  },
+  "assets/creatures/face.json": {
+    "mtime": 1798763684.6009269,
+    "seen": 1798768480.7190495,
+    "ast_hash": "e63fd9f055510cdf61b67c346726b061",
+    "semantic_hash": ""
+  },
+  "assets/creatures/hand.json": {
+    "mtime": 1798767439.8471048,
+    "seen": 1798768480.719052,
+    "ast_hash": "48b9c43e34ec4f8415e46fad06b156e5",
+    "semantic_hash": ""
+  },
+  "characters/__init__.py": {
+    "mtime": 1798759945.5053864,
+    "seen": 1798768480.7190547,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": ""
+  },
+  "characters/cast.py": {
+    "mtime": 1798763870.0758493,
+    "seen": 1798768480.7190566,
+    "ast_hash": "154dd5183feae887316808d36131cdf2",
+    "semantic_hash": ""
+  },
+  "package.json": {
+    "mtime": 1798759945.5109222,
+    "seen": 1798768480.7190597,
+    "ast_hash": "fd34c24c7b9beefef828464d122e71fa",
+    "semantic_hash": ""
+  },
+  "scripts/make.mjs": {
+    "mtime": 1798759945.5109222,
+    "seen": 1798768480.7190616,
+    "ast_hash": "0ce45e0cf037cfcffc74c326c4062ccf",
+    "semantic_hash": ""
+  },
+  "scripts/music.py": {
+    "mtime": 1798759945.5110269,
+    "seen": 1798768480.7190633,
+    "ast_hash": "61f6b1ba91c1d76b45fc5823947d8e3a",
+    "semantic_hash": ""
+  },
+  "scripts/overlay_video.py": {
+    "mtime": 1798759945.5110269,
+    "seen": 1798768480.7190657,
+    "ast_hash": "805a64ab8c5dd3030b7e23c43e66da80",
+    "semantic_hash": ""
+  },
+  "scripts/preview.mjs": {
+    "mtime": 1798764590.6085103,
+    "seen": 1798768480.7190673,
+    "ast_hash": "6f0b4f1d4e2df5c0d9d7ae4217e822c1",
+    "semantic_hash": ""
+  },
+  "scripts/render-parallel.sh": {
+    "mtime": 1798759945.5110269,
+    "seen": 1798768480.7190702,
+    "ast_hash": "d28bcae7e7e1a856fe0a68f0739f0504",
+    "semantic_hash": ""
+  },
+  "scripts/render.mjs": {
+    "mtime": 1798759945.5110269,
+    "seen": 1798768480.719072,
+    "ast_hash": "03af81aa81a0ba365879912d46cb8638",
+    "semantic_hash": ""
+  },
+  "scripts/setup.sh": {
+    "mtime": 1798759945.5110269,
+    "seen": 1798768480.7190738,
+    "ast_hash": "f9c0062368972f89bbbb764bdd65d5cd",
+    "semantic_hash": ""
+  },
+  "scripts/tts.py": {
+    "mtime": 1798759945.5110269,
+    "seen": 1798768480.719076,
+    "ast_hash": "c6fdd7193a9bd0d37a424906561e926e",
+    "semantic_hash": ""
+  },
+  "sets/__init__.py": {
+    "mtime": 1798759945.5110269,
+    "seen": 1798768480.7190776,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": ""
+  },
+  "sets/bedroom.py": {
+    "mtime": 1798759945.5112092,
+    "seen": 1798768480.7190793,
+    "ast_hash": "9c18c52240dc1f35a5611e4ab308e00e",
+    "semantic_hash": ""
+  },
+  "sets/cherry_courtyard.py": {
+    "mtime": 1798759945.5112092,
+    "seen": 1798768480.7190816,
+    "ast_hash": "3dfb8a5159851cd330fd55c277e2c934",
+    "semantic_hash": ""
+  },
+  "sets/dark_hall.py": {
+    "mtime": 1798764328.6965904,
+    "seen": 1798768480.719084,
+    "ast_hash": "8cdf3332c9d5b684fd2d403e7c844c34",
+    "semantic_hash": ""
+  },
+  "sets/living_room.py": {
+    "mtime": 1798759945.5112092,
+    "seen": 1798768480.7190864,
+    "ast_hash": "33b536bf96819ede97e91db930f2c527",
+    "semantic_hash": ""
+  },
+  "sets/school_hallway.py": {
+    "mtime": 1798759945.5112092,
+    "seen": 1798768480.7190883,
+    "ast_hash": "879c723ced07096997b78b8bdec7b783",
+    "semantic_hash": ""
+  },
+  "sets/tv_room.py": {
+    "mtime": 1798759945.5112092,
+    "seen": 1798768480.7190902,
+    "ast_hash": "af1f56e0e2c09200555dc812992ba1b4",
+    "semantic_hash": ""
+  },
+  "shorts/bedroom/build_script.py": {
+    "mtime": 1798759945.5253863,
+    "seen": 1798768480.7190936,
+    "ast_hash": "4b60a2a624b47dcc23b93caa8aa17af5",
+    "semantic_hash": ""
+  },
+  "shorts/bedroom/script.json": {
+    "mtime": 1798759945.5253863,
+    "seen": 1798768480.7190955,
+    "ast_hash": "6ab2d42db17912d26e9e82d3704a2f8d",
+    "semantic_hash": ""
+  },
+  "shorts/classroom/build_script.py": {
+    "mtime": 1798759945.5293863,
+    "seen": 1798768480.7190976,
+    "ast_hash": "1b35948f84f05d83049320eba6a4f907",
+    "semantic_hash": ""
+  },
+  "shorts/classroom/script.json": {
+    "mtime": 1798759945.5316923,
+    "seen": 1798768480.719099,
+    "ast_hash": "2d64ce0df2e05603540f2997d61ee2f4",
+    "semantic_hash": ""
+  },
+  "shorts/dark-hall/build_script.py": {
+    "mtime": 1798768416.8082898,
+    "seen": 1798768480.7191007,
+    "ast_hash": "2a1be85c94e94fb8e846c9cdcbe701a6",
+    "semantic_hash": ""
+  },
+  "shorts/dark-hall/script.json": {
+    "mtime": 1798768417.3246992,
+    "seen": 1798768480.7191029,
+    "ast_hash": "62cc1c6e143c13847d5a82a831fa06b9",
+    "semantic_hash": ""
+  },
+  "shorts/dining-room/build_script.py": {
+    "mtime": 1798759945.5316923,
+    "seen": 1798768480.719105,
+    "ast_hash": "9cd844832a45dff0892d7135c7858feb",
+    "semantic_hash": ""
+  },
+  "shorts/dining-room/script.json": {
+    "mtime": 1798759945.5333862,
+    "seen": 1798768480.7191067,
+    "ast_hash": "3593465bbe56bbb2e9ded7ef00aacd5d",
+    "semantic_hash": ""
+  },
+  "shorts/family-sneeze/build_script.py": {
+    "mtime": 1798759945.5333862,
+    "seen": 1798768480.7191086,
+    "ast_hash": "192963489f7cf51f26a64dc4cb25dd04",
+    "semantic_hash": ""
+  },
+  "shorts/family-sneeze/script.json": {
+    "mtime": 1798759945.5933862,
+    "seen": 1798768480.7191103,
+    "ast_hash": "fdddabfd108ae40fc45490edc52692d7",
+    "semantic_hash": ""
+  },
+  "shorts/gneef-test/script.json": {
+    "mtime": 1798759945.6013863,
+    "seen": 1798768480.7191117,
+    "ast_hash": "34ed89c49fc006a53e0c6e1af7d8f867",
+    "semantic_hash": ""
+  },
+  "shorts/grandma-photo/build_script.py": {
+    "mtime": 1798759945.6013863,
+    "seen": 1798768480.719113,
+    "ast_hash": "cc0d09b3b55e99bc6705300b755ccd69",
+    "semantic_hash": ""
+  },
+  "shorts/grandma-photo/letters_sim.py": {
+    "mtime": 1798759945.6293862,
+    "seen": 1798768480.7191153,
+    "ast_hash": "2044dea0ab7a9200280370968269b40f",
+    "semantic_hash": ""
+  },
+  "shorts/grandma-photo/script.json": {
+    "mtime": 1798759945.6373863,
+    "seen": 1798768480.7191174,
+    "ast_hash": "fe01310a13dd9b30f3d23488eb0275b9",
+    "semantic_hash": ""
+  },
+  "shorts/hair-test/script.json": {
+    "mtime": 1798759945.6443396,
+    "seen": 1798768480.7191193,
+    "ast_hash": "844de5b35df5e4847e23237be682df8b",
+    "semantic_hash": ""
+  },
+  "shorts/handsome-grandpa/build_script.py": {
+    "mtime": 1798759945.6443396,
+    "seen": 1798768480.7191212,
+    "ast_hash": "690337ba0ea3a33ac3e1d9016d1bb076",
+    "semantic_hash": ""
+  },
+  "shorts/handsome-grandpa/make_images.py": {
+    "mtime": 1798759945.6573863,
+    "seen": 1798768480.7191231,
+    "ast_hash": "210839457a3bf881f3ddd0c0ead2019b",
+    "semantic_hash": ""
+  },
+  "shorts/handsome-grandpa/make_photo.py": {
+    "mtime": 1798759945.6573863,
+    "seen": 1798768480.719125,
+    "ast_hash": "4c6866a3cd725c40ff941f2ba005fd01",
+    "semantic_hash": ""
+  },
+  "shorts/handsome-grandpa/script.json": {
+    "mtime": 1798759945.6613863,
+    "seen": 1798768480.719127,
+    "ast_hash": "cd67f5321284aeba94d44e3e10f27eda",
+    "semantic_hash": ""
+  },
+  "shorts/homework-intro/build_script.py": {
+    "mtime": 1798759945.6653862,
+    "seen": 1798768480.7191288,
+    "ast_hash": "3e2cb077639095afda34799718bd0cd3",
+    "semantic_hash": ""
+  },
+  "shorts/homework-intro/make_extra_pages.py": {
+    "mtime": 1798759945.6893864,
+    "seen": 1798768480.719131,
+    "ast_hash": "be8ae5ff515f206e07b671e02a9c1cd5",
+    "semantic_hash": ""
+  },
+  "shorts/homework-intro/make_page.py": {
+    "mtime": 1798759945.6893864,
+    "seen": 1798768480.7191348,
+    "ast_hash": "4f2f1c84340cd9e344b6c2507e6c9e25",
+    "semantic_hash": ""
+  },
+  "shorts/homework-intro/script.json": {
+    "mtime": 1798759945.6893864,
+    "seen": 1798768480.7191362,
+    "ast_hash": "5089c25bc437360957cc61a35b8b2000",
+    "semantic_hash": ""
+  },
+  "shorts/outfits-test/script.json": {
+    "mtime": 1798759945.6893864,
+    "seen": 1798768480.7191381,
+    "ast_hash": "37d55950bbbc825a98d1d6e07130c3f0",
+    "semantic_hash": ""
+  },
+  "shorts/pencil-test/script.json": {
+    "mtime": 1798759945.6945238,
+    "seen": 1798768480.71914,
+    "ast_hash": "278a121466fa6166cabf17875866d072",
+    "semantic_hash": ""
+  },
+  "shorts/sample/script.json": {
+    "mtime": 1798759945.6978219,
+    "seen": 1798768480.719142,
+    "ast_hash": "af12d727f0055eb2b1ea74aa6ce63588",
+    "semantic_hash": ""
+  },
+  "shorts/test/script.json": {
+    "mtime": 1798759945.6978219,
+    "seen": 1798768480.7191432,
+    "ast_hash": "92577fbe31839aa921026d844edeb209",
+    "semantic_hash": ""
+  },
+  "shorts/the-button/build_script.py": {
+    "mtime": 1798759945.7027924,
+    "seen": 1798768480.7191448,
+    "ast_hash": "a6a8ce49f4d8867c5c99ef5770178521",
+    "semantic_hash": ""
+  },
+  "shorts/the-button/script.json": {
+    "mtime": 1798759945.7027924,
+    "seen": 1798768480.7191465,
+    "ast_hash": "9e93f500af49a071801678889d0dc4f3",
+    "semantic_hash": ""
+  },
+  "src/engine.js": {
+    "mtime": 1798768379.3074546,
+    "seen": 1798768480.719148,
+    "ast_hash": "721beba9ef91094467497a74267f1445",
+    "semantic_hash": ""
+  },
+  "src/pbr.js": {
+    "mtime": 1798768316.5913234,
+    "seen": 1798768480.7191498,
+    "ast_hash": "590f1f01c0a3b243c4450e47cdb050e7",
+    "semantic_hash": ""
+  },
+  "tools/beard_faces.py": {
+    "mtime": 1798759945.7818806,
+    "seen": 1798768480.719152,
+    "ast_hash": "7cb089bd89c241778d4d4f34ff088a99",
+    "semantic_hash": ""
+  },
+  "tools/clear_skin.py": {
+    "mtime": 1798759945.7819293,
+    "seen": 1798768480.7191532,
+    "ast_hash": "95aae7b992e7ecd6a9afff5d850d2567",
+    "semantic_hash": ""
+  },
+  "tools/clothing-bake.py": {
+    "mtime": 1798759945.7819293,
+    "seen": 1798768480.7191548,
+    "ast_hash": "51335aac0170271b84df6fa10fdaff12",
+    "semantic_hash": ""
+  },
+  "tools/color-check.py": {
+    "mtime": 1798759945.7819293,
+    "seen": 1798768480.7191567,
+    "ast_hash": "de907da427b74a5a3022da98beb6eb74",
+    "semantic_hash": ""
+  },
+  "tools/face-mix.py": {
+    "mtime": 1798759945.7819293,
+    "seen": 1798768480.7191582,
+    "ast_hash": "113648957167f09d85ec30c174c08108",
+    "semantic_hash": ""
+  },
+  "tools/fbx-to-glb.mjs": {
+    "mtime": 1798759945.7819293,
+    "seen": 1798768480.7191596,
+    "ast_hash": "bfb53c65858f33d2834252d4e3e2f7b2",
+    "semantic_hash": ""
+  },
+  "tools/grip.py": {
+    "mtime": 1798759945.7819293,
+    "seen": 1798768480.7191613,
+    "ast_hash": "d63b590b4b4f31ef0e4783d6ecfdf173",
+    "semantic_hash": ""
+  },
+  "tools/make_ao_oni.py": {
+    "mtime": 1798768133.9321692,
+    "seen": 1798768480.7191634,
+    "ast_hash": "8330cf5998189bc7644c4ec4d139bf3d",
+    "semantic_hash": ""
+  },
+  "tools/make_book.py": {
+    "mtime": 1798759945.7819293,
+    "seen": 1798768480.7191648,
+    "ast_hash": "f70a763e9738634d38042d871d88a600",
+    "semantic_hash": ""
+  },
+  "tools/make_crack.py": {
+    "mtime": 1798759945.7819293,
+    "seen": 1798768480.7191665,
+    "ast_hash": "6baa42ac94db3ac51b330152312e71f9",
+    "semantic_hash": ""
+  },
+  "tools/make_friend_outfits.py": {
+    "mtime": 1798764135.2688906,
+    "seen": 1798768480.719168,
+    "ast_hash": "c15f5fcd8c62678f0f16266eba61f64a",
+    "semantic_hash": ""
+  },
+  "tools/make_granny_outfit.py": {
+    "mtime": 1798759945.7819293,
+    "seen": 1798768480.7191699,
+    "ast_hash": "19af0aaaeba3ab185e54533457620201",
+    "semantic_hash": ""
+  },
+  "tools/make_hall_env.mjs": {
+    "mtime": 1798763748.019845,
+    "seen": 1798768480.7191718,
+    "ast_hash": "c3c93317d231d1729bbd4217ccfcb9f3",
+    "semantic_hash": ""
+  },
+  "tools/make_hall_textures.py": {
+    "mtime": 1798763538.8878374,
+    "seen": 1798768480.7191737,
+    "ast_hash": "ae3ffbe686c9d68dc71b24b83dcc47e0",
+    "semantic_hash": ""
+  },
+  "tools/make_home_props.py": {
+    "mtime": 1798759945.7819293,
+    "seen": 1798768480.7191753,
+    "ast_hash": "2bd4636309c99541afdb959a489d7f4c",
+    "semantic_hash": ""
+  },
+  "tools/make_love_faces.py": {
+    "mtime": 1798759945.7819293,
+    "seen": 1798768480.7191772,
+    "ast_hash": "0c9094253aeb18ce62bc6ad68044bea2",
+    "semantic_hash": ""
+  },
+  "tools/make_memory_props.py": {
+    "mtime": 1798759945.7819293,
+    "seen": 1798768480.719179,
+    "ast_hash": "18cba216ba5cddafe6e1d6a6b9c6534b",
+    "semantic_hash": ""
+  },
+  "tools/make_monster.py": {
+    "mtime": 1798767436.542349,
+    "seen": 1798768480.7191808,
+    "ast_hash": "c0d976ac8d8c47ffffe48520586dd54c",
+    "semantic_hash": ""
+  },
+  "tools/make_phone.py": {
+    "mtime": 1798759945.7819293,
+    "seen": 1798768480.7191823,
+    "ast_hash": "76ce843874b38064c12edf20260cece2",
+    "semantic_hash": ""
+  },
+  "tools/make_slipper.py": {
+    "mtime": 1798759945.7819293,
+    "seen": 1798768480.719184,
+    "ast_hash": "e867ab77cd7d4b8541e7d8baa9cf92a2",
+    "semantic_hash": ""
+  },
+  "tools/obj-to-glb.py": {
+    "mtime": 1798759945.7819293,
+    "seen": 1798768480.7191854,
+    "ast_hash": "13edeae7ef8ed04748561383b8249160",
+    "semantic_hash": ""
+  },
+  "tools/story-check.py": {
+    "mtime": 1798759945.7819293,
+    "seen": 1798768480.7191873,
+    "ast_hash": "b9ea8630595ccad5a27b819efafe317f",
+    "semantic_hash": ""
+  },
+  "tools/zfight.py": {
+    "mtime": 1798759945.7819293,
+    "seen": 1798768480.7191887,
+    "ast_hash": "65f07b65a61f9e42f6c75eb30617e64b",
+    "semantic_hash": ""
+  },
+  "tools/zfight_babylon.py": {
+    "mtime": 1798759945.7819293,
+    "seen": 1798768480.7191904,
+    "ast_hash": "014b0a2843cd800591d46ddb2ef70789",
+    "semantic_hash": ""
+  },
+  ".claude/CLAUDE.md": {
+    "mtime": 1798759945.415715,
+    "seen": 1798768480.7191916,
+    "ast_hash": "9b31786b637be3c13978bec4c2330752",
+    "semantic_hash": ""
+  },
+  ".claude/skills/caveman/README.md": {
+    "mtime": 1798759945.416387,
+    "seen": 1798768480.7191935,
+    "ast_hash": "c6565f2f610ce9f2bab13b09009d8c2b",
+    "semantic_hash": ""
+  },
+  ".claude/skills/caveman/SKILL.md": {
+    "mtime": 1798759945.416387,
+    "seen": 1798768480.7191954,
+    "ast_hash": "56b2f9db32197569a4a53b69bd8e859d",
+    "semantic_hash": ""
+  },
+  ".claude/skills/megacave/README.md": {
+    "mtime": 1798759945.4167242,
+    "seen": 1798768480.7191966,
+    "ast_hash": "73a7c51b5424400e63a0ef124d0aef85",
+    "semantic_hash": ""
+  },
+  ".claude/skills/megacave/SKILL.md": {
+    "mtime": 1798759945.4170215,
+    "seen": 1798768480.7191985,
+    "ast_hash": "cb6477c90966081d6ae7f484b5c8e096",
+    "semantic_hash": ""
+  },
+  ".claude/skills/roblox-shorts/SKILL.md": {
+    "mtime": 1798768467.770496,
+    "seen": 1798768480.7192,
+    "ast_hash": "cb7cc8662b4b71f383b703b4e2c03ddd",
+    "semantic_hash": ""
+  },
+  ".claude/skills/ultracave/README.md": {
+    "mtime": 1798759945.4170215,
+    "seen": 1798768480.7192018,
+    "ast_hash": "397ca609bab11eaeb1964a91ac800e1d",
+    "semantic_hash": ""
+  },
+  ".claude/skills/ultracave/SKILL.md": {
+    "mtime": 1798759945.4174507,
+    "seen": 1798768480.7192032,
+    "ast_hash": "498d6580573e1d7b95288cf4300349e2",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1798759945.4174507,
+    "seen": 1798768480.719205,
+    "ast_hash": "83002ea5db332b40a385c8bc35c52169",
+    "semantic_hash": ""
+  },
+  "assets/faces/README.md": {
+    "mtime": 1798768464.740701,
+    "seen": 1798768480.7192085,
+    "ast_hash": "e660036e2113628e631bcad85967b136",
+    "semantic_hash": ""
+  },
+  "assets/fonts/Caveat-LICENSE.txt": {
+    "mtime": 1798759945.4892364,
+    "seen": 1798768480.71921,
+    "ast_hash": "525519490b88aea436895ef8f704dd3e",
+    "semantic_hash": ""
+  },
+  "assets/fonts/CoveredByYourGrace-LICENSE.txt": {
+    "mtime": 1798759945.4892364,
+    "seen": 1798768480.719212,
+    "ast_hash": "1fd8244b45d7e2625881deae6620271a",
+    "semantic_hash": ""
+  },
+  "shorts/the-button/story.md": {
+    "mtime": 1798759945.7027924,
+    "seen": 1798768480.7192137,
+    "ast_hash": "8c18c43a4aa6a12a29a97453f6dec3c4",
+    "semantic_hash": ""
+  },
+  "src/index.html": {
+    "mtime": 1798759945.7818806,
+    "seen": 1798768480.7192154,
+    "ast_hash": "c95aa4f55136dfec2612c66105f81bf0",
+    "semantic_hash": ""
+  },
+  "src/preview.html": {
+    "mtime": 1798764590.6005719,
+    "seen": 1798768480.7192166,
+    "ast_hash": "75b4c7f16dfa95dc74fb10a744e42b58",
+    "semantic_hash": ""
+  },
+  "assets/accessories/src/Handle1_diff.png": {
+    "mtime": 1798759945.4373863,
+    "seen": 1798768480.7192185,
+    "ast_hash": "be34cbf1dc31f8562e3cd1493998470d",
+    "semantic_hash": ""
+  },
+  "assets/accessories/src/dad_Handle1_diff.png": {
+    "mtime": 1798759945.4453862,
+    "seen": 1798768480.71922,
+    "ast_hash": "76de2893677500d9573ec4d229fc15fd",
+    "semantic_hash": ""
+  },
+  "assets/accessories/src/young_hair_diff.png": {
+    "mtime": 1798759945.4533863,
+    "seen": 1798768480.7192216,
+    "ast_hash": "cbc581ed435d4793eba2ea2eed8cb11a",
+    "semantic_hash": ""
+  },
+  "assets/accessories/src/young_hair_grey.png": {
+    "mtime": 1798759945.4533863,
+    "seen": 1798768480.7192228,
+    "ast_hash": "b2ad4a7767ba063dd46fd37910aafaf9",
+    "semantic_hash": ""
+  },
+  "assets/accessories/young_hair_n.png": {
+    "mtime": 1798759945.4573863,
+    "seen": 1798768480.7192247,
+    "ast_hash": "e95e55899ac251fe41d06911e74187e1",
+    "semantic_hash": ""
+  },
+  "assets/backgrounds/space.jpg": {
+    "mtime": 1798759945.4653862,
+    "seen": 1798768480.7192261,
+    "ast_hash": "e4c93c77985b6ce3c62a02dc876aef4d",
+    "semantic_hash": ""
+  },
+  "assets/clothing/dad.png": {
+    "mtime": 1798759945.4653862,
+    "seen": 1798768480.7192283,
+    "ast_hash": "1bf6bb7f4e5a19b00cde36f81be8d8f4",
+    "semantic_hash": ""
+  },
+  "assets/clothing/f_student.png": {
+    "mtime": 1798759945.4685,
+    "seen": 1798768480.7192295,
+    "ast_hash": "dee6889dfcf6621c67bfc95a923e8b17",
+    "semantic_hash": ""
+  },
+  "assets/clothing/friend_max.png": {
+    "mtime": 1798764136.215859,
+    "seen": 1798768480.7192307,
+    "ast_hash": "62c80d28042b45cbb64bc1f6ad566042",
+    "semantic_hash": ""
+  },
+  "assets/clothing/friend_mia.png": {
+    "mtime": 1798764135.955859,
+    "seen": 1798768480.7192323,
+    "ast_hash": "6481a8d814ffa084c7f9084c4b3eac26",
+    "semantic_hash": ""
+  },
+  "assets/clothing/friend_red.png": {
+    "mtime": 1798764135.715859,
+    "seen": 1798768480.7192335,
+    "ast_hash": "7378d2fcde40dcd36ebdcd5fb9fd6a97",
+    "semantic_hash": ""
+  },
+  "assets/clothing/grandpa.png": {
+    "mtime": 1798759945.4685,
+    "seen": 1798768480.7192347,
+    "ast_hash": "c9461df56d94b307f25f244630be114f",
+    "semantic_hash": ""
+  },
+  "assets/clothing/granny.png": {
+    "mtime": 1798759945.4685,
+    "seen": 1798768480.7192364,
+    "ast_hash": "237160d6dd8661bb11a0be58e013d873",
+    "semantic_hash": ""
+  },
+  "assets/clothing/jersey.png": {
+    "mtime": 1798759945.4685,
+    "seen": 1798768480.719238,
+    "ast_hash": "b3342ac468af6a7f7be30b8747c23ee8",
+    "semantic_hash": ""
+  },
+  "assets/clothing/male_student.png": {
+    "mtime": 1798759945.4685,
+    "seen": 1798768480.7192397,
+    "ast_hash": "fabe9057b59aaa08339aa6ee2478eb37",
+    "semantic_hash": ""
+  },
+  "assets/clothing/mom.png": {
+    "mtime": 1798759945.4693863,
+    "seen": 1798768480.7192411,
+    "ast_hash": "8650d3d5d67c0ebd7ce5f8a06ed3e652",
+    "semantic_hash": ""
+  },
+  "assets/clothing/src/Dodge1_diff.png": {
+    "mtime": 1798759945.4693863,
+    "seen": 1798768480.7192428,
+    "ast_hash": "2ac7999fe6401d950efa748663f739d4",
+    "semantic_hash": ""
+  },
+  "assets/clothing/src/GraceMom1_diff.png": {
+    "mtime": 1798759945.4726543,
+    "seen": 1798768480.7192442,
+    "ast_hash": "f6d280c6dbff5bc7a6144ef76dde898e",
+    "semantic_hash": ""
+  },
+  "assets/clothing/src/Handle1_diff.png": {
+    "mtime": 1798759945.4726543,
+    "seen": 1798768480.719246,
+    "ast_hash": "76de2893677500d9573ec4d229fc15fd",
+    "semantic_hash": ""
+  },
+  "assets/clothing/src/Stiukka1_diff.png": {
+    "mtime": 1798759945.4726543,
+    "seen": 1798768480.7192473,
+    "ast_hash": "909da3cdb1a9a1674215b6b23beb3b37",
+    "semantic_hash": ""
+  },
+  "assets/clothing/src/YuNarukami1_diff.png": {
+    "mtime": 1798759945.4726543,
+    "seen": 1798768480.7192485,
+    "ast_hash": "f74301847c65efe9126d9523bd9eab08",
+    "semantic_hash": ""
+  },
+  "assets/clothing/src/grandpa_diff.png": {
+    "mtime": 1798759945.4733863,
+    "seen": 1798768480.71925,
+    "ast_hash": "348cadb6638c9d50c6c0c58d0ba0df79",
+    "semantic_hash": ""
+  },
+  "assets/clothing/teacher.png": {
+    "mtime": 1798759945.4773862,
+    "seen": 1798768480.7192519,
+    "ast_hash": "2d813e42c13cab069987560d6843b2e7",
+    "semantic_hash": ""
+  },
+  "assets/creatures/ao_oni.png": {
+    "mtime": 1798768133.9307992,
+    "seen": 1798768480.7192538,
+    "ast_hash": "e6f3490a2c0650f9254cb6c048fd0d92",
+    "semantic_hash": ""
+  },
+  "assets/face.png": {
+    "mtime": 1798759945.4773862,
+    "seen": 1798768480.7192552,
+    "ast_hash": "f468dbe2d40fec92dd310290cc98a4a1",
+    "semantic_hash": ""
+  },
+  "assets/faces/amgry.png": {
+    "mtime": 1798767406.9171948,
+    "seen": 1798768480.719257,
+    "ast_hash": "2b22ba08fbe18f591f9fffda6c2403a6",
+    "semantic_hash": ""
+  },
+  "assets/faces/angry.png": {
+    "mtime": 1798759945.4773862,
+    "seen": 1798768480.7192588,
+    "ast_hash": "21010db1015f87c28a5196aab8d9a849",
+    "semantic_hash": ""
+  },
+  "assets/faces/arrow.png": {
+    "mtime": 1798767406.9172397,
+    "seen": 1798768480.71926,
+    "ast_hash": "075bace80ab089212c6566dd25d3c004",
+    "semantic_hash": ""
+  },
+  "assets/faces/babything.png": {
+    "mtime": 1798767406.917276,
+    "seen": 1798768480.7192616,
+    "ast_hash": "4acac377c7800b0cfc1388698f1e1d43",
+    "semantic_hash": ""
+  },
+  "assets/faces/bigbusiness.png": {
+    "mtime": 1798767406.9173198,
+    "seen": 1798768480.7192636,
+    "ast_hash": "b216fe2e25c3c3ef04dce69a02937ca2",
+    "semantic_hash": ""
+  },
+  "assets/faces/bully.png": {
+    "mtime": 1798767406.9173539,
+    "seen": 1798768480.7192652,
+    "ast_hash": "f7f2aa81b0a10a41002d48c4806ce89f",
+    "semantic_hash": ""
+  },
+  "assets/faces/cat.png": {
+    "mtime": 1798759945.4803832,
+    "seen": 1798768480.7192667,
+    "ast_hash": "a912f546bc6a2097b9985704ea44e822",
+    "semantic_hash": ""
+  },
+  "assets/faces/caught1.png": {
+    "mtime": 1798767406.917382,
+    "seen": 1798768480.719268,
+    "ast_hash": "d5fc8b47d04dda867093b2bf2b7502e6",
+    "semantic_hash": ""
+  },
+  "assets/faces/caught2.png": {
+    "mtime": 1798767406.917398,
+    "seen": 1798768480.7192695,
+    "ast_hash": "69ea21b399f2a7657fed8ae25fcb3b41",
+    "semantic_hash": ""
+  },
+  "assets/faces/chuckles.png": {
+    "mtime": 1798767406.9174168,
+    "seen": 1798768480.7192714,
+    "ast_hash": "f9ceb3cdae489a8c6ab9c93de4cf8b66",
+    "semantic_hash": ""
+  },
+  "assets/faces/confused.png": {
+    "mtime": 1798759945.4803832,
+    "seen": 1798768480.7192726,
+    "ast_hash": "c0823db1faac79c56568f1dd4df78b9e",
+    "semantic_hash": ""
+  },
+  "assets/faces/cool.png": {
+    "mtime": 1798759945.4803832,
+    "seen": 1798768480.7192743,
+    "ast_hash": "1eab36afa91c723555254889ae1a18c1",
+    "semantic_hash": ""
+  },
+  "assets/faces/cool_ooh.png": {
+    "mtime": 1798759945.4803832,
+    "seen": 1798768480.7192755,
+    "ast_hash": "8083328120a3fc10929de50de7074b8e",
+    "semantic_hash": ""
+  },
+  "assets/faces/cutesy.png": {
+    "mtime": 1798767406.9174347,
+    "seen": 1798768480.7192774,
+    "ast_hash": "74e9eaa8ce7fa9e2babbf8f8e6f57f55",
+    "semantic_hash": ""
+  },
+  "assets/faces/dad.png": {
+    "mtime": 1798759945.4803832,
+    "seen": 1798768480.719279,
+    "ast_hash": "658bdf44e851170f3452171ee4c2ef10",
+    "semantic_hash": ""
+  },
+  "assets/faces/dad_laugh.png": {
+    "mtime": 1798759945.4803832,
+    "seen": 1798768480.719281,
+    "ast_hash": "da1a2522ef97d3cd1241bbdfd4d1765d",
+    "semantic_hash": ""
+  },
+  "assets/faces/dad_scared.png": {
+    "mtime": 1798759945.4803832,
+    "seen": 1798768480.719283,
+    "ast_hash": "8f1599d21595885deba021a4e0fd9b56",
+    "semantic_hash": ""
+  },
+  "assets/faces/dawg.png": {
+    "mtime": 1798767406.9174535,
+    "seen": 1798768480.719285,
+    "ast_hash": "404e7b22b0b7faddfafc58c9535662b5",
+    "semantic_hash": ""
+  },
+  "assets/faces/dazzling.png": {
+    "mtime": 1798767406.9174736,
+    "seen": 1798768480.7192862,
+    "ast_hash": "b8b4de912347c9c08e9c069d3021362f",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal.png": {
+    "mtime": 1798767406.921155,
+    "seen": 1798768480.719288,
+    "ast_hash": "572b5633eb6333740a1504ed848d25af",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_10.png": {
+    "mtime": 1798767406.9175172,
+    "seen": 1798768480.7192895,
+    "ast_hash": "23a29231c7cc91e326e4f9b0d524fd0f",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_11.png": {
+    "mtime": 1798767406.9175475,
+    "seen": 1798768480.7192912,
+    "ast_hash": "b5303b6628438e134bc4de6f53ec9a48",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_12.png": {
+    "mtime": 1798767406.9175825,
+    "seen": 1798768480.7192926,
+    "ast_hash": "7c8622335d72b6b37c813ce71ba8a09a",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_13.png": {
+    "mtime": 1798767406.917652,
+    "seen": 1798768480.719294,
+    "ast_hash": "b3914817600d9a002718653b6e8c893e",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_131.png": {
+    "mtime": 1798767406.917616,
+    "seen": 1798768480.7192953,
+    "ast_hash": "6f033e7b9e9aa11b646073bae8db97ce",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_14.png": {
+    "mtime": 1798767406.917724,
+    "seen": 1798768480.7192967,
+    "ast_hash": "b39d581fb8949f9bd76ee655109ee64b",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_141.png": {
+    "mtime": 1798767406.9176884,
+    "seen": 1798768480.7192981,
+    "ast_hash": "18cebc8a380235ce8b834df824d82760",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_15.png": {
+    "mtime": 1798767406.9177709,
+    "seen": 1798768480.7192996,
+    "ast_hash": "6f20778565ac3d98a5fe6f326a8dc554",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_16.png": {
+    "mtime": 1798767406.9178164,
+    "seen": 1798768480.7193015,
+    "ast_hash": "d75ad361a70403d7f59fabad2f9bc510",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_17.png": {
+    "mtime": 1798767406.917905,
+    "seen": 1798768480.719303,
+    "ast_hash": "68cf8e5ccab4e6d3dd15036c001d767a",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_18.png": {
+    "mtime": 1798767406.9179447,
+    "seen": 1798768480.7193046,
+    "ast_hash": "b5cf2b6b7aa10014375591d8fb9c67a7",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_19.png": {
+    "mtime": 1798767406.918003,
+    "seen": 1798768480.719306,
+    "ast_hash": "f02b07c956020bceb321f8558b9414e6",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_2.png": {
+    "mtime": 1798767406.9183714,
+    "seen": 1798768480.7193074,
+    "ast_hash": "0ce47092a509fa18cc339847b9597b70",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_20.png": {
+    "mtime": 1798767406.9180446,
+    "seen": 1798768480.719309,
+    "ast_hash": "4cdd75b74023f3dee42f31e65010f1f4",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_21.png": {
+    "mtime": 1798767406.918083,
+    "seen": 1798768480.7193103,
+    "ast_hash": "1cb9754b4b0929831e9565058b818ed9",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_22.png": {
+    "mtime": 1798767406.918122,
+    "seen": 1798768480.7193122,
+    "ast_hash": "85e4c232a2061b5d127b98db52f73496",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_23.png": {
+    "mtime": 1798767406.918155,
+    "seen": 1798768480.7193136,
+    "ast_hash": "10845c26d2a4af7a7781fc6412c8e3b6",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_24.png": {
+    "mtime": 1798767406.9182003,
+    "seen": 1798768480.7193158,
+    "ast_hash": "12db9687d33f5b997ade97d082417e3d",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_25.png": {
+    "mtime": 1798767406.9182322,
+    "seen": 1798768480.7193172,
+    "ast_hash": "a920b64a3abacb778e970982a12de1f6",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_26.png": {
+    "mtime": 1798767406.9182587,
+    "seen": 1798768480.7193189,
+    "ast_hash": "5e40ec0629385a292e5df90f9fd7ec73",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_27.png": {
+    "mtime": 1798767406.9182858,
+    "seen": 1798768480.719325,
+    "ast_hash": "1c8a96cd2815aed6d5f318e1576a8492",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_28.png": {
+    "mtime": 1798767406.9183133,
+    "seen": 1798768480.7193274,
+    "ast_hash": "60b1a86d7016d4614d8078cd69dc7b10",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_29.png": {
+    "mtime": 1798767406.9183428,
+    "seen": 1798768480.7193294,
+    "ast_hash": "926ec8531d5a039c1abf1211b6cb6c35",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_3.png": {
+    "mtime": 1798767406.9187093,
+    "seen": 1798768480.719331,
+    "ast_hash": "f9f0a2d733d696d3a880504fc485b15e",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_30.png": {
+    "mtime": 1798767406.9184065,
+    "seen": 1798768480.7193332,
+    "ast_hash": "218b7d09328648eebe847a2df084fb52",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_31.png": {
+    "mtime": 1798767406.9184468,
+    "seen": 1798768480.7193346,
+    "ast_hash": "80cbf1dbf84b0db366492fb3f56a97dd",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_32.png": {
+    "mtime": 1798767406.9184687,
+    "seen": 1798768480.7193365,
+    "ast_hash": "7af1a6508bf115fde3721c2a3fef3c9f",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_33.png": {
+    "mtime": 1798767406.9185007,
+    "seen": 1798768480.7193382,
+    "ast_hash": "445aeccb7f5e8e731c59a83f44c649e8",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_34.png": {
+    "mtime": 1798767406.9185367,
+    "seen": 1798768480.71934,
+    "ast_hash": "2a0ff874f3b20f296a60e31090cfe5d9",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_35.png": {
+    "mtime": 1798767406.9185762,
+    "seen": 1798768480.7193415,
+    "ast_hash": "0a749e8c8a4cf7122df330678735fb65",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_36.png": {
+    "mtime": 1798767406.9186027,
+    "seen": 1798768480.7193437,
+    "ast_hash": "13a7c31d7f7e1ca9169ea7ae37fbb023",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_37.png": {
+    "mtime": 1798767406.918627,
+    "seen": 1798768480.7193453,
+    "ast_hash": "cd2116eb2a0a200780b8225a18860886",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_38.png": {
+    "mtime": 1798767406.918646,
+    "seen": 1798768480.7193472,
+    "ast_hash": "859eb8edef73319bdd7038cb5682a4e4",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_39.png": {
+    "mtime": 1798767406.9186597,
+    "seen": 1798768480.719349,
+    "ast_hash": "dbc7ee9b22003b24b8275f89db9bdc94",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_4.png": {
+    "mtime": 1798767406.919222,
+    "seen": 1798768480.7193534,
+    "ast_hash": "d15567ecf12f2a4ef5fa76adc870973b",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_40.png": {
+    "mtime": 1798767406.9187758,
+    "seen": 1798768480.7193549,
+    "ast_hash": "4e8ed24834eccff77b6cf941ed82ca75",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_41.png": {
+    "mtime": 1798767406.918802,
+    "seen": 1798768480.7193563,
+    "ast_hash": "3869beb914ee4c02280d57f1eee92e74",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_42.png": {
+    "mtime": 1798767406.9188607,
+    "seen": 1798768480.719358,
+    "ast_hash": "f8f2a9d3beb2886d6d7da5af7b0cc154",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_43.png": {
+    "mtime": 1798767406.9188972,
+    "seen": 1798768480.7193592,
+    "ast_hash": "c038cabfb0338aa5102b3ddfee63e3b1",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_44.png": {
+    "mtime": 1798767406.9189389,
+    "seen": 1798768480.719361,
+    "ast_hash": "5b1bfba1542385ef40652a5dda4267fd",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_45.png": {
+    "mtime": 1798767406.9189692,
+    "seen": 1798768480.7193623,
+    "ast_hash": "a9f1c7262141b99c95c6420ee4379096",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_46.png": {
+    "mtime": 1798767406.9189935,
+    "seen": 1798768480.719364,
+    "ast_hash": "ae9d2fd964cb261d4f29083cd1c56d73",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_47.png": {
+    "mtime": 1798767406.9190366,
+    "seen": 1798768480.7193656,
+    "ast_hash": "d9f80b31b2dab6e1cb827ee1a5695800",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_48.png": {
+    "mtime": 1798767406.9190784,
+    "seen": 1798768480.7193673,
+    "ast_hash": "55b6faec9994457b14ca9121bcb97193",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_49.png": {
+    "mtime": 1798767406.9191213,
+    "seen": 1798768480.719369,
+    "ast_hash": "8aa22a4c49cee95b2bc4fc61d2f0eba2",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_5.png": {
+    "mtime": 1798767406.9196382,
+    "seen": 1798768480.719371,
+    "ast_hash": "586590a46f45d686a6c28f7a7c234c71",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_50.png": {
+    "mtime": 1798767406.9192536,
+    "seen": 1798768480.7193725,
+    "ast_hash": "7b8bf72e955ce530c960356a554cb963",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_51.png": {
+    "mtime": 1798767406.9193,
+    "seen": 1798768480.719374,
+    "ast_hash": "b5d671df1dc91fa75b704bd3475daebb",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_52.png": {
+    "mtime": 1798767406.9193292,
+    "seen": 1798768480.7193754,
+    "ast_hash": "0eef2670db282d3ed823a9842f163bb1",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_53.png": {
+    "mtime": 1798767406.919367,
+    "seen": 1798768480.7193766,
+    "ast_hash": "cdca2cabe16d9c3fb9afa583eea6ad6f",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_54.png": {
+    "mtime": 1798767406.9194007,
+    "seen": 1798768480.7193785,
+    "ast_hash": "14ae0b527d001bdb1f4a814b7b0ff537",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_55.png": {
+    "mtime": 1798767406.9194424,
+    "seen": 1798768480.7193797,
+    "ast_hash": "7f0e35a503bb0f2b1604eef0fe9f8c3d",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_56.png": {
+    "mtime": 1798767406.9194865,
+    "seen": 1798768480.7193813,
+    "ast_hash": "e4d046b516634b1db709121a7871493e",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_57.png": {
+    "mtime": 1798767406.9195173,
+    "seen": 1798768480.7193825,
+    "ast_hash": "239f2fb57471920f59c48a54940f121b",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_58.png": {
+    "mtime": 1798767406.9195628,
+    "seen": 1798768480.7193837,
+    "ast_hash": "ad7db68373eca0467d93990c95eaee22",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_59.png": {
+    "mtime": 1798767406.9195905,
+    "seen": 1798768480.719385,
+    "ast_hash": "e4902b5e3ac69e5db33d9a9d19ac0e6c",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_6.png": {
+    "mtime": 1798767406.920047,
+    "seen": 1798768480.7193863,
+    "ast_hash": "20956c3e79a05fe01a7a8c947cb6e76e",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_60.png": {
+    "mtime": 1798767406.9197083,
+    "seen": 1798768480.719388,
+    "ast_hash": "9c16b9953ba27e4abf77806494a373ba",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_61.png": {
+    "mtime": 1798767406.9197426,
+    "seen": 1798768480.7193894,
+    "ast_hash": "a9aec81d811b6cc84ffeab0c41e3d2bf",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_62.png": {
+    "mtime": 1798767406.9197724,
+    "seen": 1798768480.7193904,
+    "ast_hash": "ec1614f84b009a48573a9c4ccd3083b9",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_63.png": {
+    "mtime": 1798767406.9198022,
+    "seen": 1798768480.7193918,
+    "ast_hash": "b7d85d0199231b109985e703f0f2c55c",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_64.png": {
+    "mtime": 1798767406.919857,
+    "seen": 1798768480.7193933,
+    "ast_hash": "bab06f8e6d2aa8644eda9433d1416de3",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_65.png": {
+    "mtime": 1798767406.9198744,
+    "seen": 1798768480.719395,
+    "ast_hash": "6c8dd24f2bdf0427aaa943b13fedbad9",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_66.png": {
+    "mtime": 1798767406.9199119,
+    "seen": 1798768480.719396,
+    "ast_hash": "32b0798a54e49c7ed7e1f81a534d6597",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_67.png": {
+    "mtime": 1798767406.9199305,
+    "seen": 1798768480.7193973,
+    "ast_hash": "5753bf5fe122d794e09b4b80d602af8d",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_68.png": {
+    "mtime": 1798767406.9199715,
+    "seen": 1798768480.7193995,
+    "ast_hash": "c4b7de8cd56be6a22e3a7dcab5ad86a8",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_69.png": {
+    "mtime": 1798767406.9200063,
+    "seen": 1798768480.7194004,
+    "ast_hash": "3f5c4261822dbd02183cd11c1b0057b5",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_7.png": {
+    "mtime": 1798767406.9204094,
+    "seen": 1798768480.719402,
+    "ast_hash": "ec2327d31774096e0efc55fbfd3677c8",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_70.png": {
+    "mtime": 1798767406.9200983,
+    "seen": 1798768480.7194037,
+    "ast_hash": "87842f1fa7278689832d6aef4600fd39",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_71.png": {
+    "mtime": 1798767406.9201334,
+    "seen": 1798768480.7194054,
+    "ast_hash": "a86d58357f532d05a8d3fbff8b877451",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_72.png": {
+    "mtime": 1798767406.9201696,
+    "seen": 1798768480.719407,
+    "ast_hash": "9981c253c8991588efa43c5dcb389a6b",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_73.png": {
+    "mtime": 1798767406.920198,
+    "seen": 1798768480.7194088,
+    "ast_hash": "1fb3579775e96a82b6f6909fe50d13b0",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_74.png": {
+    "mtime": 1798767406.9202168,
+    "seen": 1798768480.7194104,
+    "ast_hash": "73349d6abfb476a5fee767e592a7b1ab",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_75.png": {
+    "mtime": 1798767406.9202552,
+    "seen": 1798768480.7194126,
+    "ast_hash": "5d29a380f6621124302cb7577c929736",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_76.png": {
+    "mtime": 1798767406.9203155,
+    "seen": 1798768480.7194138,
+    "ast_hash": "c51dbae8308276502210c9bc2ac4c1d0",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_77.png": {
+    "mtime": 1798767406.920333,
+    "seen": 1798768480.7194157,
+    "ast_hash": "218c3b29d35cd20558ce1b2f622ba34e",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_78.png": {
+    "mtime": 1798767406.9203672,
+    "seen": 1798768480.7194178,
+    "ast_hash": "7277ad70f691babe93e5b10574a2bba2",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_79.png": {
+    "mtime": 1798767406.920392,
+    "seen": 1798768480.7194192,
+    "ast_hash": "ee52a2b2d4ac85d029a215b12c59a6b8",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_8.png": {
+    "mtime": 1798767406.9207609,
+    "seen": 1798768480.7194207,
+    "ast_hash": "4ea686d7a2e0d1dd0454c8710b08990c",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_80.png": {
+    "mtime": 1798767406.9204907,
+    "seen": 1798768480.719422,
+    "ast_hash": "c5ab2c171921b46bef3ebe42f46d4fbb",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_81.png": {
+    "mtime": 1798767406.9205291,
+    "seen": 1798768480.7194238,
+    "ast_hash": "73236f66ae4f8e04349852bc9605fc53",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_82.png": {
+    "mtime": 1798767406.9205568,
+    "seen": 1798768480.7194254,
+    "ast_hash": "45eebb8807898d8074c741a30e0afb27",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_83.png": {
+    "mtime": 1798767406.9205751,
+    "seen": 1798768480.719427,
+    "ast_hash": "aebf358b4b0f5d75d01845bc07bf5851",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_84.png": {
+    "mtime": 1798767406.9206169,
+    "seen": 1798768480.7194285,
+    "ast_hash": "03a1d0b171693ee8a3d0617a8a19b862",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_85.png": {
+    "mtime": 1798767406.9206486,
+    "seen": 1798768480.71943,
+    "ast_hash": "a23dabe2501635fcb6c22c130695ad4f",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_86.png": {
+    "mtime": 1798767406.9206648,
+    "seen": 1798768480.7194314,
+    "ast_hash": "246b73811330769cfcffcc06b0d8847f",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_87.png": {
+    "mtime": 1798767406.920695,
+    "seen": 1798768480.7194333,
+    "ast_hash": "59255dc7fc562428c44d670a7fcc9846",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_88.png": {
+    "mtime": 1798767406.9207132,
+    "seen": 1798768480.7194347,
+    "ast_hash": "bc79e5e986482113792e28832887ddfc",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_89.png": {
+    "mtime": 1798767406.9207413,
+    "seen": 1798768480.719436,
+    "ast_hash": "5fb325f85d0fb2ee10a9860c204f0915",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_9.png": {
+    "mtime": 1798767406.921137,
+    "seen": 1798768480.719438,
+    "ast_hash": "6f6fb0c68fe5f4ebcb4d32b6420598c0",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_90.png": {
+    "mtime": 1798767406.9208102,
+    "seen": 1798768480.7194395,
+    "ast_hash": "bca084f962884a6d0848626f2c498919",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_91.png": {
+    "mtime": 1798767406.920871,
+    "seen": 1798768480.7194412,
+    "ast_hash": "68e5f3866ed9f31b734cac045f829b79",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_92.png": {
+    "mtime": 1798767406.9209092,
+    "seen": 1798768480.7194424,
+    "ast_hash": "9e36ead7397b10c79fd180c379ea75d5",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_93.png": {
+    "mtime": 1798767406.9209394,
+    "seen": 1798768480.719444,
+    "ast_hash": "5a64bc5b7d00d95f6bb97696177876b2",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_94.png": {
+    "mtime": 1798767406.9209695,
+    "seen": 1798768480.7194455,
+    "ast_hash": "64529014b4a6e704db217c434fc7def1",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_95.png": {
+    "mtime": 1798767406.9210064,
+    "seen": 1798768480.7194474,
+    "ast_hash": "2e805ba96d2ae4db3721596d9e642aea",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_96.png": {
+    "mtime": 1798767406.9210339,
+    "seen": 1798768480.7194486,
+    "ast_hash": "21cd25ca11bfb595becae4230aa2dcfd",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_97.png": {
+    "mtime": 1798767406.9210696,
+    "seen": 1798768480.71945,
+    "ast_hash": "80a30bf6f4aaa7c8efffbb08ef1c51f8",
+    "semantic_hash": ""
+  },
+  "assets/faces/decal_98.png": {
+    "mtime": 1798767406.9211085,
+    "seen": 1798768480.7194517,
+    "ast_hash": "cc1e52e80659df310386854691902b80",
+    "semantic_hash": ""
+  },
+  "assets/faces/durrr.png": {
+    "mtime": 1798767406.9212182,
+    "seen": 1798768480.719453,
+    "ast_hash": "e3de89ad52d808612a874fc59117e644",
+    "semantic_hash": ""
+  },
+  "assets/faces/durrr1.png": {
+    "mtime": 1798767406.921185,
+    "seen": 1798768480.7194543,
+    "ast_hash": "0144a3952631b3f0fb3b2ea80374bf6d",
+    "semantic_hash": ""
+  },
+  "assets/faces/evil.png": {
+    "mtime": 1798759945.4803832,
+    "seen": 1798768480.7194557,
+    "ast_hash": "cb19842d3aa767dc4b47842922660fd5",
+    "semantic_hash": ""
+  },
+  "assets/faces/exciting.png": {
+    "mtime": 1798767406.9212415,
+    "seen": 1798768480.7194576,
+    "ast_hash": "9a7b8366186f45204fb64e3fa819e111",
+    "semantic_hash": ""
+  },
+  "assets/faces/eyesarewatching.png": {
+    "mtime": 1798767406.9212904,
+    "seen": 1798768480.7194588,
+    "ast_hash": "9dd8bed8141910da3307aa6a18c5522c",
+    "semantic_hash": ""
+  },
+  "assets/faces/flabbergasted.png": {
+    "mtime": 1798767406.9213202,
+    "seen": 1798768480.7194607,
+    "ast_hash": "5beffa9c35df17bac9f32dcf13756375",
+    "semantic_hash": ""
+  },
+  "assets/faces/flat.png": {
+    "mtime": 1798759945.4803832,
+    "seen": 1798768480.7194629,
+    "ast_hash": "27c78bf296f95a451c8bf03782f39e36",
+    "semantic_hash": ""
+  },
+  "assets/faces/flat_frown.png": {
+    "mtime": 1798759945.4803832,
+    "seen": 1798768480.7194645,
+    "ast_hash": "d7fb2cc73472ce2e79d434f77e3356bd",
+    "semantic_hash": ""
+  },
+  "assets/faces/flat_sweat.png": {
+    "mtime": 1798759945.4803832,
+    "seen": 1798768480.719466,
+    "ast_hash": "ba474d1d2e5ca8bf2190cc0d2606b879",
+    "semantic_hash": ""
+  },
+  "assets/faces/gentlemen.png": {
+    "mtime": 1798767406.9213374,
+    "seen": 1798768480.7194679,
+    "ast_hash": "b79c249a72823ed285b000003dfb7e07",
+    "semantic_hash": ""
+  },
+  "assets/faces/getoutofmyhead_2.png": {
+    "mtime": 1798767406.9215715,
+    "seen": 1798768480.7194695,
+    "ast_hash": "a0592b3c08ebb1c40c49939fe67c7987",
+    "semantic_hash": ""
+  },
+  "assets/faces/grandpa_sleep.png": {
+    "mtime": 1798759945.4803832,
+    "seen": 1798768480.7194717,
+    "ast_hash": "63aebd8ca9986d145bcc8c98ef716639",
+    "semantic_hash": ""
+  },
+  "assets/faces/granny.png": {
+    "mtime": 1798759945.4813862,
+    "seen": 1798768480.719473,
+    "ast_hash": "5e76fdfc0d762f66562caf2df634ae5d",
+    "semantic_hash": ""
+  },
+  "assets/faces/grind.png": {
+    "mtime": 1798767406.921604,
+    "seen": 1798768480.7194743,
+    "ast_hash": "ae410c27e88091ec9f9812521450b1ab",
+    "semantic_hash": ""
+  },
+  "assets/faces/happy.png": {
+    "mtime": 1798759945.4813862,
+    "seen": 1798768480.7194767,
+    "ast_hash": "018a46f95c3da156e8ba10e8b335b368",
+    "semantic_hash": ""
+  },
+  "assets/faces/heart_cat.png": {
+    "mtime": 1798759945.4813862,
+    "seen": 1798768480.7194784,
+    "ast_hash": "0c3c0510b1cb2e73001d785c55cbbc21",
+    "semantic_hash": ""
+  },
+  "assets/faces/heart_joy.png": {
+    "mtime": 1798759945.4813862,
+    "seen": 1798768480.7194796,
+    "ast_hash": "0bd0fbc27598319ee4d954e817a48b6b",
+    "semantic_hash": ""
+  },
+  "assets/faces/heart_laugh.png": {
+    "mtime": 1798759945.4813862,
+    "seen": 1798768480.719481,
+    "ast_hash": "d6b3290b3970ccb16478d2c700686a15",
+    "semantic_hash": ""
+  },
+  "assets/faces/i_c_2_my_left.png": {
+    "mtime": 1798767406.9216402,
+    "seen": 1798768480.719483,
+    "ast_hash": "93f2cefd1a23721ed27b1473d9077fca",
+    "semantic_hash": ""
+  },
+  "assets/faces/i_c_2_my_right.png": {
+    "mtime": 1798767406.9216833,
+    "seen": 1798768480.7194846,
+    "ast_hash": "4a29fa12a9aa29af3d12a13265436746",
+    "semantic_hash": ""
+  },
+  "assets/faces/idk.png": {
+    "mtime": 1798767406.9217203,
+    "seen": 1798768480.719486,
+    "ast_hash": "aa34d6ddd46c0ada9e81348ba433bc7e",
+    "semantic_hash": ""
+  },
+  "assets/faces/idontundersand.png": {
+    "mtime": 1798767406.9217372,
+    "seen": 1798768480.7194874,
+    "ast_hash": "e93cd64ff571bbf9d9c078608e7d159c",
+    "semantic_hash": ""
+  },
+  "assets/faces/insanity.png": {
+    "mtime": 1798767406.9217932,
+    "seen": 1798768480.7194893,
+    "ast_hash": "f6f58c853982dcac93a537d571a9830f",
+    "semantic_hash": ""
+  },
+  "assets/faces/joy.png": {
+    "mtime": 1798759945.4813862,
+    "seen": 1798768480.7194905,
+    "ast_hash": "1547bb94b1b1637c138100d077e2ede9",
+    "semantic_hash": ""
+  },
+  "assets/faces/lashes.png": {
+    "mtime": 1798759945.4813862,
+    "seen": 1798768480.7194924,
+    "ast_hash": "07ef007c12ae28859ce4b3e8c42e33c8",
+    "semantic_hash": ""
+  },
+  "assets/faces/lashes_joy.png": {
+    "mtime": 1798759945.4813862,
+    "seen": 1798768480.719494,
+    "ast_hash": "af2d91e688a4479eaca62695ba8934d8",
+    "semantic_hash": ""
+  },
+  "assets/faces/lashes_joy_pink.png": {
+    "mtime": 1798759945.4813862,
+    "seen": 1798768480.7194958,
+    "ast_hash": "0cefdcc465f71d935421cc7b0aaf4e6f",
+    "semantic_hash": ""
+  },
+  "assets/faces/lashes_pink.png": {
+    "mtime": 1798759945.4813862,
+    "seen": 1798768480.7194977,
+    "ast_hash": "5b291ef4a8889281c4ed341544d35192",
+    "semantic_hash": ""
+  },
+  "assets/faces/lashes_wow.png": {
+    "mtime": 1798759945.4813862,
+    "seen": 1798768480.719499,
+    "ast_hash": "7424715121a60eba95fcf48e5e122dc8",
+    "semantic_hash": ""
+  },
+  "assets/faces/laugh.png": {
+    "mtime": 1798759945.4813862,
+    "seen": 1798768480.7195008,
+    "ast_hash": "56afb78c1ebae6db8537cc4468eae1d9",
+    "semantic_hash": ""
+  },
+  "assets/faces/love.png": {
+    "mtime": 1798759945.4813862,
+    "seen": 1798768480.7195024,
+    "ast_hash": "cabe3d640b4e5ef3006802a91f96c4d6",
+    "semantic_hash": ""
+  },
+  "assets/faces/mememe.png": {
+    "mtime": 1798767406.9218302,
+    "seen": 1798768480.7195036,
+    "ast_hash": "f794f31b9cbc8dc95a76c2b28ba86dcc",
+    "semantic_hash": ""
+  },
+  "assets/faces/mindblown.png": {
+    "mtime": 1798767406.9218953,
+    "seen": 1798768480.719505,
+    "ast_hash": "80df8ec0f61169244d211429bf548cff",
+    "semantic_hash": ""
+  },
+  "assets/faces/mmm.png": {
+    "mtime": 1798767406.9219491,
+    "seen": 1798768480.719507,
+    "ast_hash": "7f05f57908fa1756233221b38a570aa8",
+    "semantic_hash": ""
+  },
+  "assets/faces/mou.png": {
+    "mtime": 1798767406.921982,
+    "seen": 1798768480.719509,
+    "ast_hash": "5378b6d30d35986111b7899a103291a0",
+    "semantic_hash": ""
+  },
+  "assets/faces/nerve1.png": {
+    "mtime": 1798767406.9220123,
+    "seen": 1798768480.7195106,
+    "ast_hash": "06fa82c156041f7e15703d10ecabc72a",
+    "semantic_hash": ""
+  },
+  "assets/faces/nervous.png": {
+    "mtime": 1798759945.4813862,
+    "seen": 1798768480.719512,
+    "ast_hash": "024df35803628081f2976ef9daed520c",
+    "semantic_hash": ""
+  },
+  "assets/faces/neutral.png": {
+    "mtime": 1798759945.4813862,
+    "seen": 1798768480.7195134,
+    "ast_hash": "ef94c45272b97c2c7593ad7df1cdb3d5",
+    "semantic_hash": ""
+  },
+  "assets/faces/nooo.png": {
+    "mtime": 1798767406.922038,
+    "seen": 1798768480.719515,
+    "ast_hash": "e00caa3a8a406437537bc0820d22bc29",
+    "semantic_hash": ""
+  },
+  "assets/faces/notright.png": {
+    "mtime": 1798767406.9220793,
+    "seen": 1798768480.7195168,
+    "ast_hash": "7d4ca66ec2167f5736a9e31431f6c2e4",
+    "semantic_hash": ""
+  },
+  "assets/faces/ooh.png": {
+    "mtime": 1798759945.4813862,
+    "seen": 1798768480.7195184,
+    "ast_hash": "5d7ef94646e6dc454135c2cab447d782",
+    "semantic_hash": ""
+  },
+  "assets/faces/openly.png": {
+    "mtime": 1798767406.9221308,
+    "seen": 1798768480.7195199,
+    "ast_hash": "59e43eb1280287c8094acafa6e6f132c",
+    "semantic_hash": ""
+  },
+  "assets/faces/pack_sheet.jpg": {
+    "mtime": 1798768448.2407002,
+    "seen": 1798768480.7195222,
+    "ast_hash": "152a78de9e8fdb7612b45f34e16352df",
+    "semantic_hash": ""
+  },
+  "assets/faces/panic.png": {
+    "mtime": 1798759945.4813862,
+    "seen": 1798768480.719524,
+    "ast_hash": "f830f7e935393bb5683679e94f9bf09b",
+    "semantic_hash": ""
+  },
+  "assets/faces/robloxsmile.png": {
+    "mtime": 1798767406.9221647,
+    "seen": 1798768480.7195253,
+    "ast_hash": "f0f647038701693b92436d7596eb6ca6",
+    "semantic_hash": ""
+  },
+  "assets/faces/scared.png": {
+    "mtime": 1798759945.4813862,
+    "seen": 1798768480.719527,
+    "ast_hash": "0e72bb9e91428b6f87117592d17cc6ea",
+    "semantic_hash": ""
+  },
+  "assets/faces/shocked.png": {
+    "mtime": 1798759945.4813862,
+    "seen": 1798768480.7195282,
+    "ast_hash": "3baebf67f88fa5e685d3df6b0148355e",
+    "semantic_hash": ""
+  },
+  "assets/faces/shy.png": {
+    "mtime": 1798759945.4853864,
+    "seen": 1798768480.7195296,
+    "ast_hash": "1fc464817f7f0cd2b8db10eff0d0c69a",
+    "semantic_hash": ""
+  },
+  "assets/faces/sick.png": {
+    "mtime": 1798759945.4853864,
+    "seen": 1798768480.7195313,
+    "ast_hash": "ca431ba33bfc691de81ccf4478a86460",
+    "semantic_hash": ""
+  },
+  "assets/faces/sideteeth.png": {
+    "mtime": 1798767406.922242,
+    "seen": 1798768480.7195325,
+    "ast_hash": "f0f6be5f259fb4cf993ce38b35da185b",
+    "semantic_hash": ""
+  },
+  "assets/faces/sideteeth1.png": {
+    "mtime": 1798767406.9221954,
+    "seen": 1798768480.719534,
+    "ast_hash": "20607066dd85305574449ebeb0e28bec",
+    "semantic_hash": ""
+  },
+  "assets/faces/sleepy.png": {
+    "mtime": 1798759945.4853864,
+    "seen": 1798768480.7195354,
+    "ast_hash": "efb0809569c38f8361f6e47f3ab29ea4",
+    "semantic_hash": ""
+  },
+  "assets/faces/smile.png": {
+    "mtime": 1798759945.4853864,
+    "seen": 1798768480.7195368,
+    "ast_hash": "d8e44e9b957ab78e0c4e9505ac53c0d8",
+    "semantic_hash": ""
+  },
+  "assets/faces/smirk.png": {
+    "mtime": 1798759945.4853864,
+    "seen": 1798768480.719538,
+    "ast_hash": "c8b7f29aa0c63a99cb986852d72aa86f",
+    "semantic_hash": ""
+  },
+  "assets/faces/smug.png": {
+    "mtime": 1798759945.4853864,
+    "seen": 1798768480.7195396,
+    "ast_hash": "b8bbd0bcbbf18bd10829d0723e838fc6",
+    "semantic_hash": ""
+  },
+  "assets/faces/snooze.png": {
+    "mtime": 1798767406.9222882,
+    "seen": 1798768480.719541,
+    "ast_hash": "a378c5f6bef97df0a5c523e8d4f1dbb8",
+    "semantic_hash": ""
+  },
+  "assets/faces/stunned.png": {
+    "mtime": 1798759945.4853864,
+    "seen": 1798768480.7195427,
+    "ast_hash": "605c049dc5cfabe22600764a996d5d37",
+    "semantic_hash": ""
+  },
+  "assets/faces/sus.png": {
+    "mtime": 1798767406.922316,
+    "seen": 1798768480.7195442,
+    "ast_hash": "40ff8d96f248bf9711148eb4d32e2cbc",
+    "semantic_hash": ""
+  },
+  "assets/faces/talk.png": {
+    "mtime": 1798759945.4853864,
+    "seen": 1798768480.7195456,
+    "ast_hash": "374a5c030aedd0f1d2576f55292a7acf",
+    "semantic_hash": ""
+  },
+  "assets/faces/teeth.png": {
+    "mtime": 1798767406.9223647,
+    "seen": 1798768480.7195466,
+    "ast_hash": "49be85cb2e8c82b4d2de949103103f2a",
+    "semantic_hash": ""
+  },
+  "assets/faces/thebrain.png": {
+    "mtime": 1798767406.922417,
+    "seen": 1798768480.7195485,
+    "ast_hash": "45ef51f48e9edf10fdcec9562141ce2d",
+    "semantic_hash": ""
+  },
+  "assets/faces/tongue.png": {
+    "mtime": 1798767406.922443,
+    "seen": 1798768480.7195494,
+    "ast_hash": "12daf5e43efd3c2d741a7d34334b3a92",
+    "semantic_hash": ""
+  },
+  "assets/faces/unamused.png": {
+    "mtime": 1798759945.4853864,
+    "seen": 1798768480.7195513,
+    "ast_hash": "17541a0969cf04d95adc6edf3f98bc95",
+    "semantic_hash": ""
+  },
+  "assets/faces/yawn.png": {
+    "mtime": 1798767406.9224706,
+    "seen": 1798768480.7195525,
+    "ast_hash": "0b0438dc0325d9fe61041b1f3316ddcd",
+    "semantic_hash": ""
+  },
+  "assets/faces/young_wink.png": {
+    "mtime": 1798759945.4853864,
+    "seen": 1798768480.719554,
+    "ast_hash": "a35f0e905bd67b2ec96177cae39fef73",
+    "semantic_hash": ""
+  },
+  "assets/faces/zigzag.png": {
+    "mtime": 1798767406.922496,
+    "seen": 1798768480.7195554,
+    "ast_hash": "26488571c6195c7814ef75d58089f8e5",
+    "semantic_hash": ""
+  },
+  "assets/fx/star.png": {
+    "mtime": 1798759945.4892364,
+    "seen": 1798768480.7195566,
+    "ast_hash": "edb72eef319dc3ba4a804a1f26a0c3cc",
+    "semantic_hash": ""
+  },
+  "assets/models/burger/meshpart_diff.png": {
+    "mtime": 1798759945.4904838,
+    "seen": 1798768480.719558,
+    "ast_hash": "2edf4ea974c80e4669738cb3ef8497e7",
+    "semantic_hash": ""
+  },
+  "assets/models/cola/handle_diff.png": {
+    "mtime": 1798759945.4907408,
+    "seen": 1798768480.7195597,
+    "ast_hash": "b205cf163a883ff0e836ea1fc96fea5b",
+    "semantic_hash": ""
+  },
+  "assets/models/guest_female/handle_diff.png": {
+    "mtime": 1798759945.4915316,
+    "seen": 1798768480.7195606,
+    "ast_hash": "7d8cd4aa1aa84091561c26da17f5fa8e",
+    "semantic_hash": ""
+  },
+  "assets/models/guest_female/right_leg_diff.png": {
+    "mtime": 1798759945.4915316,
+    "seen": 1798768480.7195623,
+    "ast_hash": "d84c418a87353449c8f2a738e723479f",
+    "semantic_hash": ""
+  },
+  "assets/models/guest_male/handle_diff.png": {
+    "mtime": 1798759945.4927099,
+    "seen": 1798768480.7195635,
+    "ast_hash": "434d83d7341b8c3455efdaa54347e9ac",
+    "semantic_hash": ""
+  },
+  "assets/models/guest_male/right_leg_diff.png": {
+    "mtime": 1798759945.4927099,
+    "seen": 1798768480.7195652,
+    "ast_hash": "79b5c51ba1015312cf62b70c4fcbdba2",
+    "semantic_hash": ""
+  },
+  "assets/props/basketball.jpg": {
+    "mtime": 1798759945.4933863,
+    "seen": 1798768480.7195668,
+    "ast_hash": "05de1cdd874b614e8d3b7928ddb992e3",
+    "semantic_hash": ""
+  },
+  "assets/props/wall_crack.png": {
+    "mtime": 1798759945.5013862,
+    "seen": 1798768480.719568,
+    "ast_hash": "37c0425cc0dcc0172d441c1f7094693f",
+    "semantic_hash": ""
+  },
+  "assets/props/wall_crack_n.png": {
+    "mtime": 1798759945.5053864,
+    "seen": 1798768480.7195697,
+    "ast_hash": "9f24b6304be4fbae480886e190581287",
+    "semantic_hash": ""
+  },
+  "assets/textures/floor_albedo.jpg": {
+    "mtime": 1798763539.881783,
+    "seen": 1798768480.7195714,
+    "ast_hash": "81547ae057349e58cf6951acb7a60a00",
+    "semantic_hash": ""
+  },
+  "assets/textures/floor_normal.jpg": {
+    "mtime": 1798763539.9158375,
+    "seen": 1798768480.7195725,
+    "ast_hash": "76c19b2fc7c3f7f76650904e536d3bb6",
+    "semantic_hash": ""
+  },
+  "assets/textures/floor_orm.jpg": {
+    "mtime": 1798763539.9518375,
+    "seen": 1798768480.719574,
+    "ast_hash": "f28a9f50b389518ef07afb1571894aab",
+    "semantic_hash": ""
+  },
+  "assets/textures/plaster_albedo.jpg": {
+    "mtime": 1798763540.4358375,
+    "seen": 1798768480.7195754,
+    "ast_hash": "bc9c9a5f37bf044c513cc7b13f47cac8",
+    "semantic_hash": ""
+  },
+  "assets/textures/plaster_normal.jpg": {
+    "mtime": 1798763540.4643219,
+    "seen": 1798768480.7195766,
+    "ast_hash": "ff546d6333e93e0947736d4e5b79ef1e",
+    "semantic_hash": ""
+  },
+  "assets/textures/plaster_orm.jpg": {
+    "mtime": 1798763540.4980924,
+    "seen": 1798768480.7195776,
+    "ast_hash": "98316dbf167d882ac11b9a0f5d0ea9b5",
+    "semantic_hash": ""
+  },
+  "assets/textures/wood_albedo.jpg": {
+    "mtime": 1798763540.7962818,
+    "seen": 1798768480.7195792,
+    "ast_hash": "bd12d9a20403c32e54cf8130800c1496",
+    "semantic_hash": ""
+  },
+  "assets/textures/wood_normal.jpg": {
+    "mtime": 1798763540.8438375,
+    "seen": 1798768480.7195804,
+    "ast_hash": "3d6477f9ae0a36f57db33c4bba7e1e2a",
+    "semantic_hash": ""
+  },
+  "assets/textures/wood_orm.jpg": {
+    "mtime": 1798763540.8873158,
+    "seen": 1798768480.7195818,
+    "ast_hash": "35f41c75f772faa25b5290cd8eabf691",
+    "semantic_hash": ""
+  },
+  "shorts/bedroom/sheet.jpg": {
+    "mtime": 1798759945.5293863,
+    "seen": 1798768480.7195876,
+    "ast_hash": "9a44605298d93f20496e3abd168b9bf2",
+    "semantic_hash": ""
+  },
+  "shorts/classroom/sheet.jpg": {
+    "mtime": 1798759945.5316923,
+    "seen": 1798768480.7195907,
+    "ast_hash": "36debf60a6211ec8eb95cb5585ce5130",
+    "semantic_hash": ""
+  },
+  "shorts/hair-test/hair-sizes.jpg": {
+    "mtime": 1798759945.6413863,
+    "seen": 1798768480.719592,
+    "ast_hash": "ebb8a4a0be256a0da4b6bd019775e2ab",
+    "semantic_hash": ""
+  },
+  "shorts/handsome-grandpa/exam_100.png": {
+    "mtime": 1798759945.6445334,
+    "seen": 1798768480.7195938,
+    "ast_hash": "a48653c266a7af99f02e3214436aa395",
+    "semantic_hash": ""
+  },
+  "shorts/handsome-grandpa/exam_blank.png": {
+    "mtime": 1798759945.6445334,
+    "seen": 1798768480.719595,
+    "ast_hash": "b7fec4175e033695362b3a12ba64e342",
+    "semantic_hash": ""
+  },
+  "shorts/handsome-grandpa/heart.png": {
+    "mtime": 1798759945.6573863,
+    "seen": 1798768480.7195966,
+    "ast_hash": "acdfd886eae8dfc24b1db34537d5becf",
+    "semantic_hash": ""
+  },
+  "shorts/handsome-grandpa/photo.png": {
+    "mtime": 1798759945.6613863,
+    "seen": 1798768480.7195983,
+    "ast_hash": "83759e54b2fc258f2be87491ea7ab34e",
+    "semantic_hash": ""
+  },
+  "shorts/handsome-grandpa/question.png": {
+    "mtime": 1798759945.6613863,
+    "seen": 1798768480.7195997,
+    "ast_hash": "23e18758f67afbc49a0ef9e716f792ad",
+    "semantic_hash": ""
+  },
+  "shorts/handsome-grandpa/sparkle.png": {
+    "mtime": 1798759945.6613863,
+    "seen": 1798768480.7196012,
+    "ast_hash": "a6a6d108e7e99ae94fe551aa36e0920a",
+    "semantic_hash": ""
+  },
+  "shorts/handsome-grandpa/z.png": {
+    "mtime": 1798759945.6613863,
+    "seen": 1798768480.7196026,
+    "ast_hash": "d5445585b9a21531862f833ed4019687",
+    "semantic_hash": ""
+  },
+  "shorts/homework-intro/bro_homework.png": {
+    "mtime": 1798759945.6653862,
+    "seen": 1798768480.719604,
+    "ast_hash": "e0bcf7e27c7cd1c1eb297e103f927ae6",
+    "semantic_hash": ""
+  },
+  "shorts/homework-intro/bro_homework_src.png": {
+    "mtime": 1798759945.6653862,
+    "seen": 1798768480.7196054,
+    "ast_hash": "6d70a93ce5914a367fa9ae7b9e13561d",
+    "semantic_hash": ""
+  },
+  "shorts/homework-intro/extra_page.png": {
+    "mtime": 1798759945.6693861,
+    "seen": 1798768480.7196069,
+    "ast_hash": "81cf5f867d918edc1f07366cbc5c17aa",
+    "semantic_hash": ""
+  },
+  "shorts/homework-intro/homework.png": {
+    "mtime": 1798759945.6853862,
+    "seen": 1798768480.7196085,
+    "ast_hash": "20cfc3e06366cbe224a9cb9a279e133c",
+    "semantic_hash": ""
+  },
+  "shorts/homework-intro/homework_src.png": {
+    "mtime": 1798759945.6893864,
+    "seen": 1798768480.7196095,
+    "ast_hash": "99f93bf884c5ca8cfca9597be98d9332",
+    "semantic_hash": ""
+  },
+  "shorts/homework-intro/lined_page.png": {
+    "mtime": 1798759945.6893864,
+    "seen": 1798768480.7196112,
+    "ast_hash": "a63b5ba8ea9f5a64e50b3e64c9b997cf",
+    "semantic_hash": ""
+  },
+  "shorts/homework-intro/preview.jpg": {
+    "mtime": 1798759945.6893864,
+    "seen": 1798768480.719612,
+    "ast_hash": "15fc93d23af2a9d4227fba4b17f0063f",
+    "semantic_hash": ""
+  },
+  "shorts/outfits-test/sheet.jpg": {
+    "mtime": 1798759945.6945238,
+    "seen": 1798768480.7196136,
+    "ast_hash": "b4f87e2f682178b56bfd5d8560e405e2",
+    "semantic_hash": ""
+  },
+  "shorts/the-button/accessories-preview.jpg": {
+    "mtime": 1798759945.699811,
+    "seen": 1798768480.7196147,
+    "ast_hash": "74e4f68436cf4eb979e0da7d81128a24",
+    "semantic_hash": ""
+  },
+  "shorts/the-button/faces-preview.jpg": {
+    "mtime": 1798759945.7027924,
+    "seen": 1798768480.7196162,
+    "ast_hash": "9e5b69efd65a4094aa6b0a3da16007be",
+    "semantic_hash": ""
+  },
+  "shorts/the-button/hair-preview.jpg": {
+    "mtime": 1798759945.7027924,
+    "seen": 1798768480.719618,
+    "ast_hash": "648b10e2045b5e7bab583b04f5bf6a8e",
+    "semantic_hash": ""
+  },
+  "shorts/the-button/hats-preview.jpg": {
+    "mtime": 1798759945.7027924,
+    "seen": 1798768480.7196233,
+    "ast_hash": "fc795d1749aa44b6fe9dd1543e1359cf",
+    "semantic_hash": ""
+  },
+  "shorts/the-button/scarf-preview.jpg": {
+    "mtime": 1798759945.7027924,
+    "seen": 1798768480.7196245,
+    "ast_hash": "00379ad70f5babac821e36726d67524b",
+    "semantic_hash": ""
+  },
+  "shorts/the-button/sets-preview.jpg": {
+    "mtime": 1798759945.7027924,
+    "seen": 1798768480.719626,
+    "ast_hash": "a5177408cf4f1f66417010e4b0226be5",
+    "semantic_hash": ""
+  },
+  "shorts/bedroom/bedroom.mp4": {
+    "mtime": 1798759945.5253863,
+    "seen": 1798768480.7196274,
+    "ast_hash": "722fb2851c1e82d59155669e7c5aaa11",
+    "semantic_hash": ""
+  },
+  "shorts/dark-hall/dark-hall.mp4": {
+    "mtime": 1798765673.607914,
+    "seen": 1798768480.719629,
+    "ast_hash": "2019f6a2ab623e538d593680fe705b63",
+    "semantic_hash": ""
+  },
+  "shorts/dining-room/dining-room.mp4": {
+    "mtime": 1798759945.5333862,
+    "seen": 1798768480.719631,
+    "ast_hash": "9bfb0440f3c02c828150133937dc1179",
+    "semantic_hash": ""
+  },
+  "shorts/family-sneeze/explosion.mp4": {
+    "mtime": 1798759945.5613863,
+    "seen": 1798768480.7196329,
+    "ast_hash": "8827a7647846ae61ca0061e4a03dbc3c",
+    "semantic_hash": ""
+  },
+  "shorts/family-sneeze/family-sneeze.mp4": {
+    "mtime": 1798759945.5933862,
+    "seen": 1798768480.7196338,
+    "ast_hash": "b99d9c0ce6a95af3c19eb6b1e61f4341",
+    "semantic_hash": ""
+  },
+  "shorts/family-sneeze/sounds/brother.mp3": {
+    "mtime": 1798759945.5973864,
+    "seen": 1798768480.719635,
+    "ast_hash": "58d05cedc7fab42ea315b2faf45ff7e5",
+    "semantic_hash": ""
+  },
+  "shorts/family-sneeze/sounds/dad.mp3": {
+    "mtime": 1798759945.5973864,
+    "seen": 1798768480.7196362,
+    "ast_hash": "951cdf4259d7bad860316af063404ad5",
+    "semantic_hash": ""
+  },
+  "shorts/family-sneeze/sounds/dad_inhale_user.wav": {
+    "mtime": 1798759945.5973864,
+    "seen": 1798768480.7196374,
+    "ast_hash": "b07c363e033ae642937ffacfff9d317c",
+    "semantic_hash": ""
+  },
+  "shorts/family-sneeze/sounds/impact.mp3": {
+    "mtime": 1798759945.5973864,
+    "seen": 1798768480.7196386,
+    "ast_hash": "aabbca48017f23267306b2eec79a23c1",
+    "semantic_hash": ""
+  },
+  "shorts/family-sneeze/sounds/inhale.mp3": {
+    "mtime": 1798759945.5973864,
+    "seen": 1798768480.7196398,
+    "ast_hash": "ae06142ca2389caf8e434850d92551d4",
+    "semantic_hash": ""
+  },
+  "shorts/family-sneeze/sounds/mom.mp3": {
+    "mtime": 1798759945.5973864,
+    "seen": 1798768480.7196407,
+    "ast_hash": "1cc56f39aa0a7d8496746ea3898b42bb",
+    "semantic_hash": ""
+  },
+  "shorts/family-sneeze/sounds/sister.mp3": {
+    "mtime": 1798759945.5973864,
+    "seen": 1798768480.719643,
+    "ast_hash": "944ed826cfd83cb003d66cf2cb78677d",
+    "semantic_hash": ""
+  },
+  "shorts/gneef-test/gneef-test.mp4": {
+    "mtime": 1798759945.6013863,
+    "seen": 1798768480.7196443,
+    "ast_hash": "8de6648abcbff72ac49da7a946c5c2b3",
+    "semantic_hash": ""
+  },
+  "shorts/grandma-photo/grandma-photo.mp4": {
+    "mtime": 1798759945.6293862,
+    "seen": 1798768480.7196457,
+    "ast_hash": "5ce9fe3880b55399135175d9b93bf700",
+    "semantic_hash": ""
+  },
+  "shorts/grandma-photo/song.mp3": {
+    "mtime": 1798759945.6413863,
+    "seen": 1798768480.719647,
+    "ast_hash": "f822e758a611ec1125c741b659e6f53e",
+    "semantic_hash": ""
+  },
+  "shorts/handsome-grandpa/handsome-grandpa.mp4": {
+    "mtime": 1798759945.6573863,
+    "seen": 1798768480.7196486,
+    "ast_hash": "7d69958942f877e2f3ffc4fe1db37c07",
+    "semantic_hash": ""
+  },
+  "shorts/handsome-grandpa/song.mp3": {
+    "mtime": 1798759945.6613863,
+    "seen": 1798768480.7196496,
+    "ast_hash": "f822e758a611ec1125c741b659e6f53e",
+    "semantic_hash": ""
+  },
+  "shorts/homework-intro/homework-intro.mp4": {
+    "mtime": 1798759945.6853862,
+    "seen": 1798768480.719651,
+    "ast_hash": "0115a1e16c7caaf6cfba30f27fa7a9a9",
+    "semantic_hash": ""
+  },
+  "shorts/sample/sample.mp4": {
+    "mtime": 1798759945.6945238,
+    "seen": 1798768480.7196524,
+    "ast_hash": "4fe34f586d3b58ecd77d827e2f16b856",
+    "semantic_hash": ""
+  },
+  "shorts/sample/song.wav": {
+    "mtime": 1798759945.6978219,
+    "seen": 1798768480.7196536,
+    "ast_hash": "154499d3947614fb3e8b476d524e7799",
+    "semantic_hash": ""
+  },
+  "shorts/test/test.mp4": {
+    "mtime": 1798759945.699811,
+    "seen": 1798768480.7196548,
+    "ast_hash": "e612ba6226fff396a2fec31767942757",
+    "semantic_hash": ""
+  },
+  "shorts/the-button/the-button-6s.mp4": {
+    "mtime": 1798759945.7053862,
+    "seen": 1798768480.719656,
+    "ast_hash": "ff178e429a284eb6d1302b715ce4e960",
+    "semantic_hash": ""
+  },
+  "shorts/the-button/the-button.mp4": {
+    "mtime": 1798759945.7773862,
+    "seen": 1798768480.719657,
+    "ast_hash": "090083ddda2334756ab7425a98968b90",
+    "semantic_hash": ""
+  },
+  "package-lock.json": {
+    "mtime": 1798762207.0907025,
+    "seen": 1798768480.7196581,
+    "ast_hash": "673935e7f6f795ce04e471e7c5006a1d",
+    "semantic_hash": ""
+  }
+}
