@@ -508,11 +508,18 @@ class Character {
     const hb = this.hipBase || (this.hipBase = { l: J.lhip.position.clone(), r: J.rhip.position.clone() });
     J.lhip.position.set(hb.l.x, hb.l.y + (p.lLegY || 0), hb.l.z + (p.lLegZ || 0));
     J.rhip.position.set(hb.r.x, hb.r.y + (p.rLegY || 0), hb.r.z + (p.rLegZ || 0));
+    // "plant" (0..1): the body twists, leans and tilts at the waist; the legs keep standing as if it didn't
+    J.root.position.x = J.root.position.z = 0;
+    if (p.plant > 0) {
+      const R = Quaternion.Slerp(Quaternion.Identity(), J.root.rotationQuaternion, p.plant), inv = R.conjugate(), w = new Vector3(0, PIVOT.lhip[1] - PIVOT.root[1], 0);
+      J.root.position.addInPlace(w.subtract(w.applyRotationQuaternion(R)));
+      for (const h of [J.lhip, J.rhip]) { h.position = w.add(h.position.subtract(w).applyRotationQuaternion(inv)); h.rotationQuaternion = inv.multiply(h.rotationQuaternion); }
+    }
   }
 }
 
 // ---------- Animation presets ----------
-const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRoll', 'lArmP', 'lArmR', 'rArmP', 'rArmR', 'lLegP', 'lLegR', 'rLegP', 'rLegR', 'lLegY', 'lLegZ', 'rLegY', 'rLegZ', 'lArmT', 'rArmT', 'rArmX', 'rArmY', 'rArmZ', 'lArmX', 'lArmY', 'lArmZ'];
+const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRoll', 'lArmP', 'lArmR', 'rArmP', 'rArmR', 'lLegP', 'lLegR', 'rLegP', 'rLegR', 'lLegY', 'lLegZ', 'rLegY', 'rLegZ', 'lArmT', 'rArmT', 'rArmX', 'rArmY', 'rArmZ', 'lArmX', 'lArmY', 'lArmZ', 'plant'];
 const pose = (o = {}) => Object.fromEntries(KEYS.map(k => [k, o[k] || 0]));
 const S = Math.sin, PI = Math.PI;
 
@@ -525,7 +532,7 @@ const KEYS_ANIM = (t, d, a) => { // "keys": [{ t (s into the action), ease, any 
   let i = 0; while (i + 1 < ks.length && ks[i + 1].t <= t) i++;
   const p = ks[i], q = ks[i + 1] || p, u = q === p ? 0 : (EASE[q.ease] || quadIO)(Math.min(1, Math.max(0, (t - p.t) / Math.max(1e-3, q.t - p.t))));
   const o = Object.fromEntries(KEYS.map(k => [k, p[k] + (q[k] - p[k]) * u]));
-  const br = a.breathe ?? 1; o.rootY += 0.02 * br * S(t * 2.4); o.headPitch += 0.015 * br * S(t * 1.6); o.lArmP += 0.015 * br * S(t * 2.1); o.rArmP += 0.015 * br * S(t * 2.1 + 0.4); return o;
+  const br = a.breathe ?? 1; o.rootY += 0.02 * br * (1 - o.plant) * S(t * 2.4); o.headPitch += 0.015 * br * S(t * 1.6); o.lArmP += 0.015 * br * S(t * 2.1); o.rArmP += 0.015 * br * S(t * 2.1 + 0.4); return o;
 };
 export const ANIMS = {
   keys: KEYS_ANIM,
@@ -825,11 +832,11 @@ function drawSkitText(g, t) {
   const sh = (fn) => { g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 8; g.shadowOffsetY = 2; fn(); g.shadowColor = 'transparent'; };
   g.save(); g.textBaseline = 'middle'; g.fillStyle = '#FFFFFF';
   if (S_.title) {
-    g.textAlign = 'center'; g.font = '800 46px Montserrat';
+    g.textAlign = 'center'; const tz = S_.titleSize ?? 46; g.font = `800 ${tz}px Montserrat`;
     const words = S_.title.split(' '), rows = []; let cur = '';
-    for (const w of words) { const n = cur ? cur + ' ' + w : w; if (g.measureText(n).width > 640 && cur) { rows.push(cur); cur = w; } else cur = n; }
+    for (const w of words) { const n = cur ? cur + ' ' + w : w; if (g.measureText(n).width > 640 * tz / 46 && cur) { rows.push(cur); cur = w; } else cur = n; }
     rows.push(cur); if (S_.title.includes('\n')) rows.splice(0, rows.length, ...S_.title.split('\n'));   // your own line breaks
-    rows.forEach((r, k) => sh(() => g.fillText(r, W / 2, H * 0.085 + k * 56)));
+    rows.forEach((r, k) => sh(() => g.fillText(r, W / 2, H * 0.085 + k * tz * 1.217)));
   }
   for (const l of LABELS) if (t >= l.start && t < l.end) { g.textAlign = 'left'; g.font = '800 54px Montserrat'; sh(() => g.fillText(l.text, W * 0.075, H * 0.19)); }
   if (S_.watermark) { g.textAlign = 'right'; g.font = '800 26px Montserrat'; g.globalAlpha = 0.85; sh(() => g.fillText(S_.watermark, W * 0.95, H * 0.94)); }
@@ -1079,9 +1086,26 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   scene.clearColor = Color4.FromColor3(skyBot);
   // sky dome with vertex-colour gradient
   const sky = B.MeshBuilder.CreateSphere('sky', { diameter: 800, segments: 24, sideOrientation: B.Mesh.DOUBLESIDE }, scene);
-  const sp = sky.getVerticesData('position'), col = [];
-  for (let i = 0; i < sp.length; i += 3) { const h = Math.min(1, Math.max(0, sp[i + 1] / 400 * 1.6)); const c = Color3.Lerp(skyBot, skyTop, h); col.push(c.r, c.g, c.b, 1); }
-  sky.setVerticesData('color', col);
+  const paintSky = ([top, bot]) => { // the dome's gradient and the fog; also per shot: a shot's "light": { "sky": [top, horizon] }
+    const a = Color3.FromHexString(top), b = Color3.FromHexString(bot), sp = sky.getVerticesData('position'), col = [];
+    for (let i = 0; i < sp.length; i += 3) { const h = Math.min(1, Math.max(0, sp[i + 1] / 400 * 1.6)); const c = Color3.Lerp(b, a, h); col.push(c.r, c.g, c.b, 1); }
+    sky.setVerticesData('color', col); scene.clearColor = Color4.FromColor3(b); scene.fogColor = b;
+  };
+  // "skyImage": a painted panorama (tools/make_sky.py) in "environment" or in a shot's "light", on a dome of its own in front of the plain one;
+  // u = once round, left to right from inside, -z in the middle; v = elevation 80 deg (top) to -10 deg. The horizon colour stays "sky"[1] (fog).
+  const pano = {};
+  for (const url of new Set([env.skyImage, ...(script.shots || []).map(s => s.light?.skyImage)].filter(Boolean))) {
+    const nu = 96, nv = 40, P = [], U = [], I = [], m = new B.Mesh('sky', scene), vd = new B.VertexData(), mt = new B.StandardMaterial('skyPano', scene);
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+      const u = i / nu, el = (80 - 90 * j / nv) * Math.PI / 180, az = (u - 0.5) * 2 * Math.PI; P.push(390 * Math.cos(el) * Math.sin(az), 390 * Math.sin(el), -390 * Math.cos(el) * Math.cos(az)); U.push(u, j / nv);
+    }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const q = j * (nu + 1) + i; I.push(q, q + 1, q + nu + 1, q + 1, q + nu + 2, q + nu + 1); }
+    vd.positions = P; vd.uvs = U; vd.indices = I; vd.normals = P.map(v => -v / 390); vd.applyToMesh(m);
+    const tx = new B.Texture(url, scene, false, false, B.Texture.TRILINEAR_SAMPLINGMODE); tx.wrapV = B.Texture.CLAMP_ADDRESSMODE;
+    mt.disableLighting = true; mt.diffuseColor = mt.specularColor = Color3.Black(); mt.emissiveColor = Color3.Black(); tx.level = env.skyLevel ?? 1.25; mt.emissiveTexture = tx; mt.fogEnabled = false; mt.backFaceCulling = false; m.material = mt; m.infiniteDistance = true; m.setEnabled(false); pano[url] = m;
+  }
+  const showPano = (url) => { for (const k in pano) pano[k].setEnabled(k === url); };
+  paintSky(env.sky); showPano(env.skyImage); SKY = { paint: (l) => { paintSky(l?.sky || env.sky); showPano(l?.skyImage || env.skyImage); } };
   const skyMat = new B.StandardMaterial('skyMat', scene);
   skyMat.disableLighting = true; skyMat.emissiveColor = Color3.White(); skyMat.fogEnabled = false; skyMat.backFaceCulling = false;
   sky.material = skyMat; sky.infiniteDistance = true;
@@ -1117,7 +1141,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   };
   (L.practical || []).forEach((l, i) => mkPoint(l.offset.map((v, k) => v + (c0[k] || 0)), l, i));
   (script.lights || []).forEach((l, i) => mkPoint(l.pos, l, 'x' + i));
-  GLOW = null; if (L.glow) { const gl = GLOW = new B.GlowLayer('glow', scene, { mainTextureSamples: 2 }); gl.intensity = L.glow; gl.addExcludedMesh(sky); }
+  GLOW = null; if (L.glow) { const gl = GLOW = new B.GlowLayer('glow', scene, { mainTextureSamples: 2 }); gl.intensity = L.glow; gl.addExcludedMesh(sky); for (const k in pano) gl.addExcludedMesh(pano[k]); }
   MOTES = [];
   if (L.particles?.count) {
     const pc = L.particles, mm = new B.StandardMaterial('mote', scene);
@@ -1744,7 +1768,7 @@ function blurAt(t) {
   for (const s of SHOTS) if (s.start > 0 && MOVE_TRANS[TRANS_ALIAS[s.in] || s.in] && Math.abs(t - s.start) <= (tb.win ?? 0.15)) return tb;
   return null;
 }
-let LAST_CAM = null;
+let LAST_CAM = null, SKY = null;
 function draw3d(t) {
   const cam = poseAt(t); LAST_CAM = cam;
   if (SHOTS && SHOTS.some(s => s.light)) { // per-shot "light": overrides that hold from that shot on (sun, ambient, exposure) - a different room after a cut
@@ -1757,6 +1781,7 @@ function draw3d(t) {
       RIM.direction = new Vector3(...L.rimDir).normalize(); RIM.intensity = L.rim;
       if (PIPE) { PIPE.imageProcessing.exposure = L.exposure; if (L.bloom) { PIPE.bloomThreshold = L.bloom.threshold; PIPE.bloomWeight = L.bloom.weight; } }
       if (GLOW && L.glow) GLOW.intensity = L.glow;
+      SKY.paint(lo);
     }
   }
   spaceBg(t);
@@ -1912,7 +1937,7 @@ function drawImpact(t) {
 // Flashback looks, drawn on the finished 3D frame (under the title):
 // "ripples": [{ t, len, amp (px) }]: the picture wobbles like water round t (the "going into a memory" effect), strongest at t
 // "filters": [{ start, end, css, fade, haze }]: a canvas filter over the picture, e.g. "sepia(0.3)"; "haze" (0-1): a soft cream glow round the edges
-// "flashes": [{ t, in, out, color }]: a full-screen flash peaking at t (a camera flash, or a dreamy fade to white)
+// "flashes": [{ t, in, hold, out, color }]: a full-screen flash peaking at t (a camera flash, or a dreamy fade to white); "in": 0 = white at once, "hold" (s) = stays full that long
 function drawMemory(t) {
   const copy = () => { if (!BLUR_CANVAS) { BLUR_CANVAS = document.createElement('canvas'); BLUR_CANVAS.width = W; BLUR_CANVAS.height = H; }
     const bc = BLUR_CANVAS.getContext('2d'); bc.clearRect(0, 0, W, H); bc.drawImage(outCanvas, 0, 0); return BLUR_CANVAS; };
@@ -1927,7 +1952,7 @@ function drawMemory(t) {
     if (f.haze) { const g = out2d.createRadialGradient(W / 2, H / 2, H * 0.28, W / 2, H / 2, H * 0.62); g.addColorStop(0, 'rgba(255,240,214,0)'); g.addColorStop(1, `rgba(255,240,214,${f.haze})`); out2d.fillStyle = g; out2d.fillRect(0, 0, W, H); }
   }
   for (const f of S_.flashes || []) {
-    const d = t - parseT(f.t), k = d < 0 ? 1 + d / (f.in ?? 0.2) : 1 - d / (f.out ?? 0.3); if (k <= 0) continue;
+    const d = t - parseT(f.t), k = d < 0 ? (f.in === 0 ? 0 : 1 + d / (f.in ?? 0.2)) : Math.min(1, 1 - (d - (f.hold ?? 0)) / (f.out ?? 0.3)); if (k <= 0) continue;
     out2d.globalAlpha = smooth(k); out2d.fillStyle = f.color || '#FFFDF6'; out2d.fillRect(0, 0, W, H); out2d.globalAlpha = 1;
   }
 }
@@ -1977,6 +2002,21 @@ function drawEmotes(g, t) {
     g.restore();
   }
 }
+// "echoScreen": [{ start, every: 0.42, count: 5, dur: 1.0, grow: 1.7, alpha: 0.6, at: [0.5, 0.42] }]: the "echo screen". On every echo of a word a see-through copy
+// of the picture (captions too) starts at the same size over the screen, grows from "at" (frame units, e.g. the speaker's face) and fades away.
+// Several copies overlap. Match "every" to the echo's delay in the sound; "decay": each copy starts that much fainter than the one before.
+function drawEchoScreen(t) {
+  for (const e of S_.echoScreen ? [].concat(S_.echoScreen) : []) {
+    const a = parseT(e.start), ev = e.every ?? 0.42, n = e.count ?? 5, d = e.dur ?? 1.0, [fx, fy] = e.at || [0.5, 0.42]; if (t < a || t >= a + (n - 1) * ev + d) continue;
+    const c = layer('echo'), q = c.getContext('2d'); q.clearRect(0, 0, W, H); q.drawImage(outCanvas, 0, 0);
+    for (let k = 0; k < n; k++) { // the oldest (biggest, faintest) first
+      const u = (t - a - k * ev) / d; if (u < 0 || u >= 1) continue;
+      const z = 1 + ((e.grow ?? 1.7) - 1) * (1 - (1 - u) * (1 - u)), al = (e.alpha ?? 0.6) * Math.pow(e.decay ?? 0.88, k) * (1 - u) * Math.min(1, u * d / 0.05);
+      out2d.globalAlpha = al; out2d.drawImage(c, fx * W * (1 - z), fy * H * (1 - z), W * z, H * z);
+    }
+    out2d.globalAlpha = 1;
+  }
+}
 export function renderAt(t) {
   t = impactT(t);
   const tb = blurAt(t), n = tb ? (tb.samples ?? 8) : 1, sh = tb ? (tb.shutter ?? 1 / 30) : 0;
@@ -2013,6 +2053,7 @@ export function renderAt(t) {
   drawSkitText(out2d, t);
   const aw = activeWord(TL.lines, t);
   if (S_.captions !== false) drawSubtitle(out2d, aw, t, aw ? (S_.characters?.[aw.char]?.subtitleColor || '#FFFFFF') : '#fff');
+  drawEchoScreen(t);
   drawImpact(t);   // last: the title and captions turn two-tone too (white text would vanish on the white)
   drawStar(t);
   drawSparks(t);
