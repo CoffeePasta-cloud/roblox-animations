@@ -271,16 +271,8 @@ def inside(st):
     block(st, "p_dark", 2.5, 3.9, 3.25, 4.4, -16.2, -15.2, .1)
     for x in (-8, -3, 2, 7):                                          # hanging lamps
         m = Model(); m.add(cyl(.03, h=2.3, seg=6, y0=H1 - 2.9).move(x, 0, -7), "p_black"); m.add(lathe([(.1, .6), (.3, .5), (.85, 0), (.8, 0), (.26, .42)], 20).move(x, H1 - 3.2, -7), "p_teal"); m.add(sphere(.28, None, None, 12, 8).move(x, H1 - 3.15, -7), "bulb"); piece(m, "pendant", .4)
-    for z, c in ((-5.2, "p_red"), (-10.6, "p_yellow")):                # pictures on the walls
-        for s in (-1, 1):
-            st.add(box([.12, 1.9, 1.5], .03).move(s * (X + .0) - s * .05, 5.6, z - 3.1), "darkwood"); st.add(box([.12, 1.6, 1.2], .01).move(s * X - s * .1, 5.6, z - 3.1), c)
-    # upstairs: a storeroom with shelves and boxes, a warm bulb
+    # upstairs: a plain empty room, a warm bulb
     block(st, "stucco_yellow", -X, X, H1 + .15, H - .7, -Z - .05, -Z + .12, 0)
-    for x in (-9.5, -3.5, 2.5, 8.5):
-        for y in (12.0, 14.5, 17.0):
-            block(st, "oak", x - 2.4, x + 2.4, y - .1, y + .08, -Z + .12, -Z + 2.2, .02)
-            for k in range(3):
-                s = R.uniform(1.0, 1.5); st.add(box([s, s * .95, s], .05).rot(0, R.uniform(-12, 12), 0).move(x - 1.5 + 1.5 * k, y + .08 + s * .475, -Z + 1.2), R.choice(("planks", "p_brown", "p_cream")))
     st.add(cyl(.03, h=1.6, seg=6, y0=H - 2.3).move(0, 0, -12), "p_black"); st.add(sphere(.3, None, None, 12, 8).move(0, H - 2.4, -12), "bulb")
     # loose furniture
     for i, (x, z) in enumerate(((-8.6, -5.4), (-3.2, -6.2), (2.6, -5.0), (8.4, -6.0), (5.4, -11.0), (-5.8, -11.2))):

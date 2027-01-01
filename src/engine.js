@@ -1,5 +1,6 @@
 // Roblox R6 shorts engine (Babylon.js). Builds the scene from script.json + timeline.json and
 // renders any time t deterministically: window.renderAt(t) -> JPEG data URL.
+import { toPBR, pbrLights, setShadow, tightShadow } from './pbr.js';
 const B = window.BABYLON;
 let W = 1080, H = 1920;   // script "size": [1920, 1080] for a wide (long-form) video
 const { Vector3, Color3, Color4, Quaternion } = B;
@@ -63,7 +64,8 @@ const kitTex = (url) => KIT_TEX[url] ??= (() => { const t = new B.Texture(url, s
 function kitMaterial(pr, charFlat = null) {
   const x = pr.x, key = JSON.stringify([pr.img, pr.color, pr.normal, pr.bump, pr.emissive, x, pr.blend, pr.doubleSided, !!pr.C, charFlat]);
   if (KIT_MAT[key]) return KIT_MAT[key];
-  const mt = KIT_MAT[key] = new B.StandardMaterial('kit' + Object.keys(KIT_MAT).length, scene), col = new Color3(...(pr.color || [1, 1, 1]).slice(0, 3).map(v => v ** 1.15)), fl = x.flat ?? charFlat ?? 0;
+  const mt = KIT_MAT[key] = new B.StandardMaterial('kit' + Object.keys(KIT_MAT).length, scene), col = new Color3(...(pr.color || [1, 1, 1]).slice(0, 3).map(v => S_.pbr ? v : v ** 1.15)), fl = S_.pbr ? 0 : x.flat ?? charFlat ?? 0;   // pbr: real light only, no painted-on self-light
+  mt.kitName = x.name;
   mt.diffuseColor = col.scale(1 - fl); if (fl) mt.emissiveColor = col.scale(fl * 0.75);
   if (pr.img) { mt.diffuseTexture = kitTex(pr.img); } // the own light is multiplied by the texture too
   if (pr.normal) { const n = kitTex(pr.normal).clone(); n.level = pr.bump; mt.bumpTexture = n; mt.invertNormalMapX = false; }
@@ -78,7 +80,7 @@ function kitMaterial(pr, charFlat = null) {
 }
 function kitMesh(name, pr, P, N, scene, upd) {
   const mm = new B.Mesh(name, scene), vd = new B.VertexData(); vd.positions = P; vd.normals = N; const ix = Array.from(pr.I || Array(P.length / 3).keys()); for (let i = 0; i < ix.length; i += 3) { const q = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = q; } vd.indices = ix; /* Babylon culls the other way round from glTF */ if (pr.UV) vd.uvs = pr.UV;
-  if (pr.C) vd.colors = pr.C; vd.applyToMesh(mm, upd); mm.hasVertexAlpha = !!(pr.C && pr.blend); return mm;
+  if (pr.C) vd.colors = S_.pbr ? pr.C.map((v, i) => i % 4 === 3 ? v : v ** 2.2) : pr.C; vd.applyToMesh(mm, upd); mm.hasVertexAlpha = !!(pr.C && pr.blend); return mm;
 }
 const ACCESSORIES = {
   redCap: { file: '/assets/accessories/red_cap.glb', joint: 'neck', top: 5.52, offset: [0, 0, -0.25], rotY: Math.PI },
@@ -323,7 +325,7 @@ class Character {
     const colors = { ...NOOB, ...(cfg.colors || {}) };
     const mat = (hex) => {
       const m = new B.StandardMaterial(id + hex, scene);
-      const base = Color3.FromHexString(hex), flat = S_.charFlat ?? (LIGHTING[S_.lighting || 'skit'] || {}).charFlat ?? 0.55; // flatter, Roblox-like shading: less light response, more own colour, so skin reads the same in sun and shade
+      const base = Color3.FromHexString(hex), flat = S_.pbr ? 0 : S_.charFlat ?? (LIGHTING[S_.lighting || 'skit'] || {}).charFlat ?? 0.55; // flatter, Roblox-like shading: less light response, more own colour, so skin reads the same in sun and shade
       m.diffuseColor = base.scale(1 - flat); m.emissiveColor = base.scale(flat * 0.75);
       const sp = S_.lightingOverrides?.specular ?? (LIGHTING[S_.lighting || 'skit'] || {}).specular ?? 0.15; m.specularColor = new Color3(sp, sp, sp); m.specularPower = 24;
       m.backFaceCulling = false;
@@ -340,13 +342,13 @@ class Character {
     if (outfitImg) { // one texture per character: the character's skin colour (colors.skin, else the head colour) with the clothing drawn over it
       // bare skin wherever the clothes don't cover; the atlas texture is read as sRGB (linearised once more than a plain
       // colour), so the fill is pre-brightened to come out the same colour as the head
-      const sk0 = Color3.FromHexString(colors.skin || colors.head), skin = new Color3(...[sk0.r, sk0.g, sk0.b].map(v => Math.pow(v, 1 / 2.2))).toHexString();
+      const sk0 = Color3.FromHexString(colors.skin || colors.head), skin = S_.pbr ? sk0.toHexString() : new Color3(...[sk0.r, sk0.g, sk0.b].map(v => Math.pow(v, 1 / 2.2))).toHexString();
       const draw = (name) => {
         const dt = new B.DynamicTexture(id + name, { width: outfitImg.width, height: outfitImg.height }, scene, true), cx = dt.getContext();   // atlases may be 864x720 or a whole multiple of it
         cx.fillStyle = skin; cx.fillRect(0, 0, outfitImg.width, outfitImg.height); cx.drawImage(outfitImg, 0, 0); dt.update(false);
         dt.wrapU = dt.wrapV = B.Texture.CLAMP_ADDRESSMODE; dt.anisotropicFilteringLevel = 8; return dt;
       };
-      const flat = S_.charFlat ?? (LIGHTING[S_.lighting || 'skit'] || {}).charFlat ?? 0.55; // same flat Roblox shading as plain parts
+      const flat = S_.pbr ? 0 : S_.charFlat ?? (LIGHTING[S_.lighting || 'skit'] || {}).charFlat ?? 0.55; // same flat Roblox shading as plain parts
       outfitMat = mat('#FFFFFF'); outfitMat.diffuseTexture = draw('outfitD'); outfitMat.diffuseColor = new Color3(1 - flat, 1 - flat, 1 - flat);
       const et = draw('outfitE'); et.level = flat * 0.75; outfitMat.emissiveTexture = et; outfitMat.emissiveColor = Color3.Black();
     }
@@ -1203,7 +1205,8 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   // practical lights: preset ones sit relative to the first character; script "lights" are absolute
   const c0 = Object.values(script.characters || {})[0]?.position || [0, 0, 0];
   const mkPoint = (pos, l, i) => {
-    const pl = new B.PointLight('practical' + i, new Vector3(...pos), scene);
+    const pl = l.dir ? new B.SpotLight('practical' + i, new Vector3(...pos), new Vector3(...l.dir).normalize(), l.angle ?? 0.9, l.exponent ?? 12, scene) : new B.PointLight('practical' + i, new Vector3(...pos), scene);   // "dir": a spot light; "parent": a prop's id, the light then moves with it
+    if (l.parent) LIGHT_KIDS.push([pl, l.parent]);
     pl.diffuse = Color3.FromHexString(l.color); pl.specular = pl.diffuse.scale(0.5); pl.intensity = l.intensity; pl.range = l.range || 12;
     if (l.show || l.flicker || l.keys) LAMPS.push({ pl, show: l.show ? (Array.isArray(l.show[0]) ? l.show : [l.show]).map(r => r.map(parseT)) : null, base: l.intensity, flicker: l.flicker || 0, ph: LAMPS.length * 2.3, keys: l.keys?.map(k => [parseT(k[0]), k[1]]) });   // "show": [t0, t1] (or a list), "flicker": 0-1 (fire), "keys": [[t, intensity], ...]
   };
@@ -1241,7 +1244,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     let m;
     if (p.model) { // "model": GLB url (built like an accessory), origin and axes as in the file, times "scale"
       const A = await loadAccessory(p.model), sc = p.scale ?? 1;
-      m = new B.TransformNode('prop' + i, scene);
+      m = new B.TransformNode('prop' + i, scene); m.metadata = { file: p.model.split('/').pop() };
       A.prims.forEach((pr, k) => {
         if (pr.x) { // meshkit model: shared materials, vertex colours, "instances": [[x, y, z, rotY, scale], ...]
           const mm = kitMesh('prop' + i + '.' + k, pr, pr.P.map(v => v * sc), pr.N, scene, false); mm.material = kitMaterial(pr); mm.parent = m; mm.receiveShadows = !pr.x.unlit;
@@ -1267,6 +1270,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       if (p.normal) { mt.bumpTexture = new B.Texture(p.normal, scene, false, true); mt.bumpTexture.level = p.bump ?? 1; }
       mt.specularColor = new Color3(0.03, 0.03, 0.03); mt.zOffset = p.zOffset ?? -2; m.material = mt; m.receiveShadows = true;
       if (p.unlit) { mt.emissiveTexture = tx; mt.disableLighting = true; mt.diffuseColor = Color3.Black(); m.receiveShadows = false; if (GLOW) GLOW.addExcludedMesh(m); }   // "unlit": true: drawn at its own colours (hearts, sparkles, a TV picture)
+      if (p.add) { mt.alphaMode = B.Engine.ALPHA_ADD; mt.disableDepthWrite = true; mt.fogEnabled = false; }   // "add": light added to the picture (a lamp's flare); "fade": [[t, 0..n], ...] its strength, "grow": [[t, size], ...]
       if (p.billboard) m.billboardMode = B.Mesh.BILLBOARDMODE_ALL;   // "billboard": true: always faces the camera
     }
     if (p.model || p.decal) {
@@ -1334,6 +1338,8 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     p.m.parent = par.m; p.m.position.set(...p.pos); p.m.rotation.y = p.rotY || 0; p._placed = true; p.child = true;
   }
 
+  for (const [pl, id] of LIGHT_KIDS) pl.parent = PROPS.find(q => q.id === id).m;
+
   const faceTex = new B.Texture(faceUrl, scene, false, true, B.Texture.TRILINEAR_SAMPLINGMODE);
   await new Promise(r => faceTex.isReady() ? r() : faceTex.onLoadObservable.addOnce(r));
   faceTex.hasAlpha = true; faceTex.wrapU = faceTex.wrapV = B.Texture.CLAMP_ADDRESSMODE; faceTex.anisotropicFilteringLevel = 8;
@@ -1387,13 +1393,14 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   }
   PIPE = pipe;
   if (!script.draft && B.SSAO2RenderingPipeline.IsSupported) {
-    const ssao = new B.SSAO2RenderingPipeline('ssao', scene, { ssaoRatio: 0.5, blurRatio: 1 }, [camera]);
-    ssao.radius = 1.2; ssao.totalStrength = L.ao; ssao.samples = 16; ssao.expensiveBlur = true; ssao.maxZ = 60;
+    const ssao = new B.SSAO2RenderingPipeline('ssao', scene, { ssaoRatio: 0.5, blurRatio: script.pbr ? 0.5 : 1 }, [camera]);
+    ssao.radius = 1.2; ssao.totalStrength = L.ao; ssao.samples = 16; ssao.expensiveBlur = true; ssao.maxZ = 60; if (script.pbr) { ssao.samples = 10; ssao.bilateralSamples = 8; }   // the packed maps already hold the small hollows
   }
 
   ACTIONS = (script.actions || []).map(a => ({ ...a, start: parseT(a.start), end: parseT(a.end) }));
   buildMoves();
   for (const m of scene.materials) m.maxSimultaneousLights = 8;
+  SHADOW = shadow;
   SUB = CAPTION_STYLES[script.captionStyle || 'gneef'];
   LABELS = (script.labels || []).map(l => ({ ...l, start: parseT(l.start), end: parseT(l.end) }));
   SHOTS = (script.camera && !script.shots) ? null : planShots(script, timeline);
@@ -1407,6 +1414,16 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   outCanvas = document.createElement('canvas'); outCanvas.width = W; outCanvas.height = H;
   out2d = outCanvas.getContext('2d');
   makeBits(script.bits, shadow);   // crumbs, glass, sparks and smoke
+  if (script.pbr) { // real materials under an image-based light (src/pbr.js)
+    await toPBR(scene, script.pbr, chars); pbrLights(scene, script.pbr, { sun, hemi, fill, rim, shadow, pipe });
+    DIM = { env: scene.environmentIntensity, key: sun.intensity, sky: [...Object.values(pano).map(m => m.material.emissiveTexture).map(x => [x, x.level])], fog: scene.fogColor.clone(), vig: pipe.imageProcessing.vignetteWeight, lamp: scene.materials.filter(m => m.disableLighting && m.kitName?.startsWith('lamp')).map(m => [m, m.emissiveColor.clone()]) };
+    for (const p of PROPS) if (!p.keys && !p.bake && !p.fall && !p.parent && !p.id && !p.fade && !p.dent) { p.m.position.set(...p.pos); p.m.rotation.y = p.rotY || 0; p._placed = true; for (const m of p.m.getChildMeshes(false)) { m.computeWorldMatrix(true); m.freezeWorldMatrix(); } }   // the set never moves: no matrix work
+    const cast = shadow.getShadowMap().renderList; shadow.getShadowMap().renderList = cast.filter(m => !/^(street_backdrop|street_ground)/.test(m.parent?.metadata?.file || ''));   // only what can throw a shadow into the picture
+    shadow.getShadowMap().getCustomRenderList = (layer, list) => { // and of those, only the ones inside the shadow box of this frame
+      const c = LAST_CAM?.target, d = sun.direction; if (!c || !list) return list;
+      return list.filter(m => { const b = m.getBoundingInfo().boundingSphere, q = b.centerWorld, x = q.x - c[0], y = q.y - c[1], z = q.z - c[2], a = (x * d.x + y * d.y + z * d.z) / d.lengthSquared(), off = Math.hypot(x - a * d.x, y - a * d.y, z - a * d.z); return m.hasThinInstances || m.name.startsWith('bits') || off - b.radiusWorld < sun.orthoRight * 1.45; });
+    };
+  }
   await scene.whenReadyAsync();
 }
 
@@ -1647,7 +1664,7 @@ function makeBits(list, shadow) {
     else { const sp = b.glass ? 0.9 : 0.05; mt.specularColor = new Color3(sp, sp, sp); mt.specularPower = 60; mt.diffuseColor = Color3.White(); if (b.glass) { mt.alpha = b.alpha ?? 0.6; mt.emissiveColor = new Color3(0.25, 0.32, 0.34); } if (b.glow) { mt.emissiveColor = Color3.White(); mt.disableLighting = true; } else if (GLOW) GLOW.addExcludedMesh(m); }
     m.material = mt; m.alwaysSelectAsActiveMesh = true; m.isPickable = false; if (!puff && !b.glow && !b.glass) { m.receiveShadows = true; if (b.shadow !== false) shadow.addShadowCaster(m); }
     const F = new Float32Array(n * 16), C = new Float32Array(n * 4), cols = [].concat(b.colors || b.color || '#FFFFFF').map(c => Color3.FromHexString(c));
-    for (let k = 0; k < n; k++) { const c = cols[Math.floor(rand(k * 7 + i) * cols.length)]; C.set([c.r, c.g, c.b, 1], k * 4); }
+    for (let k = 0; k < n; k++) { const c0 = cols[Math.floor(rand(k * 7 + i) * cols.length)], c = S_.pbr && !puff && !b.glow ? c0.toLinearSpace() : c0; C.set([c.r, c.g, c.b, 1], k * 4); }
     m.thinInstanceSetBuffer('matrix', F, 16, false); m.thinInstanceSetBuffer('color', C, 4, false); if (puff) m.hasVertexAlpha = true; return { ...b, puff, n, m, F, C };
   });
 }
@@ -1721,7 +1738,9 @@ function sceneTime(t) {
   }
   return t;
 }
-let LAMPS = [];
+let HIDEP = null;   // shot "hideProps": [prop ids] not drawn in this shot
+let LAMPS = [], LIGHT_KIDS = [], DIM = null;
+const keyed = (k, t) => { let i = 0; while (i + 1 < k.length && k[i + 1][0] <= t) i++; const a = k[i], b = k[i + 1] || a; return a[1] + (b[1] - a[1]) * (b === a ? 0 : Math.min(1, Math.max(0, (t - a[0]) / Math.max(1e-9, b[0] - a[0])))); };
 function poseAt(tv) {
   let t = sceneTime(tv);
   for (const l of LAMPS) {
@@ -1732,9 +1751,10 @@ function poseAt(tv) {
   for (const id in chars) charState(id, t);
   for (const id in chars) for (const m of chars[id].root.getChildMeshes(false)) { const sw = m.metadata?.show; if (sw) m.setEnabled(sw.some(r => t >= r[0] && t < r[1])); } // accessories with "show": [t0, t1]
   for (const p of PROPS) {
-    const vis = p.shows ? p.shows.some(w => t >= w[0] && t < w[1]) : !p.show || (t >= p.show[0] && t < p.show[1]);
+    const vis = HIDEP?.includes(p.id) ? false : p.shows ? p.shows.some(w => t >= w[0] && t < w[1]) : !p.show || (t >= p.show[0] && t < p.show[1]);
     p.m.setEnabled(vis);
     if (p.cloth) { if (vis) animateCurtain(p, t); continue; }
+    if (vis && p.fade) { const q = keyed(p.fade, t); p.m.material.emissiveTexture.level = q; p.m.visibility = Math.min(1, q * 4); } if (vis && p.grow) p.m.scaling.setAll(keyed(p.grow, t));
     if (vis && p.carry) { placeCarried(p, t); continue; }
     if (vis && p.throw) { placeThrown(p, t); continue; }
     if (vis && p.pop && p.show) { const w = p.pop === true ? 0.18 : p.pop, k = Math.min(1, (t - p.show[0]) / w), q = Math.min(1, (p.show[1] - t) / w); p.m.scaling.setAll(Math.max(0.001, easeOutBack(Math.max(0, k)) * quadIO(Math.max(0, q)))); }   // "pop": grows in and shrinks out (s) over its "show" span
@@ -1930,8 +1950,9 @@ function blurAt(t) {
   for (const s of SHOTS) if (s.start > 0 && MOVE_TRANS[TRANS_ALIAS[s.in] || s.in] && Math.abs(t - s.start) <= (tb.win ?? 0.15)) return tb;
   return null;
 }
-let LAST_CAM = null, SKY = null;
+let LAST_CAM = null, SKY = null, SHADOW = null;
 function draw3d(t) {
+  HIDEP = SHOTS ? SHOTS[shotIndex(t)].hideProps : null;
   const cam = poseAt(t); LAST_CAM = cam;
   if (SHOTS && SHOTS.some(s => s.light)) { // per-shot "light": overrides that hold from that shot on (sun, ambient, exposure) - a different room after a cut
     let lo = null; for (const s of SHOTS.slice(0, shotIndex(t) + 1)) if (s.light) lo = s.light;
@@ -1941,7 +1962,7 @@ function draw3d(t) {
       SUN.direction = new Vector3(...L.keyDir).normalize(); SUN.intensity = L.key; SUN.diffuse = Color3.FromHexString(L.keyColor); SUN.specular = SUN.diffuse.scale(0.6);
       FILL_BASE = { i: L.fill, c: Color3.FromHexString(L.fillColor) }; FILL.intensity = L.fill; FILL.diffuse = FILL_BASE.c.clone();
       RIM.direction = new Vector3(...L.rimDir).normalize(); RIM.intensity = L.rim;
-      if (PIPE) { PIPE.imageProcessing.exposure = L.exposure; if (L.bloom) { PIPE.bloomThreshold = L.bloom.threshold; PIPE.bloomWeight = L.bloom.weight; } }
+      if (S_.pbr) SUN.specular = SUN.diffuse.clone(); if (PIPE && !S_.pbr) { PIPE.imageProcessing.exposure = L.exposure; if (L.bloom) { PIPE.bloomThreshold = L.bloom.threshold; PIPE.bloomWeight = L.bloom.weight; } }
       if (GLOW && L.glow) GLOW.intensity = L.glow;
       SKY.paint(lo);
     }
@@ -1949,7 +1970,13 @@ function draw3d(t) {
   spaceBg(t);
   if (SUN) { const R = SHOTS?.[shotIndex(t)]?.shadowBox ?? S_.shadowBox ?? 30; if (SUN.orthoRight !== R) Object.assign(SUN, { orthoLeft: -R, orthoRight: R, orthoTop: R, orthoBottom: -R, shadowMaxZ: Math.max(160, 80 + 2.5 * R) }); }   // shot "shadowBox": half-size (studs) of the area with shadows
   if (SUN) SUN.position = new Vector3(...cam.target).subtract(SUN.direction.scale(80));
-  if (FILL && S_.cameraFill !== false) { // fill from the camera: faces toward the lens never sit in deep shadow; stronger and warmer when the shot looks into the sun
+  if (SUN && S_.pbr) tightShadow(SUN, cam.target, SUN.orthoRight);
+  if (DIM) { // the world goes dark while the lamps burn brighter: pbr "dim": [[video t, 0..1], ...]
+    const k = S_.pbr.dim ? keyed(S_.pbr.dim, t) : 0;
+    scene.environmentIntensity = DIM.env * (1 - 0.66 * k); SUN.intensity = DIM.key * (1 - 0.84 * k); scene.fogColor = Color3.Lerp(DIM.fog, new Color3(0.05, 0.07, 0.13), k); for (const [x, l] of DIM.sky) x.level = l * (1 - 0.84 * k);
+    if (PIPE) PIPE.imageProcessing.vignetteWeight = DIM.vig + 1.6 * k; for (const [m, c] of DIM.lamp) m.emissiveColor = c.scale(1 + 2.5 * k);
+  }
+  if (FILL && S_.cameraFill !== false && !(S_.pbr && !S_.pbr.fill)) { // fill from the camera: faces toward the lens never sit in deep shadow; stronger and warmer when the shot looks into the sun
     const fwd = new Vector3(...cam.target).subtract(camera.position).normalize();
     FILL.direction = fwd.add(new Vector3(0, -0.12, 0)).normalize();
     const back = Math.max(0, -Vector3.Dot(SUN.direction.normalize(), fwd));
@@ -2490,4 +2517,26 @@ export function checkView(fps = 30) {
     out.push(r);
   }
   return out;
+}
+
+// ---------- live view (src/live.html) and environment maker (scripts/make-env.mjs) ----------
+/** draw one frame straight to the WebGL canvas (no captions, no sub-frames) */
+export const liveFrame = (t) => draw3d(t);
+/** the handles a debug panel turns */
+export const lightRig = () => ({ engine, scene, sun: SUN, hemi: HEMI, fill: FILL, rim: RIM, shadow: SHADOW, pipe: PIPE, base: DIM, cfg: S_.pbr, duration: TL.duration, canvas: glCanvas });
+/** photographs the set from one point all round (people hidden), blurs it for every roughness, returns a prefiltered .env file (base64) */
+export async function makeEnv(pos, t = 0, size = 256, sky = 2.4) {
+  draw3d(t); for (const id in chars) chars[id].root.setEnabled(false);
+  // the painted sky has no real brightness: a sky many times brighter than the street stands in for it while the picture is taken
+  for (const m of scene.meshes) if (m.name === 'sky') m.setEnabled(false);
+  const dome = B.MeshBuilder.CreateSphere('envsky', { diameter: 380, segments: 24, sideOrientation: B.Mesh.DOUBLESIDE }, scene), dv = dome.getVerticesData('position'), dc = [], dm = new B.PBRMaterial('envsky', scene); dm.unlit = true; dm.backFaceCulling = false; dome.material = dm; dome.hasVertexAlpha = false;
+  for (let i = 0; i < dv.length; i += 3) { const h = Math.max(0, dv[i + 1] / 190) ** 0.55, c = [1.0, 0.97, 0.92].map((v, k) => (v + ([0.42, 0.62, 0.95][k] - v) * h) * sky); dc.push(...c, 1); }
+  dome.setVerticesData('color', dc);
+  const probe = new B.ReflectionProbe('env', size, scene, true, true, true); probe.position = new Vector3(...pos); probe.renderList.push(...scene.meshes.filter(m => m.isEnabled() && !m.name.startsWith('bits')));
+  probe.refreshRate = B.RenderTargetTexture.REFRESHRATE_RENDER_ONEVERYFRAME; const rt = probe.cubeTexture; scene.customRenderTargets.push(rt); for (let k = 0; k < 200 && !rt.isReadyForRendering(); k++) await new Promise(r => setTimeout(r, 50));
+  scene.render(); scene.render(); console.log('probe rendered'); probe.refreshRate = B.RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
+  const lit = await rt.readPixels(4, 0), six = await Promise.all([0, 1, 2, 3, 4, 5].map(k => rt.readPixels(k, 0))); console.log('probe brightness, +x -x +y -y +z -z:', six.map(a => (a.reduce((n, v, i) => n + (i % 4 < 3 ? v : 0), 0) / a.length * 4 / 3).toFixed(3)).join(' '), lit.constructor.name);
+  const f = new B.HDRFiltering(engine); f.quality = 1024; await f.prefilter(probe.cubeTexture); console.log('prefiltered');
+  const buf = new Uint8Array(await B.EnvironmentTextureTools.CreateEnvTextureAsync(probe.cubeTexture)); let o = ''; for (let i = 0; i < buf.length; i += 8192) o += String.fromCharCode(...buf.subarray(i, i + 8192));
+  return btoa(o);
 }

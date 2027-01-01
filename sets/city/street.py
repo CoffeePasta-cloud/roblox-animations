@@ -61,8 +61,6 @@ def building(w, h, d, wallm, shop="p_teal", sign=None, aw=("cloth_teal", "cloth_
         for i in range(k):
             a, b = x0 + (x1 - x0) * i / k, x0 + (x1 - x0) * (i + 1) / k; c = (a + b) / 2; q = (b - a)
             m.add(extrude([(c - q * .3, 2.3), (c - q * .08, 2.3), (c + q * .22, 7.0), (c, 7.0)], .02, 0).move(0, 0, -.555), "win_sky2")
-            for j in range(3):                                                 # something in the window
-                m.add(R.choice((sphere(.33, None, None, 10, 7), box([.5, .66, .4], .06), cyl(.28, h=.6, seg=12).move(0, -.3, 0))).move(c - q * .28 + q * .28 * j, 2.48, -.42), R.choice(("f_apple", "f_lemon", "p_teal", "f_flower", "p_cream", "f_orange")))
     bay(-w / 2 + 1.0, dx - 2.1); bay(dx + 2.1, w / 2 - 1.0)
     for s in (-1, 1):
         block(m, "p_cream", dx + s * 2.0 - .2, dx + s * 2.0 + .2, 0, 7.34, -1.2, -.2, .04)
@@ -145,18 +143,10 @@ def stall():
                 q.parts.setdefault(k, []).append((T @ M_.T + [-.3, 2.62, z], N @ M_.T, uv, C))
         m.merge(q)
         m.add(box([.05, .5, .62], .01).rot(0, 0, 8).move(-1.72, 2.72, z), "p_white"); m.add(img(.5, .45, "s_price").rot(0, -90, 0).rot(0, 0, 8).move(-1.76, 2.72, z), "s_price")
-    for z, c in ((-2.3, "p_teal"), (0, "p_yellow"), (2.3, "p_red")):           # crates under the front, melons at the end
-        pass
-    for k in range(5):
-        m.add(sphere(.5, .46, .5, 16, 10).move(-.9 + .95 * (k % 3), .45 + .72 * (k // 3), 3.75 - .1 * (k // 3)), "f_melon")
-    m.add(box([1.2, .9, 1.0], .04).move(1.0, 2.7, -2.55), "p_dark") if False else None
     sg = Model(); sg.add(box([.16, 1.15, 5.0], .03), "darkwood"); sg.add(img(4.8, .768, "s_market").rot(0, -90, 0).move(-.1, 0, 0), "s_market"); sg.add(img(4.8, .768, "s_market").rot(0, 90, 0).move(.1, 0, 0), "s_market"); m.merge(sg, (-2.95, 7.55, 0))
     for z in (-2.2, 2.2):
         m.add(box([.08, .9, .08]).move(-2.85, 7.2, z), "iron")
     m.add(tube([(0, 7.2, 0), (0, 6.3, 0)], .02, 5), "iron"); m.add(lathe([(.08, .4), (.45, 0)], 14).move(0, 5.95, 0), "p_yellow"); m.add(sphere(.18, None, None, 9, 6).move(0, 5.98, 0), "bulb")
-    # bananas hanging at the front corner
-    for k in range(6):
-        m.add(tube([(-2.05, 6.0, -2.7 + .12 * k), (-2.25 - .03 * k, 5.6, -2.72 + .14 * k), (-2.15, 5.2, -2.7 + .13 * k)], .1, 7, taper=[.5, 1, .5]), "f_banana")
     return m
 
 

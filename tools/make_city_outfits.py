@@ -86,5 +86,36 @@ def seller():
     A.save("city_seller.png")
 
 
+
+def barista():
+    """the cafe owner: white shirt with rolled sleeves, black bow tie, long dark-brown apron with a cup on it"""
+    A = Atlas(); W, WD, AP, AD, K = "#F2EEE6", "#D5CFC3", "#5B3626", "#43271B", "#2B2D35"
+    A.bands("torso", [(0, .9, W), (.9, 1, K)], cap=W)
+
+    def front(d, w, h, im):
+        d.rectangle([0, 0, w, h], fill=rgb(W) + (255,))
+        d.polygon([(.30 * w, 0), (.5 * w, .13 * h), (.7 * w, 0)], fill=rgb(WD) + (255,))
+        for s in (-1, 1):
+            d.polygon([(.5 * w, .085 * h), (.5 * w + s * .14 * w, .035 * h), (.5 * w + s * .14 * w, .135 * h)], fill=(28, 26, 30, 255))
+            d.line([(.5 * w + s * .27 * w, .25 * h), (.5 * w + s * .33 * w, 0)], fill=rgb(AD) + (255,), width=int(.055 * w))
+        d.ellipse([.465 * w, .055 * h, .535 * w, .115 * h], fill=(28, 26, 30, 255))
+        d.polygon([(.2 * w, .24 * h), (.8 * w, .24 * h), (.96 * w, .54 * h), (.96 * w, h), (.04 * w, h), (.04 * w, .54 * h)], fill=rgb(AP) + (255,))
+        d.line([(.2 * w, .25 * h), (.8 * w, .25 * h)], fill=rgb(AD) + (255,), width=int(.03 * w))
+        C = (247, 238, 220, 255)                                     # the cup, its handle, saucer and steam
+        d.arc([.60 * w, .55 * h, .74 * w, .68 * h], -95, 95, fill=C, width=int(.03 * w))
+        d.chord([.33 * w, .40 * h, .67 * w, .74 * h], 0, 180, fill=C); d.rectangle([.33 * w, .52 * h, .67 * w, .58 * h], fill=C)
+        d.rounded_rectangle([.27 * w, .765 * h, .73 * w, .795 * h], radius=int(.015 * h), fill=C)
+        for x in (.42, .5, .58): d.line([(x * w + .018 * w * (1 if j % 2 else -1), (.48 - .03 * j) * h) for j in range(5)], fill=C, width=int(.018 * w), joint="curve")
+    A.face("torso", 5, front)
+
+    def back(d, w, h, im):
+        d.rectangle([0, 0, w, h], fill=rgb(W) + (255,)); d.rectangle([0, .9 * h, w, h], fill=rgb(K) + (255,)); d.rectangle([0, .54 * h, w, .60 * h], fill=rgb(AD) + (255,))
+        for s in (-1, 1): d.polygon([(.5 * w, .57 * h), (.5 * w + s * .16 * w, .5 * h), (.5 * w + s * .16 * w, .64 * h)], fill=rgb(AP) + (255,))
+    A.face("torso", 4, back)
+    for p in ("larm", "rarm"): A.bands(p, [(0, .46, W), (.46, .57, WD), (.57, 1, None)], cap=W)
+    for p in ("lleg", "rleg"): A.bands(p, [(0, .30, AP), (.30, .82, K), (.82, 1, "#1E1A1A")], bottom="#151212")
+    A.save("city_barista.png")
+
+
 if __name__ == "__main__":
-    kid(); seller()
+    kid(); seller(); barista()

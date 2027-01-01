@@ -1,0 +1,49 @@
+<!doctype html><meta charset="utf-8"><title>Light panel</title>
+<!-- Any short, live, with its lights on sliders: node scripts/view.mjs shorts/<name>  (open the address it prints) -->
+<style>
+  @font-face { font-family: Montserrat; font-weight: 800; src: url(/node_modules/@fontsource/montserrat/files/montserrat-latin-800-normal.woff2) format('woff2'); }
+  @font-face { font-family: Montserrat; font-weight: 900; src: url(/node_modules/@fontsource/montserrat/files/montserrat-latin-900-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Patrick Hand'; src: url(/assets/fonts/PatrickHand.ttf) format('truetype'); }
+  body { margin: 0; background: #14161a; color: #e8e8ea; font: 13px/1.35 system-ui, sans-serif; display: grid; grid-template-columns: 1fr 290px; height: 100vh; overflow: hidden }
+  #view { display: grid; place-items: center; min-width: 0 } #view canvas { max-width: 100%; max-height: 100vh; width: 100%; height: auto }
+  #panel { padding: 12px 14px; overflow: auto; background: #1d2026 } #panel.off { display: none }
+  label { display: grid; grid-template-columns: 104px 1fr 44px; gap: 8px; align-items: center; margin: 5px 0 } input[type=range] { width: 100% } output { text-align: right; font-variant-numeric: tabular-nums }
+  h3 { margin: 14px 0 4px; font-size: 12px; color: #9aa3b2; font-weight: 600 } select, button { background: #2a2e37; color: inherit; border: 1px solid #3a404c; border-radius: 5px; padding: 4px 8px; font: inherit } #fps { font-variant-numeric: tabular-nums } pre { white-space: pre-wrap; background: #14161a; padding: 8px; border-radius: 5px; font-size: 11px }
+</style>
+<div id="view">loading…</div>
+<div id="panel"><b id="fps"></b><div id="ui"></div><button id="copy">Copy "pbr" settings</button><pre id="out"></pre></div>
+<script src="/node_modules/babylonjs/babylon.js"></script>
+<script type="module">
+import { setup, liveFrame, lightRig } from '/src/engine.js'; import { setShadow } from '/src/pbr.js';
+const dir = new URLSearchParams(location.search).get('short'), get = async (u) => (await fetch(u)).json(), $ = (q) => document.querySelector(q);
+const script = await get(`/${dir}/script.json`), tl = await get(`/${dir}/build/timeline.json`); script.draft = !new URLSearchParams(location.search).has('full');
+await setup(script, tl, script.rig || '/assets/RobloxRig.glb', script.face || '/assets/faces/neutral.png');
+const r = lightRig(), IP = BABYLON.ImageProcessingConfiguration, img = r.pipe.imageProcessing, sc = r.scene, sh = { type: 'pcf', bias: r.shadow.bias, normalBias: r.shadow.normalBias, darkness: r.shadow.getDarkness(), ...(r.cfg?.shadow || {}) };
+$('#view').textContent = ''; $('#view').append(r.canvas);
+let t = Number(new URLSearchParams(location.search).get('t') || 0), play = false;
+const b = r.base || { env: sc.environmentIntensity, key: r.sun.intensity };   // liveFrame sets env and key from these (times "dim"), so the sliders turn them
+const reshadow = () => setShadow(r.shadow, sh), both = (k, v) => { sc.imageProcessingConfiguration[k] = v; img[k] = v; };
+const light = (l) => [() => (l.isEnabled() ? l.intensity : 0), (v) => { l.intensity = v; l.setEnabled(v > 0); }];
+const rows = [
+  ['Time', 0, r.duration, .01, () => t, (v) => { t = v; }, 'time'],
+  ['h', 'Tone mapping'], ['Exposure', .3, 2, .01, () => img.exposure, (v) => both('exposure', v), 'exposure'], ['Contrast', .7, 1.6, .01, () => img.contrast, (v) => both('contrast', v), 'contrast'],
+  ['s', 'Curve', ['aces', 'neutral', 'none'], () => (!img.toneMappingEnabled ? 'none' : img.toneMappingType === IP.TONEMAPPING_KHR_PBR_NEUTRAL ? 'neutral' : 'aces'), (v) => { both('toneMappingEnabled', v !== 'none'); both('toneMappingType', v === 'neutral' ? IP.TONEMAPPING_KHR_PBR_NEUTRAL : IP.TONEMAPPING_ACES); }, 'toneMapping'],
+  ['h', 'Lights'], ['Environment', 0, 3, .01, () => b.env, (v) => { b.env = v; sc.environmentIntensity = v; }, 'envIntensity'], ['Key (sun)', 0, 8, .05, () => b.key, (v) => { b.key = v; r.sun.intensity = v; }, 'key'], ['Sky fill', 0, 2, .01, ...light(r.hemi), 'hemi'], ['Rim', 0, 3, .01, ...light(r.rim), 'rim'],
+  ['h', 'Shadows'], ['s', 'Filter', ['pcf', 'esm'], () => sh.type, (v) => { sh.type = v; reshadow(); }, 'type'], ['Normal bias', 0, .2, .002, () => sh.normalBias, (v) => { sh.normalBias = v; reshadow(); }, 'normalBias'], ['Bias', 0, .01, .0001, () => sh.bias, (v) => { sh.bias = v; reshadow(); }, 'bias'], ['Lift', 0, 1, .01, () => sh.darkness, (v) => { sh.darkness = v; reshadow(); }, 'darkness'],
+];
+const dump = () => { const o = { env: r.cfg?.env, shadow: { ...sh } }; for (const q of rows) if (q[0] !== 'h' && !['time', 'type', 'normalBias', 'bias', 'darkness'].includes(q.at(-1))) o[q.at(-1)] = q[0] === 's' ? q[3]() : +q[4]().toFixed(4); return JSON.stringify(o, null, 1); };
+let ts;
+for (const q of rows) {
+  if (q[0] === 'h') { const h = document.createElement('h3'); h.textContent = q[1]; $('#ui').append(h); continue; }
+  const l = document.createElement('label'), sel = q[0] === 's'; l.append(sel ? q[1] : q[0]);
+  if (sel) { const s = document.createElement('select'); s.id = q.at(-1); for (const o of q[2]) s.add(new Option(o, o)); s.value = q[3](); s.onchange = () => { q[4](s.value); $('#out').textContent = dump(); }; l.append(s); }
+  else { const i = document.createElement('input'), o = document.createElement('output'); i.type = 'range'; i.id = q.at(-1); [i.min, i.max, i.step] = [q[1], q[2], q[3]]; i.value = q[4](); o.textContent = (+i.value).toFixed(q[3] < .01 ? 4 : 2); i.oninput = () => { q[5](+i.value); o.textContent = (+i.value).toFixed(q[3] < .01 ? 4 : 2); $('#out').textContent = dump(); }; l.append(i, o); if (q[6] === 'time') ts = [i, o]; }
+  $('#ui').append(l);
+}
+const help = document.createElement('p'); help.textContent = 'Space plays, L hides this panel.'; $('#ui').append(help);
+addEventListener('keydown', (e) => { if (e.code === 'Space') { play = !play; e.preventDefault(); } if (e.key === 'l') $('#panel').classList.toggle('off'); });
+$('#copy').onclick = () => navigator.clipboard.writeText(dump()); $('#out').textContent = dump();
+let last = performance.now(), n = 0, since = last;
+const loop = (now) => { if (play) { t = (t + (now - last) / 1000) % r.duration; ts[0].value = t; ts[1].textContent = t.toFixed(2); } last = now; liveFrame(t); n++; if (now - since > 500) { $('#fps').textContent = `${(n * 1000 / (now - since)).toFixed(0)} fps`; n = 0; since = now; } requestAnimationFrame(loop); };
+requestAnimationFrame(loop); window.panelReady = true;
+</script>

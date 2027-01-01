@@ -21,7 +21,7 @@ COM = np.array([0, 4.3, -.6])
 VEL, SPIN = (-11.0, 13.5, -38.0), (-.30, 2.95, .55)
 G = 35.0
 T_CUP = T_HIT + 3.05               # the big cup starts to fall
-T_END = T_HIT + 6.2
+T_END = T_HIT + 11.0
 # parts torn off: velocity, spin (world), box half size from truck.json
 TORN = {"wing": ((-3, 21, -24), (4, 3, -7)), "lamp": ((-4, 24, -19), (6, -5, 8)), "hood": ((-5, 31, -16), (-2, 1.5, 7)), "grille": ((-4, 19, -27), (5, 7, 2)),
         "bumper": ((-9, 10, -31), (1.5, 5, 3)), "mirror": ((-9, 25, -9), (8, 5, -6)), "door": ((-14, 19, -13), (2, -6, 4)), "wheel": ((-5, 15, -20), (-16, 2, 0))}

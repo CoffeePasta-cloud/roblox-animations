@@ -9,7 +9,7 @@ from scipy.signal import butter, sosfilt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE]
-from build_script import VT, V, T, DROP, FALL, P, BALL, BR, PV, GOT, RUN0, BONK, END, PI, ev  # noqa
+from build_script import VT, V, T, BALL, BR, PV, GOT, RUN0, BONK, END, PI, ev, BALL2, KN, SAY  # noqa
 
 SR = 44100
 N = int((END + .02) * SR)
@@ -102,11 +102,11 @@ bell(.0, n(24), -30)
 # ---- the ball
 def bounce(t, db, rate=1.0):
     s(t, "ball", db, rate, cut=.30); thud(t, db - 5, 105, .12)
-for k in range(99):
-    b = DROP + FALL + k * P
-    if b > T - 5.96: break
-    u = b - (T - 12.8); bounce(u, -9 if u > at("play") else -13, 1 + .03 * (k % 3))
-    s(u + P / 2, "ball", -27, 1.5, cut=.08)
+for a, b, c in zip(BALL, BALL[1:], BALL[2:]):                  # the dribble: floor, hand, floor
+    if b[0] > T - 5.96: break
+    u = b[0] - (T - 12.8)
+    if b[2] < a[2] and c[2] >= b[2]: bounce(u, -9 if u > at("play") else -13, 1 + .03 * (int(u * 7) % 3))
+    elif b[2] > a[2] + 1e-6 and c[2] <= b[2]: s(u, "ball", -25, 1.5, cut=.08)
 last = -9
 for a, b, c in zip(BALL, BALL[1:], BALL[2:]):                  # away over the kerb: every time it touches down
     if b[0] > T - 5.95 and b[2] < a[2] - .004 and c[2] >= b[2] and b[0] - last > .08 and b[0] < T - 2.3 and a[2] - b[2] > .02:
@@ -182,10 +182,49 @@ for k in range(14):                                            # the alarm of a 
 CUP = V(BONK, "after")
 s(CUP - 1.55, "wood_squeak_01", -13, .6, cut=.8, room=.5); glide(CUP - .82, 1500, 420, .78, -22, .012)
 thud(CUP, -4, 88, .5); s(CUP, "metal_hit_03", -5, .7, room=.5); s(CUP + .01, "metal_slam_01", -9, 1.1); bell(CUP, 392, -13, 1.2); s(CUP + .2, "metal_sheet_05", -18, .9, cut=.9)
-# ---- oops
-O = at("oops")
-glide(O + .70, 380, 250, .24, -23, .02); glide(O + .98, 300, 190, .36, -22, .03)
-s(O + 1.45, "bfh1_rock_falling_01", -24, 1.2, cut=.5); bell(O + 1.75, 1318, -27, .5)
+# ---- the ball he let go of: slow, deep bounces
+for a, b, c in zip(BALL2, BALL2[1:], BALL2[2:]):
+    if b[2] < a[2] and c[2] > b[2] and b[0] < T + .158:
+        name = "awe" if b[0] < T + .112 else "wink"; u = V(b[0], name); q = (a[2] - b[2]) * 60 / 2.5
+        s(u, "ball", -9 + 10 * np.log10(max(.05, min(1, q))), .5, cut=.6, room=.7); thud(u, -12 + 8 * np.log10(max(.05, min(1, q))), 70, .35)
+noise(at("awe", 1.35), 1.0, 700, 250, -24, .2, 12)
+
+# ---- proud: one, two, the dust comes off his hands
+def clap(t, db, r=1.0, seed=1):
+    x = X(.11); y = np.random.default_rng(seed).normal(0, 1, len(x)) * (np.exp(-x * 90) + .25 * np.exp(-x * 32)); y = flt(flt(y, 2600 * r), 420 * r, "high"); put(t, y / np.abs(y).max(), db); noise(t + .01, .16, 1900, 2800, db - 9, .15, seed + 30)
+for k in range(6): clap(V(T + 5.55 + .27 * k, "proud"), -9 - (k % 2) * 1.5, 1 + .06 * (k % 3), k)
+for k, q in enumerate((7, 12, 16, 19, 24)): pluck(at("proud", 2.05) + .09 * k, n(q), -15, .9)
+# ---- the other one: wind up there, a cool chime, a slap on the face, no no no, gone
+noise(at("float") - .1, 1.9, 300, 700, -16, .4, 13); noise(at("shame") - .2, 3.9, 420, 520, -14, .5, 14); noise(at("float"), .7, 2200, 700, -18, .25, 15)
+for k, q in enumerate((0, 7, 14, 19)):
+    x = X(2.6); put(at("float", .25) + .07 * k, np.sin(2 * PI * n(q) * x + .6 * np.sin(2 * PI * n(q) * 2 * x) * np.exp(-3 * x)) * np.exp(-1.5 * x) * np.minimum(1, x / .01), -24, "mus")
+clap(V(T + 10.85, "shame") - .03, -7, .62, 9); thud(V(T + 10.85, "shame") - .03, -13, 110, .15)
+for k in range(8):
+    t = V(T + 10.95 + .30 * k, "shame"); noise(t, .30, 500, 900, -15, .5, 40 + k)
+    if k in (1, 3, 5):                                         # tsk, tsk, tsk
+        x = X(.05); y = flt(np.random.default_rng(k).normal(0, 1, len(x)) * np.exp(-x * 120), 3200, "high"); put(t + .1, y / np.abs(y).max(), -13)
+L = V(T + 14.2, "leave")
+noise(L - .15, 1.2, 260, 2400, -4, .22, 16); noise(L - .05, 1.5, 1600, 300, -12, .12, 17); thud(L, -7, 52, .6); s(L, "boom_chunky", -15, 1.3, cut=1.2, low=900, room=.8)
+# ---- he does not like that
+def growl(a, d, f, db):
+    x = X(d); y = sum(np.sign(np.sin(2 * PI * f * m * x)) * v for m, v in ((1, 1), (1.008, .8), (2.005, .4))) * np.minimum(1, x / (d * .6)) * np.minimum(1, (d - x) / .12) * (1 + .3 * np.sin(2 * PI * 9 * x)); put(a, flt(y / 2.5, 420), db)
+growl(at("glare", .1), 3.35, 49, -9); noise(at("glare", .2), 1.6, 300, 420, -16, .5, 18)
+AN = V(T + 17.55, "anger")
+thud(AN, -3, 44, .9); s(AN, "metal_slam_01", -15, .6, low=1500, room=1.0)
+for q in (-24, -18, -12, -6): x = X(1.25); put(AN, flt(np.sign(np.sin(2 * PI * n(q) * x)) * np.exp(-2.2 * x) * np.minimum(1, x / .006), 1500), -20, "mus")
+# ---- mother and son are still not over it
+for q in (12, 13, 18): x = X(1.9); put(at("shock", .1), np.sin(2 * PI * n(q) * x) * (.6 + .4 * np.sin(2 * PI * 11 * x)) * np.minimum(1, x / .25) * np.minimum(1, (x[-1] - x) / .5), -21, "mus")
+bell(at("shock", .08), n(25), -17, .8)
+# ---- the owner runs up, stops, and goes down
+for k in range(9): u = V(T + 20.98 + .17 * k, "owner"); s(u, "wood_falling_02", -8 + .5 * k, 1.35, cut=.11, low=1500); thud(u, -12 + .5 * k, 95, .1)
+noise(V(T + 22.35, "owner"), .32, 900, 400, -17, .2, 19); s(V(T + 22.4, "owner"), "bfh1_rock_falling_06", -12, 1.1, cut=.7)
+K = V(KN, "myshop")
+thud(K, -4, 66, .5); thud(K + .03, -8, 92, .25); s(K, "bfh1_rock_falling_03", -16, 1.1, cut=.8); s(K, "wood_falling_02", -11, .7, cut=.3, low=900)
+y = load("my_shop"); put(SAY, flt(y, 110, "high"), -1.5)
+m = int(.9 * SR); ir = flt(np.random.default_rng(2).normal(0, 1, m) * np.exp(-np.linspace(0, 6.5, m)), 2400, o=1); z = np.convolve(y, ir)[:len(y) + m] if len(y) < 5000 else np.fft.irfft(np.fft.rfft(y, 2 ** 18) * np.fft.rfft(ir, 2 ** 18))[:len(y) + m]; put(SAY, z / np.abs(z).max(), -16)
+for a, ks in ((.15, (-5, 0, 3, 7)), (1.75, (-9, -1, 3, 8)), (3.05, (-12, 0, 3, 7))):          # a slow sad chord under it
+    for q in ks: x = X(2.6); put(K + a, (np.sin(2 * PI * n(q) * x) + .5 * np.sin(2 * PI * n(q) * 1.005 * x)) * np.minimum(1, x / .5) * np.minimum(1, (x[-1] - x) / 1.0), -30, "mus")
+for a, q in ((2.15, 15), (2.5, 14), (2.85, 12)): pluck(K + a, n(q), -19, 1.0)
 
 mix = mixes["fx"] + mixes["amb"] * 1.5 + mixes["mus"] * 1.75
 mix = flt(mix, 28, "high"); mix = mix / .95

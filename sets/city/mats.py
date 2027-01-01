@@ -41,6 +41,7 @@ for n, c in {"red": "#D0302C", "white": "#FBF6EA", "green": "#3E8F5B", "blue": "
     O("cloth_" + n, c, "fabric", 2.2, bump=.4, spec=.02, flat=.12)
 O("cape_red", "#D81E26", "fabric", 1.5, bump=.5, spec=.08, power=18, flat=.22)
 O("cape_in", "#A5141C", "fabric", 1.5, bump=.5, spec=.05, flat=.18)
+O("cape_blue", "#1F5FE0", "fabric", 1.5, bump=.5, spec=.08, power=18, flat=.22)
 # plain paints
 for n, c in {"white": "#F7F4EC", "black": "#1E1E22", "dark": "#33363D", "green": "#2F5F4B", "red": "#CF3A32", "yellow": "#F5BE3A", "blue": "#3D74B8", "cream": "#F3E3BF", "grey": "#9EA3A9", "brown": "#7B5235", "orange": "#EE8A32", "teal": "#2E8480", "pink": "#F09AA8"}.items():
     P("p_" + n, c, spec=.12, power=30)
