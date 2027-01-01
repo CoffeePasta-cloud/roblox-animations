@@ -17,7 +17,7 @@ from grip import grip                             # noqa: E402
 from sets.dark_hall import dark_hall              # noqa: E402
 from zfight import zfight_check                   # noqa: E402
 
-PI = math.pi; FPS = 30
+PI = math.pi; FPS = 60
 # ---- timeline (s)
 T_POP, T_SCR, T_A = 0.38, 1.0, 1.95               # hook: the friend leaps into the beam / cut: the noob screams / cut: they walk on, laughing
 T_B, T_C, T_D = T_A + 2.0, T_A + 3.75, T_A + 5.45  # cuts: the friends chatting / from behind / the noob alone (the friends are gone by then)
