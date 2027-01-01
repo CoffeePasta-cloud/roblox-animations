@@ -162,8 +162,8 @@
     "semantic_hash": ""
   },
   "shorts/dark-hall/script.json": {
-    "mtime": 1798775604.9495838,
-    "seen": 1798775608.3226385,
+    "mtime": 1798776061.2216,
+    "seen": 1798776496.5703897,
     "ast_hash": "9f2339be5726ebe62a73a9a020f533a4",
     "semantic_hash": ""
   },
@@ -306,15 +306,15 @@
     "semantic_hash": ""
   },
   "src/engine.js": {
-    "mtime": 1798768379.3074546,
-    "seen": 1798768480.719148,
-    "ast_hash": "721beba9ef91094467497a74267f1445",
+    "mtime": 1798775898.205394,
+    "seen": 1798776496.5704136,
+    "ast_hash": "ec1291a48882bcaf1776537e4b9cb8e6",
     "semantic_hash": ""
   },
   "src/pbr.js": {
-    "mtime": 1798768316.5913234,
-    "seen": 1798768480.7191498,
-    "ast_hash": "590f1f01c0a3b243c4450e47cdb050e7",
+    "mtime": 1798776128.9092278,
+    "seen": 1798776496.5704148,
+    "ast_hash": "041a5cb358c070b3ca5ad9ec71327467",
     "semantic_hash": ""
   },
   "tools/beard_faces.py": {
@@ -2076,9 +2076,9 @@
     "semantic_hash": ""
   },
   "shorts/dark-hall/dark-hall.mp4": {
-    "mtime": 1798775606.2535837,
-    "seen": 1798775608.3229842,
-    "ast_hash": "e05b28db5a9b1216dfee33003f3f94f6",
+    "mtime": 1798775711.2415874,
+    "seen": 1798776496.570694,
+    "ast_hash": "8077963e04671138cf30180492e0d11c",
     "semantic_hash": ""
   },
   "shorts/dining-room/dining-room.mp4": {
@@ -2256,9 +2256,9 @@
     "semantic_hash": ""
   },
   "shorts/dark-hall/sounds/outline_blip.mp3": {
-    "mtime": 1798775594.4523227,
-    "seen": 1798775608.3229902,
-    "ast_hash": "cdc1e26f7eb6d441ea0be256789f22f3",
+    "mtime": 1798776060.5456,
+    "seen": 1798776496.5706985,
+    "ast_hash": "aa71c70688b63af924356e7ab3fbc0dc",
     "semantic_hash": ""
   },
   "package-lock.json": {
