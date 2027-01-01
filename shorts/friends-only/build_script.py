@@ -1,4 +1,4 @@
-"""Friends only: the noob is joking with his friends in an empty grassy field, a guest joins, everyone stares, then they look at each other, and one friend nods him over. The noob walks up to him, sighing, stops, and only then talks:
+"""Friends only: the noob is joking with his friends in an empty grassy field, a guest joins, everyone looks at him, and the friend in the red cap tells the noob with his head to take care of him. The noob walks up to him, stops, and only then talks:
 "Sorry, guest. We playing friends only. I have to kick you." The guest says nothing for 2 s, then
 the user's recording (safe_chat.mp4, cut by make_clip.py): a cursor clicks "Friend" in the old safe chat. "Friend" (echo screen). "Don't make this more difficult..."
 
@@ -29,18 +29,19 @@ T_B = T_LAUGH + 0.05                                               # cut: the fr
 T_C = T_B + 1.55                                                   # cut: the empty field ...
 T_POP = T_C + 0.40; T_LAND = T_POP + 0.42                          #   ... the guest is there, in the air, and drops
 LOOK = 0.75                                                        # a head turn: slow, quad in-out
-T_D = T_C + 1.95; T_STARE = T_D + 0.50                             # cut: the group; the laughing dies, every head turns to him ...
-T_EACH = T_STARE + LOOK + 0.95                                     #   ... then they look at each other
-T_R = T_EACH + LOOK + 0.75                                         # cut: one friend: looks at the guest, points, looks at the noob: "go on"
-T_E = T_R + 2.55                                                   # cut: the noob walks to the guest, sighing, not a word
-T_WALK = T_E - 0.25; T_ARR = T_WALK + 3.45; T_SIGH = T_E + 0.60
+T_D = T_C + 1.95; T_STARE = T_D + 0.25                             # cut: the group; the laughing dies, every head turns to him (short: the user doesn't want a long look at people)
+T_R = T_STARE + LOOK + 0.65                                        # cut: over the noob's shoulder, the friend in the red cap: looks at the guest ...
+T_TELL = T_R + 0.35                                                #   ... turns to the noob, tosses his head at the guest ("go handle him"), nods: only his head moves
+T_E = T_R + 2.25                                                   # cut: the noob walks to the guest: no sigh, not a word
+T_WALK = T_E - 0.03; T_ARR = T_WALK + 3.30
 T_E2 = T_E + 1.95                                                  # cut: from the side, he walks up to the guest and stops
 T_S = T_ARR + 0.25                                                 # cut: only now he talks: "Sorry, guest"
-T_KICK = T_S - 1.05                                                #   noob_kick.mp3: [sigh, moved to T_SIGH] "Sorry, guest", "We playing friends only", sigh, "I have to kick you"
+T_KICK = T_S - 1.05                                                #   noob_kick.mp3: [its first sigh is not used] "Sorry, guest", "We playing friends only", sigh, "I have to kick you"
 T_F = T_KICK + 2.95                                                # cut: over the guest's shoulder, "We playing friends only"
 T_G = T_KICK + 4.86                                                # cut: the noob's face, long sigh, "I have to kick you"
 T_H = T_KICK + 7.00                                                # cut: the guest, silent for exactly 2 s ...
-T_FR = T_H + 2.00                                                  #   ... "Friend" + echo screen
+T_CLIP = T_H + 2.00                                                #   ... here the recording goes in ...
+T_FR = T_CLIP + 0.50                                               #   ... back on the guest, half a second of nothing, then "Friend" + echo screen
 EVERY, COUNT, ECHO = 0.46, 6, 1.05                                 #   an echo every EVERY s; each copy of the picture lives ECHO s
 T_I = T_FR + (COUNT - 1) * EVERY + ECHO - 0.10                     # cut: the noob again
 T_DIFF = T_I + 0.15                                                #   noob_difficult.mp3: a breath out, "Don't make this more difficult..."
@@ -76,10 +77,10 @@ REST = {"noob": {"lArmR": 0.05, "rArmR": 0.10, "lArmP": 0.10, "rArmP": -0.07, "l
 
 
 
-def gaze(ch, at, tw=0.0):
-    """Head yaw (and body twist `tw`) that makes `ch`, standing at home, look at the person `at`. Never further than 1.15 rad off the camera (+z), or the face is lost."""
+def gaze(ch, at, tw=0.0, most=1.15):
+    """Head yaw (and body twist `tw`) that makes `ch`, standing at home, look at the person `at`. Never further than `most` off the camera (+z), or the face is lost."""
     (x, _, z), y = HOME[ch]; ax, _, az = HOME[at][0] if at in HOME else GUEST
-    h = max(-1.15, min(1.15, math.atan2(ax - x, az - z)))
+    h = max(-most, min(most, math.atan2(ax - x, az - z)))
     return {"headYaw": round(h - y - tw, 3), "twist": tw}
 
 
@@ -95,7 +96,7 @@ keys("noob", -1, T_WALK + 0.02, [
     {"t": c + 1.85, "lArmP": 1.10, "lArmR": 0.75, "rArmP": 0.75, "rArmR": 0.62, "headPitch": -0.10, "lean": -0.04, "headRoll": 0.10},         # "the map again!": palms out
     {"t": c + 2.35, "lArmR": 0.62, "rArmR": 0.74, "headRoll": -0.07}, {"t": c + 2.8, "lArmP": 0.5, "rArmP": 0.35, "lArmR": 0.2, "rArmR": 0.3, "headPitch": 0.05, "lean": 0.06},
     {"t": T_C, **N, "headPitch": 0, "headRoll": 0.04, "lean": 0, "twist": 0, "headYaw": 0.05}, {"t": T_STARE, "headYaw": 0.08},
-    {"t": T_STARE + LOOK, **gaze("noob", "guest", -0.15), "headPitch": -0.03, "headRoll": -0.04, **Q}, {"t": T_EACH, "headPitch": 0.0}, {"t": T_EACH + LOOK, **gaze("noob", "red", 0.15), "headRoll": 0.05, **Q}, {"t": T_E, "headPitch": 0.04}], fadeOut=0.35)
+    {"t": T_STARE + LOOK, **gaze("noob", "guest", -0.15), "headPitch": -0.03, "headRoll": -0.04, **Q}, {"t": T_TELL - 0.05, "headPitch": 0.0}, {"t": T_TELL + 0.50, **gaze("noob", "red", 0.25, 2), "headRoll": 0.04, **Q}, {"t": T_E, "headPitch": 0.02}], fadeOut=0.35)
 LISTEN = {"red": (0.0, 0.16, 0.06), "mia": (0.35, -0.10, 0.05), "max": (0.7, 0.10, 0.07)}
 
 
@@ -131,14 +132,16 @@ keys("guest", T_H - 0.02, DUR + 1, [{"t": T_H - 0.02, **G, **SILENT}, {"t": T_FR
 face("guest", "decal_42", T_POP - 0.1, T_KICK + 1.35); face("guest", "decal_25", T_KICK + 1.35, T_FR); face("guest", "decal_26", T_FR, T_FR + 0.55); face("guest", "decal_25", T_FR + 0.55, DUR + 1)
 
 # ============================================================ 3: every head turns to him, one after the other; then they only watch
-# delay, twist to the guest, whom they look at then, twist to them, head roll. Every turn takes LOOK seconds, quad in-out
-TURN = {"red": (0.10, 0.12, "noob", -0.12, 0.05), "mia": (0.20, 0.05, "max", -0.30, -0.05), "max": (0.28, -0.05, "mia", 0.25, 0.05)}
-for ch, (d, tw, who, tw2, hr) in TURN.items():
-    s, e = T_STARE + d, T_EACH + d; g = gaze(ch, "guest", tw); w = gaze(ch, who, tw2)
-    ks = [{"t": s - 0.45, **REST[ch], "headYaw": LISTEN[ch][1]}, {"t": s, "headYaw": LISTEN[ch][1]}, {"t": s + LOOK, **g, "headRoll": hr, "headPitch": -0.02, **Q}, {"t": e, "headPitch": 0.02}, {"t": e + LOOK, **w, "headRoll": -hr, **Q}]
-    if ch == "red":                                                # his own shot: to the guest with a hand out to him, back to the noob, a nod
-        q = T_R; ks += [{"t": q + 0.30, "headPitch": 0.0}, {"t": q + 0.30 + LOOK, **g, "headRoll": 0.06, "lArmP": 0.95, "lArmR": 0.55, **Q}, {"t": q + 1.25, "headPitch": 0.02}, {"t": q + 1.25 + 0.6, **w, "headRoll": -0.06, "headPitch": -0.06, **Q},
-                        {"t": q + 2.10, "headPitch": 0.20, **Q}, {"t": q + 2.40, "headPitch": -0.02, **Q}, {"t": T_E + 0.5, "lArmP": REST["red"]["lArmP"], "lArmR": REST["red"]["lArmR"], **Q}]
+# delay, twist to the guest, head roll. Every turn takes LOOK seconds, quad in-out
+TURN = {"red": (0.10, 0.12, 0.05), "mia": (0.18, 0.05, -0.05), "max": (0.25, -0.05, 0.05)}
+for ch, (d, tw, hr) in TURN.items():
+    s = T_STARE + d; g = gaze(ch, "guest", tw)
+    ks = [{"t": s - 0.45, **REST[ch], "headYaw": LISTEN[ch][1]}, {"t": s, "headYaw": LISTEN[ch][1]}, {"t": s + LOOK, **g, "headRoll": hr, "headPitch": -0.02, **Q}]
+    if ch == "red":                                                # his own shot: from the guest to the noob, a toss of the head back at the guest, a nod
+        q = T_TELL; n = gaze("red", "noob", -0.10, 2); toss = n["headYaw"] + 0.62 * (gaze("red", "guest", -0.10)["headYaw"] - n["headYaw"])
+        ks += [{"t": q, "headPitch": 0.0}, {"t": q + 0.50, **n, "headRoll": 0.0, "headPitch": 0.02, **Q}, {"t": q + 0.62, "headPitch": 0.05, **Q},
+               {"t": q + 0.90, "headYaw": toss, "headPitch": -0.20, "headRoll": 0.16, **Q}, {"t": q + 1.02, "headPitch": -0.19}, {"t": q + 1.32, **n, "headPitch": 0.0, "headRoll": 0.0, **Q},
+               {"t": q + 1.52, "headPitch": 0.24, **Q}, {"t": q + 1.76, "headPitch": -0.02, **Q}]
     ks += [{"t": T_E + 0.6 + d, "headPitch": 0.0}, {"t": T_E + 0.6 + d + LOOK, **g, "headRoll": hr, **Q}, {"t": T_KICK + 4, "headRoll": -hr}, {"t": DUR + 1}]      # then they watch him go
     keys(ch, s - 0.45, DUR + 1, ks, fadeIn=0.4, br=0.7)
 face("noob", "decal_94", -1, T_STARE + 0.35); face("noob", "decal_41", T_STARE + 0.35, T_E - 0.02)
@@ -159,12 +162,12 @@ def sigh(t, d=1.0):
             {"t": t + 0.95 * d, "lArmY": -0.07, "rArmY": -0.05, "headPitch": 0.24, "headRoll": -0.07, "lArmR": 0.03, "rArmR": 0.05, "lean": 0.07}]
 
 
-keys("noob", T_WALK, T_ARR + 0.12, [{"t": T_WALK}, *sigh(T_SIGH, 1.1), {"t": T_SIGH + 1.7, "headPitch": 0.10, "headRoll": 0.05}, {"t": T_E2 + 0.5, "headPitch": 0.14, "headRoll": -0.04}, {"t": T_ARR + 0.12, "headPitch": 0.04, "headRoll": 0.0}], only=HEAD, fadeIn=0.2, br=0.4)
+keys("noob", T_WALK, T_ARR + 0.12, [{"t": T_WALK}, {"t": T_E + 0.9, "headPitch": 0.03, "headRoll": 0.03}, {"t": T_E2 + 0.5, "headPitch": 0.06, "headRoll": -0.03}, {"t": T_ARR + 0.12, "headPitch": 0.04, "headRoll": 0.0}], only=HEAD, fadeIn=0.2, br=0.4)
 keys("noob", T_ARR - 0.02, T_H + 0.5, [{"t": T_ARR - 0.02, **N, "headPitch": 0.06}, {"t": T_ARR + 0.10, **N}, {"t": k + 1.12, "headPitch": 0.06}, {"t": k + 1.45, "headPitch": -0.03, "headRoll": 0.08}, {"t": k + 1.95, "headPitch": 0.12, "headRoll": -0.06}, {"t": k + 2.7, "headPitch": 0.05, "headRoll": 0.0},
     {"t": k + 3.75, "lArmP": 0.85, "lArmR": 0.62, "rArmP": 0.50, "rArmR": 0.30, "headPitch": -0.03, "headRoll": 0.12, "lean": -0.02, "twist": 0.10},     # "friends": a hand back at them
     {"t": k + 4.35, "lArmP": 0.80, "lArmR": 0.70, "headRoll": 0.05, "headPitch": 0.05}, {"t": k + 4.84, **N, "headPitch": 0.05, "twist": 0, "lArmY": 0, "rArmY": 0, "headRoll": 0.02},
     *[{**q, "t": q["t"]} for q in sigh(k + 4.88, 0.72)], {"t": k + 5.85, "headPitch": 0.02, "headRoll": 0.05, "lean": 0.03}, {"t": k + 6.3, "headPitch": 0.10, "headRoll": -0.04}, {"t": k + 6.9, "headPitch": 0.16, "headRoll": -0.08}], br=0.5)
-for f_, a, b in (("decal_61", T_E - 0.02, T_SIGH), ("decal_51", T_SIGH, T_SIGH + 1.35), ("decal_61", T_SIGH + 1.35, k + 1.22), ("decal_47", k + 1.22, k + 2.3), ("decal_61", k + 2.3, k + 3.02), ("decal_47", k + 3.02, k + 4.5), ("decal_61", k + 4.5, k + 4.86), ("decal_51", k + 4.86, k + 5.64), ("decal_47", k + 5.64, k + 6.75), ("decal_61", k + 6.75, T_I - 0.2)):
+for f_, a, b in (("decal_61", T_E - 0.02, k + 1.22), ("decal_47", k + 1.22, k + 2.3), ("decal_61", k + 2.3, k + 3.02), ("decal_47", k + 3.02, k + 4.5), ("decal_61", k + 4.5, k + 4.86), ("decal_51", k + 4.86, k + 5.64), ("decal_47", k + 5.64, k + 6.75), ("decal_61", k + 6.75, T_I - 0.2)):
     face("noob", f_, a, b)                                         # eyes shut on a sigh, a tired open mouth on the words
 # the last line: looks at him, then can't any more
 d0 = T_DIFF
@@ -180,7 +183,7 @@ shots = [
     {"start": T_B, "focus": "red", "require": ["mia", "max"], "pos": [0.45, 4.5, 8.4], "target": [0.75, 3.9, -1.8], "fov": 52, "endPos": [0.55, 4.4, 7.7], "moveEase": "linear", **W("right")},
     {"start": T_C, "focus": "guest", "pos": [1.5, 3.0, 2.6], "target": [0.1, 4.9, 13], "fov": 48, "endPos": [1.2, 3.1, 3.7], "moveEase": "linear", **W("left")},
     {"start": T_D, "focus": "noob", "require": ALL, "pos": [0.3, 4.2, 12.3], "target": [-0.05, 3.7, -0.8], "fov": 57, "endPos": [0.1, 4.2, 11.7], "moveEase": "linear", **W("right")},
-    {"start": T_R, "focus": "red", "require": ["mia"], "pos": [1.5, 4.5, 5.6], "target": [2.3, 4.1, 0.0], "fov": 50, "endPos": [1.6, 4.45, 5.2], "moveEase": "linear", "in": "cut"},
+    {"start": T_R, "focus": "red", "require": ["noob"], "pos": [-8.0, 5.9, 3.05], "target": [2.2, 4.15, -0.05], "fov": 36, "endPos": [-7.6, 5.85, 3.0], "moveEase": "linear", "in": "cut"},
     {"start": T_E, "focus": "noob", "require": ALL, "pos": [1.0, 4.0, 8.2], "endPos": [1.3, 4.1, 11.0], "aim": [0, -0.45, 0], "followAmt": 0, "target": [-1, 4, 2], "fov": 50, "moveEase": "linear", "in": "cut"},
     {"start": T_E2, "focus": "noob", "require": ["guest"], "pos": [14.6, 3.6, 9.4], "target": [0, 3.3, 10.5], "fov": 54, "endPos": [14.0, 3.6, 9.7], "moveEase": "linear", "in": "cut"},
     {"start": T_S, "focus": "noob", "pos": [1.2, 4.2, 12.6], "target": [-0.3, 3.85, 8.7], "fov": 58, "endPos": [1.1, 4.2, 12.2], "moveEase": "linear", "in": "cut"},
@@ -206,7 +209,7 @@ script = {
     "lighting": "skit", "mainCharacter": "noob", "talkFace": False, "characters": chars, "moves": sorted(moves, key=lambda m: m["t"]), "actions": A, "shots": shots,
     "labels": [{"start": round(T_POP, 3), "end": round(T_D, 3), "text": "Guest joined the game"}],
     "echoScreen": {"start": round(T_FR, 3), "every": EVERY, "count": COUNT, "dur": ECHO, "grow": 1.75, "alpha": 0.6, "at": [0.5, 0.38]},
-    "overlayVideo": {"file": "safe_chat.mp4", "insert": True, "start": round(T_FR, 3), "sound": "build/voice.wav"},   # the user's recording: the cursor picks "Friend" in the safe chat
+    "overlayVideo": {"file": "safe_chat.mp4", "insert": True, "start": round(T_CLIP, 3), "sound": "build/voice.wav"},   # the user's recording: the cursor picks "Friend" in the safe chat
     "environment": FIELD["environment"], "lightingOverrides": FIELD["lighting"], "props": PROPS,
 }
 B = os.path.join(HERE, "build"); os.makedirs(B, exist_ok=True)
@@ -233,7 +236,7 @@ def lowpass(x, hz):
 n = int((DUR + LENGTH) * SR); mix = np.zeros((n, 2))
 
 
-late = lambda t: t + (LENGTH if t >= T_FR - 0.15 else 0)           # the recording goes in before "Friend": everything from there on comes later
+late = lambda t: t + (LENGTH if t >= T_CLIP else 0)                # the recording goes in at T_CLIP: everything from there on comes later
 
 
 def put(x, t, g=1.0, pan=0.0):
@@ -243,10 +246,10 @@ def put(x, t, g=1.0, pan=0.0):
 put(lvl(load("noob_chat"), -17), T_CHAT)
 for f, d, e, g, pan in (("red_laugh", 0.0, 3.2, -22, 0.25), ("mia_laugh", 0.10, 2.8, -23, 0.1)):
     x = lvl(load(f, 0, e), g); cut = int((STOP + 0.1 - T_LAUGH - d) * SR); x = x[:cut]; m = int(0.25 * SR); x[-m:] *= np.linspace(1, 0, m); put(x, T_LAUGH + d, 1, pan)
-kick = lvl(load("noob_kick"), -17); cut = int(1.12 * SR); m = int(0.03 * SR); a, b = kick[:cut].copy(), kick[cut:].copy(); a[-m:] *= np.linspace(1, 0, m); b[:m] *= np.linspace(0, 1, m)
-put(a, T_SIGH); put(b, T_KICK + 1.12)                              # the sigh while he walks, the words once he stands there
+kick = lvl(load("noob_kick"), -17)[int(1.12 * SR):]; m = int(0.03 * SR); kick[:m] *= np.linspace(0, 1, m); put(kick, T_KICK + 1.12)   # without the sigh at the start
 put(lvl(load("noob_difficult"), -18), T_DIFF)
-fr = lvl(load("guest_friend", 1.42, 2.30), -16); on = np.argmax(np.abs(fr) > 0.15 * np.abs(fr).max()) / SR
+fr = lvl(load("guest_friend", 1.42, 2.30), -16); on = np.argmax(np.abs(fr) > 0.04 * np.abs(fr).max()) / SR     # its first audible sound lands on T_FR
+assert T_FR - on >= T_CLIP, "the word must not start before the recording"
 pad = np.concatenate([fr, np.zeros(int(0.3 * SR))])
 for i in range(COUNT + 2):                                         # the echo: one repeat every EVERY s, softer, duller, from side to side
     put(pad if i == 0 else lowpass(pad, 5200 * 0.72 ** i), T_FR - on + i * EVERY, 0.72 ** i, 0 if i == 0 else (0.45 if i % 2 else -0.45))
@@ -258,7 +261,7 @@ tt = np.arange(n) / SR
 for c_, g in zip(CLICKS, (0.16, 0.20)):                            # two soft mouse clicks (the recording has no sound)
     q = np.arange(int(0.05 * SR)) / SR; ck = lowpass(rng.normal(0, 1, len(q)), 5000) * np.exp(-q / 0.004); ck /= np.abs(ck).max()
     for dt, h in ((0, 1.0), (0.075, 0.55)):
-        i = int((T_FR + c_ + dt) * SR); mix[i:i + len(ck)] += (g * h * ck)[:, None]
+        i = int((T_CLIP + c_ + dt) * SR); mix[i:i + len(ck)] += (g * h * ck)[:, None]
 for c_ in (0, 1):                                                  # wind
     w = lowpass(rng.normal(0, 1, n), 420); w -= lowpass(w, 90); w /= np.sqrt(np.mean(w ** 2)); mix[:, c_] += 0.0065 * w * (1 + 0.45 * np.sin(2 * PI * 0.13 * tt + c_ * 0.6))
 m = int(0.35 * SR); mix[-m:] *= np.linspace(1, 0, m)[:, None]
