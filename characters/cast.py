@@ -72,3 +72,22 @@ def dad_thumbs_up(show):
 def slipper_in_hand(show):
     """A slipper held by the heel like a hammer, in the right hand (pair with the slipperSmack action)."""
     return {"file": "/assets/accessories/slipper_hand.glb", "joint": "rsh", "top": 2.45, "offset": [-0.76, 0, 0.67], "rotY": 1.0, "show": show}
+
+
+def friend_red(extra=()):
+    """The noob's friend Red: backwards red cap, red hoodie, jeans. Not family."""
+    c = "#D9A27C"
+    return {"outfit": "/assets/clothing/friend_red.png", "face": "happy", "accessories": ["redCap", *extra], "colors": skin(c)}
+
+
+def friend_mia(extra=()):
+    """The noob's friend Mia: long ginger hair, lilac heart sweater, dark skirt and boots (female torso)."""
+    c = "#F0C3A0"
+    return {"outfit": "/assets/clothing/friend_mia.png", "body": "female", "face": "lashes_joy_pink", "colors": skin(c),
+            "accessories": [{"preset": "blondeHair2", "color": "#C4562A", "wind": {"amp": 0.05, "rate": 0.9}}, *extra]}
+
+
+def friend_max(extra=()):
+    """The noob's friend Max: top hat, round glasses, mustard waistcoat and a teal bow tie."""
+    c = "#A9714B"
+    return {"outfit": "/assets/clothing/friend_max.png", "face": "happy", "accessories": ["topHat", "roundGlasses", *extra], "colors": skin(c)}

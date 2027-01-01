@@ -374,6 +374,20 @@ Everything below was tuned with the user shot by shot; start every new hand-stag
 - **Entrance walk**: have the character already walking when the shot starts (`step` to a place further back at a negative time, then `linear`), one steady speed of ~2.5-3 studs/s, then a 0.15-0.3 s `out` move for the stop.
 - **Several people in one narrow frame**: put the lead on one side and stack the others on the other side at growing distance, each nearer to the centre, camera at head height, so every face shows.
 
+## Dark corridor, PBR lighting and creatures (`shorts/dark-hall/build_script.py`, a 23 s silent horror skit)
+
+- **PBR mode is opt-in**: script `"pbr": true` turns every material into a `PBRMaterial`, lights the scene with a prefiltered environment (`assets/env/dark_hall.env`, baked by `tools/make_hall_env.mjs`) and keeps linear workflow with ACES. `"lighting": "darkhall"` is the matching preset: one moon key with a tight PCF shadow map, faint fill, dim rim, `envIntensity` 0.5, exposure 1.0. Scripts without `pbr` render as before. The code is in `src/pbr.js`.
+- **Textured props**: `"tex": "floor" | "plaster" | "wood"` (albedo, normal and packed ORM from `tools/make_hall_textures.py`), `"tile"` (studs per repeat), plus `"rough"` and `"metal"` on any prop.
+- **Torch**: script `"flashlight": {"char", "joint", **grip(...), "intensity", "angle", "inner", "beam", "bounce", "flicker": [[t, 0..1, "step"]], "drop": {"t", "keys"}}`. A real spot light with inverse-square falloff, a lens pattern, its own shadows, a dusty beam and bounce light from what it hits. `drop` lets go of it: it falls, bounces and rolls along `keys`, still shining.
+- **Moon shafts**: script `"shafts"` (returned by the set). **Light keys**: a `lights` entry takes `"keys": [[t, intensity]]` and `"only": [creature or character ids]`.
+- **Creatures**: script `"creatures": [{"id", "file", "scale", "keys": [{"t", "pos", "rot", "lit", "eye", "gone", ...channels}], "show", "tremble"}]`, sculpted by `tools/make_monster.py`. `hand` has the channels `curl`, `spread`, `thumb`; `face` has `jaw`. `lit` 0 = black, `gone` 1 = faded out.
+- **A picture as the monster's face**: a creature with `"image"` and `"height"` in place of `"file"`; `lit` is its opacity. It gives its own light. A picture without transparency gets soft oval edges. In dark-hall the user's picture goes to `shorts/dark-hall/monster_face.png` (half the corridor's height); `--face3d` puts the modelled face there as a stand-in.
+- **Ghost outlines**: script `"ghosts": [{"chars", "t0", "flicker", "front"}]`: from `t0` those characters are only flickering white outlines, empty inside. `front` lists who stands before them.
+- **Into the dark**: character `"dim": [[t, 0..1]]`; script `"blackout": [[t, 0..1]]`.
+- **Grab**: put the hand's origin (the wrist) at `HOLD` from the character, close `curl` with an `in` ease over 0.2 s, then move the two with the same offsets. Hold 1.5 s, wind up 0.1 s, yank 18 studs in 0.5 s while both dim. The user wants the noob nervous before the grab and shocked after it.
+- **Set**: `sets/dark_hall.py` (`dark_hall(z0, z1, lit_to) -> (props, shafts, A)`). Use `"environment": {"groundY": -1.5}`. **Friends**: `cast.friend_red()`, `cast.friend_mia()`, `cast.friend_max()` (outfits from `tools/make_friend_outfits.py`).
+- **Light panel**: `node scripts/preview.mjs shorts/<name>` opens the short live with sliders for exposure, contrast, environment, key, rim, fill, torch, beam, shafts, `normalBias`, ambient occlusion and toggles for tone map, shadows and bloom. `--bundle DIR` writes a self-contained copy.
+
 ## Files
 
 - `src/engine.js`: Babylon scene, rig split, rounded parts, face, animations, camera, captions. `renderAt(t)` is deterministic.

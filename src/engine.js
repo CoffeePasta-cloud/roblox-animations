@@ -1,5 +1,6 @@
 // Roblox R6 shorts engine (Babylon.js). Builds the scene from script.json + timeline.json and
 // renders any time t deterministically: window.renderAt(t) -> JPEG data URL.
+import { environment, toPBR, worldUV, stepKeys, Volumes, Torch, Creature, Picture, Ghosts } from '/src/pbr.js';
 const B = window.BABYLON;
 const W = 1080, H = 1920;
 const { Vector3, Color3, Color4, Quaternion } = B;
@@ -316,7 +317,7 @@ class Character {
     if (outfitImg) { // one texture per character: the character's skin colour (colors.skin, else the head colour) with the clothing drawn over it
       // bare skin wherever the clothes don't cover; the atlas texture is read as sRGB (linearised once more than a plain
       // colour), so the fill is pre-brightened to come out the same colour as the head
-      const sk0 = Color3.FromHexString(colors.skin || colors.head), skin = new Color3(...[sk0.r, sk0.g, sk0.b].map(v => Math.pow(v, 1 / 2.2))).toHexString();
+      const sk0 = Color3.FromHexString(colors.skin || colors.head), skin = S_.pbr ? sk0.toHexString() : new Color3(...[sk0.r, sk0.g, sk0.b].map(v => Math.pow(v, 1 / 2.2))).toHexString();   // PBR reads plain colours and textures the same way
       const draw = (name) => {
         const dt = new B.DynamicTexture(id + name, { width: 864, height: 720 }, scene, true), cx = dt.getContext();
         cx.fillStyle = skin; cx.fillRect(0, 0, 864, 720); cx.drawImage(outfitImg, 0, 0); dt.update(false);
@@ -1020,6 +1021,19 @@ export const LIGHTING = {
     dof: { fStop: 1.8, focalLength: 50 },
     specular: 0.12,
   },
+  // darkhall: for "pbr": true scenes at night. No fill, no hemispheric light: the .env file carries the ambient bounce, a cold moon (the one shadow-casting
+  // key) comes in through windows, and a hand torch ("flashlight") does the rest. Look: assets/env/dark_hall.env, sets/dark_hall.py, shorts/dark-hall.
+  darkhall: {
+    sky: ['#020308', '#04060C'], ground: '#05060A', fog: [20, 74],
+    ambient: 0, ambientSky: '#8EA6D8', ambientGround: '#1A1A22',
+    key: 5.5, keyColor: '#8FB0FF', keyDir: [-0.72, -0.62, 0.22],
+    fill: 0.14, fillColor: '#9DB0D6', fillDir: [0.6, -0.25, -1],
+    rim: 0.35, rimColor: '#86A4E8', rimDir: [0.3, -0.45, -1],
+    shadowDarkness: 0, shadowBox: 26, shadowDepth: [30, 110], normalBias: 0.03, bias: 0.0012, ao: 0.9,
+    env: '/assets/env/dark_hall.env', envIntensity: 0.5, toneMapping: 'aces',
+    exposure: 1.0, contrast: 1.12, grade: { globalSaturation: -8, shadowsHue: 225, shadowsDensity: 14, highlightsHue: 40, highlightsDensity: 6 },
+    vignette: 2.2, bloom: { threshold: 0.85, weight: 0.3 }, grain: 7, glow: 0.5, specular: 0.1, charFlat: 0,
+  },
   cinematic: {
     sky: ['#6FA0D8', '#FBE1BC'], ground: '#4E8F35', fog: [40, 170],
     ambient: 0.55, ambientSky: '#B9CCF0', ambientGround: '#9E8670',
@@ -1045,6 +1059,7 @@ export const LIGHTING = {
 
 // ---------- Scene ----------
 let BLUR_CANVAS = null;
+let SHADOW = null, LIGHT_KEYS = [], LIGHT_ONLY = [], VOL = null, TORCH = null, CREATURES = [], GHOSTS = null, SSAO = null;   // "pbr" scenes (src/pbr.js)
 let HEMI, RIM, LBASE, LCUR = null, SUN, GLOW = null, PROPS = [], MOTES = [], SHOTS, PIPE, engine, scene, camera, glCanvas, out2d, outCanvas, chars = {}, S_, TL;
 
 function studTexture(hex) {
@@ -1099,11 +1114,12 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   sun.specular = Color3.FromHexString(L.keyColor).scale(0.6);
   const shadow = new B.ShadowGenerator(2048, sun);
   shadow.usePercentageCloserFiltering = true; shadow.filteringQuality = B.ShadowGenerator.QUALITY_HIGH;
-  shadow.bias = 0.001; shadow.normalBias = 0.02; shadow.darkness = L.shadowDarkness;
+  shadow.bias = L.bias ?? 0.001; shadow.normalBias = L.normalBias ?? 0.02; shadow.darkness = L.shadowDarkness;
   // the shadow map covers a 60-stud box around the camera target (the world can be large)
   sun.autoUpdateExtends = false; sun.autoCalcShadowZBounds = false;
-  Object.assign(sun, { orthoLeft: -30, orthoRight: 30, orthoTop: 30, orthoBottom: -30, shadowMinZ: 1, shadowMaxZ: 160 });
-  SUN = sun;
+  const sb = L.shadowBox ?? 30, sd = L.shadowDepth || [1, 160];   // the light sits 80 studs back from the target: a tight depth range round that keeps the map precise
+  Object.assign(sun, { orthoLeft: -sb, orthoRight: sb, orthoTop: sb, orthoBottom: -sb, shadowMinZ: sd[0], shadowMaxZ: sd[1] });
+  SUN = sun; SHADOW = shadow;
   // fill from the camera side, rim from behind for bright edges
   const fill = new B.DirectionalLight('fill', new Vector3(...L.fillDir).normalize(), scene);
   fill.intensity = L.fill; fill.diffuse = Color3.FromHexString(L.fillColor); FILL = fill; FILL_BASE = { i: L.fill, c: fill.diffuse.clone() }; fill.specular = Color3.Black();
@@ -1114,7 +1130,11 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   const mkPoint = (pos, l, i) => {
     const pl = new B.PointLight('practical' + i, new Vector3(...pos), scene);
     pl.diffuse = Color3.FromHexString(l.color); pl.specular = pl.diffuse.scale(0.5); pl.intensity = l.intensity; pl.range = l.range || 12;
+    if (script.pbr) { pl.falloffType = B.Light.FALLOFF_STANDARD; pl.diffuse = pl.diffuse.toLinearSpace(); pl.specular = pl.diffuse.scale(l.spec ?? 0.5); }
+    if (l.keys) LIGHT_KEYS.push({ pl, keys: l.keys.map(([t, v, e]) => [parseT(t), v, e]) });   // "keys": [[t, intensity, "step"?], ...]
+    if (l.only) LIGHT_ONLY.push({ pl, only: l.only });   // "only": [creature or character ids] lit by it
   };
+  LIGHT_KEYS = []; LIGHT_ONLY = [];
   (L.practical || []).forEach((l, i) => mkPoint(l.offset.map((v, k) => v + (c0[k] || 0)), l, i));
   (script.lights || []).forEach((l, i) => mkPoint(l.pos, l, 'x' + i));
   GLOW = null; if (L.glow) { const gl = GLOW = new B.GlowLayer('glow', scene, { mainTextureSamples: 2 }); gl.intensity = L.glow; gl.addExcludedMesh(sky); }
@@ -1187,7 +1207,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       : sh === 'wedge' ? wedgeMesh('prop' + i, gs, scene)
       : B.MeshBuilder.CreateBox('prop' + i, { width: gs[0], height: gs[1], depth: gs[2], ...(p.image ? { faceUV: [0, 1, 2, 3, 4, 5].map(k => k === 4 ? new B.Vector4(0, 0, 1, 1) : new B.Vector4(0.002, 0.002, 0.004, 0.004)) } : {}) }, scene);
     // "image": a PNG drawn on the box's top face (+y): paper, book pages, screens; the other faces take its corner pixel
-    const mk = [p.color, p.glow, p.alpha, p.flat, p.image, sh === 'paper'].join('|');
+    const mk = [p.color, p.glow, p.alpha, p.flat, p.image, sh === 'paper', p.tex, p.rough, p.metal].join('|');
     let pm = matCache[mk];
     if (!pm) {
       pm = matCache[mk] = new B.StandardMaterial('propMat' + i, scene); pm.diffuseColor = Color3.FromHexString(p.color || '#A3A2A5');
@@ -1198,6 +1218,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       if (p.image) { const tx = new B.Texture(p.image, scene, false, false); tx.anisotropicFilteringLevel = 8; pm.diffuseTexture = tx; pm.diffuseColor = Color3.White(); pm.specularColor = new Color3(0.04, 0.04, 0.04); }
       if (sh === 'paper') { pm.backFaceCulling = false; pm.twoSidedLighting = true; }
     }
+    if (S_.pbr) { pm.metadata = { pbr: { tex: p.tex, rough: p.rough, metal: p.metal } }; if (p.tex && sh === 'box') worldUV(m, gs, p.pos, p.tile ?? 4); }   // "tex": a set in assets/textures, "tile": studs per repeat, "rough", "metal"
     m.material = pm; m.receiveShadows = !p.glow && !p.flat; if (p.flat && GLOW) GLOW.addExcludedMesh(m);
     if (!p.glow && !p.noShadow && p.alpha === undefined) shadow.addShadowCaster(m);
     if (p.rotZ) m.rotation.z = p.rotZ; if (p.rotX) m.rotation.x = p.rotX;
@@ -1258,6 +1279,14 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   for (const [id, cfg] of Object.entries(script.characters || {})) if (outfitOf(id, cfg)) { const u = OUTFITS[outfitOf(id, cfg)] || outfitOf(id, cfg); try { await loadOutfit(u); } catch (e) { console.error('outfit ' + u + ': ' + e.message); } }
   for (const [id, cfg] of Object.entries(script.characters || {})) chars[id] = new Character(id, cfg, scene, faceTex, shadow);
   RIPPLE_INIT();
+  if (script.pbr) {
+    await environment(scene, L);
+    for (const c of Object.values(chars)) for (const m of c.root.getChildMeshes(false)) m.material.metadata ??= { pbr: { rough: m === c.faceMesh ? 0.6 : m.name.includes('acc') ? 0.9 : 0.5 } };   // smooth plastic bodies, matt cloth and hair
+    const done = new Map();
+    for (const m of scene.meshes) if (m.material && !m.name.startsWith('sky')) { if (!done.has(m.material)) done.set(m.material, toPBR(scene, m.material, m.material.metadata?.pbr)); m.material = done.get(m.material); }
+    for (const c of Object.values(chars)) c.faceMat = done.get(c.faceMat) || c.faceMat;
+    hemi.setEnabled(L.ambient > 0);
+  }
 
   camera = new B.FreeCamera('cam', new Vector3(0, 4.5, 9), scene);
   camera.minZ = 0.3; camera.maxZ = 1000; // near plane 0.3 keeps depth precise enough for the anti z-fighting offsets camera.fovMode = B.Camera.FOVMODE_VERTICAL_FIXED;
@@ -1287,14 +1316,19 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     pipe.depthOfField.fStop = D0.fStop; pipe.depthOfField.focalLength = D0.focalLength;
   }
   PIPE = pipe;
+  VOL = TORCH = GHOSTS = null; CREATURES = [];
+  if (script.pbr) await pbrExtras(script, L, shadow);
   if (!script.draft && B.SSAO2RenderingPipeline.IsSupported) {
-    const ssao = new B.SSAO2RenderingPipeline('ssao', scene, { ssaoRatio: 0.5, blurRatio: 1 }, [camera]);
+    const ssao = SSAO = new B.SSAO2RenderingPipeline('ssao', scene, { ssaoRatio: 0.5, blurRatio: 1 }, [camera], !!script.pbr);
+    if (script.pbr && scene.geometryBufferRenderer) scene.geometryBufferRenderer.renderTransparentMeshes = false;
     ssao.radius = 1.2; ssao.totalStrength = L.ao; ssao.samples = 16; ssao.expensiveBlur = true; ssao.maxZ = 60;
   }
 
   ACTIONS = (script.actions || []).map(a => ({ ...a, start: parseT(a.start), end: parseT(a.end) }));
   buildMoves();
-  for (const m of scene.materials) m.maxSimultaneousLights = 8;
+  for (const m of scene.materials) m.maxSimultaneousLights = script.pbr ? 6 : 8;
+  if (TORCH) TORCH.prepare((t) => charState(script.flashlight.char, t), parseT);
+  if (VOL) VOL.opaque();
   SUB = CAPTION_STYLES[script.captionStyle || 'gneef'];
   LABELS = (script.labels || []).map(l => ({ ...l, start: parseT(l.start), end: parseT(l.end) }));
   SHOTS = (script.camera && !script.shots) ? null : planShots(script, timeline);
@@ -1548,7 +1582,7 @@ function sceneTime(t) {
 }
 function poseAt(tv) {
   let t = sceneTime(tv);
-  for (const id in chars) charState(id, t);
+  for (const id in chars) { const g = ghostOf(id); charState(id, g ? Math.min(t, g.t0) : t); }
   for (const id in chars) for (const m of chars[id].root.getChildMeshes(false)) { const sw = m.metadata?.show; if (sw) m.setEnabled(t >= sw[0] && t < sw[1]); } // accessories with "show": [t0, t1]
   for (const p of PROPS) {
     const vis = !p.show || (t >= p.show[0] && t < p.show[1]);
@@ -1682,16 +1716,66 @@ function poseAt(tv) {
         const perp = Math.hypot(...w.map((v, k) => v - s * u[k]));
         if (s > -0.8 && s < dl - 1.0 && perp < 1.7 * sc) block = true;
       }
-      c.root.setEnabled(keepSet.has(id) || !block); if (c.windy) c.setWind(t);
+      const gone = ghostOf(id); c.root.setEnabled((keepSet.has(id) || !block) && !(gone && t >= gone.t0)); if (c.windy) c.setWind(t);
     }
   }
   camera.fov = (cam.fov || 40) * PI / 180;
   camera.setTarget(new Vector3(...cam.target));
   if (cam.roll) camera.rotation.z += cam.roll;
   if (cam.shake) camera.rotation.z += 0.01 * cam.shake * S(t * 37);
+  if (S_.pbr) pbrPose(t, sceneTime(t));
   return cam;
 }
 
+// ---------- "pbr" scenes: torch, moon shafts, creatures, ghosts (src/pbr.js) ----------
+// script "ghosts": [{ chars: [ids], t0 (they vanish; their pose freezes), flicker: [[t, alpha, "step"?], ...], front: [ids standing before them] }]
+function ghostOf(id) { return GHOST_LIST.find(g => g.chars.includes(id)); }
+let GHOST_LIST = [];
+async function pbrExtras(script, L, shadow) {
+  GHOST_LIST = (script.ghosts || []).map(g => ({ ...g, t0: parseT(g.t0), flicker: g.flicker.map(([t, a, e]) => [parseT(t), a, e]) }));
+  if (GHOST_LIST.length) GHOSTS = new Ghosts(scene, GLOW);
+  for (const o of script.creatures || []) { const c = await new (o.image ? Picture : Creature)(scene, o).load(); if (c.mesh && GLOW) GLOW.addExcludedMesh(c.mesh); c.keys = o.keys.map(k => ({ ...k, t: parseT(k.t) })); c.show = o.show?.map(parseT);
+    const f = c.fields = ['pos', 'rot', 'lit', 'eye', 'gone', ...Object.keys(c.J.channels)]; c.keys.forEach((k, i) => f.forEach(q => { k[q] ??= c.keys[i - 1]?.[q] ?? (q === 'pos' || q === 'rot' ? [0, 0, 0] : 0); })); CREATURES.push(c); }
+  if (script.flashlight || script.shafts) VOL = new Volumes(scene, camera, W, H);
+  if (script.flashlight) {
+    const o = { ...script.flashlight, flicker: (script.flashlight.flicker || [[0, 1]]).map(([t, v, e]) => [parseT(t), v, e]) };
+    TORCH = new Torch(scene, o, VOL, chars[o.char].j[o.joint || 'rsh']);
+    const sg = TORCH.sg = new B.ShadowGenerator(1024, TORCH.spot); sg.usePercentageCloserFiltering = true; sg.filteringQuality = B.ShadowGenerator.QUALITY_MEDIUM; sg.bias = 0.0006; sg.normalBias = 0.012;
+    // only what can stand in the beam casts: the people, the creatures, and props marked "torchShadow"
+    const list = [...Object.values(chars).flatMap(c => c.root.getChildMeshes(false).filter(m => m !== c.faceMesh && m.getTotalVertices())), ...CREATURES.flatMap(c => c.meshes), ...PROPS.filter(p => p.torchShadow).flatMap(p => p.m.getTotalVertices?.() ? [p.m] : p.m.getChildMeshes(false))];
+    sg.getShadowMap().renderList = list; TORCH.meshes.forEach(m => { m.receiveShadows = true; }); if (GLOW) { GLOW.addExcludedMesh(TORCH.flare); GLOW.addExcludedMesh(TORCH.motes); GLOW.addExcludedMesh(TORCH.beam.mesh); }
+  }
+  for (const s of script.shafts || []) { const v = VOL.shaft(new Vector3(...s.o), new Vector3(...s.a), new Vector3(...s.b), new Vector3(...L.keyDir).normalize().scale(s.len ?? 20), Color3.FromHexString(L.keyColor).toLinearSpace(), s.k ?? 0.05); if (GLOW) GLOW.addExcludedMesh(v.mesh); }
+  for (const { pl, only } of LIGHT_ONLY) pl.includedOnlyMeshes = only.flatMap(id => CREATURES.find(c => c.o.id === id)?.meshes || chars[id]?.root.getChildMeshes(false) || []);
+  for (const c of CREATURES) for (const l of [SUN, RIM, FILL]) l.excludedMeshes.push(...c.meshes);   // the moon never reaches the far end
+}
+function pbrPose(tv, t) {
+  for (const c of CREATURES) { const s = samplePath(c.keys, t, c.fields, quadIO); c.update(t, { ...s, on: !c.show || (t >= c.show[0] && t < c.show[1]) }); }
+  for (const id in chars) { const d = S_.characters[id].dim; if (!d) continue; const k = stepKeys(d, t); for (const m of chars[id].root.getChildMeshes(false)) if (m.material) m.material.directIntensity = m.material.environmentIntensity = k; }   // character "dim": [[t, 0..1]] sinks into the dark
+  for (const l of LIGHT_KEYS) l.pl.intensity = stepKeys(l.keys, t) * (l.k ?? 1);
+  camera.computeWorldMatrix(true); if (TORCH) TORCH.update(t, camera, EASE); if (VOL) VOL.update(t);
+}
+function drawGhosts(t) {
+  const u = sceneTime(t); for (const g of GHOST_LIST) { const a = u >= g.flicker[0][0] && u <= g.flicker.at(-1)[0] ? stepKeys(g.flicker, u) : 0; if (a > 0.01) GHOSTS.draw(out2d, glCanvas, camera, g.chars.map(id => chars[id]), (g.front || []).map(id => chars[id]), a, t); }
+}
+// every light setting worth turning by hand, for the debug panel (src/preview.html): [{ k, label, min, max, step, get, set }]
+export function lightControls() {
+  const ip = scene.imageProcessingConfiguration, r = (k, label, min, max, o, f) => o && { k, label, min, max, step: (max - min) / 200, get: () => o[f], set: (v) => { o[f] = v; } }, T = B.ImageProcessingConfiguration, KF = { get v() { return FILL_BASE.i; }, set v(x) { FILL_BASE.i = x; } };
+  const tog = (k, label, get, set) => ({ k, label, toggle: true, get, set });
+  return [r('exposure', 'Exposure', 0, 3, ip, 'exposure'), r('contrast', 'Contrast', 0.5, 2, ip, 'contrast'), tog('neutral', 'Neutral tone map (off = ACES)', () => ip.toneMappingType === T.TONEMAPPING_KHR_PBR_NEUTRAL, (v) => { ip.toneMappingType = v ? T.TONEMAPPING_KHR_PBR_NEUTRAL : T.TONEMAPPING_ACES; }),
+    r('env', 'Environment (IBL)', 0, 2, scene, 'environmentIntensity'), r('key', 'Key: moon', 0, 20, SUN, 'intensity'), r('rim', 'Rim', 0, 4, RIM, 'intensity'), r('fill', 'Fill', 0, 2, KF, 'v'),
+    TORCH && r('torch', 'Torch', 0, 15000, TORCH.k, 'intensity'), TORCH && r('beam', 'Torch beam in the air', 0, 4, TORCH.k, 'beam'), TORCH && r('bounce', 'Torch bounce', 0, 10, TORCH.k, 'bounce'), VOL && r('shafts', 'Moon shafts', 0, 4, VOL, 'kShaft'),
+    r('nbias', 'Shadow normalBias', 0, 0.2, SHADOW, 'normalBias'), tog('shadows', 'Shadows', () => scene.shadowsEnabled, (v) => { scene.shadowsEnabled = v; }), SSAO && r('ao', 'Ambient occlusion', 0, 3, SSAO, 'totalStrength'), tog('bloom', 'Bloom', () => PIPE.bloomEnabled, (v) => { PIPE.bloomEnabled = v; })].filter(Boolean);
+}
+// live view: draws straight to the page (no JPEG), for src/preview.html
+// returns the 2D canvas when the moment needs it (ghost outlines, blackout), else null: the WebGL canvas alone is the picture
+export function liveFrame(t) {
+  draw3d(t); const u = sceneTime(t), gh = GHOST_LIST.some(g => u >= g.flicker[0][0] && u <= g.flicker.at(-1)[0]), k = S_.blackout ? stepKeys(S_.blackout.map(([a, v, e]) => [parseT(a), v, e]), t, 0) : 0;
+  if (!gh && !(k > 0)) return null;
+  out2d.globalAlpha = 1; out2d.drawImage(glCanvas, 0, 0, W, H); if (gh && GHOSTS) drawGhosts(t); if (k > 0) { out2d.fillStyle = `rgba(0,0,0,${k})`; out2d.fillRect(0, 0, W, H); } return outCanvas;
+}
+export const liveCanvas = () => glCanvas;
+export const liveSize = (k) => engine.setSize(Math.round(W * k), Math.round(H * k));   // 1 = full 1080x1920
 // shot "space": { image, from, to (s into the shot), dist (studs from the camera, behind the subject) }: the background
 // fades into a picture (space), a big plane facing the camera behind the subject, so the subject and the table stay
 // "mathFloat": { from, lines: [...] }: white math floating across the screen (the "calculating" meme look)
@@ -1988,6 +2072,8 @@ export function renderAt(t) {
   }
   out2d.globalAlpha = 1;
   const cam = LAST_CAM;
+  if (GHOSTS) drawGhosts(t);
+  if (S_.blackout) { const k = stepKeys(S_.blackout.map(([a, v, e]) => [parseT(a), v, e]), t, 0); if (k > 0) { out2d.fillStyle = `rgba(0,0,0,${k})`; out2d.fillRect(0, 0, W, H); } }   // "blackout": [[t, 0..1], ...] fades the picture to black
 
   if (cam?.whip && S_.motionBlur !== false && (!S_.motionBlurOn || S_.motionBlurOn === cam.whip.side)) { // motionBlurOn: 'in' = only as the camera lands in the new shot // camera motion blur: a turning camera smears the image along the turn
     const fps = S_.fps || 30, fpx = (H / 2) / Math.tan(cam.fov * PI / 360), len = Math.min(260, cam.whip.v / fps * fpx * (S_.motionBlur ?? 1)), hz = cam.whip.dir === 'right' || cam.whip.dir === 'left';

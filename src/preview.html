@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Dark hall light panel</title>
+<meta name="claude:search" content="Live 3D preview of a Roblox-style animation in a dark corridor, with a light debug panel. Play or scrub the scene and turn sliders for exposure, key light, environment light, torch, moon shafts and shadows, then copy the changed values.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face { font-family: Montserrat; font-weight: 800; src: url(/node_modules/@fontsource/montserrat/files/montserrat-latin-800-normal.woff2) format('woff2'); }
+@font-face { font-family: Montserrat; font-weight: 900; src: url(/node_modules/@fontsource/montserrat/files/montserrat-latin-900-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Patrick Hand'; src: url(/assets/fonts/PatrickHand.ttf) format('truetype'); }
+:root { color-scheme: dark; --bg: #0c1220; --panel: #151e33; --ink: #eef1f7; --soft: #a9b4cb; --moon: #7f9be0; --torch: #ffd98a; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; overflow-x: clip; }
+main { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 400px); justify-content: center; gap: 24px; padding: 16px; max-width: 1240px; margin: auto; align-items: start; }
+#stage { position: relative; aspect-ratio: 9 / 16; height: min(calc(100vh - 32px), 1000px); background: #000; border-radius: 10px; overflow: hidden; }
+#stage canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+#wait { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 24px; color: var(--soft); z-index: 2; }
+h1 { font-size: 26px; line-height: 1.1; margin: 4px 0 14px; }
+#bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; margin-bottom: 10px; }
+button { min-height: 44px; padding: 0 16px; font: inherit; font-weight: 600; color: var(--ink); background: var(--panel); border: 1px solid #34425f; border-radius: 8px; cursor: pointer; }
+#play { background: var(--torch); color: #1b1608; border-color: var(--torch); min-width: 84px; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--torch); outline-offset: 2px; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) 62px; align-items: center; padding: 3px 0; }
+.row label { font-size: 15px; } .row output { text-align: right; font-variant-numeric: tabular-nums; color: var(--soft); font-size: 15px; }
+.row input[type=range] { grid-column: 1 / -1; } .row.on output, .row.on label { color: var(--torch); }
+input[type=range] { width: 100%; height: 30px; margin: 0; accent-color: var(--moon); }
+.tog { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 15px; } .tog input { width: 22px; height: 22px; accent-color: var(--moon); margin: 0; }
+#acts { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 8px; } #note { color: var(--soft); font-size: 14px; margin: 0; } #vals { width: 100%; margin-top: 10px; background: var(--panel); color: var(--ink); border: 1px solid #34425f; border-radius: 8px; padding: 10px; font: 14px/1.4 ui-monospace, monospace; resize: vertical; }
+@media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); gap: 12px; } #stage { height: auto; width: min(100%, 52vh * 9 / 16 * 1.0); width: min(100%, calc(52vh * 9 / 16)); margin: auto; position: sticky; top: 0; z-index: 3; } }
+</style></head><body>
+<main>
+  <div id="stage"><div id="wait">Loading the corridor…</div></div>
+  <section>
+    <h1>Dark hall light panel</h1>
+    <div id="bar"><button id="play" disabled>Play</button><input id="time" type="range" min="0" max="1" step="0.01" value="0" aria-label="Time"><output id="clock">0.0 s</output></div>
+    <div id="ctl"></div>
+    <div id="acts"><button id="copy">Copy changed values</button><button id="reset">Reset</button></div>
+    <p id="note">Changes stay in this panel. Send the copied values to have them rendered into the video.</p>
+    <textarea id="vals" rows="3" readonly aria-label="Changed values">{}</textarea>
+  </section>
+</main>
+<script src="/node_modules/babylonjs/babylon.js"></script>
+<script type="module">
+import { setup, liveFrame, liveCanvas, liveSize, lightControls } from '/src/engine.js';
+{
+  const $ = (id) => document.getElementById(id), dir = new URLSearchParams(location.search).get('short') || document.documentElement.dataset.short || '/shorts/dark-hall', stage = $('stage');
+  const start = async (saved = {}) => {
+    const [script, timeline] = await Promise.all(['script.json', 'build/timeline.json'].map(f => fetch(dir + '/' + f).then(r => r.json())));
+    await setup(script, timeline, script.rig || '/assets/RobloxRig.glb', script.face || '/assets/faces/neutral.png');
+    const gl = liveCanvas(), D = script.duration || timeline.duration; stage.append(gl);
+    let t = saved.t ?? 0.5, playing = false, last = 0, over = null, fps = 0, dirty = true, size = 1;
+    const draw = () => { const c = liveFrame(t); if (over && over !== c) over.style.display = 'none'; if (c) { if (!c.parentNode || c.parentNode !== stage) stage.append(c); c.style.display = 'block'; over = c; } $('clock').textContent = t.toFixed(1) + ' s'; $('time').value = t; dirty = false; };
+    const C = lightControls(), first = {}, rows = {};
+    const near = (a, b) => typeof a === 'boolean' ? a === b : Math.abs(a - b) < 1e-4, round = (v) => typeof v === 'boolean' ? v : +v.toFixed(3);
+    const show = () => { const o = {}; for (const c of C) { const v = c.get(), ch = !near(v, first[c.k]), r = rows[c.k]; if (ch) o[c.k] = round(v); r.el.classList.toggle('on', ch); if (c.toggle) r.inp.checked = v; else { r.inp.value = v; r.out.textContent = v >= 100 ? Math.round(v) : v.toFixed(2); } } $('vals').value = JSON.stringify(o); dirty = true; return o; };
+    for (const c of C) {
+      first[c.k] = c.get(); const el = document.createElement(c.toggle ? 'label' : 'div'), inp = document.createElement('input'); inp.id = 'c-' + c.k; let out;
+      if (c.toggle) { el.className = 'tog'; inp.type = 'checkbox'; el.append(inp, c.label); } else { el.className = 'row'; const l = document.createElement('label'); l.htmlFor = inp.id; l.textContent = c.label; out = document.createElement('output'); inp.type = 'range'; inp.min = c.min; inp.max = Math.max(c.max, first[c.k] * 1.5); inp.step = 'any'; el.append(l, out, inp); }
+      inp.addEventListener('input', () => { c.set(c.toggle ? inp.checked : +inp.value); show(); }); rows[c.k] = { el, inp, out }; $('ctl').append(el);
+    }
+    const hl = document.createElement('label'), hi = document.createElement('input'); hi.type = 'checkbox'; hi.id = 'half'; hl.className = 'tog'; hl.append(hi, 'Half resolution (faster)'); $('ctl').append(hl); hi.addEventListener('input', () => { liveSize(hi.checked ? 0.5 : 1); dirty = true; });
+    if (innerWidth < 760) { hi.checked = true; liveSize(0.5); }
+    for (const c of C) if (saved.v && c.k in saved.v) c.set(saved.v[c.k]);
+    $('time').max = D - 0.05; $('time').addEventListener('input', () => { t = +$('time').value; dirty = true; });
+    $('play').disabled = false; $('play').addEventListener('click', () => { playing = !playing; last = performance.now(); $('play').textContent = playing ? 'Pause' : 'Play'; });
+    $('reset').addEventListener('click', () => { for (const c of C) c.set(first[c.k]); show(); });
+    $('copy').addEventListener('click', async () => { const s = JSON.stringify(show()); try { await navigator.clipboard.writeText(s); $('copy').textContent = 'Copied'; } catch { $('vals').focus(); $('vals').select(); $('copy').textContent = 'Select and copy below'; } setTimeout(() => { $('copy').textContent = 'Copy changed values'; }, 1600); });
+    window.claude?.hot?.snapshot?.(() => ({ t, v: JSON.parse($('vals').value) }));
+    show(); $('wait').remove(); window.previewReady = true;
+    const loop = (n) => { if (playing) { t += Math.min(0.1, (n - last) / 1000); last = n; if (t > D - 0.05) t = 0; dirty = true; } if (dirty) draw(); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+  };
+  const go = (d) => start(d || {}).catch(e => { $('wait').textContent = 'Could not load the scene: ' + e.message; console.error(e); });
+  window.claude?.hot?.ready ? window.claude.hot.ready(go) : go(window.claude?.hot?.data);
+}
+</script>
+</body></html>
