@@ -1,4 +1,4 @@
-# Super Noob vs Super Guest: full script (draft 1)
+# Super Noob vs Super Guest: full script (draft 2)
 
 No narrator. The story is told by the characters and the TV news.
 Times are my guess for each scene.
@@ -7,8 +7,8 @@ Times are my guess for each scene.
 
 | Who | What they are like |
 |---|---|
-| **Noob** | Ordinary guy. Kind, but jealous. Wants to be cheered. |
-| **Super Guest** | The real hero. Calm, strong, no gadget. His smile never changes, even when he is sad. |
+| **Noob** | Ordinary guy. Kind, but jealous. He hates Super Guest because he thinks Super Guest looks down on him. |
+| **Super Guest** | The real hero. **He can't talk, not one word.** He only uses his hands and his head. His smile never changes. He almost always floats above people, so he looks down at everybody. |
 | **The Hood** | Man in a black hood. Friendly voice, bad plan. Leads the Hoods. |
 | **The kid** | The boy with the ball. |
 | **Grandma** | The first person Noob ever saves. Also the first one he launches into the sky. |
@@ -18,7 +18,9 @@ Times are my guess for each scene.
 
 **Blox:** a glowing blue neon cube, a bit smaller than half an arm. It orbits the person who uses it.
 **Blox rule:** knock the cube out of its orbit and the power is gone. (Shown as a joke in scene 6. Wins the fight in scene 15.)
+**Super Guest's powers:** super strength, and a giant blue laser beam from his hands. No blox needed. (He also floats and flies.)
 **Super Guest's rule:** he never hits a citizen.
+**Super Guest's OK sign:** he points at you, tips his head and holds up a thumb. It means "Are you OK?" Nobody has ever told Noob that.
 
 ---
 
@@ -31,7 +33,7 @@ Street, sunny. A mom buys fruit. Her kid bounces his ball. The ball rolls into t
 **Slow motion:** his left foot lands on the side of the truck's big body, just behind the cab. The metal folds and pieces tear off. The kid drops his ball. Noob looks at him, tilts his head, winks.
 **Normal speed:** the truck flies across the road, into the cafe.
 
-Noob dusts off his hands. Very proud. High above, Super Guest puts his hand on his face, shakes his head, and flies off up the street. Noob glares at him.
+Noob dusts off his hands. Very proud. High above, Super Guest looks down at him, puts his hand on his face, shakes his head, and flies off up the street. Noob glares up at him.
 
 Milo walks up to what is left of his cafe and falls to his knees.
 
@@ -43,47 +45,57 @@ Cut to black. Title: **SUPER NOOB VS SUPER GUEST**
 
 # PART 2: ONE WEEK EARLIER
 
-## 2. Cereal (0:30)
+## 2. Cereal (0:40)
 Small messy flat. No cape, no powers. Noob eats cereal in front of the TV. A wooden toy sword hangs on the wall. The tablecloth is red.
 
-> **NEWS LADY:** Super Guest stopped a flood today. With one hand. The other hand was waving at me.
-> **NOOB:** He was waving at everybody.
+On TV, a huge rock falls from space toward the city. Super Guest floats up and holds out both hands. **A giant blue laser beam** turns the rock to dust.
 
-He changes the channel. Super Guest. Changes it again. Super Guest, selling shampoo. He turns the TV off and looks down. Super Guest is on the cereal box.
+> **NEWS LADY:** Nobody has ever beaten Super Guest. That's why he's our hero!
 
-Noob slowly turns the box around. Super Guest is on the back too.
+She holds the microphone up to him. He says nothing. He just smiles, and waves.
 
-## 3. The billboard (0:50)
+> **NEWS LADY:** He never says a word. So cool.
+> **NOOB:** He thinks he's too good to talk to us.
+
+He turns the TV off and looks down. Super Guest is on the cereal box, smiling at him. Noob slowly turns the box around. Super Guest is on the back too.
+
+## 3. The billboard (0:55)
 Noob walks through town. Super Guest posters everywhere. Grandma sits at the bus stop with her shopping.
 
 CRACK. A giant Super Guest billboard breaks off the roof above her. Everyone runs away. **Noob runs toward her.** No powers. He covers her with his own body and shuts his eyes.
 
-Nothing happens. He looks up. Super Guest is holding the billboard with one finger.
+Nothing happens. He looks up. Super Guest floats above him, holding the billboard with one finger.
+
+He looks down at Noob for a long time. Same smile. He points at Noob, tips his head and holds up a thumb.
+
+**What we see from Noob's side:** a hero high in the sky, smiling down at a little guy on the floor.
+
+> **NOOB:** ...Is he laughing at me?
 
 The crowd goes crazy and runs to Super Guest. They push right past Noob. A girl gives him her phone. He smiles. Finally!
 
 > **GIRL:** Can you take our picture?
 
-Noob takes the picture. Behind the crowd, Super Guest looks straight at Noob for a second. Noob doesn't see it. He is already walking away.
+Noob takes the picture. He looks at it. In the photo, everyone looks at the camera. Only Super Guest looks straight at Noob.
 
 ## 4. The alley (0:50)
 Evening. Noob kicks a can. It rolls into a dark alley and stops under a shoe.
 
 > **HOOD:** You ran in first. I saw that.
 > **NOOB:** You're the only one.
-> **HOOD:** And they cheered for him. You hate him, don't you?
-> **NOOB:** ...I don't hate him.
+> **HOOD:** You hate him, don't you?
+> **NOOB:** Did you see how he looked at me? From up there? Like I'm a bug.
 
-A Super Guest poster falls off the wall and lands on Noob's face.
+He looks up. On the wall, high above him, a Super Guest poster smiles down at him.
 
-> **NOOB:** Okay, I hate him.
+> **NOOB:** Yeah. I hate him.
 > **HOOD:** So do I.
 
 The Hood opens his hand. Blue light fills the alley. A cube floats up and starts to orbit Noob.
 
 > **HOOD:** It's called a blox. Whoever it circles gets strong.
 > **NOOB:** What do you want for it?
-> **HOOD:** Nothing. Just show them who's better.
+> **HOOD:** Nothing. Go be a hero too. Be a better one.
 
 Noob taps the brick wall with one finger. The whole wall falls down. He looks at his finger. Slowly, he grins.
 
@@ -124,22 +136,31 @@ Everybody saw that.
 > **NEWS LADY:** Super Guest saved a cat today. In other news, a man with a tablecloth destroyed a park.
 > **NOOB:** A *tablecloth*?!
 > **NEWS LADY:** One grandma is still in the air.
-> **NOOB:** He told them to say that. It's him. It's always him.
+> **NOOB:** They only see him. As long as he's up there, nobody will ever see me.
 
 ---
 
 # PART 4: THE TRAP
 
-## 8. Back to today (0:45)
+## 8. Back to today (1:00)
 The broken cafe, right after scene 1. Noob turns to the crowd and opens his arms for the cheering. Nobody cheers. Only the kid claps, and his mom gently stops his hands.
 
 > **MAN:** Super Guest would have just picked the boy up.
 
 Noob's smile dies. He walks away, past the alley.
 
-> **HOOD:** You saved a child. And they're still talking about him.
-> **NOOB:** What do I have to do?
-> **HOOD:** Beat him. One fight, and the winner is this city's hero.
+> **HOOD:** You saved a child. And what did he do?
+> **NOOB:** He shook his head at me. In front of everyone.
+> **HOOD:** So fight him.
+> **NOOB:** How does a fight make me the better hero?
+> **HOOD:** Why do they love him? You heard the news. Nobody has ever beaten him.
+
+Noob thinks about it.
+
+> **HOOD:** Beat him once, and they need a new number one. And he'll have to look up at *you*.
+
+That one hits. Noob looks up at the empty sky.
+
 > **NOOB:** Nobody gets hurt?
 > **HOOD:** Nobody. I promise.
 
@@ -150,50 +171,53 @@ Sunset, a railway outside the city. People lie on the tracks.
 
 A cargo train comes round the bend. Super Guest drops from the sky in front of it and catches it with both hands. His feet dig two long lines in the ground. Sparks. The train stops, close enough to touch the first person.
 
-He flies over to them.
+He flies over to them. He points at the first one, tips his head and holds up a thumb. OK?
 
-> **GUEST:** You're safe now.
 > **VOICE:** Help! Help us! Help! Help us! Hel- Hel- Hel-
 
-He turns one over. A doll, with a drawn face and a small speaker in its chest. His smile doesn't change, but he knows.
+He turns it over. A doll, with a drawn face and a small speaker in its chest. His smile doesn't change, but he knows.
 
 Noob's blue light shines on the train behind him.
 
-## 10. The fight (1:30)
+## 10. The fight (1:40)
 Noob hits him from behind. Super Guest goes through two train wagons.
 
-- He gets up and dusts off his shoulder. Noob attacks again and again. Super Guest keeps his hands behind his back and just steps aside.
+- He floats up out of the wreck and dusts off his shoulder. Noob attacks again and again. Super Guest keeps his hands behind his back and just floats aside, always a little above him.
 
-> **NOOB:** Hit me!
-> **GUEST:** No.
-> **NOOB:** Why are you smiling?!
-> **GUEST:** That's just my face.
+> **NOOB:** Come down here!
+
+A punch. He floats aside.
+
+> **NOOB:** Hit me! Say something!
+
+Super Guest shakes his head.
+
+> **NOOB:** Stop smiling at me!
 
 - Noob slices a wagon in half with the wooden sword. Super Guest catches both halves and puts them down carefully.
-- The Hood drops in with his own blox. Two against one: punches along the roof of the train, a wagon thrown like a ball, a chase through the air over the river. Super Guest is still winning. He hits the Hood hard. He never hits Noob.
-- The Hood sees that. He smiles and aims a huge blue blast. **Not at Super Guest. At Noob.**
-- Slow motion. Noob can't move. Super Guest pushes him out of the way and takes the whole blast.
+- The Hood drops in with his own blox. Two against one: punches along the roof of the train, a wagon thrown like a ball, a chase through the air over the river.
+- Super Guest has had enough. He holds out both hands. **The giant blue laser beam** throws the Hood through the whole train, end to end. Noob jumps in front of the Hood. Super Guest turns the beam off at once.
+- The Hood sees that. He smiles. Eight cubes shoot out of his coat. **Not at Super Guest. At Noob.**
+- Slow motion. The cubes make the corners of a box around Noob. Super Guest dives in and pushes him out. The box shuts, with Super Guest inside.
 
-Blue walls close around Super Guest. A cage. He hits it, and the cage only glows brighter.
+Blue walls. A cage. He hits it, then fires his laser at it. The walls drink the light and glow brighter.
 
-> **HOOD:** The harder he pushes, the stronger it gets.
+> **HOOD:** The harder he fights, the stronger it gets.
 
-Super Guest looks at Noob through the blue wall.
+Super Guest stops. He looks at Noob through the blue wall. He points at him, tips his head and holds up a thumb.
 
-> **GUEST:** Are you hurt?
-
-Noob has no answer.
+Noob has seen that before. He doesn't know what it means. He starts to have a bad feeling.
 
 > **NOOB:** You shot at *me*.
-> **HOOD:** He never hits a citizen. He always saves one. So I needed a citizen.
+> **HOOD:** I can't beat him. Nobody can. But he always saves a citizen. So I needed a citizen.
 > **NOOB:** You said one fight...
-> **HOOD:** And you won. Congratulations, hero.
+> **HOOD:** And you're still standing. Congratulations, number one.
 
 More hoods come out of the dark. Ten. Thirty. Each one has a blox.
 
-> **HOOD:** First this city. Then every city.
+> **HOOD:** He was the only one in our way. First this city. Then every city.
 
-They leave with the cage. Noob stands alone on the tracks.
+They leave with the cage. Noob stands alone on the tracks. He is number one now. Nobody is there to see it.
 
 > **DOLL:** Help us.
 
@@ -250,7 +274,7 @@ Close on Noob's face.
 
 # PART 6: TOGETHER
 
-## 13. The cage (1:00)
+## 13. The cage (1:20)
 The jar smashes. The blox starts to orbit. The plates hit the floor again, and the cape is back.
 
 The dark alley. Noob walks through the hole he made in scene 4. Behind it: the Hoods' base, and the blue cage.
@@ -258,20 +282,38 @@ The dark alley. Noob walks through the hole he made in scene 4. Behind it: the H
 Two guards. Noob starts a big spin... stops... and just knocks their heads together.
 
 > **NOOB:** I'm the one who put you in here.
-> **GUEST:** I know. I was there.
-> **NOOB:** Why did you save me?
-> **GUEST:** The billboard. Everyone ran away, and you ran in. You had no powers.
-> **NOOB:** You *saw* that?
-> **GUEST:** I came to tell you, at the cafe. You looked like you wanted to bite me.
 
-Noob lifts the wooden sword. One slash. No spin, no flip. The cage falls apart.
+Super Guest nods.
 
-> **GUEST:** That was the best one yet.
+> **NOOB:** So why did you save me? You look down on me!
+
+Super Guest shakes his head. He can't say it, so he acts it out:
+- He holds his arms up like a big falling billboard.
+- He points at Noob. He runs on the spot. He bends down and covers somebody small with his body.
+- Then he puts his hand on his heart.
+
+> **NOOB:** ...You saw that?
+
+He nods. He points at Noob, tips his head and holds up a thumb.
+
+> **NOOB:** You were asking if I was OK.
+
+Noob sits down on the floor.
+
+> **NOOB:** Then why did you shake your head at me?
+
+Super Guest does a huge kick. He makes a big explosion with his hands. He points to where the cafe is. He puts his hand on his face.
+
+> **NOOB:** ...Okay. That's fair.
+
+Noob gets up and lifts the wooden sword. One slash. No spin, no flip. The cage falls apart.
+
+**Super Guest floats down and puts both feet on the floor.** For the first time, they stand eye to eye. He holds out his hand. Noob takes it.
 
 ## 14. The right way (0:50)
-The city. Two capes land side by side, red and blue. Noob strikes a pose. Super Guest looks at him. Noob stops posing.
+The city. Two capes land side by side, red and blue. Noob strikes a pose. Super Guest shakes his head. Noob stops posing.
 
-They fight back to back. Cubes fly out of their orbits and hoods drop out of the air. And between the punches, Noob does the small things:
+They fight back to back. Super Guest sweeps the laser across the sky. Noob throws a hood up, and the beam knocks him out of the air. Cubes fly out of their orbits and hoods drop out of the air. And between the punches, Noob does the small things:
 - He lifts a cat out of a tree and gives it back.
 - He puts out a fire with a cup of water.
 - He catches a falling cafe sign and hangs it back up, straight.
@@ -283,7 +325,7 @@ The Hood calls every cube to himself. Thirty of them circle him, and the whole s
 
 Noob drops to the ground, an ordinary guy again.
 
-The Hood tears a building loose above the crowd. Super Guest catches it. He needs both hands, so he can't move.
+The Hood tears a building loose above the crowd. Super Guest catches it. He needs both hands, so he can't move, and he can't use his laser.
 
 > **HOOD:** Without my gift, you're nobody.
 
@@ -293,14 +335,14 @@ Noob looks at the ball, then at the ring of cubes. (Quick flash: the pigeon.)
 
 He starts his big fancy spin. He stops. **He just kicks it.**
 
-Slow motion, same angle as the truck kick in scene 1. The ball hits one cube. That cube hits the next. All thirty fly out of their orbit, and the lights go off one by one.
+Slow motion, same angle as the truck kick in scene 1. The ball hits one cube. That cube hits the next. All thirty fly out of their orbit, high into the sky.
+
+Super Guest pushes the building back into place, turns around and holds out both hands. **The biggest laser beam of the whole video.** Every cube in the sky turns to dust.
 
 The Hood falls into the fountain. His hood comes off. He is just a noob too, yellow head and all.
 
 > **HOOD:** They never cheered for me either.
 > **NOOB:** ...Yeah. I know.
-
-Super Guest puts the building back.
 
 ## 16. The last save (0:45)
 The crowd runs to Super Guest. He points at Noob. Everyone turns. Long silence.
@@ -308,7 +350,7 @@ The crowd runs to Super Guest. He points at Noob. Everyone turns. Long silence.
 > **MILO:** He broke my shop. Twice.
 > **NOOB:** I'll fix it.
 
-Next day. No cape and no blox. Noob lays bricks at the cafe, slowly and badly. The kid passes him a brick. Milo brings him a coffee. Super Guest holds up the roof with one finger.
+Next day. No cape and no blox. Noob lays bricks at the cafe, slowly and badly. The kid passes him a brick. Milo brings him a coffee. Super Guest stands next to him, feet on the ground, holding up the roof with one finger.
 
 A girl walks up with her phone. Noob sighs and holds out his hand to take the picture. She shakes her head, and stands next to him.
 
@@ -320,9 +362,8 @@ Then a whistling sound from above. Everybody looks up.
 
 Noob drops his brick, takes two steps to the left and holds out his arms. He catches her. No spin, no pose. She has sunglasses and a big bag of souvenirs.
 
-Silence. Then the whole street cheers, for him. He doesn't even notice. He is looking at her.
+Silence. Then the whole street cheers, for him. He doesn't even notice. He points at her, tips his head and holds up a thumb. OK?
 
-> **NOOB:** Are you hurt?
 > **GRANDMA:** AGAIN!
 
 Cut to black.
@@ -331,15 +372,21 @@ Cut to black.
 
 ---
 
-# What I changed, and why
+# New in draft 2
 
-1. **Grandma is launched, not crushed.** If a tree kills her, nobody can like Noob again. Now "Give me back my grandma!" makes sense, and she comes back in the last scene.
-2. **Noob does one brave thing before he gets powers** (the billboard). Without it he is only jealous, and we don't care if he wins.
-3. **Why Super Guest loses, even though he is stronger:** he won't hit a citizen, and he takes the blast to save Noob. That also shows why the Hood needed Noob.
-4. **Noob thinks it is a fair fight.** He doesn't know about the cage, so we can still forgive him.
-5. **"You're my only hope" is out.** It is a famous Star Wars line. The kid says "I'm alive" and "So you know where he is", which also explains how Noob finds the cage.
-6. **Blox has a weak point**, so the ending is Noob's own win, with no power. It is the same kick as in scene 1, without the showing off.
-7. **Cape and sword come from his flat:** a tablecloth and a toy. That works for your wooden sword model.
+1. **Super Guest never talks.** Everything he "says" is a gesture. His OK sign comes back five times and means more each time. At the end Noob uses it himself.
+2. **Noob hates him because he seems to look down on him.** He floats above everyone, never speaks and always smiles, so it looks like he is laughing at Noob. It is a misunderstanding. When they become friends, he lands and stands eye to eye with Noob.
+3. **Powers:** super strength (billboard, train, building) and the giant blue laser beam (space rock, fight, final shot).
+4. **Why a fight?** Noob now asks that himself. Everyone loves Super Guest because "nobody has ever beaten him", so Noob believes the strongest one is the best hero. The Hood uses that. Noob is wrong, and that is the point of the story: he "wins", and nobody cares. They cheer at the end when he has no power and just catches Grandma.
+
+# Changed from your story
+
+1. **Grandma is launched, not crushed.** If a tree kills her, nobody can like Noob again. She comes back in the last scene.
+2. **Noob does one brave thing before he gets powers** (the billboard), so we want him to win.
+3. **Why Super Guest loses, even though he is stronger:** he jumps into the cage to save Noob.
+4. **"You're my only hope" is out.** It is a famous Star Wars line.
+5. **Blox has a weak point**, so the ending is Noob's own win, with no power. Same kick as scene 1, without the showing off.
+6. **Cape and sword come from his flat:** a tablecloth and a toy. That works for your wooden sword model.
 
 # Changes to scene 1 (from your message)
 
