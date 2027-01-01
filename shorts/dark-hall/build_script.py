@@ -109,7 +109,7 @@ for c, (dx, dz) in OFF.items():
         M(c, -2, [NX + 2.6, 0, Z0 - 1.5], faceDir=False, yaw=PI); M(c, T_POP, [NX + 2.6, 0, Z0 - 1.5], faceDir=False, yaw=PI); M(c, T_POP + .09, [NX + 1.6, .55, Z0 + 3.9], ease="linear", faceDir=False, yaw=PI); M(c, T_POP + .18, [NX + .0, 0, Z0 + 3.5], ease="linear", faceDir=False, yaw=PI); M(c, T_SCR, [NX, 0, Z0 + 3.2], faceDir=False, yaw=PI); M(c, T_SCR + .01, [NX + dx, 0, Z0 + dz], ease="step", faceDir=False, yaw=0)
     else: M(c, -2, [NX + dx, Z0 + dz], faceDir=False, yaw=0)
     M(c, T_A, [NX + dx, Z0 + dz], ease="linear", faceDir=False, yaw=0); M(c, T_C + .8, [NX + dx, zn(T_C + .8) + dz], ease="linear", faceDir=False, yaw=0)
-    lx, lz = LAG[c]; M(c, T_D, [lx, zn(T_D) + lz], ease="linear", faceDir=False, yaw=0)      # busy talking, they fall behind a little
+    lx, lz = LAG[c]; M(c, T_D - .002, [NX + dx, zn(T_D) + dz], ease="linear", faceDir=False, yaw=0); M(c, T_D - .001, [lx, zn(T_D) + lz], ease="step", faceDir=False, yaw=0)      # with him until the cut; where they quit, they had fallen behind
 
 # ---- Ao Oni (the user's model): stands in the red light, twitches, then comes running, arms flailing every which way
 SC, ZM = 1.6, ZS + 22.0                           # 10.7 studs tall; where he stands
@@ -162,7 +162,7 @@ for c, fn in (("red", cast.friend_red), ("mia", cast.friend_mia), ("max", cast.f
 
 script = {"fps": FPS, "duration": round(DUR, 3), "pbr": True, "lighting": "darkhall", "motionBlur": 1, "motionBlurOn": "in", "lightingOverrides": {"fog": [17, 36]}, "fogKeys": [[0, [17, 36]], [T_RED, [24, 52]]], "title": "when you playing horror games\nin a group", "captions": False, "transitions": False, "autoFrame": False, "ease": "quad", "mainCharacter": "noob", "environment": {"groundY": -1.5, "sky": ["#000000", "#000000"]},
           "characters": chars, "actions": act, "moves": mv, "props": PROPS, "shafts": SHAFTS, "shots": SHOTS, "flashlight": FLASH, "creatures": CREATURES, "lights": LIGHTS,
-          "ghosts": [{"chars": ["red", "mia", "max"], "t0": round(T_D - .02, 3), "dash": [30, 20], "width": 6, "flicker": [[round(T_GH0 + i * BLINK, 3), 1 - i % 2, "step"] for i in range(2 * NB)], "front": ["noob"]}],
+          "ghosts": [{"chars": ["red", "mia", "max"], "t0": round(T_D - .001, 3), "dash": [30, 20], "width": 6, "flicker": [[round(T_GH0 + i * BLINK, 3), 1 - i % 2, "step"] for i in range(2 * NB)], "front": ["noob"]}],
           "shakes": [{"t": T_POP + .12, "amp": .07, "len": .6}, {"t": T_SCR + .15, "amp": .035, "len": .9}, {"t": T_RED, "amp": .045, "len": .7}] + [{"t": round(T_RUN + i * .28, 3), "amp": round(.016 + .004 * i, 3), "len": .3} for i in range(int((DUR - T_RUN) / .28))]}
 ZP = [p for p in PROPS if not p.get("flat")]; bad = zfight_check(ZP); print("z-fight pairs:", len(bad)); [print("  ", ZP[b[0]]["pos"], ZP[b[0]]["size"], ZP[b[1]]["pos"], ZP[b[1]]["size"], b[2:]) for b in bad]
 json.dump(script, open(os.path.join(HERE, "script.json"), "w"), indent=1); json.dump({"duration": round(DUR, 3), "lines": []}, open(os.path.join(BUILD, "timeline.json"), "w"))
