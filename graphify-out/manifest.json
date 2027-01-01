@@ -156,14 +156,14 @@
     "semantic_hash": ""
   },
   "shorts/dark-hall/build_script.py": {
-    "mtime": 1798771856.1776056,
-    "seen": 1798771863.1925275,
-    "ast_hash": "b5a019d8da549b4fc9710aeefd280103",
+    "mtime": 1798775604.4455998,
+    "seen": 1798775608.3226368,
+    "ast_hash": "d39bec3422b8742a0644cdbd878eff73",
     "semantic_hash": ""
   },
   "shorts/dark-hall/script.json": {
-    "mtime": 1798771856.7168221,
-    "seen": 1798771863.1925294,
+    "mtime": 1798775604.9495838,
+    "seen": 1798775608.3226385,
     "ast_hash": "9f2339be5726ebe62a73a9a020f533a4",
     "semantic_hash": ""
   },
@@ -2076,9 +2076,9 @@
     "semantic_hash": ""
   },
   "shorts/dark-hall/dark-hall.mp4": {
-    "mtime": 1798771857.1528223,
-    "seen": 1798771863.1928291,
-    "ast_hash": "0c1fcb0aebb31e9c7e63dfcb19b3d8b7",
+    "mtime": 1798775606.2535837,
+    "seen": 1798775608.3229842,
+    "ast_hash": "e05b28db5a9b1216dfee33003f3f94f6",
     "semantic_hash": ""
   },
   "shorts/dining-room/dining-room.mp4": {
@@ -2247,6 +2247,18 @@
     "mtime": 1798771611.4978101,
     "seen": 1798771863.1928322,
     "ast_hash": "44104b737adf79140474d3a35f6eeca4",
+    "semantic_hash": ""
+  },
+  "shorts/dark-hall/sounds/monster_sting.mp3": {
+    "mtime": 1798775604.443908,
+    "seen": 1798775608.3229876,
+    "ast_hash": "f2bf753a8c848737035e8e2d6f7cc91e",
+    "semantic_hash": ""
+  },
+  "shorts/dark-hall/sounds/outline_blip.mp3": {
+    "mtime": 1798775594.4523227,
+    "seen": 1798775608.3229902,
+    "ast_hash": "cdc1e26f7eb6d441ea0be256789f22f3",
     "semantic_hash": ""
   },
   "package-lock.json": {
