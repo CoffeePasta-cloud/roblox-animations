@@ -1,4 +1,4 @@
-# Super Noob vs Super Guest: full script (draft 2)
+# Super Noob vs Super Guest: full script (draft 3)
 
 No narrator. The story is told by the characters and the TV news.
 Times are my guess for each scene.
@@ -11,7 +11,7 @@ Times are my guess for each scene.
 | **Super Guest** | The real hero. **He can't talk, not one word.** He only uses his hands and his head. His smile never changes. He almost always floats above people, so he looks down at everybody. |
 | **The Hood** | Man in a black hood. Friendly voice, bad plan. Leads the Hoods. |
 | **The kid** | The boy with the ball. |
-| **Grandma** | The first person Noob ever saves. Also the first one he launches into the sky. |
+| **Grandma** | The first person Noob ever saves. Also the first one who disappears because of him. |
 | **Grandma's grandson** | Angry. Has a sign. |
 | **Milo** | Owner of the cafe. |
 | **News lady** | Loves Super Guest a bit too much. |
@@ -115,14 +115,17 @@ Noob's flat. He pulls off the tablecloth, and every plate crashes to the floor. 
 
 He spins. He flips. One slash with the wooden sword. Silence. He puts the sword away. The tree slides off its trunk. The cat just steps down and walks off.
 
-The tree falls on one end of a park bench. Grandma is sitting on the other end. The bench snaps up like a seesaw, and Grandma flies off over the city, still holding her handbag.
+Further down the path, Grandma is walking by with her shopping. The shadow of the tree grows over her. She looks up.
 
-> **GRANDMA:** (getting smaller) Ooooooooh!
-
-Noob has his back to all this. He bows.
+Cut to Noob's face. BOOM, off screen. Leaves and dust blow past him. He has his back to all of it. He bows.
 
 > **NOOB:** You're welcome!
+
+Behind him the dust clears. The tree lies across the path. An orange rolls out and stops. No Grandma.
+
 > **GRANDSON:** ...Grandma?
+
+Nobody answers. Nobody ever says what happened.
 
 **Quick one:** a small fire in a bin. Super Guest pours a cup of water on it. At another bin, Noob claps his hands. The fire goes out. So does every window in the street.
 
@@ -135,7 +138,7 @@ Everybody saw that.
 ## 7. The news again (0:20)
 > **NEWS LADY:** Super Guest saved a cat today. In other news, a man with a tablecloth destroyed a park.
 > **NOOB:** A *tablecloth*?!
-> **NEWS LADY:** One grandma is still in the air.
+> **NEWS LADY:** One grandma is missing.
 > **NOOB:** They only see him. As long as he's up there, nobody will ever see me.
 
 ---
@@ -356,15 +359,14 @@ A girl walks up with her phone. Noob sighs and holds out his hand to take the pi
 
 Click.
 
-Then a whistling sound from above. Everybody looks up.
+CRACK. The new cafe sign breaks off. Someone is sitting right under it, with her shopping. Everyone runs away. **Noob runs toward her.** No powers. He covers her with his own body and shuts his eyes, just like in scene 3.
 
-> **GRANDMA:** ooooooooOOOOOOH!
-
-Noob drops his brick, takes two steps to the left and holds out his arms. He catches her. No spin, no pose. She has sunglasses and a big bag of souvenirs.
+This time he catches it himself, on his back. He opens his eyes. It is Grandma.
 
 Silence. Then the whole street cheers, for him. He doesn't even notice. He points at her, tips his head and holds up a thumb. OK?
 
-> **GRANDMA:** AGAIN!
+> **GRANDSON:** GRANDMA! Where WERE you?!
+> **GRANDMA:** Out.
 
 Cut to black.
 
@@ -377,11 +379,11 @@ Cut to black.
 1. **Super Guest never talks.** Everything he "says" is a gesture. His OK sign comes back five times and means more each time. At the end Noob uses it himself.
 2. **Noob hates him because he seems to look down on him.** He floats above everyone, never speaks and always smiles, so it looks like he is laughing at Noob. It is a misunderstanding. When they become friends, he lands and stands eye to eye with Noob.
 3. **Powers:** super strength (billboard, train, building) and the giant blue laser beam (space rock, fight, final shot).
-4. **Why a fight?** Noob now asks that himself. Everyone loves Super Guest because "nobody has ever beaten him", so Noob believes the strongest one is the best hero. The Hood uses that. Noob is wrong, and that is the point of the story: he "wins", and nobody cares. They cheer at the end when he has no power and just catches Grandma.
+4. **Why a fight?** Noob now asks that himself. Everyone loves Super Guest because "nobody has ever beaten him", so Noob believes the strongest one is the best hero. The Hood uses that. Noob is wrong, and that is the point of the story: he "wins", and nobody cares. They cheer at the end when he has no power and just protects Grandma.
 
 # Changed from your story
 
-1. **Grandma is launched, not crushed.** If a tree kills her, nobody can like Noob again. She comes back in the last scene.
+1. **Grandma just disappears** when the tree falls. We never see it and nobody ever says what happened. In the last scene she is simply there again, and she doesn't explain it either.
 2. **Noob does one brave thing before he gets powers** (the billboard), so we want him to win.
 3. **Why Super Guest loses, even though he is stronger:** he jumps into the cage to save Noob.
 4. **"You're my only hope" is out.** It is a famous Star Wars line.
