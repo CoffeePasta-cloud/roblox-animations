@@ -1,5 +1,6 @@
 """Friends only: the noob is joking with his friends in an empty grassy field, a guest joins, everyone stares, then they look at each other, and one friend nods him over. The noob walks up to him, sighing, stops, and only then talks:
-"Sorry, guest. We playing friends only. I have to kick you." The guest says nothing for 2 s, then "Friend" (echo screen). "Don't make this more difficult..."
+"Sorry, guest. We playing friends only. I have to kick you." The guest says nothing for 2 s, then
+the user's recording (safe_chat.mp4, cut by make_clip.py): a cursor clicks "Friend" in the old safe chat. "Friend" (echo screen). "Don't make this more difficult..."
 
 Run from the repo root:  .venv/bin/python shorts/friends-only/build_script.py && scripts/render-parallel.sh shorts/friends-only
 Voices: ElevenLabs eleven_v4, see sounds/README.md. This script also mixes build/voice.wav."""
@@ -17,6 +18,8 @@ sys.path[:0] = [ROOT, os.path.join(ROOT, "tools")]
 from characters import cast  # noqa: E402
 from sets.grass_field import field  # noqa: E402
 from zfight import zfight_check  # noqa: E402
+sys.path.insert(0, HERE)
+from make_clip import CLICKS, LENGTH  # noqa: E402
 
 PI, PAD, SR = math.pi, 0.04, 48000
 # ============================================================ timing (s)
@@ -140,7 +143,7 @@ for ch, (d, tw, who, tw2, hr) in TURN.items():
     keys(ch, s - 0.45, DUR + 1, ks, fadeIn=0.4, br=0.7)
 face("noob", "decal_94", -1, T_STARE + 0.35); face("noob", "decal_41", T_STARE + 0.35, T_E - 0.02)
 face("red", "decal_26", -1, T_LAUGH); face("red", "openly", T_LAUGH, T_STARE + 0.10); face("red", "decal_55", T_STARE + 0.10, DUR + 1)
-face("mia", "lashes_pink", -1, T_LAUGH + 0.12); face("mia", "lashes_joy_pink", T_LAUGH + 0.12, T_STARE + 0.25); face("mia", "lashes_wow", T_STARE + 0.25, T_EACH + 0.4); face("mia", "lashes_pink", T_EACH + 0.4, DUR + 1)
+face("mia", "lashes_pink", -1, T_LAUGH + 0.12); face("mia", "lashes_joy_pink", T_LAUGH + 0.12, T_STARE + 0.25); face("mia", "mindblown", T_STARE + 0.25, T_E); face("mia", "decal_74", T_E, DUR + 1)   # once the guest is there she has pack faces like the others
 face("max", "chuckles", -1, T_LAUGH + 0.2); face("max", "decal_72", T_LAUGH + 0.2, T_STARE + 0.28); face("max", "decal_29", T_STARE + 0.28, DUR + 1)
 
 # ============================================================ 4: he walks over, arms hanging, sighing
@@ -203,6 +206,7 @@ script = {
     "lighting": "skit", "mainCharacter": "noob", "talkFace": False, "characters": chars, "moves": sorted(moves, key=lambda m: m["t"]), "actions": A, "shots": shots,
     "labels": [{"start": round(T_POP, 3), "end": round(T_D, 3), "text": "Guest joined the game"}],
     "echoScreen": {"start": round(T_FR, 3), "every": EVERY, "count": COUNT, "dur": ECHO, "grow": 1.75, "alpha": 0.6, "at": [0.5, 0.38]},
+    "overlayVideo": {"file": "safe_chat.mp4", "insert": True, "start": round(T_FR, 3), "sound": "build/voice.wav"},   # the user's recording: the cursor picks "Friend" in the safe chat
     "environment": FIELD["environment"], "lightingOverrides": FIELD["lighting"], "props": PROPS,
 }
 B = os.path.join(HERE, "build"); os.makedirs(B, exist_ok=True)
@@ -226,11 +230,14 @@ def lowpass(x, hz):
     X = np.fft.rfft(x); q = np.fft.rfftfreq(len(x), 1 / SR); return np.fft.irfft(X / np.sqrt(1 + (q / hz) ** 4), len(x))
 
 
-n = int(DUR * SR); mix = np.zeros((n, 2))
+n = int((DUR + LENGTH) * SR); mix = np.zeros((n, 2))
+
+
+late = lambda t: t + (LENGTH if t >= T_FR - 0.15 else 0)           # the recording goes in before "Friend": everything from there on comes later
 
 
 def put(x, t, g=1.0, pan=0.0):
-    i = int(t * SR); x = x[:max(0, n - i)]; mix[i:i + len(x), 0] += g * x * min(1, 1 - pan); mix[i:i + len(x), 1] += g * x * min(1, 1 + pan)
+    i = int(late(t) * SR); x = x[:max(0, n - i)]; mix[i:i + len(x), 0] += g * x * min(1, 1 - pan); mix[i:i + len(x), 1] += g * x * min(1, 1 + pan)
 
 
 put(lvl(load("noob_chat"), -17), T_CHAT)
@@ -248,11 +255,15 @@ L = len(pad) + len(ir); wet = lowpass(np.fft.irfft(np.fft.rfft(pad, L) * np.fft.
 u = np.arange(int(0.16 * SR)) / SR; put(0.22 * np.sin(2 * PI * (420 * u + 2600 * u ** 2)) * np.exp(-u / 0.045) * np.minimum(1, u / 0.003), T_POP)
 th = np.arange(int(0.2 * SR)) / SR; put(0.30 * np.sin(2 * PI * 85 * th) * np.exp(-th / 0.04) + 0.10 * lowpass(rng.normal(0, 1, len(th)), 1800) * np.exp(-th / 0.05), T_LAND)
 tt = np.arange(n) / SR
+for c_, g in zip(CLICKS, (0.16, 0.20)):                            # two soft mouse clicks (the recording has no sound)
+    q = np.arange(int(0.05 * SR)) / SR; ck = lowpass(rng.normal(0, 1, len(q)), 5000) * np.exp(-q / 0.004); ck /= np.abs(ck).max()
+    for dt, h in ((0, 1.0), (0.075, 0.55)):
+        i = int((T_FR + c_ + dt) * SR); mix[i:i + len(ck)] += (g * h * ck)[:, None]
 for c_ in (0, 1):                                                  # wind
     w = lowpass(rng.normal(0, 1, n), 420); w -= lowpass(w, 90); w /= np.sqrt(np.mean(w ** 2)); mix[:, c_] += 0.0065 * w * (1 + 0.45 * np.sin(2 * PI * 0.13 * tt + c_ * 0.6))
 m = int(0.35 * SR); mix[-m:] *= np.linspace(1, 0, m)[:, None]
 pk = np.abs(mix).max(); mix = np.tanh(mix * 1.5) / 1.5 if pk > 0.95 else mix
 sf.write(os.path.join(B, "voice.wav"), mix * 0.92 / np.abs(mix).max(), SR)
 ts = lambda x: "%02d:%02d:%02d,%03d" % (x // 3600, x % 3600 // 60, x % 60, round(x * 1000) % 1000)
-open(os.path.join(HERE, "friends-only.srt"), "w").write("".join(f"{i}\n{ts(q['start'])} --> {ts(q['end'])}\n{q['text']}\n\n" for i, q in enumerate(lines, 1)))
+open(os.path.join(HERE, "friends-only.srt"), "w").write("".join(f"{i}\n{ts(late(q['start']))} --> {ts(late(q['end']))}\n{q['text']}\n\n" for i, q in enumerate(lines, 1)))
 print("cuts:", ", ".join(f"{s['start']:.2f}" for s in shots), f"| pop {T_POP:.2f} stare {T_STARE:.2f} arrive {T_ARR:.2f} friend {T_FR:.2f} | {DUR}s, peak {pk:.2f}")
