@@ -105,10 +105,10 @@ SHOT("loom", 2.7, [(0, T - .345), (2.7, T - .150)], [(0, (-7.0, 1.7, -4.4), (-7.
 SHOT("mom", 1.6, [(0, T - .150), (1.6, T - .125)], [(0, (1.6, 3.6, 8.6), (2.9, 4.0, 15.2), 32, 0), (1.6, (1.8, 3.7, 9.6), (2.9, 4.1, 15.2), 30, 3)], ease="linear", hide=["hero"])
 SHOT("close", 2.0, [(0, T - .125), (2.0, T - .030)], [(0, (-1.5, 2.1, 10.9), (.0, 2.5, 5.2), 46, 0), (2.0, (-1.3, 2.0, 10.1), (.1, 2.45, 5.2), 43, 5)], ease="linear", hide=["hero"])
 FAR_SUN = {"keyDir": [.62, -1, -.5]}; NEAR_SUN = {"keyDir": [.62, -1, .5]}   # the sun comes over the camera's shoulder on either side of the road
-SHOT("kick", 2.1, [(0, T - .0035), (.10, T), (.17, T + .008), (.9, T + .018), (2.1, T + .040)], [(0, (7.2, 2.5, 7.6), (-2.0, 4.9, 9.9), 48, 0), (2.1, (5.6, 2.1, 7.0), (-2.0, 5.0, 10.0), 46, -3)], ease="out", smoothMove=True)
-SHOT("dent", 1.5, [(0, T + .030), (1.5, T + .066)], [(0, (4.2, 7.0, 5.6), (-3.2, 3.6, 8.0), 42, 4), (1.5, (3.4, 6.6, 5.3), (-3.8, 3.5, 7.1), 42, -3)], ease="linear", smoothMove=True)
+SHOT("kick", 2.1, [(0, T - .0035), (.10, T), (.17, T + .008), (.9, T + .018), (2.1, T + .040)], [(0, (7.0, 2.6, 6.6), (-1.2, 4.3, 10.3), 47, 0), (2.1, (5.6, 2.3, 6.2), (-1.3, 4.3, 10.1), 46, -3)], ease="out", smoothMove=True)
+SHOT("dent", 1.5, [(0, T + .030), (1.5, T + .066)], [(0, (4.6, 6.6, 4.6), (-2.2, 3.7, 9.0), 44, 4), (1.5, (3.8, 6.2, 4.4), (-2.6, 3.6, 8.3), 44, -3)], ease="linear", smoothMove=True)
 SHOT("awe", 3.1, [(0, T + .030), (3.1, T + .112)], [(0, (-1.6, 3.5, 9.9), (.95, 2.75, 5.1), 30, 0), (.75, (-1.45, 3.4, 9.6), (.95, 2.75, 5.1), 29, 0), (1.45, (.2, 2.3, 10.7), (.80, 1.62, 5.2), 41, 0), (3.1, (.2, 2.0, 10.5), (.75, 1.55, 5.2), 39, 2)], ease="quad", hide=["hero"], hideProps=["bumper", "door", "mirror", "lamp"])
-SHOT("wink", 3.0, [(0, T + .108), (3.0, T + .158)], [(0, (2.2, 3.3, 3.6), (-1.9, 5.0, 11.4), 47, 0), (1.0, (1.7, 4.0, 5.2), (-1.65, 5.6, 11.6), 44, 0), (3.0, (1.75, 4.25, 4.5), (-1.95, 5.95, 11.2), 43, 2)], ease="quad", hide=["kid"], smoothMove=True)
+SHOT("wink", 3.0, [(0, T + .108), (3.0, T + .158)], [(0, (1.9, 3.4, 3.4), (-1.5, 4.1, 10.8), 46, 0), (1.0, (1.7, 3.8, 4.8), (-1.3, 4.2, 10.9), 44, -3), (3.0, (1.5, 3.9, 4.7), (-1.5, 4.25, 10.6), 43, -5)], ease="quad", hide=["kid"], smoothMove=True)
 SHOT("fly", 1.15, [(0, T + .158), (1.15, T + 1.308)], [(0, (-4.4, 4.1, 20.1), (-7.0, 5.2, -8), 56), (.35, (-4.5, 4.1, 20.1), (-9.0, 5.8, -12), 54), (1.15, (-4.7, 4.2, 19.6), (-11, 7.0, -17), 50)], ease="quad", hh=.9, hide=["mom"], light=FAR_SUN)
 SHOT("smash", 1.35, [(0, T + .24), (1.35, T + 1.59)], [(0, (-33, 2.4, -7.0), (-15, 8.0, -14), 58), (.5, (-33.3, 2.4, -6.6), (-16.6, 7.4, -19), 58), (1.35, (-34.0, 2.6, -5.8), (-17, 7.6, -20), 56)], ease="quad", hh=1.2)
 SHOT("inside", 1.05, [(0, T + .27), (1.05, T + 1.32)], [(0, (-27.6, 5.0, -32.6), (-14.0, 5.6, -19), 62), (1.05, (-28.4, 5.2, -33.0), (-15.5, 5.4, -21), 62)], ease="quad", hh=1.2)
@@ -366,11 +366,21 @@ def left_foot(pose, yaw, foot, reach=1.9):
     return np.array(foot) - Rot.from_euler("y", yaw).apply(np.array([0, 3 + g("rootY"), 0]) + Rr.apply(np.array([.5, -1, 0]) + Rl.apply([0, -reach, 0])))
 # the falcon kick: chest to the kid, the left leg straight out into the lorry, the right knee pulled up against the chest
 KP = np.array([-2.35, 3.95, 9.05])
-YH = yK(NB, KID)
-KICK = {"lean": -.30, "twist": .10, "tilt": .22, "rLegY": 1.02, "rLegZ": .98, "rLegP": -.22, "rLegR": -.04, "lArmP": .45, "lArmR": .95, "rArmP": -.50, "rArmR": .42, "headPitch": .42, "headYaw": -.10, "headRoll": 0}
-p_, r_ = leg(KICK, YH, (-.40, -.10, -.92)); KICK.update(lLegP=round(p_, 4), lLegR=round(r_, 4))
+KD = np.array([-.66, -.04, -.75]); KD /= np.linalg.norm(KD)      # the way he kicks: his whole body lies in the air along this line, head last
+def lying(axis, look):
+    """(yaw, lean, tilt) of a body whose legs point along `axis` and whose chest is turned to `look` as far as that allows"""
+    u = -np.array(axis, float); f = np.array(look, float); f -= u * (f @ u); f /= np.linalg.norm(f)
+    return [float(v) for v in Rot.from_matrix(np.column_stack([np.cross(u, f), u, f])).as_euler("YXZ")]
+CHEST = np.array([KID[0], 3.0, KID[2]])                         # the kid's face
+YH, le_, ti_ = lying(KD, CHEST - (KP - KD * 3))
+KICK = {"lean": round(le_, 4), "twist": 0, "tilt": round(ti_, 4), "lLegP": 0, "lLegR": .02, "rLegY": 1.0, "rLegZ": .98, "rLegP": -.10, "rLegR": .02, "lArmP": -.25, "lArmR": .95, "rArmP": .75, "rArmR": .50}
+def head_to(look, amt):
+    """neck angles that turn his face to `look`, upright in the world, amt 0..1 of the way"""
+    z = np.array(look, float) / np.linalg.norm(look); x = np.cross([0, 1, 0], z); x /= np.linalg.norm(x); b = Rot.from_euler("y", YH) * Rot.from_euler("x", le_) * Rot.from_euler("z", ti_)
+    y, x_, z_ = (Rot.from_rotvec((b.inv() * Rot.from_matrix(np.column_stack([x, np.cross(z, x), z]))).as_rotvec() * amt)).as_euler("YXZ"); return {"headYaw": round(float(y), 4), "headPitch": round(float(x_), 4), "headRoll": round(float(z_), 4)}
+HK = head_to(CHEST - (KP - KD * 4.9), .62); HK["headRoll"] = -.46; HK["headPitch"] = .40; KICK.update(HK)          # not further: the clasp on his shoulder would hide an eye
 H0 = left_foot(KICK, YH, KP)
-PUSH = np.array([-.40, .06, -.92]) * 15.0                       # studs a (scene) second: all through the slow motion he keeps sliding on behind his boot
+PUSH = KD * 15.0                                                # studs a (scene) second: all through the slow motion he keeps sliding on behind his boot
 YH2 = YH
 at("hero", T - .02, H0 - PUSH * .02, YH)
 at("hero", T + .158, H0 + PUSH * .158, YH, "linear")
@@ -390,8 +400,8 @@ for i in range(7):                                            # only the arms mo
     q = 1 if i % 2 else -1
     DUST += [(t0 + DU * i, {"lArmP": 1.0 + .17 * q, "rArmP": 1.0 - .17 * q, "lArmR": meet(1.0 + .17 * q), "rArmR": meet(1.0 - .17 * q), "lArmX": -.66, "rArmX": .66}, "quad")]
 t1 = t0 + DU * 6
-track("hero", (T - .03, KICK), (T, {}, "linear"), (T + .040, {"lArmR": 1.08, "rArmR": .52, "lArmP": .38, "lean": -.34, "headYaw": -.15}, "linear"), (s_("dent", 1.5), {"lArmR": 1.15, "rArmR": .58, "headYaw": -.20}, "linear"),
-      (s_("wink", .9), {"lArmR": 1.22, "headPitch": .36, "headYaw": -.27}, "linear"), (s_("wink", 1.30), {"headRoll": 0}), (s_("wink", 1.62), {"headRoll": -.46, "headPitch": .30}, "outBack"), (s_("wink", 2.55), {"headRoll": -.42, "lArmR": 1.30, "rArmR": .66}, "linear"), (s_("wink", 3.0), {"headRoll": -.20}, "quad"),
+track("hero", (T - .03, KICK), (T, {}, "linear"), (T + .040, {"lArmR": 1.05, "rArmR": .58}, "linear"), (s_("dent", 1.5), {"lArmR": 1.12, "rArmR": .64}, "linear"),
+      (s_("wink", .9), {"lArmR": 1.20}, "linear"), (s_("wink", 1.30), {}), (s_("wink", 1.62), {"headRoll": -.14}, "outBack"), (s_("wink", 2.55), {"headRoll": -.17, "lArmR": 1.28, "rArmR": .72}, "linear"), (s_("wink", 3.0), HK, "quad"),
       (T + .34, {"headRoll": 0, "headYaw": 0, "headPitch": .1, "lLegP": .15, "lLegR": .1, "rLegY": 0, "rLegZ": 0, "rLegP": -.1, "rLegR": .1, "lArmR": .9, "rArmR": .9, "lArmP": .2, "rArmP": .2, "twist": 0, "tilt": 0, "lean": 0}), (T + .62, {"rLegP": 0, "lLegP": 0, "rLegR": .12, "lLegR": .12}, "in"), (T + .74, {"lean": .42, "plant": .8, "lArmR": .5, "rArmR": .5, "headPitch": -.2}, "out"), (T + 1.3, STAND, "quad"),
       (T + 3.3, {"headPitch": -.20}, "quad"), (T + 4.38, {"headPitch": -.10}), (T + 4.54, {"headPitch": .02, "lean": -.08, "lArmR": .4, "rArmR": .4}, "out"), (T + 5.0, {"lean": 0, "lArmR": .16, "rArmR": .16}, "quad"), (T + 5.19, {"headPitch": .26}), (T + 5.2, {"headPitch": .26, "headYaw": 0, "headRoll": 0}),
       *DUST, (t1 + .30, {"lArmP": .9, "rArmP": .9, "lArmR": -.1, "rArmR": -.1}, "quad"), (t1 + .62, {"lArmP": -.30, "rArmP": -.30, "lArmR": .62, "rArmR": .62, "lArmX": 0, "rArmX": 0, "lean": -.12, "plant": .8, "headPitch": -.20, "headRoll": 0, "tilt": 0}, "outBack"), (T + 7.9, {"headYaw": .14, "headPitch": -.22}, "quad"), (T + 8.45, {"headYaw": .18}),
@@ -454,7 +464,7 @@ dust += burst(26, (-16, 1.5, -17), (-1, 3, 11), 13, (3.0, 5.5), c0 + .02, life=(
 BITS += [{"kind": "box", "colors": ["#9C4636", "#B5563F", "#7F382C", "#B9AFA0", "#CFC6B6"], "list": crumbs, "floor": PV + .02, "g": 34, "bounce": .3},
          {"kind": "shard", "colors": ["#E8F6FF", "#CFEAF5", "#FFFFFF"], "glass": True, "list": glass, "floor": PV + .02, "g": 34},
          {"kind": "puff", "colors": ["#D8CCBC", "#C9BCAA", "#E6DCCD", "#BFB2A2"], "alpha": .62, "grow": 2.6, "drag": 2.2, "rise": .5, "inRate": 14, "list": dust}]
-GLINT = r3(H0 + PUSH * (s_("wink", 1.95) - T) + [-.12, 4.62, -.80])
+GLINT = r3(KP - KD * 4.7 + PUSH * (s_("wink", 1.95) - T) + [.38, .42, -1.0])
 BONK = T + 4.42                                                 # the giant cup lands on the lorry
 # the lorry steams where it lies; tyre smoke and road dust as it is thrown
 BITS.append({"kind": "puff", "colors": ["#F4F4F2", "#E4E6E8"], "alpha": .42, "grow": 3.4, "rise": 3.2, "drag": .6, "inRate": 6, "list": [[round(T + 1.6 + .16 * i, 3), *r3((-18.5 + R.uniform(-1, 1), 5.5, -27 + R.uniform(-1, 1))), .4, .6, 1.6, round(R.uniform(1.2, 1.9), 2), .2, 2.6, i] for i in range(40)]})
