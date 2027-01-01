@@ -1,7 +1,7 @@
 // Roblox R6 shorts engine (Babylon.js). Builds the scene from script.json + timeline.json and
 // renders any time t deterministically: window.renderAt(t) -> JPEG data URL.
 const B = window.BABYLON;
-const W = 1080, H = 1920;
+let W = 1080, H = 1920;   // script "size": [1920, 1080] for a wide (long-form) video
 const { Vector3, Color3, Color4, Quaternion } = B;
 
 // ---------- Noob palette (Roblox BrickColors) ----------
@@ -42,12 +42,13 @@ async function loadAccessory(url) {
       }
       const mat = json.materials?.[pr.material] || {}, pbr = mat.pbrMetallicRoughness || {};
       let img = null;
-      if (pbr.baseColorTexture) {
-        const im = json.images[json.textures[pbr.baseColorTexture.index].source], bv = json.bufferViews[im.bufferView];
-        img = URL.createObjectURL(new Blob([new Uint8Array(bin, bv.byteOffset || 0, bv.byteLength)], { type: im.mimeType }));
-      }
+      const imgUrl = (tx) => { const im = json.images[json.textures[tx.index].source]; if (im.uri) return im.uri; // shared texture files are named by uri (tools/meshkit.py)
+        const bv = json.bufferViews[im.bufferView]; return URL.createObjectURL(new Blob([new Uint8Array(bin, bv.byteOffset || 0, bv.byteLength)], { type: im.mimeType })); };
+      if (pbr.baseColorTexture) img = imgUrl(pbr.baseColorTexture);
       prims.push({ P, N, UV: pr.attributes.TEXCOORD_0 !== undefined ? Float32Array.from(acc(pr.attributes.TEXCOORD_0)) : null,
-        I: pr.indices !== undefined ? Uint32Array.from(acc(pr.indices)) : null, img, color: pbr.baseColorFactor, blend: mat.alphaMode === 'BLEND', doubleSided: !!mat.doubleSided });
+        I: pr.indices !== undefined ? Uint32Array.from(acc(pr.indices)) : null, img, color: pbr.baseColorFactor, blend: mat.alphaMode === 'BLEND', doubleSided: !!mat.doubleSided,
+        C: pr.attributes.COLOR_0 !== undefined ? Float32Array.from(acc(pr.attributes.COLOR_0)) : null, normal: mat.normalTexture ? imgUrl(mat.normalTexture) : null, bump: mat.normalTexture?.scale ?? 1,
+        emissive: mat.emissiveFactor || null, x: mat.extras || null });
     }
   }
   const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
@@ -56,6 +57,29 @@ async function loadAccessory(url) {
 }
 // Built-in accessories. joint: root (torso) / neck (head) / lsh / rsh / lhip / rhip. Positions are in character studs.
 // fit: centre x/z on the joint, put the model's top at "top" (y) and offset by "offset".
+// material for a meshkit GLB primitive (materials with extras): textures shared by url; extras: { spec, power, flat (own light, 0-1), unlit, glow }
+const KIT_TEX = {}, KIT_MAT = {};
+const kitTex = (url) => KIT_TEX[url] ??= (() => { const t = new B.Texture(url, scene, false, false); t.anisotropicFilteringLevel = 8; return t; })();
+function kitMaterial(pr, charFlat = null) {
+  const x = pr.x, key = JSON.stringify([pr.img, pr.color, pr.normal, pr.bump, pr.emissive, x, pr.blend, pr.doubleSided, !!pr.C, charFlat]);
+  if (KIT_MAT[key]) return KIT_MAT[key];
+  const mt = KIT_MAT[key] = new B.StandardMaterial('kit' + Object.keys(KIT_MAT).length, scene), col = new Color3(...(pr.color || [1, 1, 1]).slice(0, 3).map(v => v ** 1.15)), fl = x.flat ?? charFlat ?? 0;
+  mt.diffuseColor = col.scale(1 - fl); if (fl) mt.emissiveColor = col.scale(fl * 0.75);
+  if (pr.img) { mt.diffuseTexture = kitTex(pr.img); } // the own light is multiplied by the texture too
+  if (pr.normal) { const n = kitTex(pr.normal).clone(); n.level = pr.bump; mt.bumpTexture = n; mt.invertNormalMapX = false; }
+  const sp = x.spec ?? 0.04; mt.specularColor = new Color3(sp, sp, sp); mt.specularPower = x.power ?? 24;
+  if (pr.emissive) mt.emissiveColor = new Color3(...pr.emissive);
+  if (x.unlit) { mt.disableLighting = true; mt.diffuseColor = Color3.Black(); mt.emissiveColor = col.scale(x.level ?? 1); }
+  if (pr.blend) { mt.alpha = (pr.color || [1, 1, 1, 1])[3]; mt.needDepthPrePass = !!x.prepass; if (pr.img) { mt.diffuseTexture.hasAlpha = true; mt.useAlphaFromDiffuseTexture = true; } if (x.add) mt.alphaMode = B.Engine.ALPHA_ADD; }
+  if (typeof x.glow === 'number') mt.glowK = x.glow;   // "glow": 0-1 = how strong this material's halo is
+  mt.noGlow = !x.glow && !x.unlit;   // soft self-light ("flat") is not a lamp: no halo round white clothes and fur
+  mt.backFaceCulling = !pr.doubleSided; if (pr.doubleSided) mt.twoSidedLighting = true;
+  return mt;
+}
+function kitMesh(name, pr, P, N, scene, upd) {
+  const mm = new B.Mesh(name, scene), vd = new B.VertexData(); vd.positions = P; vd.normals = N; const ix = Array.from(pr.I || Array(P.length / 3).keys()); for (let i = 0; i < ix.length; i += 3) { const q = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = q; } vd.indices = ix; /* Babylon culls the other way round from glTF */ if (pr.UV) vd.uvs = pr.UV;
+  if (pr.C) vd.colors = pr.C; vd.applyToMesh(mm, upd); mm.hasVertexAlpha = !!(pr.C && pr.blend); return mm;
+}
 const ACCESSORIES = {
   redCap: { file: '/assets/accessories/red_cap.glb', joint: 'neck', top: 5.52, offset: [0, 0, -0.25], rotY: Math.PI },
   coolHair: { file: '/assets/accessories/cool_hair.glb', joint: 'neck', top: 5.51, offset: [0, 0, -0.025], scale: 1.1, rotY: Math.PI },   // black spiky hair (the brother): 1.1x round the head centre, lowered 0.08, 0.025 forward of the original fit
@@ -318,8 +342,8 @@ class Character {
       // colour), so the fill is pre-brightened to come out the same colour as the head
       const sk0 = Color3.FromHexString(colors.skin || colors.head), skin = new Color3(...[sk0.r, sk0.g, sk0.b].map(v => Math.pow(v, 1 / 2.2))).toHexString();
       const draw = (name) => {
-        const dt = new B.DynamicTexture(id + name, { width: 864, height: 720 }, scene, true), cx = dt.getContext();
-        cx.fillStyle = skin; cx.fillRect(0, 0, 864, 720); cx.drawImage(outfitImg, 0, 0); dt.update(false);
+        const dt = new B.DynamicTexture(id + name, { width: outfitImg.width, height: outfitImg.height }, scene, true), cx = dt.getContext();   // atlases may be 864x720 or a whole multiple of it
+        cx.fillStyle = skin; cx.fillRect(0, 0, outfitImg.width, outfitImg.height); cx.drawImage(outfitImg, 0, 0); dt.update(false);
         dt.wrapU = dt.wrapV = B.Texture.CLAMP_ADDRESSMODE; dt.anisotropicFilteringLevel = 8; return dt;
       };
       const flat = S_.charFlat ?? (LIGHTING[S_.lighting || 'skit'] || {}).charFlat ?? 0.55; // same flat Roblox shading as plain parts
@@ -425,6 +449,12 @@ class Character {
         }
         let Nn = pr.N; if (Nn && sq) { Nn = new Float32Array(pr.N); for (let i = 0; i < Nn.length; i += 3) { const v = rotV([pr.N[i], pr.N[i + 1], pr.N[i + 2]], sq); Nn[i] = v.x; Nn[i + 1] = v.y; Nn[i + 2] = v.z; } }
         else if (Nn && (ry || a.mirrorX)) { Nn = new Float32Array(pr.N); for (let i = 0; i < Nn.length; i += 3) { const x = pr.N[i] * (a.mirrorX ? -1 : 1), z = pr.N[i + 2]; Nn[i] = cs * x + sn * z; Nn[i + 2] = -sn * x + cs * z; } }
+        if (pr.x) { // a meshkit part: its own materials
+          const m = kitMesh(id + 'acc' + ai + (k ? '.' + k : ''), pr, P, Nn, scene, !!a.wind); m.material = kitMaterial(pr, S_.charFlat ?? 0.3); m.parent = this.j[a.joint || 'root']; m.receiveShadows = !pr.x.unlit && a.joint !== 'neck';
+          if (a.pulse) (this.pulses ??= []).push({ m, c: a.pulse.about || [0, 0, 0], keys: a.pulse.keys.map(k => [parseT(k[0]), ...k.slice(1)]) });
+          if (a.wind && (!a.windMats || a.windMats.includes(pr.x.name))) (this.windy ??= []).push({ m, P0: Float32Array.from(P), ...a.wind });
+          m.metadata = { faceWear: !!a.faceWear, show: a.show ? (Array.isArray(a.show[0]) ? a.show : [a.show]).map(r => r.map(parseT)) : null }; if (!pr.blend && !pr.x.noShadow) shadow.addShadowCaster(m); if (pr.x.unlit && !pr.x.glow && GLOW) GLOW.addExcludedMesh(m); return;
+        }
         const m = new B.Mesh(id + 'acc' + ai + (k ? '.' + k : ''), scene), vd = new B.VertexData();
         vd.positions = P; if (Nn) vd.normals = Nn; if (pr.UV) vd.uvs = pr.UV; vd.indices = pr.I || [...Array(P.length / 3).keys()];
         if (!Nn) { const nn = []; B.VertexData.ComputeNormals(P, vd.indices, nn); vd.normals = nn; }
@@ -436,7 +466,7 @@ class Character {
         if (a.color) mt.diffuseColor = Color3.FromHexString(a.color);
         if (a.normal) mt.bumpTexture = new B.Texture(a.normal, scene, false, false);
         mt.specularColor = new Color3(0.08, 0.08, 0.08); mt.backFaceCulling = !pr.doubleSided; // OBJ accessories are rewound outward by tools/obj-to-glb.py, so culling hides only inner faces
-        m.material = mt; m.parent = this.j[a.joint || 'root']; m.receiveShadows = true; m.metadata = { faceWear: !!a.faceWear, show: a.show ? a.show.map(parseT) : null }; shadow.addShadowCaster(m);
+        m.material = mt; m.parent = this.j[a.joint || 'root']; m.receiveShadows = true; m.metadata = { faceWear: !!a.faceWear, show: a.show ? (Array.isArray(a.show[0]) ? a.show : [a.show]).map(r => r.map(parseT)) : null }; shadow.addShadowCaster(m);
       });
     }
     if (cfg.scale) this.root.scaling.setAll(cfg.scale);
@@ -447,13 +477,21 @@ class Character {
     return this.cfg.accessories ?? (this.id === main ? ['scarf'] : []);
   }
   // accessory "wind": { amp (studs at the tips, 0.12), rate (0.9 waves/s), from (joint-local y where the hair starts to move, 0.35), len (studs down to full amp, 2.4), push: [x, z] steady lean, t: [t0, t1] }
-  setWind(t) {
+  setWind(t, ts = t) {   // t: the wind's own clock, ts: scene time
+    for (const q of this.pulses || []) { // accessory "pulse": { about: [x, y, z] (joint-local), keys: [[t, sx, sy, sz], ...] }: squash and stretch (a scarf that puffs out)
+      const k = q.keys; let i = 0; while (i + 1 < k.length && k[i + 1][0] <= t) i++; const a = k[i], b = k[i + 1] || a, u = b === a ? 0 : quadIO(Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))));
+      const sc = [1, 2, 3].map(n => a[n] + (b[n] - a[n]) * u); q.m.scaling.set(...sc); q.m.position.set(...q.c.map((v, n) => v * (1 - sc[n])));
+    }
     for (const w of this.windy || []) {
+      if (w.cape) { if (this.root.isEnabled() && w.m.isEnabled()) this.flyCape(w, t, ts); continue; }
       if (!this.root.isEnabled() || !w.m.isEnabled() || (w.t && (t < parseT(w.t[0]) || t >= parseT(w.t[1])))) continue;
+      const bl = (w.bulge || []).find(b => t >= parseT(b.t[0]) && t < parseT(b.t[1]));   // wind "bulge": [{ t: [t0, t1], a: [angle from, to] (rad round the neck, 0 = front), y: [from, to], r, amp }]: something moving about under the cloth
+      const bu = bl ? (t - parseT(bl.t[0])) / (parseT(bl.t[1]) - parseT(bl.t[0])) : 0, ba = bl ? bl.a[0] + (bl.a[1] - bl.a[0]) * bu : 0, by = bl ? bl.y[0] + (bl.y[1] - bl.y[0]) * bu : 0, bA = bl ? bl.amp * Math.sin(PI * Math.min(1, bu * 1.0)) ** 0.5 * (1 + 0.25 * S(t * 19)) : 0;
       const P0 = w.P0, P = w.buf ??= new Float32Array(P0.length), A = w.amp ?? 0.12, f = (w.rate ?? 0.9) * 2 * PI, y0 = w.from ?? 0.35, L = w.len ?? 2.4, [px, pz] = w.push || [0, 0];
       for (let i = 0; i < P0.length; i += 3) {
         const x = P0[i], y = P0[i + 1], z = P0[i + 2], d = Math.min(1.3, Math.max(0, (y0 - y) / L)), k = d * d * (3 - 1.2 * d) / 1.8, ph = f * t - y * -1.5 + x * 0.9;
         P[i] = x + k * (px + A * (S(ph) + 0.35 * S(2.1 * ph + z * 2))); P[i + 1] = y + k * A * 0.25 * S(ph + 1); P[i + 2] = z + k * (pz + A * 0.6 * S(ph * 0.8 + 2 + x));
+        if (bl) { const an = Math.atan2(x, z), h = Math.hypot(x, z) || 1; let da = an - ba; da = Math.atan2(S(da), Math.cos(da)); const g = bA * Math.exp(-((da * h) ** 2 + (y - by) ** 2) / (bl.r ?? 0.35) ** 2); P[i] += x / h * g; P[i + 2] += z / h * g; P[i + 1] += g * 0.25; }
       }
       w.m.updateVerticesData(B.VertexBuffer.PositionKind, P);
     }
@@ -472,6 +510,22 @@ class Character {
       const drop = p.surface !== undefined && !held ? (hy - p.surface) / sc : 0.3;   // tip down to the paper, in the pencil's own units
       p.inner.position.y = -Math.max(0.1, Math.min(p.L, drop / Math.cos(p.lean)));
     }
+  }
+  // wind "cape": [[scene t, lift (rad away from the back, 0 = hanging), flap (rad), side (rad)], ...]: a sheet hung from its top edge (joint-local y "top", back at z "back")
+  // bends out behind the character like cloth in a stream of air; "rate" waves per second, "len" its length
+  flyCape(w, t, ts) {
+    const K = w.cape; let i = 0; while (i + 1 < K.length && K[i + 1][0] <= ts) i++; const a = K[i], b = K[i + 1] || a, u = b === a ? 0 : quadIO(Math.min(1, Math.max(0, (ts - a[0]) / (b[0] - a[0]))));
+    const [lift, flap, side] = [1, 2, 3].map(k => (a[k] || 0) + ((b[k] || 0) - (a[k] || 0)) * u), P0 = w.P0, P = w.buf ??= new Float32Array(P0.length), L = w.len, R = 2 * PI * (w.rate ?? 1.1), n = 14;
+    const cv = [[0, 0]], sd = [0]; let an = 0; // the centre line, integrated from the top: angle from straight down grows over the first third, waves run down it
+    for (let k = 1; k <= n; k++) { const v = k / n; an = lift * Math.min(1, v * 3.2) ** 0.8 * (1 - 0.18 * v) + flap * v ** 0.8 * S(R * t - 5.2 * v); const q = cv[k - 1]; cv.push([q[0] + S(an) * L / n, q[1] + Math.cos(an) * L / n]); sd.push(sd[k - 1] + S(side * v + 0.4 * flap * v * S(R * 0.8 * t - 3.6 * v + 1)) * L / n); }
+    for (let i = 0; i < P0.length; i += 3) {
+      const x = P0[i], y = P0[i + 1], z = P0[i + 2], f = Math.min(n - 1e-4, Math.max(0, (w.top - y) / L * n)), k = Math.floor(f), g = f - k, v = f / n;
+      const o = cv[k][0] + (cv[k + 1][0] - cv[k][0]) * g, d = cv[k][1] + (cv[k + 1][1] - cv[k][1]) * g, h = (cv[k + 1][0] - cv[k][0]) / (L / n), q = (cv[k + 1][1] - cv[k][1]) / (L / n), th = w.back - z;   // th: how far this vertex sticks out behind the sheet's base plane
+      const rip = flap * 0.55 * v * S(R * 1.25 * t - 4.4 * v + x * 2.1);
+      P[i] = x + sd[k] + (sd[k + 1] - sd[k]) * g; P[i + 1] = w.top - d + h * (th + rip); P[i + 2] = w.back - o - q * (th + rip);
+    }
+    const nn = w.nb ??= new Float32Array(P.length); if (!w.ix) { w.ix = w.m.getIndices(); const N0 = w.m.getVerticesData('normal'); B.VertexData.ComputeNormals(P0, w.ix, nn); let d = 0; for (let i = 0; i < nn.length; i++) d += nn[i] * N0[i]; w.sg = d < 0 ? -1 : 1; }
+    B.VertexData.ComputeNormals(P, w.ix, nn); if (w.sg < 0) for (let i = 0; i < nn.length; i++) nn[i] = -nn[i]; w.m.updateVerticesData(B.VertexBuffer.PositionKind, P); w.m.updateVerticesData(B.VertexBuffer.NormalKind, nn);
   }
   setFace(t) { // expression faces: actions with "face": "<name>" swap the face decal while active
     let tex = this.faceDefault, set = false;
@@ -508,11 +562,18 @@ class Character {
     const hb = this.hipBase || (this.hipBase = { l: J.lhip.position.clone(), r: J.rhip.position.clone() });
     J.lhip.position.set(hb.l.x, hb.l.y + (p.lLegY || 0), hb.l.z + (p.lLegZ || 0));
     J.rhip.position.set(hb.r.x, hb.r.y + (p.rLegY || 0), hb.r.z + (p.rLegZ || 0));
+    // "plant" (0..1): the body twists, leans and tilts at the waist; the legs keep standing as if it didn't
+    J.root.position.x = J.root.position.z = 0;
+    if (p.plant > 0) {
+      const R = Quaternion.Slerp(Quaternion.Identity(), J.root.rotationQuaternion, p.plant), inv = R.conjugate(), w = new Vector3(0, PIVOT.lhip[1] - PIVOT.root[1], 0);
+      J.root.position.addInPlace(w.subtract(w.applyRotationQuaternion(R)));
+      for (const h of [J.lhip, J.rhip]) { h.position = w.add(h.position.subtract(w).applyRotationQuaternion(inv)); h.rotationQuaternion = inv.multiply(h.rotationQuaternion); }
+    }
   }
 }
 
 // ---------- Animation presets ----------
-const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRoll', 'lArmP', 'lArmR', 'rArmP', 'rArmR', 'lLegP', 'lLegR', 'rLegP', 'rLegR', 'lLegY', 'lLegZ', 'rLegY', 'rLegZ', 'lArmT', 'rArmT', 'rArmX', 'rArmY', 'rArmZ', 'lArmX', 'lArmY', 'lArmZ'];
+const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRoll', 'lArmP', 'lArmR', 'rArmP', 'rArmR', 'lLegP', 'lLegR', 'rLegP', 'rLegR', 'lLegY', 'lLegZ', 'rLegY', 'rLegZ', 'lArmT', 'rArmT', 'rArmX', 'rArmY', 'rArmZ', 'lArmX', 'lArmY', 'lArmZ', 'plant'];
 const pose = (o = {}) => Object.fromEntries(KEYS.map(k => [k, o[k] || 0]));
 const S = Math.sin, PI = Math.PI;
 
@@ -525,7 +586,7 @@ const KEYS_ANIM = (t, d, a) => { // "keys": [{ t (s into the action), ease, any 
   let i = 0; while (i + 1 < ks.length && ks[i + 1].t <= t) i++;
   const p = ks[i], q = ks[i + 1] || p, u = q === p ? 0 : (EASE[q.ease] || quadIO)(Math.min(1, Math.max(0, (t - p.t) / Math.max(1e-3, q.t - p.t))));
   const o = Object.fromEntries(KEYS.map(k => [k, p[k] + (q[k] - p[k]) * u]));
-  const br = a.breathe ?? 1; o.rootY += 0.02 * br * S(t * 2.4); o.headPitch += 0.015 * br * S(t * 1.6); o.lArmP += 0.015 * br * S(t * 2.1); o.rArmP += 0.015 * br * S(t * 2.1 + 0.4); return o;
+  const br = a.breathe ?? 1; o.rootY += 0.02 * br * (1 - o.plant) * S(t * 2.4); o.headPitch += 0.015 * br * S(t * 1.6); o.lArmP += 0.015 * br * S(t * 2.1); o.rArmP += 0.015 * br * S(t * 2.1 + 0.4); return o;
 };
 export const ANIMS = {
   keys: KEYS_ANIM,
@@ -782,7 +843,19 @@ const CAPTION_STYLES = {
   gneef: { y: 0.68, size: 86, weight: 800, maxW: 860, stroke: 5, upper: false, pop: [0.94, 1.0, 0.08], tilt: 0, shadow: { blur: 10, y: 3, color: 'rgba(0,0,0,0.75)' }, strip: /[.,;:!?"“”]+$|^["“”]+/g },
   bold: { y: 0.62, size: 118, weight: 900, maxW: 820, stroke: 18, upper: true, pop: [0.75, 1.1, 0.14], tilt: 0.02, shadow: { blur: 0, y: 8, color: 'rgba(0,0,0,0.55)' }, strip: /[.,;:]+$/g },
 };
+// wide: for 16:9 videos, smaller and near the bottom
+CAPTION_STYLES.wide = { ...CAPTION_STYLES.gneef, y: 0.885, size: 66, maxW: 1200 };
 let SUB = CAPTION_STYLES.gneef;
+// "overlays": [{ image, start, end, keys: [{ t, x, y (frame units, centre), w (fraction of the width), rot, alpha, ease }] }]: pictures drawn over the finished frame (title card, wipes)
+const OVER_IMG = {};
+function drawOverlays(g, t) {
+  for (const o of S_.overlays || []) {
+    if (t < parseT(o.start) || t >= parseT(o.end)) continue; const im = OVER_IMG[o.image]; if (!im) continue;
+    const ks = o._k ??= o.keys.reduce((l, k) => { l.push({ rot: 0, alpha: 1, ...(l.at(-1) || {}), ...k, t: parseT(k.t) }); return l; }, []);
+    const q = samplePath(ks, t, ['x', 'y', 'w', 'rot', 'alpha'], quadIO), w = q.w * W, h = w * im.height / im.width;
+    g.save(); g.globalAlpha = Math.min(1, Math.max(0, q.alpha)); g.translate(q.x * W, q.y * H); g.rotate(q.rot); g.drawImage(im, -w / 2, -h / 2, w, h); g.restore();
+  }
+}
 
 function activeWord(lines, t) {
   for (const ln of lines) {
@@ -825,11 +898,11 @@ function drawSkitText(g, t) {
   const sh = (fn) => { g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 8; g.shadowOffsetY = 2; fn(); g.shadowColor = 'transparent'; };
   g.save(); g.textBaseline = 'middle'; g.fillStyle = '#FFFFFF';
   if (S_.title) {
-    g.textAlign = 'center'; g.font = '800 46px Montserrat';
+    g.textAlign = 'center'; const tz = S_.titleSize ?? 46; g.font = `800 ${tz}px Montserrat`;
     const words = S_.title.split(' '), rows = []; let cur = '';
-    for (const w of words) { const n = cur ? cur + ' ' + w : w; if (g.measureText(n).width > 640 && cur) { rows.push(cur); cur = w; } else cur = n; }
+    for (const w of words) { const n = cur ? cur + ' ' + w : w; if (g.measureText(n).width > 640 * tz / 46 && cur) { rows.push(cur); cur = w; } else cur = n; }
     rows.push(cur); if (S_.title.includes('\n')) rows.splice(0, rows.length, ...S_.title.split('\n'));   // your own line breaks
-    rows.forEach((r, k) => sh(() => g.fillText(r, W / 2, H * 0.085 + k * 56)));
+    rows.forEach((r, k) => sh(() => g.fillText(r, W / 2, H * 0.085 + k * tz * 1.217)));
   }
   for (const l of LABELS) if (t >= l.start && t < l.end) { g.textAlign = 'left'; g.font = '800 54px Montserrat'; sh(() => g.fillText(l.text, W * 0.075, H * 0.19)); }
   if (S_.watermark) { g.textAlign = 'right'; g.font = '800 26px Montserrat'; g.globalAlpha = 0.85; sh(() => g.fillText(S_.watermark, W * 0.95, H * 0.94)); }
@@ -1060,9 +1133,10 @@ function studTexture(hex) {
 }
 
 export async function setup(script, timeline, rigUrl, faceUrl) {
-  S_ = script; TL = timeline;
+  S_ = script; TL = timeline; if (script.size) [W, H] = script.size;
   await loadRig(rigUrl);
   if (script.star?.img) { const im = new Image(); im.src = script.star.img; await im.decode(); STAR_IMG = im; }
+  for (const o of script.overlays || []) { const im = new Image(); im.src = o.image; await im.decode(); OVER_IMG[o.image] = im; }
   await document.fonts.load('900 100px Montserrat'); await document.fonts.load('60px "Patrick Hand"'); await document.fonts.load('800 100px Montserrat');
 
   glCanvas = document.createElement('canvas'); glCanvas.width = W; glCanvas.height = H;
@@ -1079,9 +1153,26 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   scene.clearColor = Color4.FromColor3(skyBot);
   // sky dome with vertex-colour gradient
   const sky = B.MeshBuilder.CreateSphere('sky', { diameter: 800, segments: 24, sideOrientation: B.Mesh.DOUBLESIDE }, scene);
-  const sp = sky.getVerticesData('position'), col = [];
-  for (let i = 0; i < sp.length; i += 3) { const h = Math.min(1, Math.max(0, sp[i + 1] / 400 * 1.6)); const c = Color3.Lerp(skyBot, skyTop, h); col.push(c.r, c.g, c.b, 1); }
-  sky.setVerticesData('color', col);
+  const paintSky = ([top, bot]) => { // the dome's gradient and the fog; also per shot: a shot's "light": { "sky": [top, horizon] }
+    const a = Color3.FromHexString(top), b = Color3.FromHexString(bot), sp = sky.getVerticesData('position'), col = [];
+    for (let i = 0; i < sp.length; i += 3) { const h = Math.min(1, Math.max(0, sp[i + 1] / 400 * 1.6)); const c = Color3.Lerp(b, a, h); col.push(c.r, c.g, c.b, 1); }
+    sky.setVerticesData('color', col); scene.clearColor = Color4.FromColor3(b); scene.fogColor = b;
+  };
+  // "skyImage": a painted panorama (tools/make_sky.py) in "environment" or in a shot's "light", on a dome of its own in front of the plain one;
+  // u = once round, left to right from inside, -z in the middle; v = elevation 80 deg (top) to -10 deg. The horizon colour stays "sky"[1] (fog).
+  const pano = {};
+  for (const url of new Set([env.skyImage, ...(script.shots || []).map(s => s.light?.skyImage)].filter(Boolean))) {
+    const nu = 96, nv = 40, P = [], U = [], I = [], m = new B.Mesh('sky', scene), vd = new B.VertexData(), mt = new B.StandardMaterial('skyPano', scene);
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+      const u = i / nu, el = (80 - 90 * j / nv) * Math.PI / 180, az = (u - 0.5) * 2 * Math.PI; P.push(390 * Math.cos(el) * Math.sin(az), 390 * Math.sin(el), -390 * Math.cos(el) * Math.cos(az)); U.push(u, j / nv);
+    }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const q = j * (nu + 1) + i; I.push(q, q + 1, q + nu + 1, q + 1, q + nu + 2, q + nu + 1); }
+    vd.positions = P; vd.uvs = U; vd.indices = I; vd.normals = P.map(v => -v / 390); vd.applyToMesh(m);
+    const tx = new B.Texture(url, scene, false, false, B.Texture.TRILINEAR_SAMPLINGMODE); tx.wrapV = B.Texture.CLAMP_ADDRESSMODE;
+    mt.disableLighting = true; mt.diffuseColor = mt.specularColor = Color3.Black(); mt.emissiveColor = Color3.Black(); tx.level = env.skyLevel ?? 1.25; mt.emissiveTexture = tx; mt.fogEnabled = false; mt.backFaceCulling = false; m.material = mt; m.infiniteDistance = true; m.setEnabled(false); pano[url] = m;
+  }
+  const showPano = (url) => { for (const k in pano) pano[k].setEnabled(k === url); };
+  paintSky(env.sky); showPano(env.skyImage); SKY = { paint: (l) => { paintSky(l?.sky || env.sky); showPano(l?.skyImage || env.skyImage); } };
   const skyMat = new B.StandardMaterial('skyMat', scene);
   skyMat.disableLighting = true; skyMat.emissiveColor = Color3.White(); skyMat.fogEnabled = false; skyMat.backFaceCulling = false;
   sky.material = skyMat; sky.infiniteDistance = true;
@@ -1114,10 +1205,13 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   const mkPoint = (pos, l, i) => {
     const pl = new B.PointLight('practical' + i, new Vector3(...pos), scene);
     pl.diffuse = Color3.FromHexString(l.color); pl.specular = pl.diffuse.scale(0.5); pl.intensity = l.intensity; pl.range = l.range || 12;
+    if (l.show || l.flicker || l.keys) LAMPS.push({ pl, show: l.show ? (Array.isArray(l.show[0]) ? l.show : [l.show]).map(r => r.map(parseT)) : null, base: l.intensity, flicker: l.flicker || 0, ph: LAMPS.length * 2.3, keys: l.keys?.map(k => [parseT(k[0]), k[1]]) });   // "show": [t0, t1] (or a list), "flicker": 0-1 (fire), "keys": [[t, intensity], ...]
   };
   (L.practical || []).forEach((l, i) => mkPoint(l.offset.map((v, k) => v + (c0[k] || 0)), l, i));
   (script.lights || []).forEach((l, i) => mkPoint(l.pos, l, 'x' + i));
-  GLOW = null; if (L.glow) { const gl = GLOW = new B.GlowLayer('glow', scene, { mainTextureSamples: 2 }); gl.intensity = L.glow; gl.addExcludedMesh(sky); }
+  GLOW = null; if (L.glow) { const gl = GLOW = new B.GlowLayer('glow', scene, { mainTextureSamples: 2 }); gl.intensity = L.glow; gl.addExcludedMesh(sky); for (const k in pano) gl.addExcludedMesh(pano[k]);
+    gl.customEmissiveColorSelector = (mesh, sub, mat, out) => { const e = mat?.emissiveColor; if (mat?.noGlow || !e) out.set(0, 0, 0, 1); else { const k = mat.glowK ?? 1; out.set(e.r * k, e.g * k, e.b * k, mat.alpha); } };   // vertex-coloured models have a white base: their self-light is not a lamp
+    }
   MOTES = [];
   if (L.particles?.count) {
     const pc = L.particles, mm = new B.StandardMaterial('mote', scene);
@@ -1149,8 +1243,13 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
       const A = await loadAccessory(p.model), sc = p.scale ?? 1;
       m = new B.TransformNode('prop' + i, scene);
       A.prims.forEach((pr, k) => {
+        if (pr.x) { // meshkit model: shared materials, vertex colours, "instances": [[x, y, z, rotY, scale], ...]
+          const mm = kitMesh('prop' + i + '.' + k, pr, pr.P.map(v => v * sc), pr.N, scene, false); mm.material = kitMaterial(pr); mm.parent = m; mm.receiveShadows = !pr.x.unlit;
+          if (p.instances) { const f = new Float32Array(p.instances.length * 16); p.instances.forEach((q, n) => B.Matrix.Compose(new Vector3(q[4] ?? 1, q[5] ?? q[4] ?? 1, q[4] ?? 1), Quaternion.RotationAxis(B.Axis.Y, q[3] || 0), new Vector3(q[0], q[1], q[2])).copyToArray(f, n * 16)); mm.thinInstanceSetBuffer('matrix', f, 16, true); mm.alwaysSelectAsActiveMesh = true; }
+          if (!p.noShadow && !pr.blend && !pr.x.noShadow) shadow.addShadowCaster(mm); if (GLOW && ((pr.x.unlit && !pr.x.glow) || pr.blend && !pr.x.glow)) GLOW.addExcludedMesh(mm); return;
+        }
         const mm = new B.Mesh('prop' + i + '.' + k, scene), vd = new B.VertexData(), P = pr.P.map(v => v * sc);
-        vd.positions = P; vd.indices = pr.I || [...Array(P.length / 3).keys()]; if (pr.UV) vd.uvs = pr.UV;
+        vd.positions = P; const ix = Array.from(pr.I || Array(P.length / 3).keys()); for (let i = 0; i < ix.length; i += 3) { const q = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = q; } vd.indices = ix; /* Babylon culls the other way round from glTF */ if (pr.UV) vd.uvs = pr.UV;
         if (pr.N) vd.normals = pr.N; else { const nn = []; B.VertexData.ComputeNormals(P, vd.indices, nn); vd.normals = nn; }
         vd.applyToMesh(mm);
         const mt = new B.StandardMaterial('propModel' + i + '.' + k, scene);
@@ -1173,8 +1272,8 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     if (p.model || p.decal) {
       if (p.rotZ) m.rotation.z = p.rotZ; if (p.rotX) m.rotation.x = p.rotX;
       const keys = p.keys ? [{ t: -1e9, pos: p.pos, rotY: p.rotY || 0, rotX: p.rotX || 0, rotZ: p.rotZ || 0 }, ...p.keys.map(k => ({ ...k, t: parseT(k.t) }))] : null;
-      if (keys) for (let k = 1; k < keys.length; k++) for (const f of ['pos', 'rotY', 'rotX', 'rotZ']) keys[k][f] ??= keys[k - 1][f];
-      PROPS.push({ ...p, m, keys, rotKeys: !!keys, noCollide: true, show: p.show ? p.show.map(parseT) : null, fall: null });
+      if (keys) for (let k = 1; k < keys.length; k++) { if (keys[k].scl) keys[0].scl ??= [1, 1, 1]; } if (keys) for (let k = 1; k < keys.length; k++) for (const f of ['pos', 'rotY', 'rotX', 'rotZ', 'scl']) keys[k][f] ??= keys[k - 1][f];
+      PROPS.push({ ...p, m, keys, rotKeys: !!keys, noCollide: true, shows: Array.isArray(p.show?.[0]) ? p.show.map(w => w.map(parseT)) : null, show: p.show && !Array.isArray(p.show[0]) ? p.show.map(parseT) : null, fall: null });
       continue;
     }
     if (sh === 'curtain') {
@@ -1307,12 +1406,14 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   if (SHOTS && script.autoFrame !== false) autoFrame();
   outCanvas = document.createElement('canvas'); outCanvas.width = W; outCanvas.height = H;
   out2d = outCanvas.getContext('2d');
+  makeBits(script.bits, shadow);   // crumbs, glass, sparks and smoke
   await scene.whenReadyAsync();
 }
 
 function propState(p, t) {
   let pos = p.pos, rotY = p.rotY || 0, rx = 0, rz = 0;
-  if (p.keys) { const s = samplePath(p.keys, t, ['pos', 'rotY', 'rotX', 'rotZ']); pos = s.pos; rotY = s.rotY; if (p.rotKeys) { rx = s.rotX - (p.rotX || 0); rz = s.rotZ - (p.rotZ || 0); } }
+  if (p.keys) { const s = samplePath(p.keys, t, ['pos', 'rotY', 'rotX', 'rotZ', 'scl']); pos = s.pos; if (s.scl && !p.pop) p.m.scaling.set(...s.scl);   // key "scl": [x, y, z] stretches a model prop
+    rotY = s.rotY; if (p.rotKeys) { rx = s.rotX - (p.rotX || 0); rz = s.rotZ - (p.rotZ || 0); } }
   if (p.fall && t > p.fall.t) {
     const d = t - p.fall.t, g = p.fall.g ?? 30, sp = p.fall.spin ?? 1.5;
     pos = [pos[0] + (p.fall.dx || 0) * d, pos[1] - 0.5 * g * d * d, pos[2] + (p.fall.dz || 0) * d]; rx = sp * d; rz = sp * 0.6 * d;
@@ -1529,10 +1630,84 @@ function animateWater(w, t) {
     r.m.position.set(x, w.top + 0.06, z); r.m.scaling.set(R, 1, R); r.m.material.alpha = 0.7 * (1 - age) * Math.min(1, age * 5);
   }
 }
+// "bits": [{ kind: "shard" | "box" | "puff", color(s), list: [[t0, x, y, z, vx, vy, vz, size, spin, life, seed], ...], g, floor, bounce, drag, glass, glow, stretch }]: hundreds of loose crumbs, glass
+// splinters or sparks as one instanced mesh, each flying on its own worked-out path (thrown, slowed by air, bouncing on "floor"), the same for any t
+// "puff": soft smoke pictures that face the camera, grow from size to size * grow, drift and fade out over life; "rise", "alpha", "image"
+let BITS = [];
+function makeBits(list, shadow) {
+  BITS = (list || []).map((b, i) => {
+    const puff = b.kind === 'puff', n = b.list.length; let m;
+    if (b.kind === 'shard') { m = new B.Mesh('bits' + i, scene); const vd = new B.VertexData(), q = [[-0.5, 0, -0.35], [0.6, 0, -0.1], [-0.1, 0, 0.55]], h = 0.05, P = [], I = [], N = [];
+      const tri = (a, c, d) => { const u = [0, 1, 2].map(k => c[k] - a[k]), v = [0, 1, 2].map(k => d[k] - a[k]), nn = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...nn) || 1; for (const e of [a, c, d]) { I.push(P.length / 3); P.push(...e); N.push(...nn.map(w => w / l)); } };
+      const up = q.map(e => [e[0], h, e[2]]), dn = q.map(e => [e[0], -h, e[2]]); tri(up[0], up[2], up[1]); tri(dn[0], dn[1], dn[2]); for (let k = 0; k < 3; k++) { const j = (k + 1) % 3; tri(dn[k], up[j], dn[j]); tri(dn[k], up[k], up[j]); }
+      vd.positions = P; vd.indices = I; vd.normals = N; vd.applyToMesh(m); }
+    else m = puff ? B.MeshBuilder.CreatePlane('bits' + i, { size: 1, sideOrientation: B.Mesh.DOUBLESIDE }, scene) : B.MeshBuilder.CreateBox('bits' + i, { size: 1 }, scene);
+    const mt = new B.StandardMaterial('bits' + i, scene); mt.backFaceCulling = false;
+    if (puff) { mt.diffuseTexture = new B.Texture(b.image || '/assets/fx/puff.png', scene); mt.diffuseTexture.hasAlpha = true; mt.opacityTexture = mt.diffuseTexture; mt.emissiveColor = Color3.White(); mt.diffuseColor = Color3.Black(); mt.specularColor = Color3.Black(); mt.disableLighting = true; mt.disableDepthWrite = true; if (b.add) mt.alphaMode = B.Engine.ALPHA_ADD; if (GLOW) GLOW.addExcludedMesh(m); }
+    else { const sp = b.glass ? 0.9 : 0.05; mt.specularColor = new Color3(sp, sp, sp); mt.specularPower = 60; mt.diffuseColor = Color3.White(); if (b.glass) { mt.alpha = b.alpha ?? 0.6; mt.emissiveColor = new Color3(0.25, 0.32, 0.34); } if (b.glow) { mt.emissiveColor = Color3.White(); mt.disableLighting = true; } else if (GLOW) GLOW.addExcludedMesh(m); }
+    m.material = mt; m.alwaysSelectAsActiveMesh = true; m.isPickable = false; if (!puff && !b.glow && !b.glass) { m.receiveShadows = true; if (b.shadow !== false) shadow.addShadowCaster(m); }
+    const F = new Float32Array(n * 16), C = new Float32Array(n * 4), cols = [].concat(b.colors || b.color || '#FFFFFF').map(c => Color3.FromHexString(c));
+    for (let k = 0; k < n; k++) { const c = cols[Math.floor(rand(k * 7 + i) * cols.length)]; C.set([c.r, c.g, c.b, 1], k * 4); }
+    m.thinInstanceSetBuffer('matrix', F, 16, false); m.thinInstanceSetBuffer('color', C, 4, false); if (puff) m.hasVertexAlpha = true; return { ...b, puff, n, m, F, C };
+  });
+}
+function animateBits(b, t) {
+  const { F, C } = b, g = b.g ?? 32, fl = b.floor ?? 0, res = b.bounce ?? 0.28, dr = b.drag ?? 0, s = new Vector3(), p = new Vector3(), q = new Quaternion(), M = new B.Matrix(); let any = false;
+  for (let k = 0; k < b.n; k++) {
+    const [t0, x, y, z, vx, vy, vz, size, spin = 0, life = 99, seed = k] = b.list[k], d = t - t0;
+    if (d < 0 || d >= life) { F.fill(0, k * 16, k * 16 + 16); continue; } any = true;
+    const e = dr ? (1 - Math.exp(-dr * d)) / dr : d;
+    if (b.puff) {
+      const u = d / life, sc = size * (1 + ((b.grow ?? 3) - 1) * (1 - (1 - u) ** 2.2)); s.set(sc, sc, sc); p.set(x + vx * e, y + vy * e + (b.rise ?? 0) * d, z + vz * e);
+      Quaternion.RotationAxisToRef(B.Axis.Z, seed * 1.7 + spin * d, q); if (b.view) b.view.multiplyToRef(q, q); B.Matrix.ComposeToRef(s, q, p, M); M.copyToArray(F, k * 16);
+      C[k * 4 + 3] = (b.alpha ?? 0.7) * Math.min(1, u * (b.inRate ?? 12)) * (1 - u) ** 1.3; continue;
+    }
+    let py = y + vy * d - g * d * d / 2, tt = d, hx = 1, sl = d; // on the ground: two bounces worked out one after the other, then it lies still
+    const hit = (Y, V) => (V + Math.sqrt(Math.max(0, V * V + 2 * g * (Y - fl)))) / g; let th = hit(y, vy), V = (g * th - vy) * res, a = th, rest = false, slide = th;
+    if (d > th) { for (let r = 0; r < 3; r++) { const fly = 2 * V / g; if (d < a + fly) { const w = d - a; py = fl + V * w - g * w * w / 2; break; } a += fly; V *= res; if (r === 2) { rest = true; py = fl; } } slide = th + (Math.min(d, a) - th) * 0.45; }
+    const el = dr ? (1 - Math.exp(-dr * slide)) / dr : slide, sp = (rest ? a : d) * spin * (d > th ? 0.999 : 1), sh = Math.max(0, 1 - Math.max(0, d - life + 0.4) / 0.4);
+    const ay = b.stretch ?? 1; s.set(size * ay * sh, size * (b.flat ?? 1) * sh, size * sh); p.set(x + vx * el, py + size * 0.06, z + vz * el);
+    if (b.stretch) { const f = new Vector3(vx, vy - g * d, vz).normalize(); Quaternion.FromUnitVectorsToRef(B.Axis.X, f, q); }
+    else if (rest) Quaternion.RotationYawPitchRollToRef(seed * 2.1, 0, 0, q); else Quaternion.RotationYawPitchRollToRef(seed * 2.1 + sp, sp * 1.3, sp * 0.7 + seed, q);
+    B.Matrix.ComposeToRef(s, q, p, M); M.copyToArray(F, k * 16);
+  }
+  b.m.setEnabled(any); if (any) { b.m.thinInstanceBufferUpdated('matrix'); if (b.puff) b.m.thinInstanceBufferUpdated('color'); }
+}
+// model prop "dent": [{ c: [x, y, z], r, dir: [x, y, z], amp, crumple, t0, t1 }] (prop's own axes, scene time): the sheet metal round c is pushed in along dir, creased at random; needs a finely cut mesh
+function animateDent(p, t) {
+  for (const m of p.m.getChildMeshes(false)) {
+    const D = m._dent ??= (() => { const P0 = Float32Array.from(m.getVerticesData('position')), N0 = Float32Array.from(m.getVerticesData('normal')); let hit = false;
+      for (let i = 0; i < P0.length && !hit; i += 3) hit = p.dent.some(d => Math.hypot(P0[i] - d.c[0], P0[i + 1] - d.c[1], P0[i + 2] - d.c[2]) < d.r);
+      if (hit) { const q = new B.VertexData(); q.positions = P0; q.normals = N0; q.indices = m.getIndices(); q.uvs = m.getVerticesData('uv'); q.colors = m.getVerticesData('color'); q.applyToMesh(m, true); } return { P0, N0, hit, P: Float32Array.from(P0), N: Float32Array.from(N0), k: -1 }; })();
+    if (!D.hit) continue;
+    const ks = p.dent.map(d => easeOutK(Math.min(1, Math.max(0, (t - d.t0) / Math.max(1e-6, d.t1 - d.t0))))), key = ks.join(); if (key === D.k) continue; D.k = key;
+    const { P0, P, N0, N } = D, hsh = (x, y, z) => { const v = S(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return v - Math.floor(v); };
+    const moved = new Uint8Array(P0.length / 3);
+    for (let i = 0; i < P0.length; i += 3) {
+      let x = P0[i], y = P0[i + 1], z = P0[i + 2];
+      p.dent.forEach((d, j) => { const dd = Math.hypot(P0[i] - d.c[0], P0[i + 1] - d.c[1], P0[i + 2] - d.c[2]) / d.r; if (dd >= 1 || !ks[j]) return; const f = (1 - dd * dd) ** 1.6 * ks[j], h = d.cell ?? 0.55;
+        const q = [P0[i], P0[i + 1], P0[i + 2]].map(v => Math.round(v / h * 2) / 2), c = (d.crumple ?? 0.35) * Math.min(1, f * 2.2) * ks[j], r1 = hsh(...q) - 0.5, r2 = hsh(q[1], q[2], q[0]) - 0.5, r3 = hsh(q[2], q[0], q[1]) - 0.5;
+        x += d.dir[0] * d.amp * f + c * r1; y += d.dir[1] * d.amp * f + c * r2; z += d.dir[2] * d.amp * f + c * r3; if (f > 0.02) moved[i / 3] = 1; });
+      P[i] = x; P[i + 1] = y; P[i + 2] = z;
+    }
+    const nn = []; B.VertexData.ComputeNormals(P, m.getIndices(), nn); let sg = 1; { let s0 = 0; for (let i = 0; i < nn.length; i++) s0 += nn[i] * N0[i]; sg = s0 < 0 ? -1 : 1; }
+    for (let i = 0; i < nn.length; i++) N[i] = moved[(i / 3) | 0] ? nn[i] * sg : N0[i];
+    m.updateVerticesData('position', P); m.updateVerticesData('normal', N);
+  }
+}
+const easeOutK = (x) => 1 - (1 - x) ** 2.4;
 // "slowmo": [{ start, end, rates: [[t (video s), rate], ...] }]: between start and end the scene (characters, props) runs at "rate"
 // times normal speed, eased linearly between the listed times; the camera, music, text and effects keep real time.
 // At "end" the scene jumps back to real time, so put it on a cut. Actions, moves and props inside are timed in scene time.
+// "timeMap": [[video t, scene t, wind t], ...] (sorted; two rows with the same video t = a jump on a cut): the scene's clock for the whole video, joined by
+// straight lines. Everything in the scene (moves, actions, prop keys, show, bakes, bits, puffs) is then timed in scene time; camera, shakes, text in video time.
+function timeRow(t) {
+  const M = S_.timeMap; let a = 0, b = M.length - 1; if (t <= M[0][0]) return M[0]; if (t >= M[b][0]) { const q = M[b], d = t - q[0]; return [t, q[1] + d, q[2] + d]; }
+  while (b - a > 1) { const m = (a + b) >> 1; if (M[m][0] <= t) a = m; else b = m; }
+  const p = M[a], q = M[b], u = (t - p[0]) / Math.max(1e-9, q[0] - p[0]); return [t, p[1] + (q[1] - p[1]) * u, p[2] + (q[2] - p[2]) * u];
+}
 function sceneTime(t) {
+  if (S_.timeMap) return timeRow(t)[1];
   for (const m of S_.slowmo || []) {
     const a = parseT(m.start), b = parseT(m.end); if (t < a || t >= b) continue;
     const R = m.rates.map(([x, r]) => [parseT(x), r]); let s = a, x0 = a, r0 = R[0][1];
@@ -1546,12 +1721,18 @@ function sceneTime(t) {
   }
   return t;
 }
+let LAMPS = [];
 function poseAt(tv) {
   let t = sceneTime(tv);
+  for (const l of LAMPS) {
+    const on = !l.show || l.show.some(r => t >= r[0] && t < r[1]); l.pl.setEnabled(on); if (!on) continue;
+    let v = l.base; if (l.keys) { const k = l.keys; let i = 0; while (i + 1 < k.length && k[i + 1][0] <= t) i++; const a = k[i], b = k[i + 1] || a; v = a[1] + (b[1] - a[1]) * (b === a ? 0 : Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0])))); }
+    l.pl.intensity = v * (1 + l.flicker * (0.5 * S(t * 9.1 + l.ph) + 0.3 * S(t * 17.3 + l.ph * 2) + 0.2 * S(t * 31 + l.ph * 3)));
+  }
   for (const id in chars) charState(id, t);
-  for (const id in chars) for (const m of chars[id].root.getChildMeshes(false)) { const sw = m.metadata?.show; if (sw) m.setEnabled(t >= sw[0] && t < sw[1]); } // accessories with "show": [t0, t1]
+  for (const id in chars) for (const m of chars[id].root.getChildMeshes(false)) { const sw = m.metadata?.show; if (sw) m.setEnabled(sw.some(r => t >= r[0] && t < r[1])); } // accessories with "show": [t0, t1]
   for (const p of PROPS) {
-    const vis = !p.show || (t >= p.show[0] && t < p.show[1]);
+    const vis = p.shows ? p.shows.some(w => t >= w[0] && t < w[1]) : !p.show || (t >= p.show[0] && t < p.show[1]);
     p.m.setEnabled(vis);
     if (p.cloth) { if (vis) animateCurtain(p, t); continue; }
     if (vis && p.carry) { placeCarried(p, t); continue; }
@@ -1562,6 +1743,7 @@ function poseAt(tv) {
     else if (vis && !p._placed && !p.child) { p.m.position.set(...p.pos); p.m.rotation.y = p.rotY || 0; p._placed = true; }
   }
   for (const w of WATERS) animateWater(w, t);
+  for (const b of BITS) if (!b.puff) animateBits(b, t); for (const p of PROPS) if (p.dent && p.m.isEnabled()) animateDent(p, t);
   for (const o of MOTES) o.m.position.set(o.x + 0.4 * S(t * 0.5 + o.ph), o.y + 0.3 * S(t * 0.7 + o.ph * 2) + 0.15 * t, o.z + 0.4 * S(t * 0.4 + o.ph * 3));
   t = tv;   // the camera runs in real time
   let cam;
@@ -1583,6 +1765,7 @@ function poseAt(tv) {
       const a = sh.orbit * PI / 180 * (sh.orbitEase === 'linear' ? u : w), dx = cam.pos[0] - cam.target[0], dz = cam.pos[2] - cam.target[2];
       cam.pos = [cam.target[0] + dx * Math.cos(a) - dz * Math.sin(a), cam.pos[1], cam.target[2] + dx * Math.sin(a) + dz * Math.cos(a)];
     }
+    if (sh.keys) { const q = samplePath(sh._k ??= sh.keys.reduce((l, k) => { l.push({ roll: 0, ...(l.at(-1) || { pos: sh.pos, target: sh.target, fov: sh.fov }), ease: undefined, ...k, t: parseT(k.t) }); return l; }, []), t, ['pos', 'target', 'fov', 'roll'], quadIO); cam = { ...cam, ...q }; }   // shot "keys": [{ t (video s), pos, target, fov, roll, ease }]: a camera path inside the shot
     cam.handheld = sh.handheld; cam.sway = sh.sway;
     if (sh.rollTo) cam.roll = (cam.roll || 0) + sh.rollTo * PI / 180 * u; // slow roll of the image over the shot (degrees by its end)
     if (sh.intro) { // "intro": { back, up, dur }: the camera starts further back (and up) and settles into place, elastic out
@@ -1682,12 +1865,14 @@ function poseAt(tv) {
         const perp = Math.hypot(...w.map((v, k) => v - s * u[k]));
         if (s > -0.8 && s < dl - 1.0 && perp < 1.7 * sc) block = true;
       }
-      c.root.setEnabled(keepSet.has(id) || !block); if (c.windy) c.setWind(t);
+      const sw = c.cfg.show; if (sw && !(Array.isArray(sw[0]) ? sw : [sw]).some(w => t >= parseT(w[0]) && t < parseT(w[1]))) { c.root.setEnabled(false); continue; }   // character "show": [t0, t1] or a list
+      c.root.setEnabled(!cur?.hide?.includes(id) && (cur?.noHide || keepSet.has(id) || !block));   /* shot "hide": [ids]: not in this shot */ if (c.windy || c.pulses) c.setWind(S_.timeMap ? timeRow(t)[2] : t, S_.timeMap ? timeRow(t)[1] : t);
     }
   }
   camera.fov = (cam.fov || 40) * PI / 180;
   camera.setTarget(new Vector3(...cam.target));
   if (cam.roll) camera.rotation.z += cam.roll;
+  if (BITS.length) { const ts = S_.timeMap ? timeRow(tv)[1] : sceneTime(tv), vq = Quaternion.FromRotationMatrix(camera.getWorldMatrix().getRotationMatrix()); for (const b of BITS) if (b.puff) { b.view = vq; animateBits(b, ts); } }
   if (cam.shake) camera.rotation.z += 0.01 * cam.shake * S(t * 37);
   return cam;
 }
@@ -1740,11 +1925,12 @@ let FORCE_SHOT = null;   // set while a dissolve draws the other side of its cut
 const shotIndex = (t) => { if (FORCE_SHOT !== null) return FORCE_SHOT; let i = 0; while (SHOTS && i + 1 < SHOTS.length && SHOTS[i + 1].start <= t) i++; return i; };
 // motion blur across motion transitions: S_.transitionBlur = { win (s each side of the cut), samples, shutter (s) }
 function blurAt(t) {
+  for (const b of S_.blurs || []) if (t >= b.start && t < b.end) return b;   // "blurs": [{ start, end, samples, shutter }]: real motion blur (sub-frames averaged) over a stretch of the video
   const tb = S_.transitionBlur; if (!tb || !SHOTS) return null;
   for (const s of SHOTS) if (s.start > 0 && MOVE_TRANS[TRANS_ALIAS[s.in] || s.in] && Math.abs(t - s.start) <= (tb.win ?? 0.15)) return tb;
   return null;
 }
-let LAST_CAM = null;
+let LAST_CAM = null, SKY = null;
 function draw3d(t) {
   const cam = poseAt(t); LAST_CAM = cam;
   if (SHOTS && SHOTS.some(s => s.light)) { // per-shot "light": overrides that hold from that shot on (sun, ambient, exposure) - a different room after a cut
@@ -1757,9 +1943,11 @@ function draw3d(t) {
       RIM.direction = new Vector3(...L.rimDir).normalize(); RIM.intensity = L.rim;
       if (PIPE) { PIPE.imageProcessing.exposure = L.exposure; if (L.bloom) { PIPE.bloomThreshold = L.bloom.threshold; PIPE.bloomWeight = L.bloom.weight; } }
       if (GLOW && L.glow) GLOW.intensity = L.glow;
+      SKY.paint(lo);
     }
   }
   spaceBg(t);
+  if (SUN) { const R = SHOTS?.[shotIndex(t)]?.shadowBox ?? S_.shadowBox ?? 30; if (SUN.orthoRight !== R) Object.assign(SUN, { orthoLeft: -R, orthoRight: R, orthoTop: R, orthoBottom: -R, shadowMaxZ: Math.max(160, 80 + 2.5 * R) }); }   // shot "shadowBox": half-size (studs) of the area with shadows
   if (SUN) SUN.position = new Vector3(...cam.target).subtract(SUN.direction.scale(80));
   if (FILL && S_.cameraFill !== false) { // fill from the camera: faces toward the lens never sit in deep shadow; stronger and warmer when the shot looks into the sun
     const fwd = new Vector3(...cam.target).subtract(camera.position).normalize();
@@ -1912,7 +2100,7 @@ function drawImpact(t) {
 // Flashback looks, drawn on the finished 3D frame (under the title):
 // "ripples": [{ t, len, amp (px) }]: the picture wobbles like water round t (the "going into a memory" effect), strongest at t
 // "filters": [{ start, end, css, fade, haze }]: a canvas filter over the picture, e.g. "sepia(0.3)"; "haze" (0-1): a soft cream glow round the edges
-// "flashes": [{ t, in, out, color }]: a full-screen flash peaking at t (a camera flash, or a dreamy fade to white)
+// "flashes": [{ t, in, hold, out, color }]: a full-screen flash peaking at t (a camera flash, or a dreamy fade to white); "in": 0 = white at once, "hold" (s) = stays full that long
 function drawMemory(t) {
   const copy = () => { if (!BLUR_CANVAS) { BLUR_CANVAS = document.createElement('canvas'); BLUR_CANVAS.width = W; BLUR_CANVAS.height = H; }
     const bc = BLUR_CANVAS.getContext('2d'); bc.clearRect(0, 0, W, H); bc.drawImage(outCanvas, 0, 0); return BLUR_CANVAS; };
@@ -1927,7 +2115,7 @@ function drawMemory(t) {
     if (f.haze) { const g = out2d.createRadialGradient(W / 2, H / 2, H * 0.28, W / 2, H / 2, H * 0.62); g.addColorStop(0, 'rgba(255,240,214,0)'); g.addColorStop(1, `rgba(255,240,214,${f.haze})`); out2d.fillStyle = g; out2d.fillRect(0, 0, W, H); }
   }
   for (const f of S_.flashes || []) {
-    const d = t - parseT(f.t), k = d < 0 ? 1 + d / (f.in ?? 0.2) : 1 - d / (f.out ?? 0.3); if (k <= 0) continue;
+    const d = t - parseT(f.t), k = d < 0 ? (f.in === 0 ? 0 : 1 + d / (f.in ?? 0.2)) : Math.min(1, 1 - (d - (f.hold ?? 0)) / (f.out ?? 0.3)); if (k <= 0) continue;
     out2d.globalAlpha = smooth(k); out2d.fillStyle = f.color || '#FFFDF6'; out2d.fillRect(0, 0, W, H); out2d.globalAlpha = 1;
   }
 }
@@ -1983,7 +2171,8 @@ export function renderAt(t) {
   out2d.clearRect(0, 0, W, H);
   if (drawDissolve(t)) { drawEmotes(out2d, t); drawSkitText(out2d, t); return outCanvas.toDataURL('image/jpeg', 0.93); }
   for (let k = 0; k < n; k++) { // running average of sub-frames over the shutter
-    draw3d(n > 1 ? t + sh * (k / (n - 1) - 0.5) : t);
+    let u = n > 1 ? t + sh * (k / (n - 1) - 0.5) : t; if (tb?.start !== undefined) u = Math.min(tb.end - 1e-4, Math.max(tb.start + 1e-4, u));   // never a sub-frame from the other side of a cut
+    draw3d(u);
     out2d.globalAlpha = 1 / (k + 1); out2d.drawImage(glCanvas, 0, 0, W, H);
   }
   out2d.globalAlpha = 1;
@@ -2010,6 +2199,7 @@ export function renderAt(t) {
   if (curShot(t)?.memory) memoryLook(out2d, t, curShot(t).memory, 1);
   floatMath(out2d, t);
   drawEmotes(out2d, t);
+  drawOverlays(out2d, t);
   drawSkitText(out2d, t);
   const aw = activeWord(TL.lines, t);
   if (S_.captions !== false) drawSubtitle(out2d, aw, t, aw ? (S_.characters?.[aw.char]?.subtitleColor || '#FFFFFF') : '#fff');

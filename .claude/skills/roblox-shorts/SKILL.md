@@ -405,3 +405,18 @@ Everything below was tuned with the user shot by shot; start every new hand-stag
 - **Screen shake**: `"shakes": [{ "t", "amp", "len", "freq" }]` in script.json shakes the camera round `t` (sideways, up and roll; `amp` ~0.012–0.05, decaying over `len` s). Grow it on each repeat (inhales before a sneeze).
 - **Impact frame**: `"impact": { "start", "end", "fps": 24, "grow": [t0, t1], "fade": [t0, t1], "len": [20, 900], "dir": "right", "edge": 40, "dark": 24, "line": 1.5 }` turns the image two-tone after it is drawn: outlines (Sobel edges over `edge`) and dark marks (faces, luminance under `dark`) black, everything else white. Every black mark streaks along `dir` (away from the hit), from `len[0]` to `len[1]` px over `grow`, then fades to pure white over `fade`. It is drawn on its own 24 fps clock with fresh jitter each drawing, while the video runs at 60 fps. Pair it with a hard cut to the one being hit; captions turn two-tone too.
 - **o_o face** = `shocked`. **ElevenLabs sounds** (only when the user asks): `eleven_text_to_sound_v3`, 4 takes per prompt (~8 credits each); choose by loudness envelope and save the picks in `shorts/<name>/sounds/`.
+
+## Action kit: street, crash, slow motion (from `shorts/super-noob-vs-guest`, 16:9, 1080p60)
+
+Run order: `python -m sets.city.truck` / `cafe` / `street` / `cape` (only to rebuild models) → `crash_sim.py` (pybullet, ~1 min, writes `build/crash.json`) → `build_script.py` → `make_sound.py` → `scripts/render-parallel.sh`.
+
+- **Two clocks**: script `"timeMap": [[video t, scene t, wind t], ...]`. Everything in the scene (moves, actions, faces, prop keys, bakes, dents, bits) is timed in scene time; camera, shakes, blurs and text in video time. Two rows at the same video time = a jump on the cut, so the same moment can be replayed from another angle. `SHOT(name, dur, scene=[(s into the shot, scene t)], keys=[(s, pos, target, fov, roll°)])` in the build script writes both; `S(shot, u)` / `V(scene t, shot)` convert.
+- **Camera keys**: shot `"keys": [{t, pos, target, fov, roll (rad), ease}]` (video time). `"hide": [ids]` keeps a character out of one shot.
+- **Real motion blur**: `"blurs": [{start, end, samples, shutter}]`; needs ~18 samples when something fills the frame, or the steps show.
+- **16:9**: `"size": [1920, 1080]`.
+- **Crash props**: prop `"bake": {t0, fps, v}` (pybullet poses), `"dent": [{c, r, dir, amp, crumple, t0, t1}]` (prop-local, crumples the mesh), `"parent": "<id>"` for parts that later tear off (one prop before the hit, parented; one after, baked).
+- **Bits**: `"bits": [{kind: "shard" | "box" | "puff", colors, g, floor, list: [[t0, x, y, z, vx, vy, vz, size, spin, life, seed]]}]` for glass, paint flakes, bricks, sparks, dust, rings and glints. In slow motion drop every piece that hangs between the lens and a face (`clear()` in the build script).
+- **Cape**: `assets/city/cape.glb` + `cape_clasp.glb` with the accessory's `"wind": {"cape": [[t, lift, flap, side], ...]}` (lift 0 = hanging, ~2.2 = straight out behind).
+- **City set** `sets/city/`: `street.PROPS()` (two sides of shops, road, parked cars, fruit stall `stall`) and `street.CAFE_PROPS()` (the cafe, finished on every side and inside, built from 208 loose pieces that can be smashed). Near shops start at z 21, awnings hang at y 5.8 over z 18–21, so keep cameras under y 4.7 there.
+- **Sunlit skin**: with a strong key the bare neck burns out; `"charFlat": 0.52` and `"glow": 0.22` keep it skin-coloured.
+- **CC0 sounds**: bigsoundbank.com and opengameart.org (filter CC0); note each source in `sounds/README.md`.
