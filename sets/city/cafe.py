@@ -1,5 +1,5 @@
 """The corner cafe: two floors, every side built (front with shopfront and awnings, brick sides with windows, pipes and a painted cup, yard side with a door, bins and pipes,
-roof with a giant coffee cup), furnished inside. Its front is made of loose pieces, so a lorry can go through it.
+flat roof), furnished inside. Its front is made of loose pieces, so a lorry can go through it.
 Local axes: front wall's outer face at z = 0 looking +z, x -14..14, ground y 0, back wall at z -22. `python -m sets.city.cafe` writes assets/city/cafe*.glb and sets/city/cafe.json
 (pieces: [{f: file, c: centre, h: half size, hull: [[x, y, z], ...], m: mass, k: kind}])."""
 import json
@@ -107,9 +107,13 @@ def shopfront(st):
             e = a if k == 0 else a + 6
             block(m, "gold", e - .09, e + .09, 9.38, 12.26, .0, .47, .03)
         piece(m, "sign", 2.5)
-    for c, x, y, hx, hy in (("C", -3.2507, 10.83, .9554, .9934), ("A", -.8973, 10.83, 1.1454, .95), ("F", 1.3989, 10.83, .7722, .95), ("E", 3.4148, 10.83, .7899, .95)):   # the sizes the crash was worked out with
-        g, a = glyph(c, 1.9, .42, .04, ("abril-fatface", 400)); lo, hi = g.V.min(0), g.V.max(0)
-        m = Model(); m.add(g.move(x - (lo[0] + hi[0]) / 2, 9.88, .58), "gold"); piece(m, "letter", .5, at=((x, y, .58), (hx, hy, .21)))
+    G = [glyph(c, 1.5, .42, .04, ("abril-fatface", 400)) if c != " " else (None, .75) for c in "Milo's Cafe"]; k, X = -sum(a for _, a in G) / 2, []
+    for _, a in G:
+        X.append(k + a / 2); k += a
+    for lump in ((0, 1, 2), (3, 4, 5), (7, 8), (9, 10)):                          # the letters come off in four lumps
+        m = Model()
+        for i in lump: m.add(G[i][0].move(X[i], 10.1, .58), "gold")
+        piece(m, "letter", .5)
     for x in (-7.6, 7.6):
         m = Model(); m.merge(mug(.85), (x - .25, 10.05, .36)); m.V = None; piece(m, "cup", .6)
     for x in (-8, -4, 0, 4, 8):
@@ -210,23 +214,6 @@ def roof(st):
     st.add(loft([[(6 + a * 2.0 * s, H + y, -15 + b * 1.4 * s) for a, b in ((-1, 1), (1, 1), (1, -1), (-1, -1))] for y, s in ((.7, 1), (1.7, .35))]), "win_sky")
     for x, z in ((1, -18), (10.6, -9)):
         st.add(lathe([(.55, 0), (.1, .4), (0, .4)], 14).move(x, H + 1.35, z), "steel"); st.add(cyl(.3, h=1.3, seg=14, y0=H).move(x, 0, z), "steel")
-    # stand of the big cup
-    block(st, "steel_dark", -2.6, 2.6, H + .1, H + .5, -5.9, -1.3)
-    for x in (-2.1, 2.1):
-        for z in (-5.3, -1.9):
-            st.add(box([.3, 2.4, .3], .03).move(x, H + 1.5, z), "steel_dark")
-    st.add(box([5.0, .35, 4.6], .05).move(0, H + 2.7, -3.6), "steel_dark")
-    c = Model(); c.merge(saucer_cup(), (0, H + 2.9, -3.6)); piece(c, "bigcup", 14, [(3.3 * math.cos(a) * k, H + 2.9 + y, -3.6 + 3.3 * math.sin(a) * k) for y, k in ((0, .5), (.5, 1), (4.6, .85)) for a in np.linspace(0, 2 * PI, 12, endpoint=False)])
-
-
-def saucer_cup():
-    """the giant cup on the roof: white china with a red band, on a saucer"""
-    m = Model(); r = 2.55
-    m.add(lathe([(0, 0), (1.5, 0), (1.7, .12), (3.3, .5), (3.35, .6), (3.2, .62), (1.7, .32), (0, .3)], 40), "china")
-    m.add(lathe([(0, .3), (1.35, .3), (1.75, .7), (2.3, 1.8), (r, 3.2), (r, 4.5), (r - .14, 4.62), (r - .28, 4.5), (r - .28, 3.9)], 44), "china")
-    m.add(lathe([(2.47, 2.55), (2.56, 2.6), (2.62, 3.25), (2.615, 3.5), (2.5, 3.5)], 44), "p_red"); m.add(cyl(r - .25, h=.05, seg=40, y0=4.05), "coffee")
-    m.add(tube([(2.4, 4.0, 0), (3.3, 4.1, 0), (3.95, 3.5, 0), (3.9, 2.5, 0), (3.1, 1.7, 0), (2.25, 1.7, 0)], .27, 12), "china")
-    return m
 
 
 def inside(st):

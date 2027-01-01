@@ -66,7 +66,7 @@ mat("win_dark", "#31455C", spec=.9, power=90, flat=.15)
 mat("win_warm", "#FFD58A", spec=.6, power=60, flat=.55)
 mat("glass", "#CBE6F0", blend=True, alpha=.28, spec=1.0, power=90, noShadow=True, double=True)
 mat("screen", "#1C2A38", spec=.95, power=100, flat=.06)
-for g in ("menu", "aboard", "closed", "market", "books", "arcade", "flowers", "laundry", "pizza", "price"):
+for g in ("menu", "aboard", "closed", "price", "mabel", "paperfox", "pete", "suds", "hank", "daisy", "pixelpit", "crumb", "happyfeet", "groove", "rosie", "bubble", "token", "toy", "bigbun", "sharp", "paws", "fone", "leafcup", "wheels"):
     M("s_" + g, "#FFFFFF", g, 1, n=False, flat=.22, spec=.02)
 for n, c in {"A": "#63A541", "B": "#82BF50", "C": "#4B8A3B"}.items():
     mat("leaf" + n, c, spec=.02, flat=.2)

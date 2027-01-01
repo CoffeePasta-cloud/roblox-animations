@@ -82,6 +82,8 @@ def glyph(ch, h=1.0, d=.3, bevel=.03, font=("montserrat", 900)):
         elif op == "lineTo":
             cur.append(a[0])
         elif op == "qCurveTo":
+            if a[-1] is None:                    # a round contour with no point on the curve: start half way between two handles
+                a = a[:-1]; cur = [((a[-1][0] + a[0][0]) / 2, (a[-1][1] + a[0][1]) / 2)]; a = (*a, cur[0])
             P = [cur[-1], *a]
             on = []
             for i in range(1, len(P) - 1):        # implied on-curve points
@@ -111,7 +113,7 @@ def glyph(ch, h=1.0, d=.3, bevel=.03, font=("montserrat", 900)):
     for p in getattr(S, "geoms", [S]):
         p = p.simplify(h * .004)
         q = extrude(list(p.exterior.coords)[:-1], d, bevel, holes=[list(i.coords)[:-1] for i in p.interiors])
-        m = q if m is None else join(m, q)
+        m = q if m is None else join([m, q])
     return m, g.width * k
 
 

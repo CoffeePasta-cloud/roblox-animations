@@ -143,7 +143,7 @@ def stall():
                 q.parts.setdefault(k, []).append((T @ M_.T + [-.3, 2.62, z], N @ M_.T, uv, C))
         m.merge(q)
         m.add(box([.05, .5, .62], .01).rot(0, 0, 8).move(-1.72, 2.72, z), "p_white"); m.add(img(.5, .45, "s_price").rot(0, -90, 0).rot(0, 0, 8).move(-1.76, 2.72, z), "s_price")
-    sg = Model(); sg.add(box([.16, 1.15, 5.0], .03), "darkwood"); sg.add(img(4.8, .768, "s_market").rot(0, -90, 0).move(-.1, 0, 0), "s_market"); sg.add(img(4.8, .768, "s_market").rot(0, 90, 0).move(.1, 0, 0), "s_market"); m.merge(sg, (-2.95, 7.55, 0))
+    sg = Model(); sg.add(box([.16, 1.15, 5.0], .03), "darkwood"); sg.add(img(4.8, .768, "s_mabel").rot(0, -90, 0).move(-.1, 0, 0), "s_mabel"); sg.add(img(4.8, .768, "s_mabel").rot(0, 90, 0).move(.1, 0, 0), "s_mabel"); m.merge(sg, (-2.95, 7.55, 0))
     for z in (-2.2, 2.2):
         m.add(box([.08, .9, .08]).move(-2.85, 7.2, z), "iron")
     m.add(tube([(0, 7.2, 0), (0, 6.3, 0)], .02, 5), "iron"); m.add(lathe([(.08, .4), (.45, 0)], 14).move(0, 5.95, 0), "p_yellow"); m.add(sphere(.18, None, None, 9, 6).move(0, 5.98, 0), "bulb")
@@ -162,25 +162,25 @@ def bag():
 
 SIDES = {
     # name: list of (x centre, kwargs) ; far row front at z -19, near row front at z 21 turned round
-    "far": [(4.5 + 8, dict(w=16, h=26, d=20, wallm="stucco_yellow", shop="p_teal", sign="books", aw=("cloth_teal", "cloth_white"), seed=1, door=-1)),
-            (29.5, dict(w=17, h=32, d=20, wallm="brick_cream", shop="p_red", sign="pizza", aw=("cloth_red", "cloth_white"), seed=2, door=1)),
-            (46.5, dict(w=16, h=23, d=20, wallm="stucco_blue", shop="p_blue", sign="laundry", aw=("cloth_blue", "cloth_white"), seed=3, roof="gable")),
-            (64, dict(w=18, h=30, d=20, wallm="brick_red", shop="p_dark", sign=None, aw=("cloth_yellow", "cloth_white"), seed=4, door=-1)),
-            (-46, dict(w=16, h=30, d=20, wallm="stucco_pink", shop="p_blue", sign="flowers", aw=("cloth_green", "cloth_white"), seed=5, door=1)),
-            (-64, dict(w=19, h=24, d=20, wallm="stucco_mint", shop="p_brown", sign="arcade", aw=("cloth_yellow", "cloth_red"), seed=6, door=-1)),
-            (-83, dict(w=18, h=34, d=20, wallm="brick_cream", shop="p_green", sign=None, aw=("cloth_red", "cloth_white"), seed=7)),
-            (-102, dict(w=19, h=26, d=20, wallm="stucco_terracotta", shop="p_teal", sign=None, aw=("cloth_blue", "cloth_white"), seed=8, roof="gable")),
-            (84, dict(w=20, h=27, d=20, wallm="stucco_lilac", shop="p_green", sign=None, aw=("cloth_green", "cloth_white"), seed=9))],
-    "near": [(1, dict(w=18, h=27, d=18, wallm="stucco_cream", shop="p_green", sign="flowers", aw=("cloth_green", "cloth_white"), seed=11, door=1)),
-             (20, dict(w=19, h=33, d=18, wallm="brick_red", shop="p_blue", sign="laundry", aw=("cloth_blue", "cloth_white"), seed=12, door=-1)),
-             (38, dict(w=16, h=25, d=18, wallm="stucco_mint", shop="p_red", sign="arcade", aw=("cloth_red", "cloth_white"), seed=13, roof="gable")),
-             (-18, dict(w=19, h=30, d=18, wallm="stucco_terracotta", shop="p_teal", sign="books", aw=("cloth_teal", "cloth_white"), seed=14, door=-1)),
-             (-36.5, dict(w=17, h=24, d=18, wallm="brick_cream", shop="p_brown", sign="pizza", aw=("cloth_yellow", "cloth_white"), seed=15, roof="gable", door=1)),
-             (-54.5, dict(w=18, h=33, d=18, wallm="stucco_blue", shop="p_red", sign=None, aw=("cloth_red", "cloth_white"), seed=16)),
-             (-73, dict(w=18, h=26, d=18, wallm="stucco_yellow", shop="p_green", sign=None, aw=("cloth_green", "cloth_white"), seed=17)),
-             (-92, dict(w=19, h=31, d=18, wallm="brick_red", shop="p_dark", sign=None, aw=("cloth_blue", "cloth_white"), seed=18)),
-             (57, dict(w=20, h=31, d=18, wallm="stucco_pink", shop="p_teal", sign=None, aw=("cloth_teal", "cloth_white"), seed=19)),
-             (78, dict(w=20, h=25, d=18, wallm="stucco_white", shop="p_blue", sign=None, aw=("cloth_yellow", "cloth_white"), seed=20, roof="gable"))],
+    "far": [(4.5 + 8, dict(w=16, h=26, d=20, wallm="stucco_yellow", shop="p_teal", sign="paperfox", aw=("cloth_teal", "cloth_white"), seed=1, door=-1)),
+            (29.5, dict(w=17, h=32, d=20, wallm="brick_cream", shop="p_red", sign="pete", aw=("cloth_red", "cloth_white"), seed=2, door=1)),
+            (46.5, dict(w=16, h=23, d=20, wallm="stucco_blue", shop="p_blue", sign="suds", aw=("cloth_blue", "cloth_white"), seed=3, roof="gable")),
+            (64, dict(w=18, h=30, d=20, wallm="brick_red", shop="p_dark", sign="hank", aw=("cloth_yellow", "cloth_white"), seed=4, door=-1)),
+            (-46, dict(w=16, h=30, d=20, wallm="stucco_pink", shop="p_blue", sign="daisy", aw=("cloth_green", "cloth_white"), seed=5, door=1)),
+            (-64, dict(w=19, h=24, d=20, wallm="stucco_mint", shop="p_brown", sign="pixelpit", aw=("cloth_yellow", "cloth_red"), seed=6, door=-1)),
+            (-83, dict(w=18, h=34, d=20, wallm="brick_cream", shop="p_green", sign="crumb", aw=("cloth_red", "cloth_white"), seed=7)),
+            (-102, dict(w=19, h=26, d=20, wallm="stucco_terracotta", shop="p_teal", sign="happyfeet", aw=("cloth_blue", "cloth_white"), seed=8, roof="gable")),
+            (84, dict(w=20, h=27, d=20, wallm="stucco_lilac", shop="p_green", sign="groove", aw=("cloth_green", "cloth_white"), seed=9))],
+    "near": [(1, dict(w=18, h=27, d=18, wallm="stucco_cream", shop="p_green", sign="rosie", aw=("cloth_green", "cloth_white"), seed=11, door=1)),
+             (20, dict(w=19, h=33, d=18, wallm="brick_red", shop="p_blue", sign="bubble", aw=("cloth_blue", "cloth_white"), seed=12, door=-1)),
+             (38, dict(w=16, h=25, d=18, wallm="stucco_mint", shop="p_red", sign="token", aw=("cloth_red", "cloth_white"), seed=13, roof="gable")),
+             (-18, dict(w=19, h=30, d=18, wallm="stucco_terracotta", shop="p_teal", sign="toy", aw=("cloth_teal", "cloth_white"), seed=14, door=-1)),
+             (-36.5, dict(w=17, h=24, d=18, wallm="brick_cream", shop="p_brown", sign="bigbun", aw=("cloth_yellow", "cloth_white"), seed=15, roof="gable", door=1)),
+             (-54.5, dict(w=18, h=33, d=18, wallm="stucco_blue", shop="p_red", sign="sharp", aw=("cloth_red", "cloth_white"), seed=16)),
+             (-73, dict(w=18, h=26, d=18, wallm="stucco_yellow", shop="p_green", sign="paws", aw=("cloth_green", "cloth_white"), seed=17)),
+             (-92, dict(w=19, h=31, d=18, wallm="brick_red", shop="p_dark", sign="fone", aw=("cloth_blue", "cloth_white"), seed=18)),
+             (57, dict(w=20, h=31, d=18, wallm="stucco_pink", shop="p_teal", sign="leafcup", aw=("cloth_teal", "cloth_white"), seed=19)),
+             (78, dict(w=20, h=25, d=18, wallm="stucco_white", shop="p_blue", sign="wheels", aw=("cloth_yellow", "cloth_white"), seed=20, roof="gable"))],
 }
 TREES = [("far", x, s) for x, s in ((6, 1), (24, 2), (54, 3), (-41, 4), (-58, 5), (-76, 6), (-96, 7), (74, 8))] + [("near", x, s) for x, s in ((-13, 11), (-31, 12), (-49, 13), (-67, 14), (-88, 15), (33, 16), (50, 17), (70, 18))]
 LAMPS = [("far", x) for x in (16, 44, -37, -68)] + [("near", x) for x in (16, -22, -58, 62)]

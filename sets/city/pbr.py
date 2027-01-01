@@ -12,6 +12,6 @@ MATS = {
     **{f"p_{n}": {"roughness": .5} for n in ("white", "black", "dark", "green", "red", "yellow", "blue", "cream", "grey", "brown", "orange", "teal", "pink")}, "line": {"roughness": .8}, "line_y": {"roughness": .8},
     # glass, glaze, drink
     "glass": {"roughness": .05}, "screen": {"roughness": .07}, "win_sky": {"roughness": .07}, "win_sky2": {"roughness": .07}, "win_dark": {"roughness": .06}, "win_warm": {"roughness": .15}, "china": {"roughness": .18}, "coffee": {"roughness": .15}, "lamp_red": {"roughness": .2},
-    **{f"s_{n}": {"roughness": .6} for n in ("menu", "aboard", "closed", "market", "books", "arcade", "flowers", "laundry", "pizza", "price")},
+    **{f"s_{n}": {"roughness": .6} for n in ("menu", "aboard", "closed", "price", "mabel", "paperfox", "pete", "suds", "hank", "daisy", "pixelpit", "crumb", "happyfeet", "groove", "rosie", "bubble", "token", "toy", "bigbun", "sharp", "paws", "fone", "leafcup", "wheels")},
     **{f"leaf{n}": {"roughness": .8} for n in "ABC"}, **{f"f_{n}": {"roughness": .38} for n in ("apple", "orange", "lemon", "green", "melon", "plum", "tomato", "banana", "flower")},
 }

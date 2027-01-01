@@ -113,6 +113,21 @@ def board(w, h, c, frame=None, chalk=False):
     return im, d
 
 
+# every shop on the street: name, board, letters, its own font (node_modules/@fontsource), size, weight, shift down
+SHOPS = {
+    "mabel": ("Mabel's Market", "#2F7A4D", "#FFF6DC", "permanent-marker", 176, 400, 0), "paperfox": ("The Paper Fox", "#F3E3B8", "#B4532A", "special-elite", 180, 400, 0),
+    "pete": ("Cheesy Pete's", "#F1EFE8", "#C8322F", "lobster", 205, 400, 0), "suds": ("SUDS BROS", "#2D5E86", "#FFFFFF", "righteous", 176, 400, 0),
+    "hank": ("Hank's Hardware", "#3A3D42", "#F5BE3A", "alfa-slab-one", 150, 400, 0), "daisy": ("Daisy & Son", "#F7F0DA", "#3F7D4E", "satisfy", 200, 400, 0),
+    "pixelpit": ("PIXEL PIT", "#241B38", "#6FE3FF", "monoton", 170, 400, 0), "crumb": ("Golden Crumb", "#6B3F22", "#FFDFA0", "shrikhand", 170, 400, 0),
+    "happyfeet": ("Happy Feet", "#F5A33A", "#FFFFFF", "titan-one", 180, 400, 0), "groove": ("GROOVE RECORDS", "#1F6F6B", "#FFD75E", "bungee", 130, 400, 0),
+    "rosie": ("Rosie's Petals", "#E98FA0", "#FFFFFF", "pacifico", 138, 400, 0), "bubble": ("bubble & spin", "#BFE3F2", "#1F5C93", "comfortaa", 170, 700, 0),
+    "token": ("TOKEN TOWN", "#3C2F55", "#FFD75E", "press-start-2p", 120, 400, 0), "toy": ("Once Upon a Toy", "#D8453A", "#FFF0C0", "chewy", 180, 400, 0),
+    "bigbun": ("BIG BUN", "#F6C63B", "#B5281F", "luckiest-guy", 200, 400, 8), "sharp": ("Sharp's Barber", "#F4EEDD", "#1F2F52", "rye", 150, 400, 0),
+    "paws": ("PAWS & CLAWS", "#58A55C", "#FFFFFF", "bangers", 200, 400, 0), "fone": ("FONE FIX", "#1E2026", "#58E08A", "oswald", 170, 700, 0),
+    "leafcup": ("Leaf & Cup", "#DCE8C8", "#3B5B33", "amatic-sc", 230, 700, 0), "wheels": ("Two Wheels", "#F2F2EE", "#E0592B", "fredoka", 185, 700, 0),
+}
+
+
 def signs():
     # cafe menu on a chalkboard (inside, behind the counter)
     im, d = board(1024, 400, "#2B3330", "#8A5A35")
@@ -135,24 +150,13 @@ def signs():
     im, d = board(512, 256, "#C8322F", "#F5EFE0")
     text(d, (256, 128), "CLOSED", mont(92), "#FFFFFF")
     put(im, "closed")
-    im, d = board(1600, 256, "#2F7A4D")
-    text(d, (800, 124), "Fresh Market", shop("permanent-marker", 176), "#FFF6DC")
-    put(im, "market")
-    im, d = board(1600, 256, "#F3E3B8")
-    text(d, (800, 124), "Books & Toys", shop("fredoka", 190, 700), "#34456B")
-    put(im, "books")
-    im, d = board(1600, 256, "#3C2F55")
-    text(d, (800, 124), "ARCADE", shop("press-start-2p", 150), "#FFD75E")
-    put(im, "arcade")
-    im, d = board(1600, 256, "#E98FA0")
-    text(d, (800, 116), "Flower Shop", shop("pacifico", 136), "#FFFFFF")
-    put(im, "flowers")
-    im, d = board(1600, 256, "#2D5E86")
-    text(d, (800, 124), "LAUNDRY", shop("righteous", 176), "#FFFFFF")
-    put(im, "laundry")
-    im, d = board(1600, 256, "#F1EFE8")
-    text(d, (800, 124), "Pizza", shop("lobster", 215), "#C8322F")
-    put(im, "pizza")
+    for n, (t, bg, fg, f, px, w, dy) in SHOPS.items():
+        im, d = board(1600, 256, bg)
+        ft = shop(f, px, w)
+        while d.textlength(t, font=ft) > 1440:                                   # long names a little smaller
+            px -= 6; ft = shop(f, px, w)
+        l, t0, r, b0 = d.textbbox((0, 0), t, font=ft, anchor="ls")
+        d.text((800 - (l + r) / 2, 128 - (t0 + b0) / 2 + dy), t, font=ft, fill=fg, anchor="ls"); put(im, n)
     # the lorry's side
     im, d = board(2048, 800, "#F3F1EA")
     d.polygon([(0, 560), (2048, 380), (2048, 560), (0, 740)], fill="#E0392F")
