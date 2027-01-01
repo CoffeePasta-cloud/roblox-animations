@@ -4,3 +4,4 @@ shorts/*/build/
 __pycache__/
 graphify-out/cache/
 graphify-out/.graphify_*
+shorts/*/*.part*.mp4
