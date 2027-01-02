@@ -175,7 +175,7 @@ d0 = T_DIFF
 keys("noob", T_I - 0.4, DUR + 1, [{"t": T_I - 0.4, **N, "headPitch": 0.06}, {"t": d0 + 0.05, "headPitch": 0.07, "headRoll": 0.03}, {"t": d0 + 0.55, "headPitch": 0.02, "headRoll": 0.06}, {"t": d0 + 1.15, "headPitch": 0.05, "headRoll": 0.03},
      {"t": d0 + 1.50, "headPitch": -0.03, "headYaw": -0.06, "headRoll": 0.0, "lArmY": 0.06, "rArmY": 0.05},                                 # the catch: chin up, shoulders tight, holding it in
      {"t": d0 + 2.45, "headPitch": 0.18, "headYaw": -0.28, "headRoll": -0.08, "lArmY": 0.0, "rArmY": 0.0}, {"t": DUR, "headPitch": 0.24, "headYaw": -0.36}], br=0.5)
-face("noob", "decal_51", T_I - 0.2, d0 + 0.08); face("noob", "decal_47", d0 + 0.08, d0 + 1.34); face("noob", "decal_51", d0 + 1.34, d0 + 1.67); face("noob", "decal_47", d0 + 1.67, d0 + 2.50); face("noob", "decal_51", d0 + 2.50, DUR + 1)
+face("noob", "decal_51", T_I - 0.2, d0 + 0.08); face("noob", "decal_47", d0 + 0.08, d0 + 1.34); face("noob", "decal_51", d0 + 1.34, d0 + 1.67); face("noob", "decal_76", d0 + 1.67, d0 + 2.50); face("noob", "decal_51", d0 + 2.50, DUR + 1)
 
 # ============================================================ shots
 W = lambda d: {"in": "whip", "whipLen": 0.22, "whipEase": "inOutBack", "whipDir": d}
