@@ -1,0 +1,1 @@
+`reference_audio.m4a`: the soundtrack of the user's reference video (street noise, piano, the laugh at 14.3 s), copied unchanged. The cuts and beats of the short are timed to it. The music's owner is unknown: swap it before posting if that matters.
