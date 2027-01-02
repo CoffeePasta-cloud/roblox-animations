@@ -70,8 +70,9 @@ for g in ("menu", "aboard", "closed", "price", "mabel", "paperfox", "pete", "sud
     M("s_" + g, "#FFFFFF", g, 1, n=False, flat=.22, spec=.02)
 for g in ("poster1", "poster2", "poster3", "billboard", "cereal_front", "cereal_back"):
     M("s_" + g, "#FFFFFF", g, 1, n=False, flat=.25, spec=.02)
-mat("beam_core", "#E9FAFF", unlit=True, glow=True, noShadow=True)
-mat("beam_out", "#2FA8FF", unlit=True, glow=True, blend=True, alpha=.45, noShadow=True)
+mat("blox_in", "#2C97FF", unlit=True, glow=True); mat("blox_offi", "#24405E"); mat("blox_offe", "#6E8496"); mat("blox_edge", "#D6F4FF", unlit=True, glow=True)
+mat("beam_core", "#FFFFFF", unlit=True, glow=True, noShadow=True)
+mat("beam_out", "#0038FF", unlit=True, glow=True, blend=True, alpha=.74, noShadow=True)
 mat("water", "#7CC6E8", blend=True, alpha=.72, spec=1.0, power=90, noShadow=True)
 mat("lava", "#FF8A2B", unlit=True, glow=True, noShadow=True)
 mat("win_hole", "#141A22", spec=.1)

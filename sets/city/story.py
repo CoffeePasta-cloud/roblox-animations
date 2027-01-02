@@ -139,9 +139,41 @@ def meteor():
 
 
 @piece
+def blox():
+    """the blox: a blue neon cube, 0.9 wide, with bright edges"""
+    m = Model(); m.add(box([.84, .84, .84], .02), "blox_in"); h = .42
+    for a in (-h, h):
+        for b in (-h, h):
+            m.add(box([.94, .1, .1], .02).move(0, a, b), "blox_edge"); m.add(box([.1, .94, .1], .02).move(a, 0, b), "blox_edge"); m.add(box([.1, .1, .94], .02).move(a, b, 0), "blox_edge")
+    return m
+
+
+@piece
+def blox_off():
+    m = blox(); m.parts = {{"blox_in": "blox_offi", "blox_edge": "blox_offe"}[k]: v for k, v in m.parts.items()}; return m
+
+
+def holes(side):
+    """that side of the street after the clap: no glass left in any window"""
+    import sets.city.street as st
+    A = Model()
+    for x, k in st.SIDES[side]: A.merge(st.building(**k), (x, st.PV, -19 if side == "far" else 21), 0 if side == "far" else 180)
+    for k in [k for k in A.parts if k.startswith("win_") and k != "win_hole" or k == "glass"]: A.parts.setdefault("win_hole", []).extend(A.parts.pop(k))
+    return A
+
+
+@piece
+def far_holes(): return holes("far")
+
+
+@piece
+def near_holes(): return holes("near")
+
+
+@piece
 def beam():
     """one long, one thick, from the origin along +z"""
-    m = Model(); m.add(cyl(.62, h=1, seg=20, caps=True).rot(90, 0, 0), "beam_core"); m.add(cyl(1, h=1, seg=24, caps=True).rot(90, 0, 0), "beam_out"); return m
+    m = Model(); m.add(cyl(.55, h=.97, seg=20, caps=True).rot(90, 0, 0).move(0, 0, .015), "beam_core"); m.add(cyl(1, h=1, seg=24, caps=True).rot(90, 0, 0), "beam_out"); return m
 
 
 # ------------------------------------------------------------------ the billboard and the bus stop
@@ -167,6 +199,28 @@ def board_legs():
 def busstop():
     m = Model(); m.add(cyl(.14, h=8, seg=12), "steel"); m.add(cyl(.5, h=.12, seg=16), "iron"); block(m, "p_blue", -.95, .95, 6.1, 8.0, -.08, .08, .04); m.add(cyl(.7, h=.06, seg=24).rot(90, 0, 0).move(0, 7.1, .08), "p_white"); w = letters(m, "BUS", .62, "p_blue", 0, 6.8, .17, .05)
     block(m, "p_white", -.5, .5, 3.6, 5.2, -.05, .17, .02); return m
+
+
+@piece
+def far_things():
+    from sets.city.street import furniture
+    return furniture(False)[0]                                        # no parked cars where the billboard falls
+
+
+@piece
+def near_things():
+    from sets.city.street import furniture
+    return furniture(False)[1]
+
+
+@piece
+def binny():
+    from sets.city.parts import bin_
+    return bin_()
+
+
+@piece
+def bench2(): return bench()
 
 
 def adstand(n):
@@ -239,7 +293,7 @@ def hood():
 @piece
 def park():
     m = Model(); R = random.Random(9)
-    block(m, "grass", -130, 130, -.6, 0, -130, 130, 0); m.add(grid(lambda u, v: (-130 + 260 * v, .03, 3 - 6 * u), 1, 1), "paving"); m.add(cyl(11, h=.035, seg=48).move(-26, 0, 12), "paving")
+    block(m, "grass", -130, 130, -.6, 0, -130, 130, 0); m.add(grid(lambda u, v: (-130 + 260 * v, .03, -3 + 6 * u), 1, 1), "paving"); m.add(cyl(11, h=.035, seg=48).move(-26, 0, 12), "paving")
     for s in (-1, 1): block(m, "curb", -130, 130, -.2, .14, s * 3.2 - .2, s * 3.2 + .2, .04)
     keep = lambda x, z: abs(z) > 7 and math.hypot(x + 26, z - 12) > 15 and math.hypot(x - 3, z + 8) > 12 and math.hypot(x + 46, z + 9) > 8 and not (z > 0 and abs(x) < 24 and z < 22)
     n = 0

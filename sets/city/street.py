@@ -186,7 +186,7 @@ TREES = [("far", x, s) for x, s in ((6, 1), (24, 2), (54, 3), (-41, 4), (-58, 5)
 LAMPS = [("far", x) for x in (16, 44, -37, -68)] + [("near", x) for x in (16, -22, -58, 62)]
 
 
-def furniture():
+def furniture(cars=True):
     F, N = Model(), Model()
     for side, x, s in TREES:
         (F if side == "far" else N).merge(tree(s, h=7.5 + (s % 3) * .7, r=3.1 + (s % 2) * .4), (x, PV, -13.8 if side == "far" else 14.0), s * 47)
@@ -199,7 +199,7 @@ def furniture():
         N.merge(planter(2.4, i), (x, PV, 19.3))
     for i, x in enumerate((34, 50.5, -50, -60)):
         F.merge(planter(2.2, i + 7), (x, PV, -17.2))
-    for x, c, r, side in ((50, "p_yellow", 92, F), (66, "p_white", 90, F), (-62, "p_teal", 88, F), (-80, "p_red", 91, F), (47, "p_blue", -90, N), (64, "p_orange", -91, N)):      # parked cars, clear of the lorry's lane
+    for x, c, r, side in ((50, "p_yellow", 92, F), (66, "p_white", 90, F), (-62, "p_teal", 88, F), (-80, "p_red", 91, F), (47, "p_blue", -90, N), (64, "p_orange", -91, N)) if cars else ((-62, "p_teal", 88, F), (-80, "p_red", 91, F), (47, "p_blue", -90, N), (82, "p_orange", -91, N)):      # parked cars, clear of the lorry's lane
         side.merge(car(c), (x, 0, -8.0 if side is F else 8.0), r)
     # alley beside the cafe: a low wall with a gate, crates, a path; the yard behind
     for x0, x1 in ((-37.9, -31.6), (-2.6, 4.4)):

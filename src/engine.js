@@ -1144,8 +1144,8 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   glCanvas = document.createElement('canvas'); glCanvas.width = W; glCanvas.height = H;
   glCanvas.style.width = W + 'px'; glCanvas.style.height = H + 'px';
   document.body.appendChild(glCanvas);
-  engine = new B.Engine(glCanvas, true, { preserveDrawingBuffer: true, stencil: true, antialias: true }, false);
-  engine.setHardwareScalingLevel(1); engine.setSize(W, H);
+  engine = new B.Engine(glCanvas, !script.draft, { preserveDrawingBuffer: true, stencil: true, antialias: !script.draft }, false);
+  engine.setHardwareScalingLevel(1); engine.setSize(W, H); if (script.glScale) engine.setHardwareScalingLevel(1 / script.glScale);
   scene = new B.Scene(engine);
   scene.useRightHandedSystem = true;
 
@@ -1190,8 +1190,8 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   const sun = new B.DirectionalLight('sun', kd, scene);
   sun.position = kd.scale(-25); sun.intensity = L.key; sun.diffuse = Color3.FromHexString(L.keyColor);
   sun.specular = Color3.FromHexString(L.keyColor).scale(0.6);
-  const shadow = new B.ShadowGenerator(2048, sun);
-  shadow.usePercentageCloserFiltering = true; shadow.filteringQuality = B.ShadowGenerator.QUALITY_HIGH;
+  const OFF = script.off || [], shadow = new B.ShadowGenerator(OFF.includes('shadow') ? 1024 : 2048, sun);
+  shadow.usePercentageCloserFiltering = true; shadow.filteringQuality = OFF.includes('shadow') ? B.ShadowGenerator.QUALITY_LOW : B.ShadowGenerator.QUALITY_HIGH;
   shadow.bias = 0.001; shadow.normalBias = 0.02; shadow.darkness = L.shadowDarkness;
   // the shadow map covers a 60-stud box around the camera target (the world can be large)
   sun.autoUpdateExtends = false; sun.autoCalcShadowZBounds = false;
@@ -1212,7 +1212,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   };
   (L.practical || []).forEach((l, i) => mkPoint(l.offset.map((v, k) => v + (c0[k] || 0)), l, i));
   (script.lights || []).forEach((l, i) => mkPoint(l.pos, l, 'x' + i));
-  GLOW = null; if (L.glow) { const gl = GLOW = new B.GlowLayer('glow', scene, { mainTextureSamples: 2 }); gl.intensity = L.glow; gl.addExcludedMesh(sky); for (const k in pano) gl.addExcludedMesh(pano[k]);
+  GLOW = null; if (L.glow && !OFF.includes('glow')) { const gl = GLOW = new B.GlowLayer('glow', scene, { mainTextureSamples: 2 }); gl.intensity = L.glow; gl.addExcludedMesh(sky); for (const k in pano) gl.addExcludedMesh(pano[k]);
     gl.customEmissiveColorSelector = (mesh, sub, mat, out) => { const e = mat?.emissiveColor; if (mat?.noGlow || !e) out.set(0, 0, 0, 1); else { const k = mat.glowK ?? 1; out.set(e.r * k, e.g * k, e.b * k, mat.alpha); } };   // vertex-coloured models have a white base: their self-light is not a lamp
     }
   MOTES = [];
@@ -1369,7 +1369,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
 
   // post: MSAA, ACES, colour grade, bloom, vignette, depth of field, grain; SSAO for contact shading
   const pipe = new B.DefaultRenderingPipeline('pipe', true, scene, [camera]);
-  pipe.samples = script.draft ? 1 : 4; pipe.fxaaEnabled = true;
+  pipe.samples = script.draft ? 1 : 4; pipe.fxaaEnabled = !(script.off || []).includes('fxaa');
   pipe.imageProcessingEnabled = true;
   const ip = pipe.imageProcessing;
   ip.toneMappingEnabled = true; ip.toneMappingType = B.ImageProcessingConfiguration.TONEMAPPING_ACES;
@@ -1384,7 +1384,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     ip.vignetteEnabled = true; ip.vignetteWeight = L.vignette; ip.vignetteStretch = 0.4;
     ip.vignetteColor = new Color4(0, 0, 0, 0); ip.vignetteCameraFov = 0.6;
   }
-  if (L.bloom) { pipe.bloomEnabled = true; pipe.bloomThreshold = L.bloom.threshold; pipe.bloomWeight = L.bloom.weight; pipe.bloomKernel = 64; pipe.bloomScale = 0.5; }
+  if (L.bloom && !(script.off || []).includes('bloom')) { pipe.bloomEnabled = true; pipe.bloomThreshold = L.bloom.threshold; pipe.bloomWeight = L.bloom.weight; pipe.bloomKernel = 64; pipe.bloomScale = 0.5; }
   if (L.grain) { pipe.grainEnabled = true; pipe.grain.intensity = L.grain; pipe.grain.animated = false; }
   if ((L.dof || (script.shots || []).some(s => s.dof)) && !script.draft) {
     pipe.depthOfFieldEnabled = true; pipe.depthOfFieldBlurLevel = B.DepthOfFieldEffectBlurLevel.Medium;
@@ -2199,9 +2199,10 @@ function drawEmotes(g, t) {
 }
 export function renderAt(t) {
   t = impactT(t);
-  const tb = blurAt(t), n = tb ? (tb.samples ?? 8) : 1, sh = tb ? (tb.shutter ?? 1 / 30) : 0;
+  const tb = blurAt(t), n = tb ? Math.min(S_.draft ? 6 : 99, tb.samples ?? 8) : 1, sh = tb ? (tb.shutter ?? 1 / 30) : 0;
   out2d.clearRect(0, 0, W, H);
   if (drawDissolve(t)) { drawEmotes(out2d, t); drawSkitText(out2d, t); return outCanvas.toDataURL('image/jpeg', 0.93); }
+  out2d.imageSmoothingQuality = 'high';   // a draft drawn smaller (--glscale) is scaled up smoothly
   for (let k = 0; k < n; k++) { // running average of sub-frames over the shutter
     let u = n > 1 ? t + sh * (k / (n - 1) - 0.5) : t; if (tb?.start !== undefined) u = Math.min(tb.end - 1e-4, Math.max(tb.start + 1e-4, u));   // never a sub-frame from the other side of a cut
     draw3d(u);

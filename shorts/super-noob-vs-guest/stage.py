@@ -75,7 +75,7 @@ def person(kind, **k):
          "boy": lambda: {"outfit": "maleStudent", "face": "decal_72", "colors": skin("#D9A077"), "accessories": ["coolHair"]},
          "man": lambda: {"outfit": "/assets/clothing/city_seller.png", "face": "decal_94", "colors": skin("#CC8E69"), "accessories": [{"preset": "shortHair", "color": "#2B2320"}]},
          "dad": lambda: {**cast.dad(), "face": "decal_43"}, "teacher": lambda: {"outfit": "teacher", "body": "female", "face": "chuckles", "colors": skin("#EAB892"), "accessories": ["longHair"]},
-         "woman": lambda: {"outfit": "femaleStudent", "body": "female", "face": "decal_94", "colors": skin("#C68863"), "accessories": ["blackHair"]},
+         "news": lambda: {"outfit": "teacher", "body": "female", "face": "chuckles", "colors": skin("#D9A077"), "accessories": ["blackHair"]}, "woman": lambda: {"outfit": "femaleStudent", "body": "female", "face": "decal_94", "colors": skin("#C68863"), "accessories": ["blackHair"]},
          "grandpa": lambda: {**cast.grandpa(), "face": "decal_72"}, "granny": lambda: cast.granny(), "barista": lambda: {"outfit": "/assets/clothing/city_barista.png", "face": "decal_72", "colors": skin("#CC8E69"), "accessories": [{"preset": "shortHair", "color": "#6E4A2C"}]},
          "kid": lambda: {"outfit": "/assets/clothing/city_kid.png", "face": "decal_72", "scale": .66, "headScale": 1.3, "colors": skin("#D9A077"), "accessories": [{"preset": "shortHair", "color": "#5B3A24"}]},
          "littlegirl": lambda: {"outfit": "femaleStudent", "body": "female", "scale": .66, "headScale": 1.3, "face": "decal_72", "colors": skin("#EAB892"), "accessories": ["blondeHair"]},
@@ -124,7 +124,11 @@ class Scene:
 
     def at(s, c, t, pos, yaw=None, ease="step", **k):
         if yaw is None: yaw = next((m["yaw"] for m in reversed(s.moves) if m["char"] == c), 0)
-        s.moves.append({"char": c, "t": round(t, 4), "pos": r3(pos), "yaw": round(yaw, 4), "ease": ease, "faceDir": False, **k})
+        s.moves.append({"char": c, "t": round(t, 4), "pos": r3(s.off(c, pos)), "yaw": round(yaw, 4), "ease": ease, "faceDir": False, **k})
+
+    def off(s, c, pos):
+        """everybody waits under the street in a place of their own"""
+        return (12 * list(s.chars).index(c), -60, 0) if tuple(pos) == (0, -60, 0) else pos
 
     def where(s, c, t):
         """a character's place (feet) at t"""
@@ -135,7 +139,7 @@ class Scene:
         return np.array(M[-1]["pos"], float)
 
     def char(s, id, look, pos=(0, -60, 0), yaw=0.0, **k):
-        s.chars[id] = {"position": r3(pos), "rotationY": round(yaw, 4), **look, **k}; return id
+        s.chars[id] = {}; s.chars[id] = {"position": r3(s.off(id, pos)), "rotationY": round(yaw, 4), **look, **k}; return id
 
     # ---- things
     def model(s, f, pos=(0, 0, 0), **k):
@@ -143,7 +147,19 @@ class Scene:
 
     def pic(s, img, w, h, pos, rotY=0, unlit=True, **k):
         """a picture (png / jpg) standing in the scene, facing +z turned by rotY"""
-        p = {"decal": img, "size": [w, h], "pos": r3(pos), "rotY": round(rotY, 4), "noContact": True, "noCollide": True, "zOffset": 0, **({"unlit": True} if unlit else {}), **k}; s.props.append(p); return p
+        p = {"decal": img, "size": [w, h], "pos": r3(pos), "rotY": round(rotY + (0 if k.get("billboard") else PI), 4), "noContact": True, "noCollide": True, "zOffset": 0, **({"unlit": True} if unlit else {}), **k}; s.props.append(p); return p
+
+    def overlay(s, img, shot, name=None, d=1.0):
+        """a picture over the whole frame of a shot whose camera stands still (the news lettering)"""
+        a, b = s.beats[shot]; sh = next(q for q in s.shots if q["start"] == a); k = sh["keys"][0]; c, t = np.array(k["pos"]), np.array(k["target"]); f = (t - c) / np.linalg.norm(t - c); r_ = np.cross(f, [0, 1, 0]); r_ /= np.linalg.norm(r_); u = np.cross(r_, f)
+        h = 2 * d * math.tan(math.radians(k["fov"]) / 2); W, H = s.base["size"]; q = Rot.from_matrix(np.column_stack([-r_, u, f]))
+        s.pic(img, h * W / H, h, c + f * d, show=[a, b], bake=s.bake(None, a, [(*(c + f * d), q)] * 2), noShadow=True)
+
+    def beam(s, a, b, ks, **k):
+        """Super Guest's laser from a to b; ks: [(t, radius)]"""
+        d = np.subtract(b, a); L = float(np.linalg.norm(d)); d = d / L
+        s.model("st_beam", a, keys=[{"t": t, "pos": r3(a), "rotY": math.atan2(d[0], d[2]), "rotX": -math.asin(d[1]), "rotZ": 0, "scl": [r, r, L], "ease": "linear"} for t, r in ks], show=[ks[0][0], ks[-1][0]], noShadow=True, **k)
+        s.pic("/assets/fx/glow_blue.png", 1, 1, np.array(a) + d * .6, billboard=True, add=True, show=[ks[0][0], ks[-1][0]], grow=[[t, r * 9] for t, r in ks]); s.lights.append({"pos": r3(a), "range": 60, "color": "#4FB8FF", "intensity": 9, "show": [ks[0][0], ks[-1][0]]})
 
     def box(s, size, pos, color, **k):
         p = {"size": list(size), "pos": r3(pos), "color": color, "noContact": True, "noCollide": True, **k}; s.props.append(p); return p
@@ -162,9 +178,9 @@ class Scene:
             t = t0 + i / 60; a = ph + rate * (t - t0) * 2 * PI / 2.4; p = (s.where(c, t) if c else np.zeros(3)) + [r * math.sin(a), h + .35 * math.sin(1.3 * a), r * math.cos(a)]
             if path: p = np.array(path(t, p), float)
             rows.append((*p, Rot.from_euler("yxz", [1.9 * t, 1.1 * t, .6 * t])))
-        s.props.append({"id": id, "size": [.9 * k] * 3, "pos": r3(rows[0][:3]), "glow": "#35B4FF", "noContact": True, "noCollide": True, "show": [round(t0, 4), round(t1, 4)], "bake": s.bake(None, t0, rows)})
-        s.props.append({"decal": "/assets/fx/glow_blue.png", "unlit": True, "add": True, "billboard": True, "zOffset": 0, "size": [3.4 * k, 3.4 * k], "pos": r3(rows[0][:3]), "show": [round(t0, 4), round(t1, 4)], "bake": s.bake(None, t0, [(*q[:3], Rot.identity()) for q in rows]), "fade": [[0, .55]], "noContact": True, "noCollide": True})
-        if light: s.lights.append({"pos": [0, 0, 0], "parent": id, "range": 16, "color": "#3FB4FF", "intensity": 40 * k, "show": [round(t0, 4), round(t1, 4)]})
+        s.props.append({"id": id, "model": jmesh("st_blox"), "size": [1, 1, 1], "scale": .8 * k, "pos": r3(rows[0][:3]), "noShadow": True, "noContact": True, "noCollide": True, "show": [round(t0, 4), round(t1, 4)], "bake": s.bake(None, t0, rows)})
+        s.props.append({"decal": "/assets/fx/glow_blue.png", "unlit": True, "add": True, "billboard": True, "zOffset": 0, "size": [3.0 * k, 3.0 * k], "pos": r3(rows[0][:3]), "show": [round(t0, 4), round(t1, 4)], "bake": s.bake(None, t0, [(*q[:3], Rot.identity()) for q in rows]), "fade": [[0, .55]], "noContact": True, "noCollide": True})
+        if light: s.lights.append({"pos": [0, 0, 0], "parent": id, "range": 16, "color": "#3FB4FF", "intensity": 5 * k, "show": [round(t0, 4), round(t1, 4)]})
         return rows
 
     def burst(s, n, c, v, spread, size, t0, life=99, up=0, sp=14, jit=.3, tj=.0):
