@@ -5,4 +5,4 @@ All sounds here are CC0 (public domain), but my_shop.
 
 The video uses only ball, truck_horn and my_shop; the others are left from the first version.
 
-`raw/`: the voices of scenes 2-15 (ElevenLabs, eleven_v4, one take each, several lines per file; `words.json` holds the word times). Voice ids: noob ujcXHLWtGPYXnqBoMBgg, news lady hpp4J3VqNfWAUOO0d1Us, Hood WzVKtqQpTUUQ2JNx8YxI, girl 1Gz3iU3OxmJyC1qzVxWr, grandson g2W4HAjKvdW93AmsjsOx. Which seconds belong to which line: `LINES` in `stage.py`. Super Guest never talks.
+`raw/`: the voices of scenes 2-15 (ElevenLabs, eleven_v4, one take each, several lines per file; `words.json` holds the word times). Voice ids: noob ujcXHLWtGPYXnqBoMBgg, news lady hpp4J3VqNfWAUOO0d1Us, Hood WzVKtqQpTUUQ2JNx8YxI, girl 1Gz3iU3OxmJyC1qzVxWr, grandson g2W4HAjKvdW93AmsjsOx. Which seconds belong to which line: `VOICE` in `stage.py`. Super Guest never talks.
