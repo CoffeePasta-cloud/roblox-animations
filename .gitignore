@@ -2,3 +2,7 @@ node_modules/
 .venv/
 shorts/*/build/
 __pycache__/
+
+# pieces of a render in progress (scripts/render-parallel.sh)
+shorts/*/*.part*.mp4
+shorts/*/*.tmp.mp4
