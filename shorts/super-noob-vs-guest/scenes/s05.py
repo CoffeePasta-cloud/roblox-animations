@@ -15,7 +15,7 @@ s.shot("oops", 2.3, (f(7.5, 4.3, .4), f(4.8, 4.35, 2.2), 40), (f(7.4, 4.35, .6),
 B = s.beats; END = s.now; t_ = lambda n, u=0: B[n][0] + u
 
 # ---- the flat
-s.model("st_flat", F); s.model("st_tv", f(0, 4.75, 5.95)); s.model("st_table2", f(0, 0, .3)); s.model("st_armchair", f(-6.1, 0, -4.9), rotY=.7)
+s.model("st_flat", F); s.pic(ART + "windowsky.jpg", 4.2, 4.4, f(-4.3, 5.9, -6.87), 0); s.model("st_tv", f(0, 4.75, 5.95)); s.model("st_table2", f(0, 0, .3)); s.model("st_armchair", f(-6.1, 0, -4.9), rotY=.7)
 s.lights += [{"pos": r3(f(0, 7.4, -.5)), "color": "#FFD9A0", "intensity": 3.8, "range": 30}, {"pos": r3(f(5, 6.9, -2.0)), "color": "#FFE7C4", "intensity": 1.6, "range": 20, "show": [t_("mirror"), END]}]
 TUG = 1.35; GR = 30
 s.model("st_cloth", f(0, 2.75, .3), id="cloth", keys=[{"t": 0, "pos": r3(f(0, 2.75, .3))}, {"t": TUG - .45, "pos": r3(f(0, 2.75, .3))}, {"t": TUG, "pos": r3(f(-.25, 2.75, .3)), "ease": "quad"}, {"t": TUG + .15, "pos": r3(f(-4.2, 2.9, .3)), "ease": "in"}], show=[0, TUG + .15])

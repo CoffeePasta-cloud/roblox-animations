@@ -22,7 +22,7 @@ s.shot("flat", 2.4, (f(-1.3, 4.7, 1.2), f(.35, 4.2, -3), 38), (f(-1.0, 4.7, .6),
 B = s.beats; END = s.now
 
 # ---- the flat
-s.model("st_flat", F); s.model("st_tv", TVP); s.model("st_table2", f(0, 0, .3)); s.model("st_cloth", f(0, 2.75, .3)); s.model("st_armchair", f(0, 0, -2.6))
+s.model("st_flat", F); s.pic(ART + "windowsky.jpg", 4.2, 4.4, f(-4.3, 5.9, -6.87), 0); s.model("st_tv", TVP); s.model("st_table2", f(0, 0, .3)); s.model("st_cloth", f(0, 2.75, .3)); s.model("st_armchair", f(0, 0, -2.6))
 s.model("st_bowl", f(-.1, 2.8, -.75)); s.model("st_sword", f(-2.0, 6.0, 6.85), rotY=PI / 2, rotX=0); s.model("mug", f(-1.6, 2.8, -.3)) if 0 else None
 for x, z in ((-1.9, .9), (2.1, 1.0)): s.model("st_plate", f(x, 2.8, z))
 s.model("st_cereal", f(1.55, 2.78, -.35), id="cereal", keys=[{"t": 0, "pos": r3(f(1.55, 2.78, -.35)), "rotY": PI + .22}, {"t": B["turn"][0] + .5, "pos": r3(f(1.55, 2.78, -.35)), "rotY": PI + .22}, {"t": B["turn"][0] + 2.2, "pos": r3(f(1.55, 2.78, -.35)), "rotY": 2 * PI + .22, "ease": "quad"}])
