@@ -6,3 +6,11 @@ __pycache__/
 # pieces of a render in progress (scripts/render-parallel.sh)
 shorts/*/*.part*.mp4
 shorts/*/*.tmp.mp4
+# chunks of a running scripts/render-parallel.sh
+shorts/*/*.part*.mp4
+# graphify: local caches, rebuilt by `graphify update .`
+graphify-out/cache/
+graphify-out/.graphify_*
+graphify-out/manifest.json
+shorts/super-noob-vs-guest/scenes/*/build/
+shorts/super-noob-vs-guest/scenes/**/*.mp4

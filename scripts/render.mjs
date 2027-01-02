@@ -18,6 +18,8 @@ const timeline = JSON.parse(fs.readFileSync(path.join(dir, 'build/timeline.json'
 const fps = script.fps || 30;
 const seconds = Math.min(Number(opt('--seconds') || timeline.duration), timeline.duration);
 const stills = opt('--still')?.split(',').map(Number);
+if (opt('--glscale')) script.glScale = Number(opt('--glscale'));
+if (opt('--off')) script.off = opt('--off').split(',');   // leave out 'glow', 'bloom', 'shadow' (small, hard shadows) or 'fxaa': faster drafts
 if (args.includes('--draft')) script.draft = true; // no SSAO/MSAA: ~3x faster previews
 
 const MIME = { '.js': 'text/javascript', '.html': 'text/html', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.png': 'image/png', '.json': 'application/json' };
@@ -67,6 +69,8 @@ if (opt('--parts')) {
   const issues = await page.evaluate(() => window.checkScene());
   for (const r of issues) console.log(`${r.t0.toFixed(1)}-${r.t1.toFixed(1)}s  ${r.what}`);
   console.log(`[check] ${issues.length} issue(s)`);
+} else if (opt('--bench')) {   // seconds per frame at these times
+  for (const t of opt('--bench').split(',').map(Number)) { await frame(t); const a = Date.now(); for (let k = 1; k < 7; k++) await frame(t + k / fps); console.log(t, ((Date.now() - a) / 6000).toFixed(2)); }
 } else if (stills) {
   for (const t of stills) { const f = path.join(build, `still_${t}.jpg`); fs.writeFileSync(f, await frame(t)); console.log(f); }
 } else {

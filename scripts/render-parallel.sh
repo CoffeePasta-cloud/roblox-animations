@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Render a short in N parallel chunks (default: one per CPU core) and join them with the audio.
 # A single render keeps only one core busy (software GL), so this is about N times faster.
-# Usage: scripts/render-parallel.sh shorts/<name> [N]
+# Usage: [DRAFT=1] scripts/render-parallel.sh shorts/<name> [N]   (DRAFT=1: no SSAO / MSAA, 3D drawn at 3/4 size: about 5x faster)
 set -euo pipefail
 dir=${1%/}; n=${2:-$(nproc)}; name=$(basename "$dir")
 fps=$(python3 -c "import json;print(json.load(open('$dir/script.json')).get('fps',30))")
@@ -10,7 +10,7 @@ frames=$(python3 -c "print(round($dur*$fps))")
 list="$dir/build/parts.txt"; : > "$list"; pids=()
 for ((k = 0; k < n; k++)); do
   a=$((frames * k / n)); b=$((frames * (k + 1) / n))
-  node scripts/render.mjs "$dir" --from "$a" --to "$b" > "$dir/build/part$k.log" 2>&1 & pids+=($!)
+  node scripts/render.mjs "$dir" ${DRAFT:+--draft --glscale ${GLSCALE:-0.75}} --from "$a" --to "$b" > "$dir/build/part$k.log" 2>&1 & pids+=($!)
   echo "file '../$name.part$a.mp4'" >> "$list"
 done
 fail=0; for p in "${pids[@]}"; do wait "$p" || fail=1; done
