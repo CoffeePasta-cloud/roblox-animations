@@ -1,7 +1,7 @@
 # Graph Report - roblox-animations  (2027-01-02)
 
 ## Corpus Check
-- 124 files · ~379,233 words
+- 124 files · ~379,234 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 381 file(s) not represented in the graph (top: .glb 326, .obj 26, .mtl 22)
 - WARNING: 381 of 950 files seen (40%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
@@ -12,7 +12,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `714da359`
+- Built from commit: `bb7c168f`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -127,16 +127,16 @@
 10. `box()` - 23 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Action kit: street, crash, slow motion (from `shorts/super-noob-vs-guest`, 16:9, 1080p60)` --references--> `stall()`  [INFERRED]
-  .claude/skills/roblox-shorts/SKILL.md → sets/city/street.py
-- `Action kit: street, crash, slow motion (from `shorts/super-noob-vs-guest`, 16:9, 1080p60)` --references--> `PROPS()`  [INFERRED]
-  .claude/skills/roblox-shorts/SKILL.md → sets/city/street.py
-- `Action kit: street, crash, slow motion (from `shorts/super-noob-vs-guest`, 16:9, 1080p60)` --references--> `clear()`  [INFERRED]
-  .claude/skills/roblox-shorts/SKILL.md → shorts/super-noob-vs-guest/build_script.py
-- `Files` --references--> `drawMemory()`  [INFERRED]
-  .claude/skills/roblox-shorts/SKILL.md → src/engine.js
 - `Flashback and love-story kit (from `shorts/grandma-photo/build_script.py`, a 17 s music skit)` --references--> `blush()`  [INFERRED]
   .claude/skills/roblox-shorts/SKILL.md → tools/make_love_faces.py
+- `Flashback and love-story kit (from `shorts/grandma-photo/build_script.py`, a 17 s music skit)` --references--> `heap()`  [INFERRED]
+  .claude/skills/roblox-shorts/SKILL.md → shorts/grandma-photo/letters_sim.py
+- `Flashback and love-story kit (from `shorts/grandma-photo/build_script.py`, a 17 s music skit)` --references--> `simulate()`  [INFERRED]
+  .claude/skills/roblox-shorts/SKILL.md → shorts/grandma-photo/letters_sim.py
+- `Files` --references--> `drawMemory()`  [INFERRED]
+  .claude/skills/roblox-shorts/SKILL.md → src/engine.js
+- `Files` --references--> `framed()`  [INFERRED]
+  .claude/skills/roblox-shorts/SKILL.md → shorts/handsome-grandpa/build_script.py
 
 ## Import Cycles
 - None detected.
@@ -374,15 +374,15 @@ Nodes (3): ball_path(), bounce_y(), hand()
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Files` connect `skin` to `Roblox Shorts`, `renderAt`, `handsome-grandpa/build_script.py`, `random`?**
-  _High betweenness centrality (0.176) - this node is a cross-community bridge._
+  _High betweenness centrality (0.180) - this node is a cross-community bridge._
 - **Should `numpy` be split into smaller, more focused modules?**
   _Cohesion score 0.0814151747655584 - nodes in this community are weakly interconnected._
 - **Why does `drawMemory()` connect `renderAt` to `engine.js`, `parseT`, `skin`?**
-  _High betweenness centrality (0.172) - this node is a cross-community bridge._
+  _High betweenness centrality (0.176) - this node is a cross-community bridge._
 - **Should `engine.js` be split into smaller, more focused modules?**
   _Cohesion score 0.03173076923076923 - nodes in this community are weakly interconnected._
 - **Why does `tick()` connect `random` to `math`, `skin`?**
-  _High betweenness centrality (0.065) - this node is a cross-community bridge._
+  _High betweenness centrality (0.066) - this node is a cross-community bridge._
 - **Should `clothkit.py` be split into smaller, more focused modules?**
   _Cohesion score 0.11764705882352941 - nodes in this community are weakly interconnected._
 - **Should `Roblox Shorts` be split into smaller, more focused modules?**
