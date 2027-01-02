@@ -20,6 +20,7 @@ from sets.grass_field import field  # noqa: E402
 from zfight import zfight_check  # noqa: E402
 sys.path.insert(0, HERE)
 from make_clip import CLICKS, LENGTH  # noqa: E402
+import make_kick_clip as KICK  # noqa: E402
 
 PI, PAD, SR = math.pi, 0.04, 48000
 # ============================================================ timing (s)
@@ -211,7 +212,7 @@ script = {
     "lighting": "skit", "mainCharacter": "noob", "talkFace": False, "characters": chars, "moves": sorted(moves, key=lambda m: m["t"]), "actions": A, "shots": shots,
     "labels": [{"start": round(T_POP, 3), "end": round(T_D, 3), "text": "Guest joined the game"}],
     "echoScreen": {"start": round(T_FR, 3), "every": EVERY, "count": COUNT, "dur": ECHO, "grow": 1.75, "alpha": 0.6, "at": [0.5, 0.38]},
-    "overlayVideo": {"file": "safe_chat.mp4", "insert": True, "start": round(T_CLIP, 3), "sound": "build/voice.wav"},   # the user's recording: the cursor picks "Friend" in the safe chat
+    "overlayVideo": {"file": "safe_chat.mp4", "insert": True, "start": round(T_CLIP, 3), "sound": "build/voice.wav", "append": "kick.mp4"},   # the user's recording: the cursor picks "Friend" in the safe chat
     "environment": FIELD["environment"], "lightingOverrides": FIELD["lighting"], "props": PROPS,
 }
 B = os.path.join(HERE, "build"); os.makedirs(B, exist_ok=True)
@@ -235,7 +236,8 @@ def lowpass(x, hz):
     X = np.fft.rfft(x); q = np.fft.rfftfreq(len(x), 1 / SR); return np.fft.irfft(X / np.sqrt(1 + (q / hz) ** 4), len(x))
 
 
-n = int((DUR + LENGTH) * SR); mix = np.zeros((n, 2))
+END = round(DUR * 60) / 60 + LENGTH                                # the second recording starts here: the noob kicks the guest
+n = int((END + KICK.LENGTH) * SR); mix = np.zeros((n, 2))
 
 
 late = lambda t: t + (LENGTH if t >= T_CLIP else 0)                # the recording goes in at T_CLIP: everything from there on comes later
@@ -265,6 +267,9 @@ for c_, g in zip(CLICKS, (0.16, 0.20)):                            # two soft mo
     for dt, h in ((0, 1.0), (0.075, 0.55)):
         i = int((T_CLIP + c_ + dt) * SR); mix[i:i + len(ck)] += (g * h * ck)[:, None]
 cri = load("cricket", 0.10, 1.42); m = int(0.12 * SR); cri[-m:] *= np.linspace(1, 0, m); put(cri / np.abs(cri).max() * 0.24, T_H + 0.35)   # a lone cricket in the guest's silence, "cri-cri" three times, gone before the recording
+for t_, notes, g in ((KICK.BUBBLE, ((620, 0.0, 0.03), (930, 0.035, 0.05)), 0.16), (KICK.BOX, ((523, 0.0, 0.16), (392, 0.13, 0.26)), 0.15)):   # the recording has no sound: a soft pop for the bubble, two falling notes for the box
+    for hz, dt, decay in notes:
+        q = np.arange(int(6 * decay * SR)) / SR; i = int((END + t_ + dt) * SR); mix[i:i + len(q)] += (g * (np.sin(2 * PI * hz * q) + 0.25 * np.sin(4 * PI * hz * q)) * np.exp(-q / decay) * np.minimum(1, q / 0.004))[:n - i, None]
 for c_ in (0, 1):                                                  # wind
     w = lowpass(rng.normal(0, 1, n), 420); w -= lowpass(w, 90); w /= np.sqrt(np.mean(w ** 2)); mix[:, c_] += 0.0065 * w * (1 + 0.45 * np.sin(2 * PI * 0.13 * tt + c_ * 0.6))
 m = int(0.35 * SR); mix[-m:] *= np.linspace(1, 0, m)[:, None]

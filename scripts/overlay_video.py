@@ -10,7 +10,8 @@ script.json: "overlayVideo": {"file": "explosion.mp4", "from": 0, "to": 7.5, "st
   key       the green-screen colour, keyed out (plus green spill removed)
   fit       "cover" fills the whole 1080x1920 frame (cropping the sides), "contain" fits inside it
 Or "overlayVideo": {"file": "clip.mp4", "insert": true, "start": 23.6, "sound": "build/voice.wav"}: no green screen, the clip (1080x1920) is
-  cut in at "start" and the short goes on after it; "sound" is the whole soundtrack, already as long as both together.
+  cut in at "start" and the short goes on after it; "sound" is the whole soundtrack, already as long as both together;
+  optional "append": "end.mp4" = another clip (1080x1920) after the end of the short.
 The short's own audio is kept (padded with silence); the clip's audio, if any, is mixed in at "start".
 Usage: python3 scripts/overlay_video.py shorts/<name>   (render-parallel.sh runs it when the key is present)
 """
@@ -28,10 +29,11 @@ fps = S.get("fps", 30)
 W, H = 1080, 1920
 start = float(O["start"])
 if O.get("insert"):                                                # a cutaway: the short up to "start", the whole clip, the rest of the short
-    nf = round(start * fps); snd = os.path.join(d, O["sound"]); out = vid + ".tmp.mp4"
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", vid, "-i", clip, "-i", snd, "-filter_complex",
+    nf = round(start * fps); snd = os.path.join(d, O["sound"]); out = vid + ".tmp.mp4"; end = O.get("append")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", vid, "-i", clip, "-i", snd, *(["-i", os.path.join(d, end)] if end else []), "-filter_complex",
                     f"[0:v]split[p][q];[p]trim=end_frame={nf},setpts=PTS-STARTPTS[x];[q]trim=start_frame={nf},setpts=PTS-STARTPTS[z];"
-                    f"[1:v]fps={fps},scale={W}:{H},setsar=1,setpts=PTS-STARTPTS[y];[x]setsar=1[x1];[z]setsar=1[z1];[x1][y][z1]concat=n=3:v=1[v]",
+                    f"[1:v]fps={fps},scale={W}:{H},setsar=1,setpts=PTS-STARTPTS[y];[x]setsar=1[x1];[z]setsar=1[z1];"
+                    + (f"[3:v]fps={fps},scale={W}:{H},setsar=1,setpts=PTS-STARTPTS[e];[x1][y][z1][e]concat=n=4:v=1[v]" if end else "[x1][y][z1]concat=n=3:v=1[v]"),
                     "-map", "[v]", "-map", "2:a", "-r", str(fps), "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-pix_fmt", "yuv420p",
                     "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", out], check=True)
     os.replace(vid, os.path.join(d, "build", name + "_without_clip.mp4")); os.replace(out, vid)
