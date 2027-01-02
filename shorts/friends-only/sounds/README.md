@@ -9,4 +9,6 @@ ElevenLabs takes (model `eleven_v4`), one file per line:
 | `mia_laugh.mp3` | Jessica (`cgSgspJ2msm6clMCkdW9`) | laughing |
 | `red_laugh.mp3` | Mark (`UgBBYS2sOqTuMpoF3BR0`) | laughing |
 
+Sound effect (model `eleven_text_to_sound_v3`): `cricket.mp3`, a funny cricket for the awkward silence; 0.10–1.42 s is used.
+
 `build_script.py` mixes them; it makes the echo, the reverb, the join pop and the wind itself.

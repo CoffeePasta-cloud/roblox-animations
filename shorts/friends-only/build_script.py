@@ -263,10 +263,7 @@ for c_, g in zip(CLICKS, (0.16, 0.20)):                            # two soft mo
     q = np.arange(int(0.05 * SR)) / SR; ck = lowpass(rng.normal(0, 1, len(q)), 5000) * np.exp(-q / 0.004); ck /= np.abs(ck).max()
     for dt, h in ((0, 1.0), (0.075, 0.55)):
         i = int((T_CLIP + c_ + dt) * SR); mix[i:i + len(ck)] += (g * h * ck)[:, None]
-for t0, g in ((0.45, 0.085), (1.25, 0.075)):                       # a lone cricket in the guest's silence: two chirps, gone before the recording
-    for j in range(4):                                             # four quick pulses a chirp
-        q = np.arange(int(0.034 * SR)) / SR; i = int((T_H + t0 + j * 0.052) * SR)
-        p = np.sin(2 * PI * (4350 * q - 1800 * q * q)) * np.sin(PI * q / 0.034) ** 2 * (0.65 + 0.35 * min(j, 2) / 2); mix[i:i + len(q)] += (g * p)[:, None]
+cri = load("cricket", 0.10, 1.42); m = int(0.12 * SR); cri[-m:] *= np.linspace(1, 0, m); put(cri / np.abs(cri).max() * 0.24, T_H + 0.35)   # a lone cricket in the guest's silence, "cri-cri" three times, gone before the recording
 for c_ in (0, 1):                                                  # wind
     w = lowpass(rng.normal(0, 1, n), 420); w -= lowpass(w, 90); w /= np.sqrt(np.mean(w ** 2)); mix[:, c_] += 0.0065 * w * (1 + 0.45 * np.sin(2 * PI * 0.13 * tt + c_ * 0.6))
 m = int(0.35 * SR); mix[-m:] *= np.linspace(1, 0, m)[:, None]
