@@ -30,7 +30,7 @@ function twin(s, scene, cfg, known) {
   p.useRadianceOverAlpha = true; p.useSpecularOverAlpha = true; p.needDepthPrePass = s.needDepthPrePass;
   p.backFaceCulling = s.backFaceCulling; p.twoSidedLighting = s.twoSidedLighting; p.zOffset = s.zOffset; p.disableDepthWrite = s.disableDepthWrite; p.fogEnabled = s.fogEnabled;
   p.usePhysicalLightFalloff = false; p.enableSpecularAntiAliasing = true;   // no sparkle on far bumps
-  p.noGlow = s.noGlow; p.glowK = s.glowK; p.maxSimultaneousLights = 4;
+  p.noGlow = s.noGlow; p.glowK = s.glowK; p.maxSimultaneousLights = cfg.maxLights ?? 4;
   // the rest of the engine still says diffuseTexture / diffuseColor (face swaps, buttons)
   Object.defineProperty(p, 'diffuseTexture', { get: () => p.albedoTexture, set: (v) => { p.albedoTexture = v; } });
   Object.defineProperty(p, 'diffuseColor', { get: () => p.albedoColor.toGammaSpace(), set: (c) => { p.albedoColor = c.toLinearSpace(); } });
@@ -46,7 +46,7 @@ export async function toPBR(scene, cfg, chars) {
   }
   const map = new Map(); for (const s of std) map.set(s, twin(s, scene, cfg, known));
   for (const m of scene.meshes) { const q = map.get(m.material); if (q) m.material = q; }
-  for (const id in chars) { const c = chars[id]; for (const k of ['faceMat', 'btnMat']) if (map.has(c[k])) c[k] = map.get(c[k]); }
+  for (const id in chars) { const c = chars[id]; for (const k of ['faceMat', 'mouthMat', 'btnMat']) if (map.has(c[k])) c[k] = map.get(c[k]); }
 }
 
 /** image-based light, tone mapping, key light and shadows */

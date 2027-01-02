@@ -1,8 +1,9 @@
 """Packed maps for the PBR materials: <name>_orm.jpg next to each texture that has a normal map. R = ambient occlusion, G = roughness, B = metalness (glTF order).
 The height is rebuilt from the normal map; hollows (joints, cracks) get the occlusion and are rougher, raised worn parts a little smoother. Roughness is stored round 0.8 and multiplied by the
-material's own "roughness" in src/pbr.js. .venv/bin/python tools/make_orm.py"""
+material's own "roughness" in src/pbr.js. .venv/bin/python tools/make_orm.py [folder]"""
 import glob
 import os
+import sys
 
 import numpy as np
 from PIL import Image
@@ -22,7 +23,7 @@ def height(n):
     return z - z.mean()
 
 
-for f in sorted(glob.glob(f"{ROOT}/assets/textures/*/*_n.jpg")):
+for f in sorted(glob.glob(f"{ROOT}/assets/textures/{sys.argv[1] if len(sys.argv) > 1 else '*'}/*_n.jpg")):
     name = os.path.basename(f)[:-6]; im = Image.open(f).convert("RGB").resize((512, 512), Image.LANCZOS)
     n = np.asarray(im, float) / 127.5 - 1; z = height(n)
     ao = np.ones_like(z)

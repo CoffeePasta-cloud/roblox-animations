@@ -1,74 +1,72 @@
 # Graph Report - roblox-animations  (2027-01-02)
 
 ## Corpus Check
-- 124 files · ~377,651 words
+- 137 files · ~402,405 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 381 file(s) not represented in the graph (top: .glb 326, .obj 26, .mtl 22)
-- WARNING: 381 of 948 files seen (40%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- Unclassified: 404 file(s) not represented in the graph (top: .glb 343, .obj 26, .mtl 22)
+- WARNING: 404 of 1025 files seen (39%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 1377 nodes · 2922 edges · 91 communities (53 shown, 38 thin omitted)
-- Extraction: 87% EXTRACTED · 13% INFERRED · 0% AMBIGUOUS · INFERRED: 374 edges (avg confidence: 0.86)
+- 1511 nodes · 3285 edges · 91 communities (52 shown, 39 thin omitted)
+- Extraction: 86% EXTRACTED · 14% INFERRED · 0% AMBIGUOUS · INFERRED: 453 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `0ae8b807`
+- Built from commit: `096c51dd`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - numpy
 - engine.js
-- os
+- tts.py
 - clothkit.py
 - Roblox Shorts
 - Mesh
-- box
+- parts.py
 - meshkit.py
 - Paint
-- math
+- make_slipper.py
 - lock
-- grandma-photo/build_script.py
-- the-button/build_script.py
+- math
+- make_love_faces.py
 - zfight_babylon.py
 - classroom/build_script.py
 - Rules
-- story.py
-- pil
+- .__init__
 - Scene
 - super-noob-vs-guest/build_script.py
-- heap
+- grandma-photo/build_script.py
 - json
-- Flashback and love-story kit (from `shorts/grandma-photo/build_script.py`, a 17 s music skit)
+- poseAt
 - render.mjs
 - STORY.md
-- renderAt
+- parseT
 - handsome-grandpa/build_script.py
 - package.json
 - setup
-- parseT
+- zfight.py
 - .constructor
-- extrude
-- tts.py
-- Atlas
-- Atlas
+- sphere
+- make_images.py
+- fnormals
+- date_girl
 - Rules
 - Rules
 - random
 - mats.py
 - box
 - frameIssues
-- dad_swing
-- color-check.py
+- Wardrobe
+- zfight
 - bedroom.py
-- fix_out
-- sys
+- cover
 - make_crack.py
 - dependencies
 - charPos
-- Model
-- handsome-grandpa/build_script.py
-- skin
+- rotm
+- bedroom/build_script.py
+- cast.py
 - faces/README.md
 - CLAUDE.md
 - .claude/CLAUDE.md
@@ -77,14 +75,14 @@
 - render-parallel.sh
 - setup.sh
 - story.md
+- dont-laugh/build_script.py
 - breastplate
 - join.sh
-- street.py
-- lathe
-- sheet
-- box
+- cyl
+- cape.py
+- .__init__
 - scripts
-- street.py
+- os
 - repository
 - @fontsource/abril-fatface@^6.0.0
 - @fontsource/alfa-slab-one@^6.0.3
@@ -107,85 +105,81 @@
 - @fontsource/titan-one@^6.0.1
 
 ## God Nodes (most connected - your core abstractions)
-1. `box()` - 37 edges
-2. `piece()` - 37 edges
-3. `lathe()` - 36 edges
-4. `sphere()` - 32 edges
-5. `poseAt()` - 30 edges
-6. `extrude()` - 30 edges
-7. `cyl()` - 29 edges
-8. `save()` - 27 edges
-9. `noise()` - 26 edges
+1. `box()` - 43 edges
+2. `sphere()` - 42 edges
+3. `cyl()` - 40 edges
+4. `piece()` - 37 edges
+5. `block()` - 34 edges
+6. `extrude()` - 32 edges
+7. `save()` - 31 edges
+8. `poseAt()` - 30 edges
+9. `noise()` - 30 edges
 10. `Scene` - 23 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Files` --references--> `drawMemory()`  [INFERRED]
-  .claude/skills/roblox-shorts/SKILL.md → src/engine.js
-- `Flashback and love-story kit (from `shorts/grandma-photo/build_script.py`, a 17 s music skit)` --references--> `blush()`  [INFERRED]
-  .claude/skills/roblox-shorts/SKILL.md → tools/make_love_faces.py
-- `Flashback and love-story kit (from `shorts/grandma-photo/build_script.py`, a 17 s music skit)` --references--> `gift_bow()`  [INFERRED]
-  .claude/skills/roblox-shorts/SKILL.md → tools/make_home_props.py
-- `Flashback and love-story kit (from `shorts/grandma-photo/build_script.py`, a 17 s music skit)` --references--> `heap()`  [INFERRED]
-  .claude/skills/roblox-shorts/SKILL.md → shorts/grandma-photo/letters_sim.py
-- `Flashback and love-story kit (from `shorts/grandma-photo/build_script.py`, a 17 s music skit)` --references--> `simulate()`  [INFERRED]
-  .claude/skills/roblox-shorts/SKILL.md → shorts/grandma-photo/letters_sim.py
+- `Flashback and love-story kit (from `shorts/grandma-photo/build_script.py`, a 17 s music skit)` --references--> `granny()`  [INFERRED]
+  .claude/skills/roblox-shorts/SKILL.md → characters/cast.py
+- `Flashback and love-story kit (from `shorts/grandma-photo/build_script.py`, a 17 s music skit)` --references--> `young_granny()`  [INFERRED]
+  .claude/skills/roblox-shorts/SKILL.md → characters/cast.py
+- `Action kit: street, crash, slow motion (from `shorts/super-noob-vs-guest`, 16:9, 1080p60)` --references--> `stall()`  [INFERRED]
+  .claude/skills/roblox-shorts/SKILL.md → sets/city/street.py
+- `Files` --references--> `field()`  [INFERRED]
+  .claude/skills/roblox-shorts/SKILL.md → sets/grass_field.py
+- `Files` --references--> `swing()`  [INFERRED]
+  .claude/skills/roblox-shorts/SKILL.md → shorts/dont-laugh/build_script.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (91 total, 38 thin omitted)
+## Communities (91 total, 39 thin omitted)
 
 ### Community 0 - "numpy"
-Cohesion: 0.08
-Nodes (43): main(), load_obj(), main(), asphalt(), board(), brick(), checker(), corrugated() (+35 more)
+Cohesion: 0.06
+Nodes (59): lowpass(), lvl(), main(), load_obj(), main(), asphalt(), board(), brick() (+51 more)
 
 ### Community 1 - "engine.js"
 Cohesion: 0.03
-Nodes (53): ACC_CACHE, ACCESSORIES, ACTIONS, ALT_TYPES, animateDent(), ANIMS, AUTO_CYCLE, AUTO_TRANS (+45 more)
+Nodes (57): ACC_CACHE, ACCESSORIES, ACTIONS, ALT_TYPES, animateDent(), ANIMS, AUTO_CYCLE, AUTO_TRANS (+49 more)
 
-### Community 2 - "os"
-Cohesion: 0.20
-Nodes (4): main(), load(), s(), video()
+### Community 2 - "tts.py"
+Cohesion: 0.10
+Nodes (12): main(), align_words(), main(), norm(), resample(), trim_silence(), voiced_f0(), load() (+4 more)
 
 ### Community 3 - "clothkit.py"
-Cohesion: 0.13
-Nodes (7): band(), boot(), glove(), rlathe(), rrect(), rrect_off(), skirt()
+Cohesion: 0.12
+Nodes (11): band(), boot(), buckle(), glove(), knee(), pauldron(), rlathe(), rrect() (+3 more)
 
 ### Community 4 - "Roblox Shorts"
-Cohesion: 0.12
-Nodes (16): Action kit: street, crash, slow motion (from `shorts/super-noob-vs-guest`, 16:9, 1080p60), Before a full render: staging check, Before a full render: view check (every frame), Camera recipe (skit; the homework-intro short, `shorts/homework-intro/build_script.py`, uses all of it), Lighting and water (handled by the engine), Make a short, PBR lighting (`"pbr"` in script.json; see `shorts/super-noob-vs-guest/build_script.py`), Roblox Shorts (+8 more)
+Cohesion: 0.07
+Nodes (26): Before a full render: staging check, Before a full render: view check (every frame), Camera and animation playbook (learned on the bedroom short), Camera recipe (skit; the homework-intro short, `shorts/homework-intro/build_script.py`, uses all of it), Engine reference (camera and animation), Lighting and water (handled by the engine), Main character, accessories, faces, sets, Make a short (+18 more)
 
-### Community 6 - "box"
-Cohesion: 0.12
-Nodes (23): box(), outside(), ball(), bench(), bin_(), car(), chair(), _font() (+15 more)
+### Community 6 - "parts.py"
+Cohesion: 0.13
+Nodes (13): ball(), car(), _font(), glyph(), lamp_post(), letters(), postbox(), tree() (+5 more)
 
 ### Community 7 - "meshkit.py"
-Cohesion: 0.11
-Nodes (13): arch(), boxuv(), circle(), _clip(), corner_normals(), fnormals(), frame_arch(), frames() (+5 more)
+Cohesion: 0.16
+Nodes (9): braid(), arch(), circle(), fix_out(), frames(), join(), sweep(), tri2d() (+1 more)
 
-### Community 8 - "Paint"
-Cohesion: 0.13
-Nodes (3): Paint, texmap(), Wardrobe
-
-### Community 9 - "math"
+### Community 9 - "make_slipper.py"
 Cohesion: 0.06
-Nodes (55): PROPS(), living_room(), frame(), L(), cam(), kneel(), ball(), gift_bow() (+47 more)
+Nodes (54): ball(), gift_bow(), knitting(), stitches(), tree(), tube(), age(), blossom() (+46 more)
 
 ### Community 10 - "lock"
-Cohesion: 0.15
-Nodes (14): beard(), brows(), flow(), gorget(), hairline(), yb(), headr(), knee() (+6 more)
+Cohesion: 0.17
+Nodes (10): beard(), brows(), flow(), hairline(), yb(), headr(), lock(), moustache() (+2 more)
 
-### Community 11 - "grandma-photo/build_script.py"
-Cohesion: 0.16
-Nodes (6): hallway(), door_detail(), P(), door_angle(), out_back(), zcheck()
+### Community 11 - "math"
+Cohesion: 0.11
+Nodes (5): field(), gaze(), laugh(), load(), sigh()
 
-### Community 12 - "the-button/build_script.py"
-Cohesion: 0.07
-Nodes (22): Main character, accessories, faces, sets, S(), F(), house(), P(), room(), SP(), street() (+14 more)
+### Community 12 - "make_love_faces.py"
+Cohesion: 0.12
+Nodes (14): S(), F(), clean(), gap(), load(), mix(), blush(), new() (+6 more)
 
 ### Community 13 - "zfight_babylon.py"
-Cohesion: 0.21
-Nodes (11): _Ctx, _dot(), _hidden(), _quad2d(), report(), _rot(), _rx(), _ry() (+3 more)
+Cohesion: 0.14
+Nodes (12): hue(), _Ctx, _dot(), _hidden(), _quad2d(), report(), _rot(), _rx() (+4 more)
 
 ### Community 14 - "classroom/build_script.py"
 Cohesion: 0.16
@@ -195,69 +189,77 @@ Nodes (15): chair(), desk(), dot(), faces(), frame(), hidden(), inside(), P() (+
 Cohesion: 0.09
 Nodes (20): caveman, Example output, How to invoke, See also, What it does, 1. Answer first, 2. Kill ceremony, 3. Short word (+12 more)
 
-### Community 16 - "story.py"
-Cohesion: 0.09
-Nodes (37): adstand(), armchair(), bag2(), beam(), bench2(), bigtree(), binny(), blox() (+29 more)
+### Community 16 - ".__init__"
+Cohesion: 0.08
+Nodes (41): bench(), bin_(), adstand(), armchair(), bag2(), beam(), bench2(), binny() (+33 more)
+
+### Community 18 - "Scene"
+Cohesion: 0.05
+Nodes (7): Action kit: street, crash, slow motion (from `shorts/super-noob-vs-guest`, 16:9, 1080p60), jmesh(), CAFE_PROPS(), PROPS(), clear(), mix(), Scene
 
 ### Community 19 - "super-noob-vs-guest/build_script.py"
-Cohesion: 0.05
-Nodes (22): act(), arm(), ball_path(), body(), body_root(), bounce_y(), faces(), gap() (+14 more)
+Cohesion: 0.06
+Nodes (21): act(), arm(), ball_path(), body(), body_root(), bounce_y(), faces(), gap() (+13 more)
 
-### Community 20 - "heap"
-Cohesion: 0.13
-Nodes (5): compact(), heap(), mound(), simulate(), run()
+### Community 20 - "grandma-photo/build_script.py"
+Cohesion: 0.08
+Nodes (17): Flashback and love-story kit (from `shorts/grandma-photo/build_script.py`, a 17 s music skit), living_room(), frame(), L(), hallway(), door_detail(), P(), cam() (+9 more)
 
 ### Community 21 - "json"
-Cohesion: 0.18
-Nodes (3): Mesh, write(), main()
+Cohesion: 0.10
+Nodes (4): run(), Mesh, write(), main()
 
-### Community 22 - "Flashback and love-story kit (from `shorts/grandma-photo/build_script.py`, a 17 s music skit)"
-Cohesion: 0.25
-Nodes (5): bow_on(), granny(), young_granny(), Flashback and love-story kit (from `shorts/grandma-photo/build_script.py`, a 17 s music skit), needle()
+### Community 22 - "poseAt"
+Cohesion: 0.13
+Nodes (20): animateBits(), animateCurtain(), backIO(), blend(), checkContacts(), debugParts(), draw3d(), easeQuad() (+12 more)
 
 ### Community 23 - "render.mjs"
 Cohesion: 0.05
-Nodes (29): [dir, ...rest], b, [dir, pos, out, t], py, ROOT, script, voiced, MIME (+21 more)
+Nodes (29): [dir, ...rest], b, [dir, pos, out, t, skyArg], py, ROOT, script, voiced, MIME (+21 more)
 
 ### Community 24 - "STORY.md"
 Cohesion: 0.07
 Nodes (27): 10. The fight (1:40), 11. The signs (1:00), 12. Three weeks later (0:50), 13. The cage (1:20), 14. The right way (0:50), 15. One kick (1:10), 16. The last save (0:45), 1. The truck (1:05) (+19 more)
 
-### Community 25 - "renderAt"
-Cohesion: 0.13
-Nodes (21): activeWord(), blend(), blurAt(), curShot(), draw3d(), drawDissolve(), drawMemory(), drawSkitText() (+13 more)
+### Community 25 - "parseT"
+Cohesion: 0.16
+Nodes (21): activeWord(), blurAt(), curShot(), drawDissolve(), drawEchoScreen(), drawEmotes(), drawImpact(), drawMemory() (+13 more)
 
 ### Community 26 - "handsome-grandpa/build_script.py"
-Cohesion: 0.09
-Nodes (17): tv_room(), add_set(), framed(), P(), symbol(), dot(), faces(), frame() (+9 more)
+Cohesion: 0.13
+Nodes (5): tv_room(), add_set(), framed(), P(), symbol()
 
 ### Community 27 - "package.json"
 Cohesion: 0.18
 Nodes (11): bugs, url, description, devDependencies, three@^0.187.0, homepage, name, private (+3 more)
 
 ### Community 28 - "setup"
-Cohesion: 0.12
-Nodes (20): autoTransitions(), buildMoves(), curtainMesh(), glbChunks(), loadAccessory(), loadOutfit(), makeBits(), paperMesh() (+12 more)
+Cohesion: 0.11
+Nodes (22): autoTransitions(), buildMoves(), curtainMesh(), cutFace(), glbChunks(), kitMaterial(), kitTex(), loadAccessory() (+14 more)
 
-### Community 29 - "parseT"
+### Community 29 - "zfight.py"
 Cohesion: 0.22
-Nodes (13): carriedPose(), drawEmotes(), drawImpact(), drawOverlays(), drawStar(), easeOutBack(), handFrame(), impactOf() (+5 more)
+Nodes (12): dot(), faces(), frame(), hidden(), inside(), quad2d(), rot_x(), rot_y() (+4 more)
 
 ### Community 30 - ".constructor"
-Cohesion: 0.12
-Nodes (11): Character, femaleTorso(), kitMaterial(), kitMesh(), kitTex(), loadRig(), meshFromSoup(), outfitOf() (+3 more)
+Cohesion: 0.15
+Nodes (10): carriedPose(), Character, faceLayers(), handFrame(), kitMesh(), meshFromSoup(), outfitOf(), placeCarried() (+2 more)
 
-### Community 31 - "extrude"
-Cohesion: 0.11
-Nodes (17): back(), build(), front(), piece(), polys(), shopfront(), sides(), slab() (+9 more)
+### Community 31 - "sphere"
+Cohesion: 0.09
+Nodes (27): back(), build(), front(), inside(), outside(), piece(), polys(), roof() (+19 more)
 
-### Community 32 - "tts.py"
-Cohesion: 0.26
-Nodes (6): align_words(), main(), norm(), resample(), trim_silence(), voiced_f0()
+### Community 32 - "make_images.py"
+Cohesion: 0.18
+Nodes (4): exam(), front(), tick(), write()
 
-### Community 34 - "Atlas"
-Cohesion: 0.19
-Nodes (4): barista(), kid(), red(), seller()
+### Community 33 - "fnormals"
+Cohesion: 0.20
+Nodes (4): hood(), boxuv(), corner_normals(), fnormals()
+
+### Community 34 - "date_girl"
+Cohesion: 0.10
+Nodes (13): Atlas, barista(), date_girl(), knit(), leg(), skirt(), sleeve(), toe() (+5 more)
 
 ### Community 35 - "Rules"
 Cohesion: 0.15
@@ -268,32 +270,32 @@ Cohesion: 0.15
 Nodes (12): 1. Fragments, 2. One word when one word is enough, 3. Each fact once, 4. Cut conjunctions only when order survives, 5. Tool runs, 6. Never perform, Floor, Persistence (+4 more)
 
 ### Community 37 - "random"
-Cohesion: 0.08
-Nodes (17): courtyard(), park(), P(), tree(), exam(), front(), tick(), write() (+9 more)
+Cohesion: 0.13
+Nodes (13): courtyard(), park(), P(), tree(), cut(), fit(), flat(), card() (+5 more)
 
 ### Community 38 - "mats.py"
-Cohesion: 0.16
-Nodes (9): M(), O(), P(), dining_room(), chair(), P(), cloth(), T() (+1 more)
+Cohesion: 0.17
+Nodes (10): M(), O(), P(), X(), dining_room(), chair(), P(), cloth() (+2 more)
 
 ### Community 39 - "box"
-Cohesion: 0.17
-Nodes (10): fine(), img(), body(), sidepanel(), fender(), lamp(), loose(), prism() (+2 more)
+Cohesion: 0.11
+Nodes (16): box(), build(), fine(), pigeon(), body(), sidepanel(), fender(), lamp() (+8 more)
 
 ### Community 40 - "frameIssues"
-Cohesion: 0.22
-Nodes (15): assignShows(), autoFrame(), checkContacts(), checkView(), debugFrame(), debugParts(), fogged(), frameIssues() (+7 more)
+Cohesion: 0.25
+Nodes (14): assignShows(), autoFrame(), checkView(), debugFrame(), focusPos(), fogged(), frameIssues(), isWater() (+6 more)
 
-### Community 41 - "dad_swing"
-Cohesion: 0.33
-Nodes (5): Camera and animation playbook (learned on the bedroom short), Engine reference (camera and animation), script.json, dad_on_door(), dad_swing()
+### Community 42 - "zfight"
+Cohesion: 0.25
+Nodes (4): one(), _clip(), inside_any(), zfight()
 
 ### Community 43 - "bedroom.py"
 Cohesion: 0.28
 Nodes (4): book_flat(), book_up(), dbox(), P()
 
-### Community 44 - "fix_out"
-Cohesion: 0.40
-Nodes (3): braid(), fix_out(), join()
+### Community 44 - "cover"
+Cohesion: 0.60
+Nodes (5): cover(), f(), fold(), top(), y()
 
 ### Community 46 - "make_crack.py"
 Cohesion: 0.32
@@ -305,65 +307,57 @@ Nodes (13): dependencies, babylonjs@^9.38.1, @fontsource/pacifico@^6.0.2, @fonts
 
 ### Community 48 - "charPos"
 Cohesion: 0.13
-Nodes (27): animateBits(), animateCurtain(), animateWater(), armDragAt(), backIO(), charPos(), charState(), checkScene() (+19 more)
+Nodes (23): animateWater(), armDragAt(), charPos(), charState(), checkScene(), drawOverlays(), drawStar(), drawSubtitle() (+15 more)
 
-### Community 49 - "Model"
+### Community 49 - "rotm"
 Cohesion: 0.17
 Nodes (3): hexrgb(), Model, rotm()
 
-### Community 50 - "handsome-grandpa/build_script.py"
+### Community 51 - "cast.py"
+Cohesion: 0.09
+Nodes (17): bow_on(), dad(), dad_thumbs_up(), friend_max(), friend_mia(), friend_red(), grandpa(), granny() (+9 more)
+
+### Community 61 - "dont-laugh/build_script.py"
+Cohesion: 0.21
+Nodes (5): frame(), hand(), head(), reach(), swing()
+
+### Community 66 - "cyl"
 Cohesion: 0.10
-Nodes (4): dad_thumbs_up(), slipper_in_hand(), L(), P()
+Nodes (27): img(), block(), hydrant(), traffic_light(), bay(), bath(), bed(), boba() (+19 more)
 
-### Community 51 - "skin"
-Cohesion: 0.17
-Nodes (8): dad(), grandpa(), mom(), noob(), skin(), young_grandpa(), Files, person()
-
-### Community 65 - "street.py"
-Cohesion: 0.25
-Nodes (5): backdrop(), bag(), build(), ground(), stall()
-
-### Community 66 - "lathe"
-Cohesion: 0.36
-Nodes (9): inside(), roof(), mug(), table(), bowl(), room(), cyl(), lathe() (+1 more)
-
-### Community 67 - "sheet"
-Cohesion: 0.18
-Nodes (6): build(), umbrella(), cloth(), cape(), grid(), sheet()
-
-### Community 68 - "box"
-Cohesion: 0.29
-Nodes (3): buckle(), box(), hull_box()
+### Community 68 - ".__init__"
+Cohesion: 0.15
+Nodes (7): bigtree(), gorget(), box(), grid(), hull_box(), lathe(), sheet()
 
 ### Community 69 - "scripts"
 Cohesion: 0.50
 Nodes (4): scripts, make, render, setup
 
-### Community 70 - "street.py"
-Cohesion: 0.08
-Nodes (10): jmesh(), path(), sw(), toss(), top(), cape(), ease(), guest() (+2 more)
+### Community 70 - "os"
+Cohesion: 0.07
+Nodes (9): path(), sw(), toss(), top(), cape(), ease(), guest(), noob() (+1 more)
 
 ### Community 71 - "repository"
 Cohesion: 0.67
 Nodes (3): repository, type, url
 
 ## Knowledge Gaps
-- **38 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **39 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Files` connect `skin` to `Roblox Shorts`, `renderAt`, `handsome-grandpa/build_script.py`, `random`?**
-  _High betweenness centrality (0.198) - this node is a cross-community bridge._
-- **Are the 33 inferred relationships involving `box()` (e.g. with `back()` and `inside()`) actually correct?**
-  _`box()` has 33 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `Files` connect `cast.py` to `Roblox Shorts`, `math`, `parseT`, `handsome-grandpa/build_script.py`, `make_images.py`, `date_girl`, `dont-laugh/build_script.py`?**
+  _High betweenness centrality (0.202) - this node is a cross-community bridge._
+- **Are the 39 inferred relationships involving `box()` (e.g. with `back()` and `inside()`) actually correct?**
+  _`box()` has 39 INFERRED edges - model-reasoned connections that need verification._
 - **Should `numpy` be split into smaller, more focused modules?**
-  _Cohesion score 0.0814151747655584 - nodes in this community are weakly interconnected._
-- **Why does `drawMemory()` connect `renderAt` to `engine.js`, `parseT`, `skin`?**
-  _High betweenness centrality (0.195) - this node is a cross-community bridge._
+  _Cohesion score 0.059841047218326324 - nodes in this community are weakly interconnected._
+- **Why does `drawMemory()` connect `parseT` to `engine.js`, `cast.py`?**
+  _High betweenness centrality (0.192) - this node is a cross-community bridge._
 - **Should `engine.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.03173076923076923 - nodes in this community are weakly interconnected._
-- **Why does `tick()` connect `random` to `math`, `skin`?**
-  _High betweenness centrality (0.073) - this node is a cross-community bridge._
-- **Should `clothkit.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.13333333333333333 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.030690537084398978 - nodes in this community are weakly interconnected._
+- **Why does `swing()` connect `dont-laugh/build_script.py` to `numpy`, `math`, `cast.py`?**
+  _High betweenness centrality (0.070) - this node is a cross-community bridge._
+- **Should `tts.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.0967741935483871 - nodes in this community are weakly interconnected._

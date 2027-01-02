@@ -2,6 +2,7 @@
 Atlas layout (see OUTFIT_ROW / roundedBox in src/engine.js): 864x720, one row per part (torso, left arm, right arm, left leg, right leg),
 one 144 px tile per face (-x, +x, -y, +y, -z, +z), 64 px per stud from an 8 px margin. Transparent = the character's own skin."""
 import os
+import sys
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -66,6 +67,44 @@ def kid():
     A.save("city_kid.png")
 
 
+def date_girl():     # cream knit jumper with a pink heart, denim skirt in pleats, bare legs, white socks, pink trainers (shorts/dont-laugh)
+    import math
+    A = Atlas(); C, CD, CR, J, JD, JL, W, P, PD = "#F3E8D6", "#DCCDB4", "#C9B899", "#4B678F", "#34496B", "#6F8DB6", "#F5F2EC", "#E58AA4", "#B9607C"
+
+    def knit(d, w, h, a, b, n=16):                                  # upright ribs, each with a soft dark side
+        for k in range(n): x = w * k / n; d.rectangle([x, a * h, x + w / n * .22, b * h], fill=rgb(CD) + (255,))
+
+    def skirt(d, w, h, a, b, n):
+        d.rectangle([0, a * h, w, b * h], fill=rgb(J) + (255,))
+        for k in range(n): x = w * k / n; d.rectangle([x, a * h, x + w / n * .24, b * h], fill=rgb(JD) + (255,)); d.rectangle([x + w / n * .24, a * h, x + w / n * .36, b * h], fill=rgb(JL) + (255,))
+
+    def torso(front):
+        def p(d, w, h, im):
+            d.rectangle([0, 0, w, .68 * h], fill=rgb(C) + (255,)); knit(d, w, h, 0, .6, max(8, int(w / 32)))
+            d.rectangle([0, .60 * h, w, .68 * h], fill=rgb(CR) + (255,)); [d.rectangle([w * k / 24, .61 * h, w * k / 24 + w * .012, .68 * h], fill=rgb(CD) + (255,)) for k in range(24)]
+            skirt(d, w, h, .68, 1, max(4, int(w / 64))); d.rectangle([0, .68 * h, w, .725 * h], fill=rgb(JD) + (255,))
+            if front is not None:
+                q = .17 if front else .07; d.pieslice([.27 * w, -q * h, .73 * w, q * h], 0, 180, fill=rgb(CR) + (255,)); q -= .035; d.pieslice([.31 * w, -q * h, .69 * w, q * h], 0, 180, fill=(0, 0, 0, 0))
+            if front:
+                cx, cy, s = .5 * w, .36 * h, .0085 * w
+                d.polygon([(cx + s * 16 * math.sin(t) ** 3, cy - s * (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t))) for t in [2 * math.pi * k / 60 for k in range(60)]], fill=rgb(P) + (255,))
+        return p
+    for s, f in ((0, None), (1, None), (4, False), (5, True)): A.face("torso", s, torso(f))
+    full = lambda c: (lambda d, w, h, im: d.rectangle([0, 0, w, h], fill=rgb(c) + (255,)))
+    A.face("torso", 3, full(C)); A.face("torso", 2, full(JD))
+    def sleeve(d, w, h, im):
+        d.rectangle([0, 0, w, .86 * h], fill=rgb(C) + (255,)); knit(d, w, h, 0, .78, 8); d.rectangle([0, .78 * h, w, .86 * h], fill=rgb(CR) + (255,)); [d.rectangle([w * k / 12, .79 * h, w * k / 12 + w * .03, .86 * h], fill=rgb(CD) + (255,)) for k in range(12)]
+    def leg(d, w, h, im):
+        skirt(d, w, h, 0, .30, 4); d.rectangle([0, .285 * h, w, .30 * h], fill=rgb(JD) + (255,)); d.rectangle([0, .68 * h, w, .84 * h], fill=rgb(W) + (255,)); d.rectangle([0, .70 * h, w, .715 * h], fill=rgb(P) + (255,))
+        d.rectangle([0, .84 * h, w, .955 * h], fill=rgb(P) + (255,)); d.rectangle([0, .955 * h, w, h], fill=rgb(W) + (255,))
+    def toe(d, w, h, im):
+        leg(d, w, h, im); d.rectangle([.28 * w, .84 * h, .72 * w, .90 * h], fill=rgb(W) + (255,)); [d.line([(.30 * w, y * h), (.70 * w, y * h)], fill=rgb(PD) + (255,), width=int(.03 * w)) for y in (.855, .885)]; d.pieslice([.1 * w, .90 * h, .9 * w, 1.02 * h], 180, 360, fill=rgb(W) + (255,))
+    for a, l in (("larm", "lleg"), ("rarm", "rleg")):
+        for s in (0, 1, 4, 5): A.face(a, s, sleeve); A.face(l, s, toe if s == 5 else leg)
+        A.face(a, 3, full(C)); A.face(l, 3, full(JD)); A.face(l, 2, full(W))
+    A.save("date_girl.png", grain=3)
+
+
 def seller():
     A = Atlas(); S, SD, G, GD, K = "#E9E2D0", "#C9BFA6", "#3D7F55", "#2C5F3F", "#5A4433"
     A.bands("torso", [(0, .9, S), (.9, 1, K)], cap=S)
@@ -118,4 +157,4 @@ def barista():
 
 
 if __name__ == "__main__":
-    kid(); seller(); barista()
+    for f in sys.argv[1:] or ["kid", "seller", "barista", "date_girl"]: globals()[f]()

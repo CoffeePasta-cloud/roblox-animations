@@ -101,6 +101,7 @@ const ACCESSORIES = {
   phone: { file: '/assets/accessories/phone.glb', joint: 'rsh', top: 2.35, offset: [-1.5, 0, 0.12] }, // a smartphone in the right fist, extending past it (screen up when the arm points ahead: sitPhone); give it "show"
   thumbsUpHand: { file: '/assets/accessories/thumbs_up_hand.glb', joint: 'rsh', top: 2.6, offset: [-1.5, 0, 0.53] }, // user's thumbs-up fist over the end of the right arm (thumb forward at rest, up when the arm points ahead); give it "show": [t0, t1] and "color"
   grandpaHair: { file: '/assets/accessories/grandpa_hair.glb', joint: 'neck', top: 5.109, offset: [0.003, 0, -0.187], rotY: Math.PI }, // the user's grandpa: white hair round the back and sides (assets/clothing/src/grandpa.obj, group handle)
+  bobHair: { file: '/assets/accessories/bob_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.028], rotY: Math.PI },           // chin-length black bob, cut from blackHair by tools/make_bob_hair.py
   youngHair: { file: '/assets/accessories/young_hair.glb', normal: '/assets/accessories/young_hair_n.png', joint: 'neck', top: 5.765, offset: [0.0438, 0, -0.0365], rotY: Math.PI / 2 }, // young grandpa: the user's black hair (src/young_hair.obj, tinted with its Kd), placed as in the export
   scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI + 51 * Math.PI / 180 , faceWear: true },   // R faces forward, turned 51° so the long end sits on the noob's left
 };
@@ -319,6 +320,18 @@ async function loadOutfit(url) {
   const im = new Image(); im.src = url; await im.decode(); OUTFIT_IMG[url] = im;
 }
 
+// a face picture cut in two along the emptiest row between the eyes and the mouth: [eyes, mouth] textures (made once in setup)
+const LAYERS = new Map();
+async function cutFace(tex, url) {
+  const im = new Image(); im.src = url; await im.decode(); const w = im.width, h = im.height, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+  const D = g.getImageData(0, 0, w, h).data, row = []; for (let y = 0; y < h; y++) { let a = 0; for (let x = 0; x < w; x++) a += D[(y * w + x) * 4 + 3]; row.push(a); }
+  const y0 = Math.round(h * 0.42), y1 = Math.round(h * 0.72); let lo = Infinity; for (let y = y0; y < y1; y++) lo = Math.min(lo, row[y]); let best = [0, y0], run = 0;   // the middle of the longest stretch of emptiest rows
+  for (let y = y0; y <= y1; y++) { if (y < y1 && row[y] <= lo + 255) run++; else { if (run > best[0]) best = [run, y - run / 2]; run = 0; } }
+  const cut = Math.round(best[1]);
+  LAYERS.set(tex, [[0, cut], [cut, h]].map(([a, b], k) => { const dt = new B.DynamicTexture('faceLayer' + LAYERS.size + k, { width: w, height: h }, scene, true), x = dt.getContext(); x.clearRect(0, 0, w, h); x.drawImage(im, 0, a, w, b - a, 0, a, w, b - a); dt.update(true); dt.hasAlpha = true; dt.wrapU = dt.wrapV = B.Texture.CLAMP_ADDRESSMODE; dt.anisotropicFilteringLevel = 8; return dt; }));
+}
+const faceLayers = (tex) => LAYERS.get(tex) || [tex, tex];
+
 class Character {
   constructor(id, cfg, scene, faceTex, shadow) {
     this.id = id; this.cfg = cfg;
@@ -389,6 +402,10 @@ class Character {
     fm.diffuseTexture = faceTex; fm.useAlphaFromDiffuseTexture = true;
     fm.specularColor = new Color3(0.1, 0.1, 0.1); fm.zOffset = -2; fm.backFaceCulling = false;
     face.material = fm; face.parent = this.j.neck; face.position = head.position.clone(); this.faceMesh = face;
+    if (ACTIONS.some(a => a.char === id && a.keys?.some(k => k.eyeX || k.eyeY || k.mouthX || k.mouthY))) { // eyes and mouth on two layers of their own, which can slide over the head
+      const m2 = fm.clone(id + 'mouthMat'), low = face.clone(id + 'mouth'); low.material = m2; this.mouthMat = m2; this.mouthMesh = low;
+      for (const q of [face, low]) { q.scaling.set(1.006, 1, 1.006); q.position.y = head.position.y; }
+    }
     this.faceDefault = (cfg.face && FACES[cfg.face]) || faceTex; fm.diffuseTexture = this.faceDefault; this.faceMat = fm;   // cfg.face: this character's own default face (assets/faces/<name>.png)
     for (const k of ['lsh', 'rsh', 'lhip', 'rhip']) {
       this.j[k] = joint(k, this.j.root, PIVOT[k], PIVOT.root);
@@ -536,6 +553,7 @@ class Character {
     // characters with their own default face ("face") only with their own "talkFace"
     const tf = this.cfg.talkFace ? FACES['__talk_' + this.id] : !this.cfg.face && FACES.__talk;
     if (!set && tf && TL.lines.some(ln => ln.char === this.id && t >= ln.start && t < ln.end + 0.1)) tex = tf;
+    if (this.mouthMat) { const [e, m] = faceLayers(tex); if (this.faceMat.diffuseTexture !== e) { this.faceMat.diffuseTexture = e; this.mouthMat.diffuseTexture = m; } return; }
     if (this.faceMat.diffuseTexture !== tex) this.faceMat.diffuseTexture = tex;
   }
   setButton(t) {
@@ -552,6 +570,7 @@ class Character {
     this.root.position.set(x, y, z); this.root.rotation.y = yaw;
     J.root.position.y = PIVOT.root[1] + p.rootY;
     J.root.rotationQuaternion = qx(p.lean).multiply(qy(p.twist)).multiply(qz(p.tilt));
+    if (this.mouthMat) { const y0 = -PIVOT.neck[1], H = RIG.head.max[1] - RIG.head.min[1]; this.faceMesh.rotation.y = p.eyeX || 0; this.faceMesh.position.y = y0 + H * (p.eyeY || 0); this.mouthMesh.rotation.y = p.mouthX || 0; this.mouthMesh.position.y = y0 + H * (p.mouthY || 0); }
     J.neck.rotationQuaternion = qy(p.headYaw).multiply(qx(p.headPitch)).multiply(qz(p.headRoll));
     // limbs: pitch (forward > 0) then roll outward (> 0)
     J.lsh.position.set(PIVOT.lsh[0] - PIVOT.root[0] + (p.lArmX || 0), PIVOT.lsh[1] - PIVOT.root[1] + (p.lArmY || 0), PIVOT.lsh[2] - PIVOT.root[2] + (p.lArmZ || 0));
@@ -575,7 +594,7 @@ class Character {
 }
 
 // ---------- Animation presets ----------
-const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRoll', 'lArmP', 'lArmR', 'rArmP', 'rArmR', 'lLegP', 'lLegR', 'rLegP', 'rLegR', 'lLegY', 'lLegZ', 'rLegY', 'rLegZ', 'lArmT', 'rArmT', 'rArmX', 'rArmY', 'rArmZ', 'lArmX', 'lArmY', 'lArmZ', 'plant'];
+const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRoll', 'lArmP', 'lArmR', 'rArmP', 'rArmR', 'lLegP', 'lLegR', 'rLegP', 'rLegR', 'lLegY', 'lLegZ', 'rLegY', 'rLegZ', 'lArmT', 'rArmT', 'rArmX', 'rArmY', 'rArmZ', 'lArmX', 'lArmY', 'lArmZ', 'plant', 'eyeX', 'eyeY', 'mouthX', 'mouthY'];   // eyeX / mouthX: the eyes and the mouth slide round the head (rad, + = the character's left), eyeY / mouthY: up (fraction of the head's height)
 const pose = (o = {}) => Object.fromEntries(KEYS.map(k => [k, o[k] || 0]));
 const S = Math.sin, PI = Math.PI;
 
@@ -1361,6 +1380,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     tx.hasAlpha = true; tx.wrapU = tx.wrapV = B.Texture.CLAMP_ADDRESSMODE; tx.anisotropicFilteringLevel = 8; FACES[name] = tx;
   }
   for (const [id, cfg] of Object.entries(script.characters || {})) if (outfitOf(id, cfg)) { const u = OUTFITS[outfitOf(id, cfg)] || outfitOf(id, cfg); try { await loadOutfit(u); } catch (e) { console.error('outfit ' + u + ': ' + e.message); } }
+  if (ACTIONS.some(a => a.keys?.some(k => k.eyeX || k.eyeY || k.mouthX || k.mouthY))) { await cutFace(faceTex, faceUrl); for (const n in FACES) if (!n.startsWith('__') && !LAYERS.has(FACES[n])) await cutFace(FACES[n], (script.faces || {})[n] || `/assets/faces/${n}.png`); }
   for (const [id, cfg] of Object.entries(script.characters || {})) chars[id] = new Character(id, cfg, scene, faceTex, shadow);
   RIPPLE_INIT();
 
@@ -1415,6 +1435,7 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
   out2d = outCanvas.getContext('2d');
   makeBits(script.bits, shadow);   // crumbs, glass, sparks and smoke
   if (script.pbr) { // real materials under an image-based light (src/pbr.js)
+    for (const u of new Set([script.pbr.env, ...(script.shots || []).map(s => s.light?.pbr?.env)].filter(Boolean))) { ENVS[u] = B.CubeTexture.CreateFromPrefilteredData(u, scene); ENVS[u].rotationY = script.pbr.envRotation || 0; }
     await toPBR(scene, script.pbr, chars); pbrLights(scene, script.pbr, { sun, hemi, fill, rim, shadow, pipe });
     DIM = { env: scene.environmentIntensity, key: sun.intensity, sky: [...Object.values(pano).map(m => m.material.emissiveTexture).map(x => [x, x.level])], fog: scene.fogColor.clone(), vig: pipe.imageProcessing.vignetteWeight, lamp: scene.materials.filter(m => m.disableLighting && m.kitName?.startsWith('lamp')).map(m => [m, m.emissiveColor.clone()]) };
     for (const p of PROPS) if (!p.keys && !p.bake && !p.fall && !p.parent && !p.id && !p.fade && !p.dent) { p.m.position.set(...p.pos); p.m.rotation.y = p.rotY || 0; p._placed = true; for (const m of p.m.getChildMeshes(false)) { m.computeWorldMatrix(true); m.freezeWorldMatrix(); } }   // the set never moves: no matrix work
@@ -1556,6 +1577,14 @@ function floorLift(x, y, z) {
 // takes slow steps and the feet don't slide. Legs swing ±0.55 rad, arms ±0.4 opposite; the leg that swings forward
 // is lifted (0.32 up, 0.18 forward at mid-swing) and set back down; the body stays at the same height.
 const WALK_AMP = 0.55;
+// character "walk": { phase (turns, its own first step), bob, hips, roll, heel }: a fuller walk. The limbs swing in quad in-out from one end to the other, the body dips as the feet are apart and rises over
+// the standing leg, hips and shoulders turn against each other, the weight goes over the standing foot, the head stays level
+const quadSwing = (ph) => { const u = ((ph / PI + 0.5) % 2 + 2) % 2; return u < 1 ? 2 * quadIO(u) - 1 : 1 - 2 * quadIO(u - 1); };   // like sin(ph), its halves eased in and out
+function fullWalk(ph, v, w) {
+  const s = quadSwing(ph), c = quadSwing(ph + PI / 2), A = SWING(v) * (w.stride ?? 1.05), arm = (w.arm ?? 0.55) + 0.4 * RUN(v), lUp = Math.max(0, c), rUp = Math.max(0, -c), b = Math.abs(s);
+  return pose({ lArmP: 0.06 - arm * s, rArmP: 0.06 + arm * s, lArmR: 0.07 + 0.05 * Math.max(0, s), rArmR: 0.07 + 0.05 * Math.max(0, -s), lLegP: A * s, rLegP: -A * s, lLegY: 0.30 * lUp, lLegZ: 0.16 * lUp, rLegY: 0.30 * rUp, rLegZ: 0.16 * rUp,
+    lean: w.lean ?? 0.07, rootY: -(w.bob ?? 0.09) * b * b, twist: (w.hips ?? 0.11) * s, tilt: (w.roll ?? 0.045) * c, headYaw: -(w.hips ?? 0.11) * s * 0.9, headRoll: -(w.roll ?? 0.045) * c * 0.8, headPitch: -0.03 + 0.03 * b });
+}
 function strideWalk(ph, v) {
   const s = S(ph), c = Math.cos(ph), k = RUN(v), A = SWING(v), arm = 0.4 + 0.6 * k;
   const lUp = Math.max(0, c), rUp = Math.max(0, -c); // a leg is lifted while it swings forward
@@ -1577,7 +1606,7 @@ function gait(id, t) {
     for (let i = 1; i <= n; i++) { const q = charPos(id, -1 + i / N), dd = Math.hypot(q.x - prev.x, q.z - prev.z), cut = dd >= 0.5; d[i] = cut ? 0 : dd; seg[i] = seg[i - 1] + (cut ? 1 : 0); prev = q; }
     let v = d.map(x => x * N);
     for (let pass = 0; pass < 2; pass++) { const o = new Float32Array(n + 1); for (let i = 0; i <= n; i++) { let a = 0, c = 0; for (let k = -12; k <= 12; k++) { const j = i + k; if (j >= 0 && j <= n && seg[j] === seg[i]) { a += v[j]; c++; } } o[i] = a / c; } v = o; }
-    const ph = new Float32Array(n + 1); for (let i = 1; i <= n; i++) ph[i] = ph[i - 1] + PI * d[i] / (4 * sc * Math.sin(SWING(v[i])));
+    const ph = new Float32Array(n + 1); for (let i = 1; i <= n; i++) ph[i] = ph[i - 1] + PI * d[i] / (4 * sc * Math.sin(SWING(v[i]) * (chars[id].cfg.walk ? chars[id].cfg.walk.stride ?? 1.05 : 1)));
     G = WALK_D[id] = { v, ph, N };
   }
   const f = Math.max(0, Math.min(G.v.length - 1.001, (t + 1) * G.N)), i = Math.floor(f), u = f - i;
@@ -1600,7 +1629,7 @@ function charState(id, t, tm = t) {   // t: the pose's time, tm: the place's tim
     const { v, ph } = gait(id, t), hasLeg = ACTIONS.some(a => a.char === id && (a.anim === 'walk' || a.anim === 'run' || a.anim === 'sit' || a.anim === 'sitLook' || a.anim === 'sitWave' || a.anim === 'lieBack' || a.anim === 'lie' || a.anim === 'swim') && t >= a.start && t < a.end);
     if (v > 0.3 && !hasLeg && cfg.autoWalk !== false) {
       const w = Math.min(1, (v - 0.3) / 1.2);
-      const q = strideWalk(ph, v);
+      const q = cfg.walk ? fullWalk(ph + 2 * PI * (cfg.walk.phase ?? 0), v, cfg.walk) : strideWalk(ph, v);
       for (const k of KEYS) p[k] = lerp(p[k], q[k], w);
     }
     if (YAWS[id]) { // the head leads a turn by ~0.1 s
@@ -1739,7 +1768,7 @@ function sceneTime(t) {
   return t;
 }
 let HIDEP = null;   // shot "hideProps": [prop ids] not drawn in this shot
-let LAMPS = [], LIGHT_KIDS = [], DIM = null;
+let LAMPS = [], LIGHT_KIDS = [], DIM = null; const ENVS = {};
 const keyed = (k, t) => { let i = 0; while (i + 1 < k.length && k[i + 1][0] <= t) i++; const a = k[i], b = k[i + 1] || a; return a[1] + (b[1] - a[1]) * (b === a ? 0 : Math.min(1, Math.max(0, (t - a[0]) / Math.max(1e-9, b[0] - a[0])))); };
 // "charFps": 12: the characters (pose, place, cape, held things) move in steps, 12 drawings a second of video time counted from the start of each shot, while
 // the camera and everything else stay smooth. Shot "smoothMove": true keeps their place smooth and steps only the pose. Prop "charStep": [t0, t1]: a loose prop steps with them (a dribbled ball)
@@ -1791,6 +1820,12 @@ function poseAt(tv) {
       cam.pos = [cam.target[0] + dx * Math.cos(a) - dz * Math.sin(a), cam.pos[1], cam.target[2] + dx * Math.sin(a) + dz * Math.cos(a)];
     }
     if (sh.keys) { const q = samplePath(sh._k ??= sh.keys.reduce((l, k) => { l.push({ roll: 0, ...(l.at(-1) || { pos: sh.pos, target: sh.target, fov: sh.fov }), ease: undefined, ...k, t: parseT(k.t) }); return l; }, []), t, ['pos', 'target', 'fov', 'roll'], quadIO); cam = { ...cam, ...q }; }   // shot "keys": [{ t (video s), pos, target, fov, roll, ease }]: a camera path inside the shot
+    if (sh.selfie && chars[sh.selfie]) { // "selfie": "<id>": pos and target are places in that character's own space (rest pose, studs; faces +z); the camera turns, walks and dips with its body, like a phone on its outstretched arm
+      const J = chars[sh.selfie].j.root; for (let n = J, q = []; n || q.length; ) { if (n) { q.unshift(n); n = n.parent; if (!n) { q.forEach(k => k.computeWorldMatrix(true)); break; } } }
+      const Mw = J.getWorldMatrix(), at = (v) => { const q = Vector3.TransformCoordinates(new Vector3(v[0] - PIVOT.root[0], v[1] - PIVOT.root[1], v[2] - PIVOT.root[2]), Mw); return [q.x, q.y, q.z]; };
+      const up = Vector3.TransformNormal(new Vector3(0, 1, 0), Mw); cam.pos = at(cam.pos); cam.target = at(cam.target);
+      const f = cam.target.map((v, k) => v - cam.pos[k]), l = Math.hypot(f[0], f[2]) || 1, rt = [-f[2] / l, 0, f[0] / l]; cam.roll = (cam.roll || 0) + (sh.selfieRoll ?? 0.7) * Math.asin(Math.max(-1, Math.min(1, up.x * rt[0] + up.z * rt[2])));
+    }
     cam.handheld = sh.handheld; cam.sway = sh.sway;
     if (sh.rollTo) cam.roll = (cam.roll || 0) + sh.rollTo * PI / 180 * u; // slow roll of the image over the shot (degrees by its end)
     if (sh.intro) { // "intro": { back, up, dur }: the camera starts further back (and up) and settles into place, elastic out
@@ -1970,6 +2005,10 @@ function draw3d(t) {
       RIM.direction = new Vector3(...L.rimDir).normalize(); RIM.intensity = L.rim;
       if (S_.pbr) SUN.specular = SUN.diffuse.clone(); if (PIPE && !S_.pbr) { PIPE.imageProcessing.exposure = L.exposure; if (L.bloom) { PIPE.bloomThreshold = L.bloom.threshold; PIPE.bloomWeight = L.bloom.weight; } }
       if (GLOW && L.glow) GLOW.intensity = L.glow;
+      if (S_.pbr && lo?.pbr && DIM) { // a place's own "pbr": { env, envIntensity, key, exposure, bloom } inside its "light"
+        const q = { ...S_.pbr, ...lo.pbr }; if (q.env) scene.environmentTexture = ENVS[q.env]; DIM.env = q.envIntensity ?? 1; DIM.key = q.key ?? 2.5; if (PIPE) { PIPE.imageProcessing.exposure = q.exposure ?? 1; if (q.contrast) PIPE.imageProcessing.contrast = q.contrast; if (L.bloom) { PIPE.bloomThreshold = L.bloom.threshold; PIPE.bloomWeight = L.bloom.weight; } }
+        for (const [l, v] of [[HEMI, q.hemi], [RIM, q.rim]]) { l.intensity = v || 0; l.setEnabled(!!v); }
+      }
       SKY.paint(lo);
     }
   }
@@ -2282,6 +2321,10 @@ export function checkContacts(step = 1 / 15, tol = 0.05) {
   for (let t = 0; t <= TL.duration + 1e-6; t += step) {
     poseAt(t); updateWorld();
     const props = PROPS.filter(p => p.m.isEnabled() && !p.water && !p.decal && !p.noContact);   // "noContact": loose bits meant to touch (letters, petals)
+    const LIMBS = ['head', 'torso', 'larm', 'rarm', 'lleg', 'rleg'], note = (k, dp) => { let r = found.get(k); if (r && t - r.t1 > 2.5 * step) { found.set(k + ` (${found.size})`, r); found.delete(k); r = null; } if (r) { r.t1 = t; r.depth = Math.max(r.depth, dp); r.last = dp; } else found.set(k, { t0: t, t1: t, depth: dp, last: dp }); };
+    const limbs = Object.entries(chars).filter(([, c]) => c.root.isEnabled()).map(([id, c]) => c.root.getChildMeshes(false).filter(m => LIMBS.includes(m.name.slice(id.length))).map(m => [m.name, obb(m)]));   // one character's limbs in another's
+    limbs.forEach((P, i) => limbs.slice(i + 1).forEach(Q => P.forEach(([n, A]) => Q.forEach(([k, C]) => { const dp = depth(A, C); if (dp > tol) note(`${n} in ${k}`, dp); }))));
+    for (const b of S_.contactBoxes || []) { const C = { c: new Vector3(...b.pos), h: b.size.map(v => v / 2), u: [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1)] }; limbs.forEach(P => P.forEach(([n, A]) => { const dp = depth(A, C); if (dp > tol) note(`${n} in ${b.id}`, dp); })); }   // "contactBoxes": [{ id, size, pos }]: solid places inside a model that is one big mesh
     for (const id in chars) {
       const c = chars[id]; if (!c.root.isEnabled()) continue;
       for (const m of c.root.getChildMeshes(false)) {
@@ -2548,12 +2591,13 @@ export const liveFrame = (t) => draw3d(t);
 /** the handles a debug panel turns */
 export const lightRig = () => ({ engine, scene, sun: SUN, hemi: HEMI, fill: FILL, rim: RIM, shadow: SHADOW, pipe: PIPE, base: DIM, cfg: S_.pbr, duration: TL.duration, canvas: glCanvas });
 /** photographs the set from one point all round (people hidden), blurs it for every roughness, returns a prefiltered .env file (base64) */
-export async function makeEnv(pos, t = 0, size = 256, sky = 2.4) {
+export async function makeEnv(pos, t = 0, size = 256, sky = 2.4) {   // sky: a brightness, or { horizon, top, level } (linear colours) for a night or a closed room
+  const lo = sky.horizon || [1.0, 0.97, 0.92], hi = sky.top || [0.42, 0.62, 0.95], lv = sky.level ?? sky;
   draw3d(t); for (const id in chars) chars[id].root.setEnabled(false);
   // the painted sky has no real brightness: a sky many times brighter than the street stands in for it while the picture is taken
   for (const m of scene.meshes) if (m.name === 'sky') m.setEnabled(false);
   const dome = B.MeshBuilder.CreateSphere('envsky', { diameter: 380, segments: 24, sideOrientation: B.Mesh.DOUBLESIDE }, scene), dv = dome.getVerticesData('position'), dc = [], dm = new B.PBRMaterial('envsky', scene); dm.unlit = true; dm.backFaceCulling = false; dome.material = dm; dome.hasVertexAlpha = false;
-  for (let i = 0; i < dv.length; i += 3) { const h = Math.max(0, dv[i + 1] / 190) ** 0.55, c = [1.0, 0.97, 0.92].map((v, k) => (v + ([0.42, 0.62, 0.95][k] - v) * h) * sky); dc.push(...c, 1); }
+  for (let i = 0; i < dv.length; i += 3) { const h = Math.max(0, dv[i + 1] / 190) ** 0.55, c = lo.map((v, k) => (v + (hi[k] - v) * h) * lv); dc.push(...c, 1); }
   dome.setVerticesData('color', dc);
   const probe = new B.ReflectionProbe('env', size, scene, true, true, true); probe.position = new Vector3(...pos); probe.renderList.push(...scene.meshes.filter(m => m.isEnabled() && !m.name.startsWith('bits')));
   probe.refreshRate = B.RenderTargetTexture.REFRESHRATE_RENDER_ONEVERYFRAME; const rt = probe.cubeTexture; scene.customRenderTargets.push(rt); for (let k = 0; k < 200 && !rt.isReadyForRendering(); k++) await new Promise(r => setTimeout(r, 50));
