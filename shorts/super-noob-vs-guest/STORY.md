@@ -29,9 +29,9 @@ Times are my guess for each scene.
 ## 1. The truck (1:05)
 Street, sunny. A mom buys fruit. Her kid bounces his ball. The ball rolls into the road and the kid runs after it. Horn. The world goes dark, the truck lights burn white. Slow motion.
 
-**Normal speed:** Super Noob shoots into the frame from the side, red cape behind him. We see him come.
-**Slow motion:** his left foot lands on the side of the truck's big body, just behind the cab. The metal folds and pieces tear off. The kid drops his ball. Noob looks at him, tilts his head, winks.
-**Normal speed:** the truck flies across the road, into the cafe.
+**One shot, camera behind the kid, facing the truck. Normal speed:** Super Noob shoots into the frame from the side, red cape behind him, and kicks the truck. No cut in between.
+**Slow motion:** his left foot lands on the side of the truck's big body, just behind the cab. The metal folds and pieces tear off. Noob looks at the kid, tilts his head, winks.
+**Normal speed:** the truck flies across the road, into the cafe. The kid sees the cafe get hit. Only then does he drop his ball.
 
 Noob dusts off his hands. Very proud. High above, Super Guest looks down at him, puts his hand on his face, shakes his head, and flies off up the street. Noob glares up at him.
 
@@ -392,7 +392,8 @@ Cut to black.
 
 # Changes to scene 1 (from your message)
 
-- Noob comes into the frame first, then kicks.
+- Noob comes into the frame and kicks the truck in one shot, from behind the kid.
+- The kid drops his ball after he sees the cafe get hit.
 - He kicks the truck's big body near the cab, not the cab.
 - No giant coffee cup on the cafe roof.
 - Simple look for now, beautiful look when the full video is done.
