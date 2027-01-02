@@ -54,9 +54,9 @@ for a, b, c in zip(BALL, BALL[1:], BALL[2:]):                  # every time the 
 HORN = at("grab", .92)
 s(HORN, "truck_horn", -4, 1.0, cut=.62, room=.5)
 s(at("grab", 1.50), "truck_horn", -9, .42, cut=3.4, low=1400, room=1.2)          # time slows: the same horn, slow and deep
-for a, b, c in zip(BALL2, BALL2[1:], BALL2[2:]):               # the ball he let go of: slow, deep bounces
-    if b[2] < a[2] and c[2] > b[2] and b[0] < T + .158:
-        u = V(b[0], "awe" if b[0] < T + .112 else "wink"); q = (a[2] - b[2]) * 60 / 2.5; log.append(round(u, 2)); s(u, "ball", -5 + 10 * np.log10(max(.05, min(1, q))), .5, cut=.6, room=.7)
+for a, b, c in zip(BALL2, BALL2[1:], BALL2[2:]):               # the ball falls out of his hands when the cafe is hit
+    if b[2] < a[2] and c[2] > b[2] + .004 and b[0] < VT["drop"][2][-1][1]:
+        u = V(b[0], "drop"); log.append(round(u, 2)); s(u, "ball", -5 + 10 * np.log10(max(.05, min(1, (a[2] - b[2]) * 60 / 9))), 1.02, cut=.32)
 s(SAY, "my_shop", -1.5)
 print("ball", log, "horn", round(HORN, 2), "voice", round(SAY, 2), "peak", round(float(np.abs(mix).max()), 2))
 mix = np.tanh(mix) / np.tanh(1) * .9 if np.abs(mix).max() > .95 else mix

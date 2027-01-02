@@ -68,6 +68,14 @@ mat("glass", "#CBE6F0", blend=True, alpha=.28, spec=1.0, power=90, noShadow=True
 mat("screen", "#1C2A38", spec=.95, power=100, flat=.06)
 for g in ("menu", "aboard", "closed", "price", "mabel", "paperfox", "pete", "suds", "hank", "daisy", "pixelpit", "crumb", "happyfeet", "groove", "rosie", "bubble", "token", "toy", "bigbun", "sharp", "paws", "fone", "leafcup", "wheels"):
     M("s_" + g, "#FFFFFF", g, 1, n=False, flat=.22, spec=.02)
+for g in ("poster1", "poster2", "poster3", "billboard", "cereal_front", "cereal_back"):
+    M("s_" + g, "#FFFFFF", g, 1, n=False, flat=.25, spec=.02)
+mat("beam_core", "#E9FAFF", unlit=True, glow=True, noShadow=True)
+mat("beam_out", "#2FA8FF", unlit=True, glow=True, blend=True, alpha=.45, noShadow=True)
+mat("water", "#7CC6E8", blend=True, alpha=.72, spec=1.0, power=90, noShadow=True)
+mat("lava", "#FF8A2B", unlit=True, glow=True, noShadow=True)
+mat("win_hole", "#141A22", spec=.1)
+P("cat", "#E8943A"); P("cat2", "#8B8F96"); P("hoodie", "#2B2634", spec=.02); P("hood_in", "#08080A", spec=0); P("tin", "#D8DDE3", spec=.9, power=60, flat=.1)
 for n, c in {"A": "#63A541", "B": "#82BF50", "C": "#4B8A3B"}.items():
     mat("leaf" + n, c, spec=.02, flat=.2)
 for n, c in {"apple": "#D8342E", "orange": "#F28C28", "lemon": "#F7D23E", "green": "#7DB93C", "melon": "#3E8C43", "plum": "#6A3D8A", "tomato": "#E2472F", "banana": "#F8DA55", "flower": "#F27FA4"}.items():
