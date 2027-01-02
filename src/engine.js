@@ -1896,6 +1896,7 @@ function poseAt(tv) {
   }
   camera.fov = (cam.fov || 40) * PI / 180;
   camera.setTarget(new Vector3(...cam.target));
+  camera._cachedRotationZ = NaN;   // Babylon turns the up vector only when the roll changes: two locked shots in a row would keep the first one's
   if (cam.roll) camera.rotation.z += cam.roll;
   if (BITS.length) { const ts = S_.timeMap ? timeRow(tv)[1] : sceneTime(tv), vq = Quaternion.FromRotationMatrix(camera.getWorldMatrix().getRotationMatrix()); for (const b of BITS) if (b.puff) { b.view = vq; animateBits(b, ts); } }
   if (cam.shake) camera.rotation.z += 0.01 * cam.shake * S(t * 37);
