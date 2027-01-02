@@ -1,6 +1,6 @@
 """Cuts the user's second screen recording (the guest's view) down to kick.mp4, 1080x1920 at 60 fps, the end of the short:
 the guest stands in front of the noob, zoom on the noob's head as "/kick Guest 1337" pops up over it, then the "Disconnected" box.
-Left out: joining and walking up, the wait before the box, closing it and the empty map after it. Outside the game screen it is black.
+Left out: joining and walking up, the wait before the box, closing it and the empty map after it. The box fills the screen, then it fades to black.
 "Studio" is painted out of the title of the box.
 Run:  .venv/bin/python shorts/friends-only/make_kick_clip.py "<Screen_Recording ....mp4>"    (the recording itself is not in the repo)"""
 import os
@@ -9,12 +9,13 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT, FPS, SRC_FPS, W, H = os.path.join(HERE, "kick.mp4"), 60, 30, 1080, 1920
-PARTS = [(232, 294), (318, 402)]                                   # frames of the recording [first, last)
+PARTS = [(232, 294), (318, 426)]                                   # frames of the recording [first, last)
 LENGTH = sum(b - a for a, b in PARTS) / SRC_FPS
 BUBBLE = (250 - 232) / SRC_FPS                                     # the chat bubble pops up
 BOX = (294 - 232) / SRC_FPS                                        # the "Disconnected" box is there
 # the view (left, top, width in recording pixels; the height follows from 9:16). Roblox's buttons in the top left corner (x < 320, y < 100) stay out
-BOTH = (660, 110, 600); HEAD = (787, 200, 400); BOX0 = (411, -51, 744); BOX1 = (419, -37, 728)
+BOTH = (660, 110, 600); HEAD = (787, 200, 400); BOX0 = (440.5, 0.2, 686); BOX1 = BOX0     # the box fills the screen: no black above or below
+FADE = 0.9                                                         # fades to black at the very end (s)
 VIEWS = [(0, BOTH), (0.08, BOTH), (0.62, HEAD), (BOX, HEAD), (BOX, BOX0), (LENGTH, BOX1), (99, BOX1)]
 
 
@@ -44,5 +45,6 @@ if __name__ == "__main__":
             im.paste((241, 242, 247), (562 if f < 320 else 561, pad + 336, 634, pad + 367))
         for _ in range(FPS // SRC_FPS):
             l, t, w = view(n / FPS); t += pad
-            enc.stdin.write(im.resize((W, H), Image.LANCZOS, box=(l, t, l + w, t + w * H / W)).tobytes()); n += 1
+            out = im.resize((W, H), Image.LANCZOS, box=(l, t, l + w, t + w * H / W)); k = min(1, max(0, (LENGTH - 0.1 - n / FPS) / (FADE - 0.1)))
+            enc.stdin.write((out if k == 1 else out.point(lambda p: round(p * k))).tobytes()); n += 1
     dec.kill(); enc.stdin.close(); enc.wait(); print(f"{OUT}: {n} frames, {n / FPS:.2f} s, bubble {BUBBLE:.2f}, box {BOX:.2f}")

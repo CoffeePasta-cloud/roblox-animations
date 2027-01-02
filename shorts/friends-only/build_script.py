@@ -223,8 +223,8 @@ json.dump({"duration": DUR, "lines": lines}, open(os.path.join(B, "timeline.json
 rng = np.random.default_rng(3)
 
 
-def load(f, a=0.0, b=None):
-    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", os.path.join(HERE, "sounds", f + ".mp3"), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
+def load(f, a=0.0, b=None, pitch=0):                               # pitch: semitones up, same length
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", os.path.join(HERE, "sounds", f + ".mp3"), *(["-af", f"rubberband=pitch={2 ** (pitch / 12):.5f}:pitchq=quality"] if pitch else []), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
     x = np.frombuffer(raw, np.float32)[int(a * SR): None if b is None else int(b * SR)].copy(); n = int(0.015 * SR); x[:n] *= np.linspace(0, 1, n); x[-n:] *= np.linspace(1, 0, n); return x
 
 
@@ -252,7 +252,7 @@ for f, d, e, g, pan in (("red_laugh", 0.0, 3.2, -22, 0.25), ("mia_laugh", 0.10, 
     x = lvl(load(f, 0, e), g); cut = int((STOP + 0.1 - T_LAUGH - d) * SR); x = x[:cut]; m = int(0.25 * SR); x[-m:] *= np.linspace(1, 0, m); put(x, T_LAUGH + d, 1, pan)
 kick = lvl(load("noob_kick"), -17)[int(1.12 * SR):]; m = int(0.03 * SR); kick[:m] *= np.linspace(0, 1, m); put(kick, T_KICK + 1.12)   # without the sigh at the start
 put(lvl(load("noob_difficult"), -18), T_DIFF)
-fr = lvl(load("guest_friend", 1.42, 2.30), -16); on = np.argmax(np.abs(fr) > 0.04 * np.abs(fr).max()) / SR     # its first audible sound lands on T_FR
+fr = lvl(load("guest_friend", 1.42, 2.30, pitch=7), -16); on = np.argmax(np.abs(fr) > 0.04 * np.abs(fr).max()) / SR     # its first audible sound lands on T_FR
 assert T_FR - on >= T_CLIP, "the word must not start before the recording"
 pad = np.concatenate([fr, np.zeros(int(0.3 * SR))])
 for i in range(COUNT + 2):                                         # the echo: one repeat every EVERY s, softer, duller, from side to side
@@ -272,7 +272,7 @@ for t_, notes, g in ((KICK.BUBBLE, ((620, 0.0, 0.03), (930, 0.035, 0.05)), 0.16)
         q = np.arange(int(6 * decay * SR)) / SR; i = int((END + t_ + dt) * SR); mix[i:i + len(q)] += (g * (np.sin(2 * PI * hz * q) + 0.25 * np.sin(4 * PI * hz * q)) * np.exp(-q / decay) * np.minimum(1, q / 0.004))[:n - i, None]
 for c_ in (0, 1):                                                  # wind
     w = lowpass(rng.normal(0, 1, n), 420); w -= lowpass(w, 90); w /= np.sqrt(np.mean(w ** 2)); mix[:, c_] += 0.0065 * w * (1 + 0.45 * np.sin(2 * PI * 0.13 * tt + c_ * 0.6))
-m = int(0.35 * SR); mix[-m:] *= np.linspace(1, 0, m)[:, None]
+m = int(KICK.FADE * SR); mix[-m:] *= np.linspace(1, 0, m)[:, None]
 pk = np.abs(mix).max(); mix = np.tanh(mix * 1.5) / 1.5 if pk > 0.95 else mix
 sf.write(os.path.join(B, "voice.wav"), mix * 0.92 / np.abs(mix).max(), SR)
 ts = lambda x: "%02d:%02d:%02d,%03d" % (x // 3600, x % 3600 // 60, x % 60, round(x * 1000) % 1000)
