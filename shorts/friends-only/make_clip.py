@@ -14,8 +14,8 @@ PARTS = [(60, 150), (221, 236), (249, 260)]
 LENGTH = sum(b - a for a, b in PARTS) / SRC_FPS
 CLICKS = [(107 - 60) / SRC_FPS, (90 + 15 + 256 - 249) / SRC_FPS]   # the menu opens; "Friend" is clicked and the menu goes
 # the view (left, top, width in recording pixels; the height follows from 9:16): the left of the game screen, the bubble and its menu, "Friend".
-# The avatar in the middle of the game (x 1365 and up) must never be in it
-FULL = (574, 398, 690); MENU = (574, 600, 500); FRIEND = (600, 590, 410)
+# The avatar in the middle of the game (x 1365 and up) must never be in it, nor Roblox's own buttons in the top left corner (y 500 and less)
+FULL = (574, 510, 630); MENU = (574, 600, 500); FRIEND = (600, 590, 410)
 VIEWS = [(0, FULL), (0.20, FULL), (1.20, MENU), (2.45, MENU), (3.15, FRIEND), (99, FRIEND)]
 
 

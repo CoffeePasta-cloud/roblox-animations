@@ -33,8 +33,8 @@ T_D = T_C + 1.95; T_STARE = T_D + 0.25                             # cut: the gr
 T_R = T_STARE + LOOK + 0.65                                        # cut: over the noob's shoulder, the friend in the red cap: looks at the guest ...
 T_TELL = T_R + 0.35                                                #   ... turns to the noob, tosses his head at the guest ("go handle him"), nods: only his head moves
 T_E = T_R + 2.25                                                   # cut: the noob walks to the guest: no sigh, not a word
-T_WALK = T_E - 0.03; T_ARR = T_WALK + 3.30
-T_E2 = T_E + 1.95                                                  # cut: from the side, he walks up to the guest and stops
+T_WALK = T_E - 0.03; T_ARR = T_WALK + 2.30                         #   (he is already a second into the walk when the shot starts)
+T_E2 = T_E + 1.25                                                  # cut: from the side, he walks up to the guest and stops
 T_S = T_ARR + 0.25                                                 # cut: only now he talks: "Sorry, guest"
 T_KICK = T_S - 1.05                                                #   noob_kick.mp3: [its first sigh is not used] "Sorry, guest", "We playing friends only", sigh, "I have to kick you"
 T_F = T_KICK + 2.95                                                # cut: over the guest's shoulder, "We playing friends only"
@@ -144,14 +144,15 @@ for ch, (d, tw, hr) in TURN.items():
                {"t": q + 1.52, "headPitch": 0.24, **Q}, {"t": q + 1.76, "headPitch": -0.02, **Q}]
     ks += [{"t": T_E + 0.6 + d, "headPitch": 0.0}, {"t": T_E + 0.6 + d + LOOK, **g, "headRoll": hr, **Q}, {"t": T_KICK + 4, "headRoll": -hr}, {"t": DUR + 1}]      # then they watch him go
     keys(ch, s - 0.45, DUR + 1, ks, fadeIn=0.4, br=0.7)
-face("noob", "decal_94", -1, T_STARE + 0.35); face("noob", "decal_41", T_STARE + 0.35, T_E - 0.02)
+face("noob", "decal_94", -1, T_STARE + 0.35); face("noob", "decal_41", T_STARE + 0.35, T_E - 0.005)
 face("red", "decal_26", -1, T_LAUGH); face("red", "openly", T_LAUGH, T_STARE + 0.10); face("red", "decal_55", T_STARE + 0.10, DUR + 1)
 face("mia", "lashes_pink", -1, T_LAUGH + 0.12); face("mia", "lashes_joy_pink", T_LAUGH + 0.12, T_STARE + 0.25); face("mia", "mindblown", T_STARE + 0.25, T_E); face("mia", "decal_74", T_E, DUR + 1)   # once the guest is there she has pack faces like the others
 face("max", "chuckles", -1, T_LAUGH + 0.2); face("max", "decal_72", T_LAUGH + 0.2, T_STARE + 0.28); face("max", "decal_29", T_STARE + 0.28, DUR + 1)
 
 # ============================================================ 4: he walks over, arms hanging, sighing
 k = T_KICK; NEAR = [-0.35, PAD, 8.7]
-mv("noob", T_WALK, HOME["noob"][0], HOME["noob"][1], "linear"); mv("noob", T_ARR, NEAR, 0.08, "linear", turn=0.3)
+hx, _, hz = HOME["noob"][0]; on = 1.0 / 3.3; AHEAD = math.atan2(NEAR[0] - hx, NEAR[2] - hz)
+mv("noob", T_E - 0.005, [hx + on * (NEAR[0] - hx), PAD, hz + on * (NEAR[2] - hz)], AHEAD, "step"); mv("noob", T_ARR, NEAR, 0.08, "linear", turn=0.3)
 UP = ["headPitch", "headYaw", "headRoll", "lArmP", "lArmR", "rArmP", "rArmR", "lArmY", "rArmY", "lean", "tilt", "twist"]
 HEAD = ["headPitch", "headYaw", "headRoll", "lArmY", "rArmY", "lArmR", "rArmR", "lean"]
 
@@ -167,7 +168,7 @@ keys("noob", T_ARR - 0.02, T_H + 0.5, [{"t": T_ARR - 0.02, **N, "headPitch": 0.0
     {"t": k + 3.75, "lArmP": 0.85, "lArmR": 0.62, "rArmP": 0.50, "rArmR": 0.30, "headPitch": -0.03, "headRoll": 0.12, "lean": -0.02, "twist": 0.10},     # "friends": a hand back at them
     {"t": k + 4.35, "lArmP": 0.80, "lArmR": 0.70, "headRoll": 0.05, "headPitch": 0.05}, {"t": k + 4.84, **N, "headPitch": 0.05, "twist": 0, "lArmY": 0, "rArmY": 0, "headRoll": 0.02},
     *[{**q, "t": q["t"]} for q in sigh(k + 4.88, 0.72)], {"t": k + 5.85, "headPitch": 0.02, "headRoll": 0.05, "lean": 0.03}, {"t": k + 6.3, "headPitch": 0.10, "headRoll": -0.04}, {"t": k + 6.9, "headPitch": 0.16, "headRoll": -0.08}], br=0.5)
-for f_, a, b in (("decal_61", T_E - 0.02, k + 1.22), ("decal_47", k + 1.22, k + 2.3), ("decal_61", k + 2.3, k + 3.02), ("decal_47", k + 3.02, k + 4.5), ("decal_61", k + 4.5, k + 4.86), ("decal_51", k + 4.86, k + 5.64), ("decal_47", k + 5.64, k + 6.75), ("decal_61", k + 6.75, T_I - 0.2)):
+for f_, a, b in (("decal_61", T_E - 0.005, k + 1.22), ("decal_47", k + 1.22, k + 2.3), ("decal_61", k + 2.3, k + 3.02), ("decal_47", k + 3.02, k + 4.5), ("decal_61", k + 4.5, k + 4.86), ("decal_51", k + 4.86, k + 5.64), ("decal_47", k + 5.64, k + 6.75), ("decal_61", k + 6.75, T_I - 0.2)):
     face("noob", f_, a, b)                                         # eyes shut on a sigh, a tired open mouth on the words
 # the last line: looks at him, then can't any more
 d0 = T_DIFF
@@ -184,7 +185,7 @@ shots = [
     {"start": T_C, "focus": "guest", "pos": [1.5, 3.0, 2.6], "target": [0.1, 4.9, 13], "fov": 48, "endPos": [1.2, 3.1, 3.7], "moveEase": "linear", **W("left")},
     {"start": T_D, "focus": "noob", "require": ALL, "pos": [0.3, 4.2, 12.3], "target": [-0.05, 3.7, -0.8], "fov": 57, "endPos": [0.1, 4.2, 11.7], "moveEase": "linear", **W("right")},
     {"start": T_R, "focus": "red", "require": ["noob"], "pos": [-8.0, 5.9, 3.05], "target": [2.2, 4.15, -0.05], "fov": 36, "endPos": [-7.6, 5.85, 3.0], "moveEase": "linear", "in": "cut"},
-    {"start": T_E, "focus": "noob", "require": ALL, "pos": [1.0, 4.0, 8.2], "endPos": [1.3, 4.1, 11.0], "aim": [0, -0.45, 0], "followAmt": 0, "target": [-1, 4, 2], "fov": 50, "moveEase": "linear", "in": "cut"},
+    {"start": T_E, "focus": "noob", "require": ALL, "pos": [1.2, 4.0, 9.7], "endPos": [1.4, 4.1, 11.8], "aim": [0, -0.45, 0], "followAmt": 0, "target": [-1, 4, 2], "fov": 50, "moveEase": "linear", "in": "cut"},
     {"start": T_E2, "focus": "noob", "require": ["guest"], "pos": [14.6, 3.6, 9.4], "target": [0, 3.3, 10.5], "fov": 54, "endPos": [14.0, 3.6, 9.7], "moveEase": "linear", "in": "cut"},
     {"start": T_S, "focus": "noob", "pos": [1.2, 4.2, 12.6], "target": [-0.3, 3.85, 8.7], "fov": 58, "endPos": [1.1, 4.2, 12.2], "moveEase": "linear", "in": "cut"},
     {"start": T_F, "focus": "noob", "require": ["guest", "red", "mia", "max"], "pos": [3.6, 5.2, 18.6], "target": [0.15, 3.9, 8.7], "fov": 50, "endPos": [3.4, 5.1, 18.1], "moveEase": "linear", "in": "cut"},
@@ -262,6 +263,10 @@ for c_, g in zip(CLICKS, (0.16, 0.20)):                            # two soft mo
     q = np.arange(int(0.05 * SR)) / SR; ck = lowpass(rng.normal(0, 1, len(q)), 5000) * np.exp(-q / 0.004); ck /= np.abs(ck).max()
     for dt, h in ((0, 1.0), (0.075, 0.55)):
         i = int((T_CLIP + c_ + dt) * SR); mix[i:i + len(ck)] += (g * h * ck)[:, None]
+for t0, g in ((0.45, 0.085), (1.25, 0.075)):                       # a lone cricket in the guest's silence: two chirps, gone before the recording
+    for j in range(4):                                             # four quick pulses a chirp
+        q = np.arange(int(0.034 * SR)) / SR; i = int((T_H + t0 + j * 0.052) * SR)
+        p = np.sin(2 * PI * (4350 * q - 1800 * q * q)) * np.sin(PI * q / 0.034) ** 2 * (0.65 + 0.35 * min(j, 2) / 2); mix[i:i + len(q)] += (g * p)[:, None]
 for c_ in (0, 1):                                                  # wind
     w = lowpass(rng.normal(0, 1, n), 420); w -= lowpass(w, 90); w /= np.sqrt(np.mean(w ** 2)); mix[:, c_] += 0.0065 * w * (1 + 0.45 * np.sin(2 * PI * 0.13 * tt + c_ * 0.6))
 m = int(0.35 * SR); mix[-m:] *= np.linspace(1, 0, m)[:, None]
