@@ -10,7 +10,7 @@ from scipy.signal import butter, sosfilt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE]
-from build_script import V, VT, T, BALL, BALL2, TL, GOT, END, SAY  # noqa
+from build_script import V, VT, T, BALL, BALL2, TL, GOT, END, SAY, THINK  # noqa
 
 SR = 44100
 N = int((END + .02) * SR)
@@ -58,6 +58,7 @@ for a, b, c in zip(BALL2, BALL2[1:], BALL2[2:]):               # the ball falls 
     if b[2] < a[2] and c[2] > b[2] + .004 and b[0] < VT["drop"][2][-1][1]:
         u = V(b[0], "drop"); log.append(round(u, 2)); s(u, "ball", -5 + 10 * np.log10(max(.05, min(1, (a[2] - b[2]) * 60 / 9))), 1.02, cut=.32)
 s(SAY, "my_shop", -1.5)
+s(THINK, "down_on_me", -3.5, room=.45)                        # in his head: with an echo
 print("ball", log, "horn", round(HORN, 2), "voice", round(SAY, 2), "peak", round(float(np.abs(mix).max()), 2))
 mix = np.tanh(mix) / np.tanh(1) * .9 if np.abs(mix).max() > .95 else mix
 os.makedirs(os.path.join(HERE, "build"), exist_ok=True)

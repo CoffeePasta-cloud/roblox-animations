@@ -107,46 +107,29 @@ def building(w, h, d, wallm, shop="p_teal", sign=None, aw=("cloth_teal", "cloth_
 
 
 def stall():
-    """the fruit stall on the near pavement: open to -x and +z... customers stand on -x; counter along z, 6 long, origin = its middle on the ground, 4 wide in x"""
+    """the greengrocer's display on the pavement, flat against the shop under its awning: crates on a stepped stand. Customers stand on -x; 6.5 long in z, 2.1 deep in x, origin = its middle on the ground"""
     m = Model(); R = random.Random(3)
-    for x in (-1.9, 1.9):
-        for z in (-3.1, 3.1):
-            block(m, "oak", x - .13, x + .13, 0, 7.6 if x > 0 else 6.9, z - .13, z + .13, .03)
-    for z in (-3.1, 3.1):
-        m.add(tube([(-1.9, 6.85, z), (1.9, 7.55, z)], .1, 7), "oak")
-    for x, y in ((-1.9, 6.8), (1.9, 7.5)):
-        block(m, "oak", x - .1, x + .1, y - .1, y + .1, -3.3, 3.3, .02)
-    n = 8
-    for i in range(n):                                                         # striped cloth roof with scalloped hems
-        z0, z1 = -3.7 + 7.4 * i / n, -3.7 + 7.4 * (i + 1) / n; mt = ("cloth_green", "cloth_white")[i % 2]
-        m.add(sheet(lambda u, v: (2.5 - 5.3 * u, 7.85 - 1.0 * u - .22 * math.sin(PI * u), z0 + (z1 - z0) * v), 8, 2, .06), mt)
-        e = [(z0, 0), (z1, 0)] + [((z0 + z1) / 2 + (z1 - z0) / 2 * math.cos(t), -.35 - .35 * math.sin(t)) for t in np.linspace(0, PI, 8)]
-        m.add(extrude(e, .06, 0).rot(0, -90, 0).move(-2.83, 6.9, 0), mt)
-    block(m, "planks", -1.75, 1.75, 0, 2.05, -3.0, 3.0, .03); block(m, "oak", -1.95, 1.95, 2.03, 2.22, -3.2, 3.2, .04)
-    # sloping trays of fruit toward the customer
-    kinds = (("f_apple", .2), ("f_orange", .21), ("f_lemon", .18), ("f_green", .2), ("f_tomato", .19))
-    for i, (c, r) in enumerate(kinds):
-        z = -2.56 + 1.28 * i
-        t = Model(); W, L = 1.18, 2.5
-        t.add(box([L, .08, W], .01), "planks")
-        for s in (-1, 1):
-            t.add(box([L, .42, .07], .01).move(0, .2, s * (W / 2 - .03)), "planks"); t.add(box([.07, .42, W - .1], .01).move(s * (L / 2 - .03), .2, 0), "planks")
-        for a in range(6):
-            for b in range(3):
-                t.add(sphere(r, None, None, 10, 7).move(-1.0 + .4 * a, .24 + R.uniform(0, .05), -.36 + .36 * b), c)
-        for a in range(5):
-            for b in range(2):
-                t.add(sphere(r, None, None, 10, 7).move(-.8 + .4 * a, .5 + R.uniform(0, .05), -.18 + .36 * b), c)
-        q = Model(); M_ = rotm(0, 0, 14)
-        for k, LL in t.parts.items():
-            for T, N, uv, C in LL:
-                q.parts.setdefault(k, []).append((T @ M_.T + [-.3, 2.62, z], N @ M_.T, uv, C))
-        m.merge(q)
-        m.add(box([.05, .5, .62], .01).rot(0, 0, 8).move(-1.72, 2.72, z), "p_white"); m.add(img(.5, .45, "s_price").rot(0, -90, 0).rot(0, 0, 8).move(-1.76, 2.72, z), "s_price")
-    sg = Model(); sg.add(box([.16, 1.15, 5.0], .03), "darkwood"); sg.add(img(4.8, .768, "s_mabel").rot(0, -90, 0).move(-.1, 0, 0), "s_mabel"); sg.add(img(4.8, .768, "s_mabel").rot(0, 90, 0).move(.1, 0, 0), "s_mabel"); m.merge(sg, (-2.95, 7.55, 0))
-    for z in (-2.2, 2.2):
-        m.add(box([.08, .9, .08]).move(-2.85, 7.2, z), "iron")
-    m.add(tube([(0, 7.2, 0), (0, 6.3, 0)], .02, 5), "iron"); m.add(lathe([(.08, .4), (.45, 0)], 14).move(0, 5.95, 0), "p_yellow"); m.add(sphere(.18, None, None, 9, 6).move(0, 5.98, 0), "bulb")
+    for x0, x1, h in ((-1.05, 0, 1.15), (.02, 1.05, 2.15)):                    # two steps of a wooden stand: slats on posts
+        block(m, "oak", x0, x1, h - .12, h, -3.25, 3.25, .02)
+        for z in (-3.1, -1.05, 1.05, 3.1):
+            block(m, "oak", x0 + .05, x0 + .2, 0, h - .1, z - .08, z + .08, .02)
+        for k in range(2 if h < 2 else 3):
+            block(m, "planks", x0 - .0, x0 + .06, .22 + .42 * k + (.55 if h > 2 else 0), .54 + .42 * k + (.55 if h > 2 else 0), -3.2, 3.2, .02)
+    kinds = ("f_apple", "f_orange", "f_lemon", "f_green", "f_tomato"), ("f_lemon", "f_green", "f_tomato", "f_apple", "f_orange")
+    for row, (cx, y) in enumerate(((-.53, 1.28), (.52, 2.28))):
+        for i, c in enumerate(kinds[row]):
+            z = -2.56 + 1.28 * i; r = .19 + .01 * ((i + row) % 3); t = Model(); W, L = 1.2, 1.02
+            t.add(box([L, .06, W - .02], .01), "planks")
+            for s in (-1, 1):
+                t.add(box([L, .34, .06], .01).move(0, .15, s * (W / 2 - .03)), "planks"); t.add(box([.06, .34, W - .1], .01).move(s * (L / 2 - .03), .15, 0), "planks")
+            for a in range(2):
+                for b in range(3): t.add(sphere(r, None, None, 10, 7).move(-.2 + .4 * a, .22 + R.uniform(0, .05), -.36 + .36 * b), c)
+            for b in range(2): t.add(sphere(r, None, None, 10, 7).move(R.uniform(-.06, .06), .47 + R.uniform(0, .04), -.18 + .36 * b), c)
+            q = Model(); M_ = rotm(0, 0, 15)
+            for k, LL in t.parts.items():
+                for T, N, uv, C in LL: q.parts.setdefault(k, []).append((T @ M_.T + [cx, y, z], N @ M_.T, uv, C))
+            m.merge(q)
+            m.add(box([.04, .34, .44], .01).rot(0, 0, 10).move(cx - .56, y + .02, z), "p_white"); m.add(img(.36, .31, "s_price").rot(0, -90, 0).rot(0, 0, 10).move(cx - .59, y + .02, z), "s_price")
     return m
 
 
@@ -171,7 +154,7 @@ SIDES = {
             (-83, dict(w=18, h=34, d=20, wallm="brick_cream", shop="p_green", sign="crumb", aw=("cloth_red", "cloth_white"), seed=7)),
             (-102, dict(w=19, h=26, d=20, wallm="stucco_terracotta", shop="p_teal", sign="happyfeet", aw=("cloth_blue", "cloth_white"), seed=8, roof="gable")),
             (84, dict(w=20, h=27, d=20, wallm="stucco_lilac", shop="p_green", sign="groove", aw=("cloth_green", "cloth_white"), seed=9))],
-    "near": [(1, dict(w=18, h=27, d=18, wallm="stucco_cream", shop="p_green", sign="rosie", aw=("cloth_green", "cloth_white"), seed=11, door=1)),
+    "near": [(1, dict(w=18, h=27, d=18, wallm="stucco_cream", shop="p_green", sign="mabel", aw=("cloth_green", "cloth_white"), seed=11, door=1)),
              (20, dict(w=19, h=33, d=18, wallm="brick_red", shop="p_blue", sign="bubble", aw=("cloth_blue", "cloth_white"), seed=12, door=-1)),
              (38, dict(w=16, h=25, d=18, wallm="stucco_mint", shop="p_red", sign="token", aw=("cloth_red", "cloth_white"), seed=13, roof="gable")),
              (-18, dict(w=19, h=30, d=18, wallm="stucco_terracotta", shop="p_teal", sign="toy", aw=("cloth_teal", "cloth_white"), seed=14, door=-1)),
@@ -267,12 +250,12 @@ def build():
 
 
 FILES = ["street_ground", "street_far", "street_far_ends", "street_near", "street_near_ends", "street_far_things", "street_near_things", "street_backdrop"]
-STALL = (6.6, PV, 15.6)
+STALL = (4.3, PV, 19.55)                                          # in front of the window of Mabel's Market; six studs of pavement stay free
 
 
 def PROPS():
     P = [{"model": jmesh(f), "size": [1, 1, 1], "pos": [0, 0, 0], "noContact": True} for f in FILES]
-    return P + [{"model": jmesh("stall"), "size": [1, 1, 1], "pos": list(STALL), "id": "stall"}]
+    return P + [{"model": jmesh("stall"), "size": [1, 1, 1], "pos": list(STALL), "rotY": -math.pi / 2, "id": "stall"}]
 
 
 def CAFE_PROPS():

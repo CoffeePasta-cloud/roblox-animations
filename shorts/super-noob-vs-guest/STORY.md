@@ -29,13 +29,13 @@ Times are my guess for each scene.
 ## 1. The truck (1:05)
 Street, sunny. A mom buys fruit. Her kid bounces his ball. The ball rolls into the road and the kid runs after it. Horn. The world goes dark, the truck lights burn white. Slow motion.
 
-**One shot, camera behind the kid, facing the truck. Normal speed:** Super Noob shoots into the frame from the side, red cape behind him, and kicks the truck. No cut in between.
-**Slow motion:** his left foot lands on the side of the truck's big body, just behind the cab. The metal folds and pieces tear off. Noob looks at the kid, tilts his head, winks.
+**One shot, camera behind the kid, facing the truck. Normal speed:** Super Noob shoots into the frame in one straight line, very quick, his eyes on the truck, and kicks it. No cut in between.
+**Slow motion:** his left foot lands on the side of the truck's big body, just behind the cab. The metal folds and pieces tear off. His leg is still inside the truck when he looks at the kid, tilts his head and winks.
 **Normal speed:** the truck flies across the road, into the cafe. The kid sees the cafe get hit. Only then does he drop his ball.
 
-Noob dusts off his hands. Very proud. High above, Super Guest looks down at him, puts his hand on his face, shakes his head, and flies off up the street. Noob glares up at him.
+Noob dusts off his hands. Very proud. High above, Super Guest looks down at him, puts his hand on his face, shakes his head, and flies off up the street. Noob glares up at him, alone. In his head: *"Is he looking down on me?!"*
 
-Milo walks up to what is left of his cafe and falls to his knees.
+Milo is already standing across from what is left of his cafe. He falls to his knees at once.
 
 > **MILO:** My shop...
 
@@ -48,7 +48,7 @@ Cut to black. Title: **SUPER NOOB VS SUPER GUEST**
 ## 2. Cereal (0:40)
 Small messy flat. No cape, no powers. Noob eats cereal in front of the TV. A wooden toy sword hangs on the wall. The tablecloth is red.
 
-On TV, a huge rock falls from space toward the city. Super Guest floats up and holds out both hands. **A giant blue laser beam** turns the rock to dust.
+On TV, a huge rock falls from space toward the city. Super Guest flies up and **stops it with his bare hands**. He smiles at the camera. He spins with the rock, faster and faster, and throws it back into space. A small light blinks high in the sky.
 
 > **NEWS LADY:** Nobody has ever beaten Super Guest. That's why he's our hero!
 
@@ -378,7 +378,7 @@ Cut to black.
 
 1. **Super Guest never talks.** Everything he "says" is a gesture. His OK sign comes back five times and means more each time. At the end Noob uses it himself.
 2. **Noob hates him because he seems to look down on him.** He floats above everyone, never speaks and always smiles, so it looks like he is laughing at Noob. It is a misunderstanding. When they become friends, he lands and stands eye to eye with Noob.
-3. **Powers:** super strength (billboard, train, building) and the giant blue laser beam (space rock, fight, final shot).
+3. **Powers:** super strength (space rock, billboard, train, building) and the giant blue laser beam (first seen in the fight on the train, then the final shot); the space rock is thrown back by hand.
 4. **Why a fight?** Noob now asks that himself. Everyone loves Super Guest because "nobody has ever beaten him", so Noob believes the strongest one is the best hero. The Hood uses that. Noob is wrong, and that is the point of the story: he "wins", and nobody cares. They cheer at the end when he has no power and just protects Grandma.
 
 # Changed from your story

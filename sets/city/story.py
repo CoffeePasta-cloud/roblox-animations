@@ -64,7 +64,7 @@ def tv():
     m = Model(); block(m, "p_black", -3.0, 3.0, -1.75, 1.75, .02, .35, .06); block(m, "p_dark", -.5, .5, -2.3, -1.7, .05, .4, .03); block(m, "p_dark", -1.3, 1.3, -2.42, -2.28, -.4, .7, .03); return m
 
 
-TB = (2.9, 1.7, 2.75)                                                # half width, half depth, height of the table
+TB = (2.9, 2.0, 2.75)                                                # half width, half depth, height of the table
 @piece
 def table2():
     m = Model(); a, b, h = TB; block(m, "oak", -a, a, h - .22, h, -b, b, .05)
@@ -407,10 +407,10 @@ def phone():
 
 @piece
 def armchair():
-    m = Model(); block(m, "cloth_green", -1.5, 1.5, .5, 1.6, -1.3, 1.3, .15); block(m, "cloth_green", -1.5, 1.5, 1.2, 4.2, -1.9, -1.2, .2)
-    for s in (-1, 1): block(m, "cloth_green", s * 1.75 - .35, s * 1.75 + .35, .4, 2.6, -1.7, 1.3, .15)
+    m = Model(); block(m, "cloth_green", -1.5, 1.5, .5, 1.6, -1.3, .7, .15); block(m, "cloth_green", -1.5, 1.5, 1.2, 4.2, -1.9, -1.2, .2)
+    for s in (-1, 1): block(m, "cloth_green", s * 1.75 - .35, s * 1.75 + .35, .4, 2.6, -1.7, .45, .15)
     for x in (-1.5, 1.5):
-        for z in (-1.4, 1.0): block(m, "oak", x - .12, x + .12, 0, .5, z - .12, z + .12, .02)
+        for z in (-1.4, .4): block(m, "oak", x - .12, x + .12, 0, .5, z - .12, z + .12, .02)
     return m
 
 

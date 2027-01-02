@@ -16,7 +16,8 @@ def cut(t):
     k = np.clip((g - np.maximum(r, b) - 18) / 50, 0, 1); im[..., 1] = np.minimum(g, np.maximum(r, b) + 6)
     from scipy.ndimage import label
     L, n = label(k < .6); big = 1 + np.argmax([(L == i + 1).sum() for i in range(n)]); k[(L > 0) & (L != big)] = 1          # only the figure itself
-    o = Image.fromarray(np.dstack([im, 255 * (1 - k)]).astype("uint8"), "RGBA"); return o.crop(o.split()[3].point(lambda v: 255 if v > 90 else 0).getbbox())
+    o = Image.fromarray(np.dstack([im, 255 * (1 - k)]).astype("uint8"), "RGBA"); ys, xs = np.nonzero(L == big)          # cropped to the figure, not to specks of the card
+    return o.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
 
 
 def rays(w, h, a, b, c=(.5, .55), n=18):
@@ -45,7 +46,7 @@ def flat():
     # three posters, 2:3
     P = rays(800, 1200, "#2C6BE0", "#3F82F2"); paste(P, fit(hero, h=930), 400, 1210, True); ImageDraw.Draw(P).rectangle([0, 1010, 800, 1200], fill="#F5BE3A"); text(P, (400, 120), "SUPER GUEST", font("luckiest-guy", 118), "#FFF", 12, "#14234A"); text(P, (400, 1108), "OUR HERO", font("luckiest-guy", 130), "#14234A"); P.convert("RGB").save(f"{A}/poster1.jpg", quality=92)
     P = rays(800, 1200, "#D8372E", "#E5564A"); paste(P, fit(face, w=880), 400, 1020, True); ImageDraw.Draw(P).rectangle([0, 1000, 800, 1200], fill="#FFF6E0"); text(P, (400, 105), "HE SEES YOU", font("bangers", 150), "#FFF", 10, "#5B120E"); text(P, (400, 1100), "and he's proud of you!", font("lobster", 78), "#D8372E"); P.convert("RGB").save(f"{A}/poster2.jpg", quality=92)
-    P = rays(800, 1200, "#F5BE3A", "#F8CF62"); paste(P, fit(fly, w=780), 400, 400); text(P, (400, 170), "THANK YOU,", font("titan-one", 104), "#14234A"); text(P, (400, 1040), "SUPER GUEST!", font("titan-one", 96), "#D8372E", 6, "#FFF"); P.convert("RGB").save(f"{A}/poster3.jpg", quality=92)
+    P = rays(800, 1200, "#F5BE3A", "#F8CF62"); f_ = fit(fly.rotate(-14, Image.BICUBIC, expand=True), w=900); paste(P, f_, 420, 610 - f_.height / 2); text(P, (400, 170), "THANK YOU,", font("titan-one", 104), "#14234A"); text(P, (400, 1040), "SUPER GUEST!", font("titan-one", 96), "#D8372E", 6, "#FFF"); P.convert("RGB").save(f"{A}/poster3.jpg", quality=92)
     # billboard 2:1
     P = rays(2000, 1000, "#2C6BE0", "#3F82F2", (.3, .6), 26); paste(P, fit(face, w=980), 560, 1010, True); text(P, (1440, 330), "SUPER\nGUEST", font("luckiest-guy", 250), "#FFF", 18, "#14234A"); text(P, (1440, 770), "Always looking\nout for you", font("pacifico", 112), "#FFE08A", 6, "#14234A"); P.convert("RGB").save(f"{A}/billboard.jpg", quality=92)
     # cereal box 5:7, front and back

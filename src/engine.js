@@ -1742,10 +1742,11 @@ let HIDEP = null;   // shot "hideProps": [prop ids] not drawn in this shot
 let LAMPS = [], LIGHT_KIDS = [], DIM = null;
 const keyed = (k, t) => { let i = 0; while (i + 1 < k.length && k[i + 1][0] <= t) i++; const a = k[i], b = k[i + 1] || a; return a[1] + (b[1] - a[1]) * (b === a ? 0 : Math.min(1, Math.max(0, (t - a[0]) / Math.max(1e-9, b[0] - a[0])))); };
 // "charFps": 12: the characters (pose, place, cape, held things) move in steps, 12 drawings a second of video time counted from the start of each shot, while
-// the camera and everything else stay smooth. Shot "smoothMove": true keeps their place smooth and steps only the pose. Prop "charStep": [t0, t1]: a loose prop steps with them (a dribbled ball)
+// the camera and everything else stay smooth. "stepAll": true: props, bits, smoke and water step with them, only the camera stays smooth. Shot "smoothMove": true keeps their place smooth and steps only the pose. Prop "charStep": [t0, t1]: a loose prop steps with them (a dribbled ball)
 function stepVideo(tv) { const f = S_.charFps; if (!f) return tv; const a = SHOTS ? SHOTS[shotIndex(tv)].start : 0; return a + Math.floor((tv - a) * f + 1e-4) / f; }
 function poseAt(tv) {
   let t = sceneTime(tv); const tc = S_.charFps ? sceneTime(stepVideo(tv)) : t, tm = S_.charFps && SHOTS?.[shotIndex(tv)].smoothMove ? t : tc;
+  if (S_.stepAll) t = tc;
   for (const l of LAMPS) {
     const on = !l.show || l.show.some(r => t >= r[0] && t < r[1]); l.pl.setEnabled(on); if (!on) continue;
     let v = l.base; if (l.keys) { const k = l.keys; let i = 0; while (i + 1 < k.length && k[i + 1][0] <= t) i++; const a = k[i], b = k[i + 1] || a; v = a[1] + (b[1] - a[1]) * (b === a ? 0 : Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0])))); }
@@ -1898,7 +1899,7 @@ function poseAt(tv) {
   camera.setTarget(new Vector3(...cam.target));
   camera._cachedRotationZ = NaN;   // Babylon turns the up vector only when the roll changes: two locked shots in a row would keep the first one's
   if (cam.roll) camera.rotation.z += cam.roll;
-  if (BITS.length) { const ts = S_.timeMap ? timeRow(tv)[1] : sceneTime(tv), vq = Quaternion.FromRotationMatrix(camera.getWorldMatrix().getRotationMatrix()); for (const b of BITS) if (b.puff) { b.view = vq; animateBits(b, ts); } }
+  if (BITS.length) { const ts = sceneTime(S_.stepAll ? stepVideo(tv) : tv), vq = Quaternion.FromRotationMatrix(camera.getWorldMatrix().getRotationMatrix()); for (const b of BITS) if (b.puff) { b.view = vq; animateBits(b, ts); } }
   if (cam.shake) camera.rotation.z += 0.01 * cam.shake * S(t * 37);
   return cam;
 }

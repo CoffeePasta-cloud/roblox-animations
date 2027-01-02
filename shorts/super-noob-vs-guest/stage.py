@@ -94,11 +94,11 @@ OK2 = {"rArmP": 1.35, "rArmR": .22, "headRoll": .26}
 class Scene:
     def __init__(s, name, sky="day", key=3.6, key_dir=(.62, -1, .5), key_color=None, env_i=1.3, exposure=1.1, fog=(150, 460), ground="#9AA08C", main="noob", shadow=40, glow=.22, size=(1920, 1080), **light):
         s.name, s.now, s.main = name, 0.0, main
-        s.shots, s.actions, s.moves, s.props, s.chars, s.bits, s.shakes, s.blurs, s.lights, s.lines, s.snd, s.beats = [], [], [], [], {}, [], [], [], [], [], [], {}
+        s.shots, s.actions, s.moves, s.props, s.chars, s.bits, s.shakes, s.blurs, s.lights, s.lines, s.snd, s.beats, s.overs = [], [], [], [], {}, [], [], [], [], [], [], {}, []
         s.R = random.Random(sum(map(ord, name)))
         sk = {"day": ("/assets/backgrounds/sky_day.jpg", ["#4E93E0", "#DCEBF7"]), "gold": ("/assets/backgrounds/sky_gold.jpg", ["#E8A25C", "#F7D9A8"])}.get(sky, (None, [sky, sky]))
         L = {"fog": list(fog), "key": 2.05, "keyDir": list(key_dir), "ambient": .72, "vignette": 1.0, "bloom": {"threshold": .82, "weight": .28}, "glow": glow, "shadowDarkness": .26, "grain": 2, "dof": None, **({"keyColor": key_color} if key_color else {}), **light}
-        s.base = {"size": list(size), "fps": 60, "captions": True, "captionStyle": "wide", "lighting": "skit", "mainCharacter": main, "autoFrame": False, "transitions": False, "ease": "quad", "propSpecular": 0, "talkFace": False, "charFps": 12, "faces": {"old_smile": "/assets/face.png"}, "shadowBox": shadow,
+        s.base = {"size": list(size), "fps": 60, "captions": True, "captionStyle": "wide", "lighting": "skit", "mainCharacter": main, "autoFrame": False, "transitions": False, "ease": "quad", "propSpecular": 0, "talkFace": False, "charFps": 12, "stepAll": True, "faces": {"old_smile": "/assets/face.png"}, "shadowBox": shadow,
                   "environment": {"ground": ground, "groundY": -1.5, **({"skyImage": sk[0]} if sk[0] else {}), "sky": sk[1]}, "lightingOverrides": L,
                   "pbr": {"env": "/assets/env/city_day.env", "envIntensity": env_i, "toneMapping": "aces", "exposure": exposure, "contrast": 1.12, "key": key, "hemi": 0, "fill": 0, "rim": 0, "shadow": {"type": "pcf", "normalBias": .06, "bias": .002, "darkness": 0}, "mats": MATS}}
 
@@ -149,11 +149,9 @@ class Scene:
         """a picture (png / jpg) standing in the scene, facing +z turned by rotY"""
         p = {"decal": img, "size": [w, h], "pos": r3(pos), "rotY": round(rotY + (0 if k.get("billboard") else PI), 4), "noContact": True, "noCollide": True, "zOffset": 0, **({"unlit": True} if unlit else {}), **k}; s.props.append(p); return p
 
-    def overlay(s, img, shot, name=None, d=1.0):
-        """a picture over the whole frame of a shot whose camera stands still (the news lettering)"""
-        a, b = s.beats[shot]; sh = next(q for q in s.shots if q["start"] == a); k = sh["keys"][0]; c, t = np.array(k["pos"]), np.array(k["target"]); f = (t - c) / np.linalg.norm(t - c); r_ = np.cross(f, [0, 1, 0]); r_ /= np.linalg.norm(r_); u = np.cross(r_, f)
-        h = 2 * d * math.tan(math.radians(k["fov"]) / 2); W, H = s.base["size"]; q = Rot.from_matrix(np.column_stack([-r_, u, f]))
-        s.pic(img, h * W / H, h, c + f * d, show=[a, b], bake=s.bake(None, a, [(*(c + f * d), q)] * 2), noShadow=True)
+    def overlay(s, img, shot, name=None):
+        """a picture over the whole frame of a shot (the news lettering)"""
+        a, b = s.beats[shot]; s.overs.append({"image": img, "start": a, "end": b, "keys": [{"t": a, "x": .5, "y": .5, "w": 1}]})
 
     def beam(s, a, b, ks, **k):
         """Super Guest's laser from a to b; ks: [(t, radius)]"""
@@ -211,7 +209,7 @@ class Scene:
     def finish(s, **extra):
         D = f"{HERE}/scenes/{s.name}"; os.makedirs(f"{D}/build", exist_ok=True)
         s.moves.sort(key=lambda m: m["t"])
-        js = {**s.base, "duration": s.now, "characters": s.chars, "dialogue": [], "actions": s.actions, "moves": s.moves, "shots": s.shots, "props": s.props, "lights": s.lights, "bits": [b for b in s.bits if b["list"]], "shakes": s.shakes, "blurs": s.blurs, **extra}
+        js = {**s.base, "duration": s.now, "characters": s.chars, "dialogue": [], "actions": s.actions, "moves": s.moves, "shots": s.shots, "props": s.props, "lights": s.lights, "bits": [b for b in s.bits if b["list"]], "shakes": s.shakes, "blurs": s.blurs, "overlays": s.overs, **extra}
         json.dump(js, open(f"{D}/script.json", "w"), separators=(",", ":"), default=float)
         json.dump({"duration": s.now, "lines": sorted(s.lines, key=lambda l: l["start"])}, open(f"{D}/build/timeline.json", "w"))
         mix(s.snd, s.now, f"{D}/build/voice.wav")
