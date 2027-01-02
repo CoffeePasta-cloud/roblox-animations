@@ -366,7 +366,7 @@ def bed():
 
 STRAW = (0.48, 1.20, -0.62)                                          # where the cup's straw ends, from the cup's middle
 mat("bt_cup", "#F4FAFF", blend=True, alpha=.20, spec=1, power=90, noShadow=True); mat("bt_tea", "#D9A877", spec=.4); mat("bt_foam", "#F6E7D2"); mat("bt_lid", "#F7FAFC", blend=True, alpha=.34, spec=1, power=90, noShadow=True); mat("bt_rim", "#FFFFFF", spec=.6)
-mat("bt_pearl", "#2B1710", spec=.9); mat("bt_straw", "#FF6F9C", spec=.4); mat("bt_sleeve", "#FFFFFF", tex=T + "cup.jpg", tile=1); mat("tissue", "#FFFFFF", spec=0, normal="linen_n.jpg", tile=.5, bump=.25)
+mat("bt_pearl", "#2B1710", spec=.9); mat("bt_straw", "#FF6F9C", spec=.4); mat("bt_sleeve", "#FFFFFF", tex=T + "cup.jpg", tile=1)
 
 
 def cup():
@@ -382,17 +382,7 @@ def cup():
     return m
 
 
-def tissue():
-    """a crumpled tissue pressed under the nose: pinched at the top, fanning out in soft folds"""
-    m = Model()
-    for s, l, q in ((0, .52, 0), (1, .40, 1.4), (-1, .44, 2.6)):
-        def f(u, v):
-            w = .10 + .30 * v ** .8; x = (u - .5) * 2 * w + .13 * s * v; return x, .05 - l * v + .03 * math.sin(7 * u + q) * v, .05 + .045 * math.sin(11 * u + q) * (.3 + v) + .16 * v - .05 * abs(s)
-        m.add(sheet(f, 22, 12, .018), "tissue")
-    m.add(sphere(.11, .07, .07, 12, 8).move(0, .05, .05), "tissue"); return m
-
-
-BUILD = {"ground": ground, "near": lambda: rowof(NEAR[:4]), "near2": lambda: rowof(NEAR[4:]), "far": lambda: rowof(FARS[:4], True), "far2": lambda: rowof(FARS[4:], True), "things": things, "end": end, "boba": boba, "lift": lift, "bath": bath, "bed": bed, "cup": cup, "tissue": tissue}
+BUILD = {"ground": ground, "near": lambda: rowof(NEAR[:4]), "near2": lambda: rowof(NEAR[4:]), "far": lambda: rowof(FARS[:4], True), "far2": lambda: rowof(FARS[4:], True), "things": things, "end": end, "boba": boba, "lift": lift, "bath": bath, "bed": bed, "cup": cup}
 
 
 def rowof(L, far=False):

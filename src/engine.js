@@ -101,7 +101,8 @@ const ACCESSORIES = {
   phone: { file: '/assets/accessories/phone.glb', joint: 'rsh', top: 2.35, offset: [-1.5, 0, 0.12] }, // a smartphone in the right fist, extending past it (screen up when the arm points ahead: sitPhone); give it "show"
   thumbsUpHand: { file: '/assets/accessories/thumbs_up_hand.glb', joint: 'rsh', top: 2.6, offset: [-1.5, 0, 0.53] }, // user's thumbs-up fist over the end of the right arm (thumb forward at rest, up when the arm points ahead); give it "show": [t0, t1] and "color"
   grandpaHair: { file: '/assets/accessories/grandpa_hair.glb', joint: 'neck', top: 5.109, offset: [0.003, 0, -0.187], rotY: Math.PI }, // the user's grandpa: white hair round the back and sides (assets/clothing/src/grandpa.obj, group handle)
-  bobHair: { file: '/assets/accessories/bob_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.028], rotY: Math.PI },           // chin-length black bob, cut from blackHair by tools/make_bob_hair.py
+  mediumHair: { file: '/assets/accessories/medium_hair.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.112], rotY: Math.PI },     // black, to the shoulder blades, open round the face: longHair shortened by tools/make_medium_hair.py
+  mediumHairBed: { file: '/assets/accessories/medium_hair_bed.glb', joint: 'neck', top: 5.55, offset: [0, 0, -0.112], rotY: Math.PI },     // without the lock over her left shoulder (lying on that arm)
   youngHair: { file: '/assets/accessories/young_hair.glb', normal: '/assets/accessories/young_hair_n.png', joint: 'neck', top: 5.765, offset: [0.0438, 0, -0.0365], rotY: Math.PI / 2 }, // young grandpa: the user's black hair (src/young_hair.obj, tinted with its Kd), placed as in the export
   scarf: { file: '/assets/accessories/scarf.glb', joint: 'root', top: 4.5, offset: [0, 0, 0], scale: 1, rotY: Math.PI + 51 * Math.PI / 180 , faceWear: true },   // R faces forward, turned 51° so the long end sits on the noob's left
 };
@@ -329,6 +330,18 @@ async function cutFace(tex, url) {
   for (let y = y0; y <= y1; y++) { if (y < y1 && row[y] <= lo + 255) run++; else { if (run > best[0]) best = [run, y - run / 2]; run = 0; } }
   const cut = Math.round(best[1]);
   LAYERS.set(tex, [[0, cut], [cut, h]].map(([a, b], k) => { const dt = new B.DynamicTexture('faceLayer' + LAYERS.size + k, { width: w, height: h }, scene, true), x = dt.getContext(); x.clearRect(0, 0, w, h); x.drawImage(im, 0, a, w, b - a, 0, a, w, b - a); dt.update(true); dt.hasAlpha = true; dt.wrapU = dt.wrapV = B.Texture.CLAMP_ADDRESSMODE; dt.anisotropicFilteringLevel = 8; return dt; }));
+  LAYERS.get(tex).cut = cut;
+}
+// faces whose pupils can move (tools/eye_rig.py, assets/faces/rig/rig.json): redraws the eyes layer = the face with empty eyes + the pupils, moved, seen only inside the eye openings
+const PUPILS = new Map(); let pupilCv = null;
+async function loadPupils(tex, name, half) {
+  const L = LAYERS.get(tex); if (!L) return; const im = await Promise.all(['base', 'pupil', 'open'].map(async (k) => { const i = new Image(); i.src = `/assets/faces/rig/${name}_${k}.png`; await i.decode(); return i; }));
+  PUPILS.set(L[0], { im, half, cut: L.cut, at: '' });
+}
+function movePupils(eyes, px, py) {   // px: + = the character's left, py: + = up; 1 = half an eye wide
+  const P = PUPILS.get(eyes); if (!P) return; const [base, pup, open] = P.im, w = base.width, h = base.height, dx = Math.round(px * P.half * 4) / 4, dy = Math.round(-py * P.half * 4) / 4, k = dx + ',' + dy; if (k === P.at) return; P.at = k;
+  if (!pupilCv) pupilCv = document.createElement('canvas'); pupilCv.width = w; pupilCv.height = h; const g = pupilCv.getContext('2d'); g.drawImage(pup, dx, dy); g.globalCompositeOperation = 'destination-in'; g.drawImage(open, 0, 0);
+  const x = eyes.getContext(); x.clearRect(0, 0, w, h); x.drawImage(base, 0, 0, w, P.cut, 0, 0, w, P.cut); x.drawImage(pupilCv, 0, 0); eyes.update(true);
 }
 const faceLayers = (tex) => LAYERS.get(tex) || [tex, tex];
 
@@ -402,7 +415,7 @@ class Character {
     fm.diffuseTexture = faceTex; fm.useAlphaFromDiffuseTexture = true;
     fm.specularColor = new Color3(0.1, 0.1, 0.1); fm.zOffset = -2; fm.backFaceCulling = false;
     face.material = fm; face.parent = this.j.neck; face.position = head.position.clone(); this.faceMesh = face;
-    if (ACTIONS.some(a => a.char === id && a.keys?.some(k => k.eyeX || k.eyeY || k.mouthX || k.mouthY))) { // eyes and mouth on two layers of their own, which can slide over the head
+    if (ACTIONS.some(a => a.char === id && a.keys?.some(k => k.eyeX || k.eyeY || k.mouthX || k.mouthY || k.pupilX || k.pupilY))) { // eyes and mouth on two layers of their own, which can slide over the head
       const m2 = fm.clone(id + 'mouthMat'), low = face.clone(id + 'mouth'); low.material = m2; this.mouthMat = m2; this.mouthMesh = low;
       for (const q of [face, low]) { q.scaling.set(1.006, 1, 1.006); q.position.y = head.position.y; }
     }
@@ -512,6 +525,16 @@ class Character {
         P[i] = x + k * (px + A * (S(ph) + 0.35 * S(2.1 * ph + z * 2))); P[i + 1] = y + k * A * 0.25 * S(ph + 1); P[i + 2] = z + k * (pz + A * 0.6 * S(ph * 0.8 + 2 + x));
         if (bl) { const an = Math.atan2(x, z), h = Math.hypot(x, z) || 1; let da = an - ba; da = Math.atan2(S(da), Math.cos(da)); const g = bA * Math.exp(-((da * h) ** 2 + (y - by) ** 2) / (bl.r ?? 0.35) ** 2); P[i] += x / h * g; P[i + 2] += z / h * g; P[i + 1] += g * 0.25; }
       }
+      // "drape": [y0, y1] (neck-local): hair hanging below y0 stops turning with the head, below y1 it lies on the torso, pushed out of it (front stays front, back stays back)
+      if (w.drape) {
+        const nk = this.j.neck, Q = nk.rotationQuaternion || Quaternion.FromEulerVector(nk.rotation), Qi = Quaternion.Inverse(Q), v = new Vector3(), r = new Vector3(), D = w.out ?? 0.56, [d0, d1] = w.drape;
+        for (let i = 0; i < P.length; i += 3) {
+          const y = P0[i + 1]; if (y >= d0) continue; let u = Math.min(1, (d0 - y) / (d0 - d1)); u = u * u * (3 - 2 * u);
+          v.set(P[i], P[i + 1], P[i + 2]); v.rotateByQuaternionToRef(Q, r); r.scaleInPlace(1 - u).addInPlaceFromFloats(P[i] * u, P[i + 1] * u, P[i + 2] * u);
+          if (r.y < 0.06 && Math.abs(r.x) < 1.95) { const s = P0[i + 2] >= 0 ? 1 : -1, e = Math.min(1, (0.06 - r.y) / 0.12), lim = D + Math.max(0, Math.abs(P0[i + 2]) - 0.66) * 0.6; if (r.z * s < lim) r.z += (lim * s - r.z) * e; }
+          r.rotateByQuaternionToRef(Qi, v); P[i] = v.x; P[i + 1] = v.y; P[i + 2] = v.z;
+        }
+      }
       w.m.updateVerticesData(B.VertexBuffer.PositionKind, P);
     }
   }
@@ -594,7 +617,7 @@ class Character {
 }
 
 // ---------- Animation presets ----------
-const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRoll', 'lArmP', 'lArmR', 'rArmP', 'rArmR', 'lLegP', 'lLegR', 'rLegP', 'rLegR', 'lLegY', 'lLegZ', 'rLegY', 'rLegZ', 'lArmT', 'rArmT', 'rArmX', 'rArmY', 'rArmZ', 'lArmX', 'lArmY', 'lArmZ', 'plant', 'eyeX', 'eyeY', 'mouthX', 'mouthY'];   // eyeX / mouthX: the eyes and the mouth slide round the head (rad, + = the character's left), eyeY / mouthY: up (fraction of the head's height)
+const KEYS = ['rootY', 'lean', 'twist', 'tilt', 'headPitch', 'headYaw', 'headRoll', 'lArmP', 'lArmR', 'rArmP', 'rArmR', 'lLegP', 'lLegR', 'rLegP', 'rLegR', 'lLegY', 'lLegZ', 'rLegY', 'rLegZ', 'lArmT', 'rArmT', 'rArmX', 'rArmY', 'rArmZ', 'lArmX', 'lArmY', 'lArmZ', 'plant', 'eyeX', 'eyeY', 'mouthX', 'mouthY', 'pupilX', 'pupilY'];   // eyeX / mouthX: the eyes and the mouth slide round the head (rad, + = the character's left), eyeY / mouthY: up (fraction of the head's height)
 const pose = (o = {}) => Object.fromEntries(KEYS.map(k => [k, o[k] || 0]));
 const S = Math.sin, PI = Math.PI;
 
@@ -1380,7 +1403,8 @@ export async function setup(script, timeline, rigUrl, faceUrl) {
     tx.hasAlpha = true; tx.wrapU = tx.wrapV = B.Texture.CLAMP_ADDRESSMODE; tx.anisotropicFilteringLevel = 8; FACES[name] = tx;
   }
   for (const [id, cfg] of Object.entries(script.characters || {})) if (outfitOf(id, cfg)) { const u = OUTFITS[outfitOf(id, cfg)] || outfitOf(id, cfg); try { await loadOutfit(u); } catch (e) { console.error('outfit ' + u + ': ' + e.message); } }
-  if (ACTIONS.some(a => a.keys?.some(k => k.eyeX || k.eyeY || k.mouthX || k.mouthY))) { await cutFace(faceTex, faceUrl); for (const n in FACES) if (!n.startsWith('__') && !LAYERS.has(FACES[n])) await cutFace(FACES[n], (script.faces || {})[n] || `/assets/faces/${n}.png`); }
+  if (ACTIONS.some(a => a.keys?.some(k => k.eyeX || k.eyeY || k.mouthX || k.mouthY || k.pupilX || k.pupilY))) { await cutFace(faceTex, faceUrl); for (const n in FACES) if (!n.startsWith('__') && !LAYERS.has(FACES[n])) await cutFace(FACES[n], (script.faces || {})[n] || `/assets/faces/${n}.png`);
+    if (ACTIONS.some(a => a.keys?.some(k => k.pupilX || k.pupilY))) { const rig = await (await fetch('/assets/faces/rig/rig.json')).json(); for (const n in rig) if (FACES[n]) await loadPupils(FACES[n], n, rig[n].half); } }
   for (const [id, cfg] of Object.entries(script.characters || {})) chars[id] = new Character(id, cfg, scene, faceTex, shadow);
   RIPPLE_INIT();
 
@@ -1649,7 +1673,7 @@ function charState(id, t, tm = t) {   // t: the pose's time, tm: the place's tim
   }
   if (cfg.armDrag) { const dx = armDragAt(id, t); p.lArmR += dx; p.rArmR += dx; }
   c.apply(p, x, y, z, yaw);
-  c.setButton(t); c.setFace(t); c.setPencil(t);
+  c.setButton(t); c.setFace(t); if (c.mouthMat) movePupils(c.faceMat.diffuseTexture ?? c.faceMat.albedoTexture, p.pupilX || 0, p.pupilY || 0); c.setPencil(t);
 }
 let ACTIONS = [], FILL = null, FILL_BASE = null, WATERS = [], RIPPLE_INIT = () => {};
 const FACES = {};
