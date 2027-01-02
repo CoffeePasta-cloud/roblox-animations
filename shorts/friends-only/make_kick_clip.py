@@ -1,6 +1,7 @@
 """Cuts the user's second screen recording (the guest's view) down to kick.mp4, 1080x1920 at 60 fps, the end of the short:
 the guest stands in front of the noob, zoom on the noob's head as "/kick Guest 1337" pops up over it, then the "Disconnected" box.
 Left out: joining and walking up, the wait before the box, closing it and the empty map after it. Outside the game screen it is black.
+"Studio" is painted out of the title of the box.
 Run:  .venv/bin/python shorts/friends-only/make_kick_clip.py "<Screen_Recording ....mp4>"    (the recording itself is not in the repo)"""
 import os
 import subprocess
@@ -39,6 +40,8 @@ if __name__ == "__main__":
         if not any(a <= f < b for a, b in PARTS):
             continue
         im = Image.new("RGB", (gw, gh + 2 * pad)); im.paste(Image.fromarray(np.frombuffer(raw, np.uint8).reshape(gh, gw, 3)), (0, pad))
+        if f >= PARTS[1][0]:                                       # the box's title reads "Roblox", not "RobloxStudio" (the user's wish): the bar's own colour over the rest
+            im.paste((241, 242, 247), (562 if f < 320 else 561, pad + 336, 634, pad + 367))
         for _ in range(FPS // SRC_FPS):
             l, t, w = view(n / FPS); t += pad
             enc.stdin.write(im.resize((W, H), Image.LANCZOS, box=(l, t, l + w, t + w * H / W)).tobytes()); n += 1
