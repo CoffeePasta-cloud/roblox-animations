@@ -44,8 +44,8 @@ T_CLIP = T_H + 2.00                                                #   ... here 
 T_FR = T_CLIP + 0.50                                               #   ... back on the guest, half a second of nothing, then "Friend" + echo screen
 EVERY, COUNT, ECHO = 0.46, 6, 1.05                                 #   an echo every EVERY s; each copy of the picture lives ECHO s
 T_I = T_FR + (COUNT - 1) * EVERY + ECHO - 0.10                     # cut: the noob again
-T_DIFF = T_I + 0.40                                                #   a fed-up look first, then noob_irritated.mp3: "Don't make this more difficult..." (irritated, not angry, no sigh)
-DUR = round(T_DIFF + 2.00 + 0.65, 2)
+T_DIFF = T_I + 0.35                                                #   noob_difficult.mp3: soft and conflicted, no sigh; his voice catches before "difficult..."
+DUR = round(T_DIFF + 2.50 + 0.60, 2)
 
 PROPS, FIELD = field()
 print(f"[z-fight] {len(zfight_check([p for p in PROPS if 'model' not in p]))} pairs, {len(PROPS)} props")
@@ -170,12 +170,12 @@ keys("noob", T_ARR - 0.02, T_H + 0.5, [{"t": T_ARR - 0.02, **N, "headPitch": 0.0
     *[{**q, "t": q["t"]} for q in sigh(k + 4.88, 0.72)], {"t": k + 5.85, "headPitch": 0.02, "headRoll": 0.05, "lean": 0.03}, {"t": k + 6.3, "headPitch": 0.10, "headRoll": -0.04}, {"t": k + 6.9, "headPitch": 0.16, "headRoll": -0.08}], br=0.5)
 for f_, a, b in (("decal_61", T_E - 0.005, k + 1.22), ("decal_47", k + 1.22, k + 2.3), ("decal_61", k + 2.3, k + 3.02), ("decal_47", k + 3.02, k + 4.5), ("decal_61", k + 4.5, k + 4.86), ("decal_51", k + 4.86, k + 5.64), ("decal_47", k + 5.64, k + 6.75), ("decal_61", k + 6.75, T_I - 0.2)):
     face("noob", f_, a, b)                                         # eyes shut on a sigh, a tired open mouth on the words
-# the last line: irritated, not angry
+# the last line: soft, holding it in
 d0 = T_DIFF
-keys("noob", T_I - 0.4, DUR + 1, [{"t": T_I - 0.4, **N, "headPitch": 0.05, "headRoll": 0.04}, {"t": d0 + 0.05, "headPitch": 0.08, "headRoll": 0.07}, {"t": d0 + 0.32, "headPitch": -0.04, "headRoll": 0.02, "lean": 0.06},     # "Don't": chin up, a little closer
-     {"t": d0 + 0.70, "headPitch": 0.05, "headYaw": 0.10}, {"t": d0 + 1.02, "headPitch": 0.0, "headYaw": -0.12, "headRoll": -0.05}, {"t": d0 + 1.35, "headPitch": 0.07, "headYaw": 0.06, "headRoll": 0.03},           # a small shake of the head on "more difficult"
-     {"t": d0 + 1.85, "headPitch": 0.06, "headYaw": 0.0, "headRoll": 0.08, "lean": 0.03}, {"t": DUR, "headPitch": 0.09, "headRoll": 0.10}], br=0.5)
-face("noob", "decal_71", T_I - 0.2, d0 + 0.18); face("noob", "decal_37", d0 + 0.18, d0 + 1.90); face("noob", "decal_71", d0 + 1.90, DUR + 1)   # annoyed half-shut eyes
+keys("noob", T_I - 0.4, DUR + 1, [{"t": T_I - 0.4, **N, "headPitch": 0.06}, {"t": d0 + 0.05, "headPitch": 0.07, "headRoll": 0.03}, {"t": d0 + 0.55, "headPitch": 0.02, "headRoll": 0.06}, {"t": d0 + 1.15, "headPitch": 0.05, "headRoll": 0.03},
+     {"t": d0 + 1.50, "headPitch": -0.03, "headYaw": -0.06, "headRoll": 0.0, "lArmY": 0.06, "rArmY": 0.05},                                 # the catch: chin up, shoulders tight, holding it in
+     {"t": d0 + 2.45, "headPitch": 0.18, "headYaw": -0.28, "headRoll": -0.08, "lArmY": 0.0, "rArmY": 0.0}, {"t": DUR, "headPitch": 0.24, "headYaw": -0.36}], br=0.5)
+face("noob", "decal_51", T_I - 0.2, d0 + 0.08); face("noob", "decal_47", d0 + 0.08, d0 + 1.34); face("noob", "decal_51", d0 + 1.34, d0 + 1.67); face("noob", "decal_47", d0 + 1.67, d0 + 2.50); face("noob", "decal_51", d0 + 2.50, DUR + 1)
 
 # ============================================================ shots
 W = lambda d: {"in": "whip", "whipLen": 0.22, "whipEase": "inOutBack", "whipDir": d}
@@ -203,7 +203,7 @@ LINES = [("noob", "Bro, and then I fell off the map again!", word(T_CHAT, [("Bro
          ("noob", "We playing friends only.", word(k, [("We", 3.05, 3.28), ("playing", 3.32, 3.50), ("friends", 3.54, 3.95), ("only.", 3.97, 4.4)])),
          ("noob", "I have to kick you.", word(k, [("I", 5.68, 5.80), ("have", 5.82, 5.97), ("to", 5.99, 6.13), ("kick", 6.15, 6.38), ("you.", 6.40, 6.7)])),
          ("guest", "Friend", word(T_FR, [("Friend", 0, (COUNT - 1) * EVERY + 0.15)])),                                    # stays up for all the echoes
-         ("noob", "Don't make this more difficult...", word(d0, [("Don't", 0.18, 0.42), ("make", 0.48, 0.66), ("this", 0.72, 0.92), ("more", 0.96, 1.16), ("difficult...", 1.20, 1.95)]))]
+         ("noob", "Don't make this more difficult...", word(d0, [("Don't", 0.10, 0.40), ("make", 0.46, 0.64), ("this", 0.70, 0.92), ("more", 1.00, 1.32), ("difficult...", 1.68, 2.48)]))]
 lines = [{"char": c_, "text": x, "start": w[0]["start"], "end": w[-1]["end"], "words": w} for c_, x, w in LINES]
 
 script = {
@@ -249,7 +249,7 @@ put(lvl(load("noob_chat"), -17), T_CHAT)
 for f, d, e, g, pan in (("red_laugh", 0.0, 3.2, -22, 0.25), ("mia_laugh", 0.10, 2.8, -23, 0.1)):
     x = lvl(load(f, 0, e), g); cut = int((STOP + 0.1 - T_LAUGH - d) * SR); x = x[:cut]; m = int(0.25 * SR); x[-m:] *= np.linspace(1, 0, m); put(x, T_LAUGH + d, 1, pan)
 kick = lvl(load("noob_kick"), -17)[int(1.12 * SR):]; m = int(0.03 * SR); kick[:m] *= np.linspace(0, 1, m); put(kick, T_KICK + 1.12)   # without the sigh at the start
-put(lvl(load("noob_irritated"), -18), T_DIFF)
+put(lvl(load("noob_difficult"), -18), T_DIFF)
 fr = lvl(load("guest_friend", 1.42, 2.30), -16); on = np.argmax(np.abs(fr) > 0.04 * np.abs(fr).max()) / SR     # its first audible sound lands on T_FR
 assert T_FR - on >= T_CLIP, "the word must not start before the recording"
 pad = np.concatenate([fr, np.zeros(int(0.3 * SR))])
